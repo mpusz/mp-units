@@ -121,7 +121,7 @@ This is the standard embedded practice for working with hardware registers:
 The example reads three hardware values and displays them in both hardware units and SI volts:
 
 ```cpp title="hw_voltage.cpp"
---8<-- "example/hw_voltage.cpp:86:"
+--8<-- "example/hw_voltage.cpp:87:"
 ```
 
 Output:
