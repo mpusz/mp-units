@@ -719,6 +719,25 @@ When you write or change a sample:
 - Align the trailing comments of a block to one column.
 - The hook runs the check on commit. Run it earlier to see failures while you edit.
 
+### Program output on the example pages
+
+A page under `docs/examples/` shows what its program prints in `text` blocks. The
+Documentation workflow runs each program and compares its output with those blocks
+(`scripts/check_example_output.py`). The page is the only place the output is written down,
+so a change to what an example prints has to update its page in the same commit.
+
+- A block may show part of the output. Its lines have to appear in the output one after
+  another, and the blocks in the order the program prints them.
+- A line holding nothing but `...` stands for lines the page leaves out.
+- A note for the reader goes in the prose around the block.
+
+The check needs the examples built, so the commit hook does not run it. To run it locally,
+build the examples and give it the directory that holds them:
+
+```bash
+python3 scripts/check_example_output.py --bin-dir <build-dir>/example/Release
+```
+
 ### Unified code formatting
 
 A formatting standard is enforced with the `pre-commit` script. Before committing your changes,
@@ -810,7 +829,8 @@ Each pull request triggers a comprehensive CI pipeline:
   Apple Clang, and MSVC, across C++20/23/26 and the library's configuration options
 - **Code formatting**: clang-format and pre-commit checks
 - **Static analysis**: clang-tidy analysis for code quality
-- **Documentation**: Verification that docs build successfully
+- **Documentation**: Verification that docs build successfully, that their code samples
+  compile, and that the example pages show what the programs print
 - **Package testing**: Conan package creation and consumption tests
 - **Dependency security**: Automated vulnerability and license scanning
 
