@@ -676,6 +676,15 @@ on its own, uncommented. The compiler has to report an error on that line, or a
 name, because a misspelled name would make any line fail. A compile that reports a
 deprecation fails too, because a sample must not teach a deprecated spelling.
 
+A comment at the end of a statement that prints with `std::cout`, `std::print` or
+`std::println` shows what it prints, as in `std::println("{}", 42 * m);  // 42 m`. The
+check runs such a sample and compares each of those comments with the whole line its
+statement printed, so the comment holds any label the statement prints too. A note for
+the reader goes on a comment line above the statement. The statement has to run exactly
+once. One in a function the sample never calls, or in a loop that runs it several times,
+is reported.
+A `❌` comment and a page annotation such as `// (1)!` don't count as output.
+
 Opting out is for a sample that can't compile by its nature. The reason goes on the marker
 line and starts with one of these categories, followed by a colon:
 
@@ -730,6 +739,9 @@ so a change to what an example prints has to update its page in the same commit.
   another, and the blocks in the order the program prints them.
 - A line holding nothing but `...` stands for lines the page leaves out.
 - A note for the reader goes in the prose around the block.
+- A comment in the program's source that shows what a statement prints, as described in
+  [Code samples in the documentation](#code-samples-in-the-documentation), has to be a
+  whole line of the output, and the comments follow the order of the output.
 
 The check needs the examples built, so the commit hook does not run it. To run it locally,
 build the examples and give it the directory that holds them:

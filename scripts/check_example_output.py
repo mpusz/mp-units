@@ -11,8 +11,14 @@ checks every `text` block on the page against it:
 - a line that holds nothing but `...` stands for any number of omitted lines;
 - trailing whitespace is ignored, since editors strip it from the page.
 
-A page that embeds no program, or shows no `text` block, is skipped. A page that
-embeds two programs is reported because its blocks could belong to either.
+A trailing comment on a statement of the program that prints, as in
+`std::cout << v1 << '\\n';  // 110 km/h`, is checked too, by the rule of
+`check_doc_snippets.py`: it is a whole line of the output, and the comments come in the
+order of the output.
+
+A page that embeds no program, or shows no `text` block and embeds a program with no
+such comment, is skipped. A page that embeds two programs is reported because its
+blocks could belong to either.
 
 It needs the examples built, so it is not a pre-commit hook. CI runs it in one
 configuration (the Documentation workflow), and it does not check that the output
@@ -28,6 +34,8 @@ import pathlib
 import re
 import subprocess
 import sys
+
+from check_doc_snippets import output_comments
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PAGES = ROOT / "docs" / "examples"
@@ -65,6 +73,13 @@ class Page:
                     i += 1
                 self.blocks.append(Block(start + 1, body))
             i += 1
+
+    def comments(self):
+        """The output comments of the page's program, by 0-based source line."""
+        if len(self.programs) != 1:
+            return {}
+        source = ROOT / "example" / f"{self.programs[0]}.cpp"
+        return output_comments(source.read_text(encoding="utf-8").splitlines())
 
     @property
     def rel(self):
@@ -147,6 +162,21 @@ def check(page, bin_dir, timeout):
 
     output = [line.rstrip() for line in proc.stdout.splitlines()]
     problems = []
+    found = 0
+    for i, want in sorted(page.comments().items()):
+        want = want.rstrip()
+        k = next((j for j in range(found, len(output)) if output[j] == want), None)
+        if k is None:
+            where = "anywhere" if want not in output else "in the order of the comments"
+            problems.append(
+                (
+                    f"the comment at `example/{page.programs[0]}.cpp:{i + 1}` says `{want}`, "
+                    f"which the program does not print {where}",
+                    "",
+                )
+            )
+        else:
+            found = k + 1
     start = 0
     for block in page.blocks:
         end, run, at = match_block(block, output, start)
@@ -187,7 +217,9 @@ def main():
     args = ap.parse_args()
 
     paths = [p.resolve() for p in args.pages] or sorted(PAGES.glob("*.md"))
-    pages = [pg for pg in map(Page, paths) if pg.programs and pg.blocks]
+    pages = [
+        pg for pg in map(Page, paths) if pg.programs and (pg.blocks or pg.comments())
+    ]
 
     if args.list_targets:
         for name in sorted({p for pg in pages for p in pg.programs}):

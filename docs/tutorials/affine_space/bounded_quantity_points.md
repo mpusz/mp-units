@@ -89,10 +89,10 @@ int main()
   quantity_point hover    = ground_level + 50.0 * m;
   quantity_point below    = ground_level - 10.0 * m;       // clamped!
 
-  std::cout << "Cruise MSL:  " << (cruise   - sea_level)    << "\n";   // 8500 m
-  std::cout << "Too-high:    " << (too_high - sea_level)    << "\n";   // 12000 m ← clamped
-  std::cout << "Hover AGL:   " << (hover    - ground_level) << "\n";   // 50 m
-  std::cout << "Below AGL:   " << (below    - ground_level) << "\n";   // 0 m ← clamped
+  std::cout << "Cruise MSL:  " << (cruise   - sea_level)    << "\n";   // Cruise MSL:  8500 m
+  std::cout << "Too-high:    " << (too_high - sea_level)    << "\n";   // Too-high:    12000 m
+  std::cout << "Hover AGL:   " << (hover    - ground_level) << "\n";   // Hover AGL:   50 m
+  std::cout << "Below AGL:   " << (below    - ground_level) << "\n";   // Below AGL:   0 m
 }
 ```
 

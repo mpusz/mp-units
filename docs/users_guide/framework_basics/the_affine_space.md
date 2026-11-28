@@ -1272,7 +1272,7 @@ Text output is supported for `quantity_point` when its point origin equals
 
     ```cpp
     quantity_point qp{42 * m};
-    std::cout << qp;  // "42 m"
+    std::cout << qp;  // 42 m
     ```
 
 - For references whose unit carries a built-in origin (e.g., `quantity_point<deg_C>`),
@@ -1281,7 +1281,7 @@ Text output is supported for `quantity_point` when its point origin equals
 
     ```cpp
     quantity_point temp = point<deg_C>(20.);
-    std::cout << temp;  // "20 °C"
+    std::cout << temp;  // 20 °C
     ```
 
 Text output is **not** provided when a non-default origin is used, for example:
@@ -1305,7 +1305,7 @@ the appropriate label so the value is unambiguous:
 
 ```cpp
 // snippet-continues
-std::cout << altitude.quantity_ref_from(sea_level) << " AMSL";  // "42 m AMSL"
+std::cout << altitude.quantity_ref_from(sea_level) << " AMSL";  // 42 m AMSL
 ```
 
 
