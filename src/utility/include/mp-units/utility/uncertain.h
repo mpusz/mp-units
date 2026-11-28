@@ -786,15 +786,68 @@ struct scientific_parts {
 {
   const auto exp_pos = text.find_first_of("eE");
   scientific_parts parts;
-  for (const char ch : text.substr(0, exp_pos))
-    if ('0' <= ch && ch <= '9') parts.digits.push_back(ch);
+  for (const char glyph : text.substr(0, exp_pos))
+    if ('0' <= glyph && glyph <= '9') parts.digits.push_back(glyph);
   if (exp_pos == std::string_view::npos) return parts;
 
   auto exp_text = text.substr(exp_pos + 1);
   const bool negative = !exp_text.empty() && exp_text.front() == '-';
   if (!exp_text.empty() && (exp_text.front() == '-' || exp_text.front() == '+')) exp_text.remove_prefix(1);
-  for (const char ch : exp_text) parts.exponent = parts.exponent * 10 + (ch - '0');
+  for (const char glyph : exp_text) parts.exponent = parts.exponent * 10 + (glyph - '0');
   if (negative) parts.exponent = -parts.exponent;
+  return parts;
+}
+
+// The shortest decimal form of `val` that reads back as `val`, the digits `{}` prints for
+// it, as its significant digits and the exponent of the first of them.
+template<std::floating_point T>
+[[nodiscard]] scientific_parts shortest_decimal(T val)
+{
+  const std::string text = MP_UNITS_STD_FMT::format("{}", val);
+  const auto exp_pos = text.find_first_of("eE");
+  scientific_parts parts;
+  int before_point = -1;
+  for (const char glyph : std::string_view{text}.substr(0, exp_pos)) {
+    if (glyph == '.')
+      before_point = static_cast<int>(parts.digits.size());
+    else if ('0' <= glyph && glyph <= '9')
+      parts.digits.push_back(glyph);
+  }
+  if (before_point < 0) before_point = static_cast<int>(parts.digits.size());
+  const auto leading = parts.digits.find_first_not_of('0');
+  if (leading == std::string::npos) return {"0", 0};
+  parts.digits.erase(0, leading);
+  parts.digits.erase(parts.digits.find_last_not_of('0') + 1);
+  const int exponent =
+    exp_pos == std::string::npos ? 0 : split_scientific(std::string_view{text}.substr(exp_pos)).exponent;
+  parts.exponent = exponent + before_point - static_cast<int>(leading) - 1;
+  return parts;
+}
+
+// `parts` rounded to `count` significant digits, a tie to even, carrying into the exponent
+// when the digits round up to the next power of ten
+[[nodiscard]] inline scientific_parts round_significant(scientific_parts parts, int count)
+{
+  const auto kept = static_cast<std::size_t>(count);
+  if (parts.digits.size() <= kept) {
+    parts.digits.resize(kept, '0');
+    return parts;
+  }
+  const char first_dropped = parts.digits[kept];
+  const bool more_dropped = parts.digits.find_first_not_of('0', kept + 1) != std::string::npos;
+  const bool odd = (parts.digits[kept - 1] - '0') % 2 == 1;
+  parts.digits.resize(kept);
+  if (first_dropped > '5' || (first_dropped == '5' && (more_dropped || odd))) {
+    auto pos = kept;
+    while (pos > 0 && parts.digits[pos - 1] == '9') parts.digits[--pos] = '0';
+    if (pos > 0) {
+      ++parts.digits[pos - 1];
+    } else {
+      parts.digits.insert(parts.digits.begin(), '1');
+      parts.digits.pop_back();
+      ++parts.exponent;
+    }
+  }
   return parts;
 }
 
@@ -802,9 +855,12 @@ struct scientific_parts {
  * Renders `value(digits)` as specified in ISO 80000-1:2022, 7.2.4
  *
  * The digits in parentheses are the standard uncertainty expressed in terms of the least
- * significant digits of the value (`23.4782(32)` means `23.4782 ± 0.0032`). Every rounding
- * decision is delegated to the formatter of `T`, so a carry (`9.99` becoming `10.0`) is
- * resolved by the same rules that round any other number.
+ * significant digits of the value (`23.4782(32)` means `23.4782 ± 0.0032`). The uncertainty
+ * is rounded from its shortest decimal form, the digits `{}` prints for it, with a tie going
+ * to the even digit. So `1.5e-15` rounded to one digit is `2`, as it is written, although the
+ * nearest `double` lies just below the tie. Rounding the value is delegated to the formatter
+ * of `T`, so a carry (`9.99` becoming `10.0`) is resolved by the same rules that round any
+ * other number.
  *
  * @param sig_digits the number of significant digits of the uncertainty
  * @param type the presentation type: `e`/`f`/`g` and their uppercase forms, or `\0` for auto
@@ -843,7 +899,7 @@ template<std::floating_point T, typename ValueFormatter>
     return with_sign(std::move(text));
   }
 
-  const scientific_parts unc = split_scientific(fmt_sci(uncertainty, sig_digits - 1));
+  const scientific_parts unc = round_significant(shortest_decimal(uncertainty), sig_digits);
   const int place = unc.exponent - (sig_digits - 1);
   const int value_exponent = split_scientific(fmt_sci(value, 6)).exponent;
 

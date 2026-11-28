@@ -112,8 +112,8 @@ All types use **`subkind`** to prevent accidental mixing (e.g., `latitude + long
 
 ### Great Circle Distance
 
-```cpp title="geographic.h" linenums="370"
---8<-- "example/include/geographic.h:370:370"
+```cpp title="geographic.h" linenums="375"
+--8<-- "example/include/geographic.h:375:375"
 ```
 
 The `spherical_distance` function calculates the shortest _distance_ between two points
@@ -121,8 +121,8 @@ on Earth's surface using the great-circle formula. Since _latitude_ and _longitu
 `subkind`, the function explicitly converts them to plain `angular_measure` for
 trigonometric operations:
 
-```cpp title="geographic.h" linenums="377"
---8<-- "example/include/geographic.h:377:380"
+```cpp title="geographic.h" linenums="382"
+--8<-- "example/include/geographic.h:382:385"
 ```
 
 This ensures type safety while allowing mathematical operations when explicitly intended.
@@ -230,6 +230,7 @@ Safety:
 
 Gliders:
 ========
+...
 - Name: SZD-56 Diana
 - Polar:
   * -0.6366 m/s @ 110.0 km/h -> 48.0 (1.2°)
@@ -244,7 +245,7 @@ Weather:
 - Good
   * Cloud base:        1900 m AGL
   * Thermals strength: 4.3 m/s
-
+...
 Task:
 =====
 - Start: EPPR
@@ -259,18 +260,18 @@ Tow:
 - Type:        aircraft
 - Height:      400 m
 - Performance: 1.6 m/s
-
+...
 Scenario: Glider = SZD-56 Diana, Weather = Good
 ===============================================
 
-| Flight phase | Duration                    | Distance                  | Height                |
-|--------------|-----------------------------|---------------------------|-----------------------|
-| Tow          | 4.2 min (Total:   4.2 min)  | 0.0 km (Total:   0.0 km)  | 400 m ( 405 m AMSL)   |
-| Glide        | 2.6 min (Total:   6.8 min)  | 4.8 km (Total:   4.8 km)  | -100 m ( 305 m AMSL)  |
-| Circle       | 7.3 min (Total:  14.1 min)  | 0.0 km (Total:   4.8 km)  | 1602 m (1907 m AMSL)  |
-| Glide        | 41.9 min (Total:  56.0 min) | 76.8 km (Total:  81.6 km) | -1600 m ( 307 m AMSL) |
-| Circle       | 6.3 min (Total:  62.3 min)  | 0.0 km (Total:  81.6 km)  | 1383 m (1690 m AMSL)  |
-| Final Glide  | 44.1 min (Total: 106.4 min) | 80.8 km (Total: 162.5 km) | -1685 m (   5 m AMSL) |
+| Flight phase |           Duration           |          Distance          |        Height         |
+|--------------|------------------------------|----------------------------|-----------------------|
+| Tow          |   4.2 min (Total:   4.2 min) |   0.0 km (Total:   0.0 km) |   400 m ( 405 m AMSL) |
+| Glide        |   2.6 min (Total:   6.8 min) |   4.8 km (Total:   4.8 km) |  -100 m ( 305 m AMSL) |
+| Circle       |   7.3 min (Total:  14.1 min) |   0.0 km (Total:   4.8 km) |  1602 m (1907 m AMSL) |
+| Glide        |  41.9 min (Total:  56.0 min) |  76.8 km (Total:  81.6 km) | -1600 m ( 307 m AMSL) |
+| Circle       |   6.3 min (Total:  62.3 min) |   0.0 km (Total:  81.6 km) |  1383 m (1690 m AMSL) |
+| Final Glide  |  44.1 min (Total: 106.4 min) |  80.8 km (Total: 162.5 km) | -1685 m (   5 m AMSL) |
 ```
 
 !!! note

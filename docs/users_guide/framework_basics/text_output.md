@@ -339,10 +339,7 @@ inline constexpr struct hour_angle final :
   named_unit<symbol_text{u8"ʰ", "h"}, mag<15> * non_si::degree,
              no_space_before_unit_symbol> {} hour_angle;
 
-void print_right_ascension()
-{
-  std::cout << 5 * hour_angle << '\n';  // 5ʰ
-}
+std::cout << 5 * hour_angle << '\n';  // 5ʰ
 ```
 
 A prefixed unit, or another named unit defined in terms of the degree, has a symbol of
@@ -830,9 +827,9 @@ Text output is supported for `quantity_point` only when its point origin equals
 
     ```cpp
     quantity_point qp{42 * m};
-    std::cout << qp;                   // "42 m"
-    std::println("{}", qp);            // "42 m"
-    std::println("{:%N %U}", qp);      // "42 m"
+    std::cout << qp;                   // 42 m
+    std::println("{}", qp);            // 42 m
+    std::println("{:%N %U}", qp);      // 42 m
     ```
 
 - For references whose unit carries a built-in origin (e.g., `quantity_point<deg_C>`),
@@ -842,8 +839,8 @@ Text output is supported for `quantity_point` only when its point origin equals
 
     ```cpp
     quantity_point temp = point<deg_C>(20.);
-    std::cout << temp;                 // "20 °C"
-    std::println("{}", temp);          // "20 °C"
+    std::cout << temp;                 // 20 °C
+    std::println("{}", temp);          // 20 °C
     ```
 
 In both cases the formatter accepts the same format specification as `quantity`.
@@ -861,5 +858,5 @@ the appropriate label so the value is unambiguous:
 
 ```cpp
 // snippet-after: docs/users_guide/framework_basics/the_affine_space.md#altitude-amsl
-std::cout << altitude.quantity_ref_from(sea_level) << " AMSL";  // "42 m AMSL"
+std::cout << altitude.quantity_ref_from(sea_level) << " AMSL";  // 42 m AMSL
 ```

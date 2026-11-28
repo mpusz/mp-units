@@ -94,7 +94,7 @@ comparison:
 
 ```text
 | Energy          | Wavenumber      | Frequency       | Temperature     | Wavelength      |
-|-----------------|-----------------|-----------------|-----------------|-----------------|
+| --------------- | --------------- | --------------- | --------------- | --------------- |
 | 1 eV            | 1 eV h⁻¹ c⁻¹    | 1 eV/h          | 1 eV/k          | 1 h c/eV        |
 | 1 h c/cm        | 1 1/cm          | 1 c/cm          | 1 h c cm⁻¹ k⁻¹  | 1 cm            |
 | 1 h THz         | 1 THz/c         | 1 THz           | 1 h THz/k       | 1 c/THz         |

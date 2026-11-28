@@ -530,10 +530,21 @@ TEST_CASE("uncertain text output", "[uncertain]")
 
   SECTION("concise notation honors the precision as significant digits of the uncertainty")
   {
-    // 1.8e-15 rather than 1.5e-15, so that rounding to one digit does not depend on how the
-    // nearest `double` to a decimal tie happens to fall
     CHECK(MP_UNITS_STD_FMT::format("{:.1~}", uncertain{6.67430e-11, 1.8e-15}) == "6.6743(2)e-11");
     CHECK(MP_UNITS_STD_FMT::format("{:.3~}", uncertain{6.67430e-11, 1.5e-15}) == "6.674300(150)e-11");
+  }
+
+  SECTION("concise notation rounds the uncertainty as it is written")
+  {
+    // The nearest `double` to each of these lies just below the decimal tie, and the
+    // uncertainty still rounds as written, to the even digit.
+    CHECK(MP_UNITS_STD_FMT::format("{:.1~}", uncertain{6.67430e-11, 1.5e-15}) == "6.6743(2)e-11");
+    CHECK(MP_UNITS_STD_FMT::format("{:.1~}", uncertain{1.0, 0.35}) == "1.0(4)");
+    // a tie whose kept digit is even stays
+    CHECK(MP_UNITS_STD_FMT::format("{:.1~}", uncertain{1.0, 0.25}) == "1.0(2)");
+    // rounding up carries into the next power of ten, which moves the last quoted digit
+    CHECK(MP_UNITS_STD_FMT::format("{:.1~}", uncertain{1.0, 0.0095}) == "1.00(1)");
+    CHECK(MP_UNITS_STD_FMT::format("{:~}", uncertain{1.0, 0.0996}) == "1.00(10)");
   }
 
   SECTION("concise notation honors the presentation type")

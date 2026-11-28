@@ -320,7 +320,8 @@ const quantity row_stride = stride(4 * el);  // 4 columns per row
 
 // idx0 accepts row_offset and col_offset because they are subtypes of offset
 quantity_point flat = flat_index(idx0(row_offset(1 * el)), idx0(col_offset(2 * el)), row_stride);
-std::cout << to_size_t(flat) << "\n";  // 1 * 4 + 2 = 6
+// 1 * 4 + 2 = 6
+std::cout << to_size_t(flat) << "\n";  // 6
 
 // flat_index(idx0(col_offset(2 * el)), idx0(row_offset(1 * el)), row_stride);  // ❌ row/col swapped
 ```

@@ -621,9 +621,9 @@ quantity mass = 3. * GeV / c2;  // type: quantity<GeV/c²>  (c² stays symbolic)
 
 quantity E = hypot(p * c, mass * c2);   // E² = (pc)² + (mc²)²  →  4² + 3² = 25  →  E = 5 GeV
 
-std::println("p = {} = {::N[.5g]}", p, p.in(kg * m / s));  // "p = 4 GeV/c = 2.1377e-18 m kg/s"
-std::println("m = {} = {::N[.5g]}", mass, mass.in(kg));    // "m = 3 GeV/c² = 5.348e-27 kg"
-std::println("E = {} = {::N[.5g]}", E, E.in(hep::joule));  // "E = 5 GeV = 8.0109e-10 J"
+std::println("p = {} = {::N[.5g]}", p, p.in(kg * m / s));  // p = 4 GeV/c = 2.1377e-18 m kg/s
+std::println("m = {} = {::N[.5g]}", mass, mass.in(kg));    // m = 3 GeV/c² = 5.348e-27 kg
+std::println("E = {} = {::N[.5g]}", E, E.in(hep::joule));  // E = 5 GeV = 8.0109e-10 J
 ```
 
 The `c` factors (and all other constants like `π`) cancel in the type system,

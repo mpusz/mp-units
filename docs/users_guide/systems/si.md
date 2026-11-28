@@ -548,7 +548,8 @@ quantity walking_speed = isq::speed(1.4 * m / s);
 
 // Dimensional analysis ensures correctness
 quantity kinetic_energy = 0.5 * mass * pow<2>(walking_speed);
-std::cout << kinetic_energy.in(J) << "\n";        // Energy in joules
+// Energy in joules
+std::cout << kinetic_energy.in(J) << "\n";        // 73.5 J
 ```
 
 

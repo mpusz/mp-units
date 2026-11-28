@@ -193,18 +193,22 @@ int main()
     quantity production = 25200 * unit;  // Integer quantity (counting discrete items)
 
     // Automatic conversion when no precision loss:
-    std::cout << production.in(unit);           // "25200 unit"
+    std::cout << production.in(unit);           // 25200 unit
 
     // For conversions that could truncate, specify representation type:
-    std::cout << production.in<double>(carton); // "2100 carton" (divided by 12)
+    // divided by 12
+    std::cout << production.in<double>(carton); // 2100 carton
 
     // Or keep the integer count and say how a partial carton should round:
     quantity partial = 25199 * unit;
-    std::cout << partial.in(carton, rounded_down);  // "2099 carton" (full cartons only)
-    std::cout << partial.in(carton, rounded_up);    // "2100 carton" (cartons needed to ship it)
+    // full cartons only
+    std::cout << partial.in(carton, rounded_down);  // 2099 carton
+    // cartons needed to ship it
+    std::cout << partial.in(carton, rounded_up);    // 2100 carton
 
     quantity from_cartons = 2100 * carton;
-    std::cout << from_cartons.in(unit);         // "25200 unit" (multiplied by 12)
+    // multiplied by 12
+    std::cout << from_cartons.in(unit);         // 25200 unit
     ```
 
     No manual multiplication or division—the library handles it based on the magnitude.
