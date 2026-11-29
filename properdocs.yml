@@ -371,7 +371,6 @@ nav:
               - angular_acceleration (isq_angle): reference/systems_reference/hierarchies/angular_acceleration_isq_angle.md
               - angular_frequency (isq): reference/systems_reference/hierarchies/angular_frequency_isq.md
               - angular_frequency (isq_angle): reference/systems_reference/hierarchies/angular_frequency_isq_angle.md
-              - angular_impulse: reference/systems_reference/hierarchies/angular_impulse.md
               - angular_momentum (isq): reference/systems_reference/hierarchies/angular_momentum_isq.md
               - angular_momentum (isq_angle): reference/systems_reference/hierarchies/angular_momentum_isq_angle.md
               - angular_repetency (isq): reference/systems_reference/hierarchies/angular_repetency_isq.md
@@ -392,7 +391,8 @@ nav:
               - damping_coefficient: reference/systems_reference/hierarchies/damping_coefficient.md
               - decay_constant: reference/systems_reference/hierarchies/decay_constant.md
               - density_of_heat_flow_rate: reference/systems_reference/hierarchies/density_of_heat_flow_rate.md
-              - density_of_vibrational_states: reference/systems_reference/hierarchies/density_of_vibrational_states.md
+              - density_of_vibrational_states (isq): reference/systems_reference/hierarchies/density_of_vibrational_states_isq.md
+              - density_of_vibrational_states (isq_angle): reference/systems_reference/hierarchies/density_of_vibrational_states_isq_angle.md
               - dimensionless: reference/systems_reference/hierarchies/dimensionless.md
               - dose_equivalent: reference/systems_reference/hierarchies/dose_equivalent.md
               - duration (hep): reference/systems_reference/hierarchies/duration_hep.md
@@ -423,11 +423,13 @@ nav:
               - force (isq): reference/systems_reference/hierarchies/force_isq.md
               - frequency (hep): reference/systems_reference/hierarchies/frequency_hep.md
               - frequency (isq): reference/systems_reference/hierarchies/frequency_isq.md
-              - group_speed: reference/systems_reference/hierarchies/group_speed.md
+              - group_speed (isq): reference/systems_reference/hierarchies/group_speed_isq.md
+              - group_speed (isq_angle): reference/systems_reference/hierarchies/group_speed_isq_angle.md
               - heat_capacity: reference/systems_reference/hierarchies/heat_capacity.md
               - heat_flow_rate: reference/systems_reference/hierarchies/heat_flow_rate.md
               - illuminance (hep): reference/systems_reference/hierarchies/illuminance_hep.md
               - illuminance (isq): reference/systems_reference/hierarchies/illuminance_isq.md
+              - illuminance (isq_angle): reference/systems_reference/hierarchies/illuminance_isq_angle.md
               - impedance: reference/systems_reference/hierarchies/impedance.md
               - inductance (hep): reference/systems_reference/hierarchies/inductance_hep.md
               - inductance (isq): reference/systems_reference/hierarchies/inductance_isq.md
@@ -442,12 +444,17 @@ nav:
               - linear_expansion_coefficient: reference/systems_reference/hierarchies/linear_expansion_coefficient.md
               - linear_mass_density: reference/systems_reference/hierarchies/linear_mass_density.md
               - luminance: reference/systems_reference/hierarchies/luminance.md
-              - luminous_efficacy: reference/systems_reference/hierarchies/luminous_efficacy.md
-              - luminous_energy: reference/systems_reference/hierarchies/luminous_energy.md
-              - luminous_exitance: reference/systems_reference/hierarchies/luminous_exitance.md
-              - luminous_exposure: reference/systems_reference/hierarchies/luminous_exposure.md
+              - luminous_efficacy (isq): reference/systems_reference/hierarchies/luminous_efficacy_isq.md
+              - luminous_efficacy (isq_angle): reference/systems_reference/hierarchies/luminous_efficacy_isq_angle.md
+              - luminous_energy (isq): reference/systems_reference/hierarchies/luminous_energy_isq.md
+              - luminous_energy (isq_angle): reference/systems_reference/hierarchies/luminous_energy_isq_angle.md
+              - luminous_exitance (isq): reference/systems_reference/hierarchies/luminous_exitance_isq.md
+              - luminous_exitance (isq_angle): reference/systems_reference/hierarchies/luminous_exitance_isq_angle.md
+              - luminous_exposure (isq): reference/systems_reference/hierarchies/luminous_exposure_isq.md
+              - luminous_exposure (isq_angle): reference/systems_reference/hierarchies/luminous_exposure_isq_angle.md
               - luminous_flux (hep): reference/systems_reference/hierarchies/luminous_flux_hep.md
               - luminous_flux (isq): reference/systems_reference/hierarchies/luminous_flux_isq.md
+              - luminous_flux (isq_angle): reference/systems_reference/hierarchies/luminous_flux_isq_angle.md
               - luminous_intensity (hep): reference/systems_reference/hierarchies/luminous_intensity_hep.md
               - luminous_intensity (isq): reference/systems_reference/hierarchies/luminous_intensity_isq.md
               - magnetic_dipole_moment: reference/systems_reference/hierarchies/magnetic_dipole_moment.md
@@ -479,27 +486,32 @@ nav:
               - permeance: reference/systems_reference/hierarchies/permeance.md
               - permittivity: reference/systems_reference/hierarchies/permittivity.md
               - phase_coefficient: reference/systems_reference/hierarchies/phase_coefficient.md
-              - phase_speed: reference/systems_reference/hierarchies/phase_speed.md
-              - phase_speed_of_electromagnetic_waves: reference/systems_reference/hierarchies/phase_speed_of_electromagnetic_waves.md
+              - phase_speed (isq): reference/systems_reference/hierarchies/phase_speed_isq.md
+              - phase_speed (isq_angle): reference/systems_reference/hierarchies/phase_speed_isq_angle.md
+              - phase_speed_of_electromagnetic_waves (isq): reference/systems_reference/hierarchies/phase_speed_of_electromagnetic_waves_isq.md
+              - phase_speed_of_electromagnetic_waves (isq_angle): reference/systems_reference/hierarchies/phase_speed_of_electromagnetic_waves_isq_angle.md
               - photon_exitance: reference/systems_reference/hierarchies/photon_exitance.md
               - photon_exposure: reference/systems_reference/hierarchies/photon_exposure.md
               - photon_flux: reference/systems_reference/hierarchies/photon_flux.md
-              - photon_intensity: reference/systems_reference/hierarchies/photon_intensity.md
+              - photon_intensity (isq): reference/systems_reference/hierarchies/photon_intensity_isq.md
+              - photon_intensity (isq_angle): reference/systems_reference/hierarchies/photon_intensity_isq_angle.md
               - photon_irradiance: reference/systems_reference/hierarchies/photon_irradiance.md
-              - photon_radiance: reference/systems_reference/hierarchies/photon_radiance.md
+              - photon_radiance (isq): reference/systems_reference/hierarchies/photon_radiance_isq.md
+              - photon_radiance (isq_angle): reference/systems_reference/hierarchies/photon_radiance_isq_angle.md
               - power (hep): reference/systems_reference/hierarchies/power_hep.md
               - power (isq): reference/systems_reference/hierarchies/power_isq.md
               - pressure (hep): reference/systems_reference/hierarchies/pressure_hep.md
               - pressure (isq): reference/systems_reference/hierarchies/pressure_isq.md
               - pressure_coefficient: reference/systems_reference/hierarchies/pressure_coefficient.md
-              - propagation_coefficient (isq): reference/systems_reference/hierarchies/propagation_coefficient_isq.md
-              - propagation_coefficient (isq_angle): reference/systems_reference/hierarchies/propagation_coefficient_isq_angle.md
+              - propagation_coefficient: reference/systems_reference/hierarchies/propagation_coefficient.md
               - proper_velocity: reference/systems_reference/hierarchies/proper_velocity.md
               - protoflux: reference/systems_reference/hierarchies/protoflux.md
-              - radiance: reference/systems_reference/hierarchies/radiance.md
+              - radiance (isq): reference/systems_reference/hierarchies/radiance_isq.md
+              - radiance (isq_angle): reference/systems_reference/hierarchies/radiance_isq_angle.md
               - radiant_exitance: reference/systems_reference/hierarchies/radiant_exitance.md
               - radiant_exposure: reference/systems_reference/hierarchies/radiant_exposure.md
-              - radiant_intensity: reference/systems_reference/hierarchies/radiant_intensity.md
+              - radiant_intensity (isq): reference/systems_reference/hierarchies/radiant_intensity_isq.md
+              - radiant_intensity (isq_angle): reference/systems_reference/hierarchies/radiant_intensity_isq_angle.md
               - reactive_power: reference/systems_reference/hierarchies/reactive_power.md
               - relative_pressure_coefficient: reference/systems_reference/hierarchies/relative_pressure_coefficient.md
               - reluctance: reference/systems_reference/hierarchies/reluctance.md
@@ -510,21 +522,22 @@ nav:
               - second_polar_moment_of_area: reference/systems_reference/hierarchies/second_polar_moment_of_area.md
               - section_modulus: reference/systems_reference/hierarchies/section_modulus.md
               - solid_angle: reference/systems_reference/hierarchies/solid_angle.md
-              - solid_angular_measure: reference/systems_reference/hierarchies/solid_angular_measure.md
               - specific_energy: reference/systems_reference/hierarchies/specific_energy.md
               - specific_entropy: reference/systems_reference/hierarchies/specific_entropy.md
               - specific_gas_constant: reference/systems_reference/hierarchies/specific_gas_constant.md
               - specific_heat_capacity: reference/systems_reference/hierarchies/specific_heat_capacity.md
               - specific_volume: reference/systems_reference/hierarchies/specific_volume.md
               - spectral_irradiance: reference/systems_reference/hierarchies/spectral_irradiance.md
-              - spectral_radiance: reference/systems_reference/hierarchies/spectral_radiance.md
+              - spectral_radiance (isq): reference/systems_reference/hierarchies/spectral_radiance_isq.md
+              - spectral_radiance (isq_angle): reference/systems_reference/hierarchies/spectral_radiance_isq_angle.md
               - spectral_radiant_energy: reference/systems_reference/hierarchies/spectral_radiant_energy.md
               - spectral_radiant_energy_density_in_terms_of_wavelength: reference/systems_reference/hierarchies/spectral_radiant_energy_density_in_terms_of_wavelength.md
               - spectral_radiant_energy_density_in_terms_of_wavenumber: reference/systems_reference/hierarchies/spectral_radiant_energy_density_in_terms_of_wavenumber.md
               - spectral_radiant_exitance: reference/systems_reference/hierarchies/spectral_radiant_exitance.md
               - spectral_radiant_exposure: reference/systems_reference/hierarchies/spectral_radiant_exposure.md
               - spectral_radiant_flux: reference/systems_reference/hierarchies/spectral_radiant_flux.md
-              - spectral_radiant_intensity: reference/systems_reference/hierarchies/spectral_radiant_intensity.md
+              - spectral_radiant_intensity (isq): reference/systems_reference/hierarchies/spectral_radiant_intensity_isq.md
+              - spectral_radiant_intensity (isq_angle): reference/systems_reference/hierarchies/spectral_radiant_intensity_isq_angle.md
               - speed (hep): reference/systems_reference/hierarchies/speed_hep.md
               - speed (isq): reference/systems_reference/hierarchies/speed_isq.md
               - surface_coefficient_of_heat_transfer: reference/systems_reference/hierarchies/surface_coefficient_of_heat_transfer.md

@@ -136,8 +136,9 @@ quantities to make their recipes physically correct:
 
 - Uses `angular::angle` as the base for ISQ angular quantities
 - Provides correct dimensional analysis for quantities like _torque_, _angular velocity_,
-  and _angular momentum_
-- Maintains compatibility with the ISQ quantity hierarchy
+  _angular momentum_, _radiant intensity_, and _luminous flux_
+- Keeps the ISQ quantity hierarchy, including the subkinds that tell apart angles such as
+  _phase angle_ and _rotational displacement_
 
 Use this system when you need both strong angular dimensions and the full typed ISQ
 quantity system.
