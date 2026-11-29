@@ -632,6 +632,8 @@ This page documents the version history and changes for the **mp-units** library
       `mp_units::utility`. ADL doesn't find them there, so qualify the call:
       `utility::implicitly_convertible(isq::width, isq::length)`. A generic interface
       should constrain with `QuantityOf` or `QuantityPointOf` instead
+- deprecated: `equivalent` in `mp_units`. It is not proposed for standardization and has
+      moved to `mp_units::utility`, so qualify the call: `utility::equivalent(N * m, J)`
 - (!) refactor: `pi_c`, the magnitude constant behind the `pi` unit, is an implementation
       detail now. Use the `pi` unit instead, e.g., `pi * metre` rather than
       `mag<pi_c> * metre`

@@ -77,12 +77,13 @@ struct conversion_type_traits {
 template<Quantity To, rounding_mode Mode = rounding_mode::truncated, typename FwdFrom,
          Quantity From = std::remove_cvref_t<FwdFrom>>
   requires(mp_units::utility::castable(From::quantity_spec, To::quantity_spec)) &&
-          ((equivalent(From::unit, To::unit) && std::constructible_from<typename To::rep, typename From::rep>) ||
-           (!equivalent(From::unit, To::unit)))  // && scalable_with_<typename To::rep>))
+          ((mp_units::utility::equivalent(From::unit, To::unit) &&
+            std::constructible_from<typename To::rep, typename From::rep>) ||
+           (!mp_units::utility::equivalent(From::unit, To::unit)))  // && scalable_with_<typename To::rep>))
 // TODO how to constrain the second part here?
 [[nodiscard]] constexpr Quantity auto sudo_cast(FwdFrom&& q)
 {
-  if constexpr (equivalent(From::unit, To::unit)) {
+  if constexpr (mp_units::utility::equivalent(From::unit, To::unit)) {
     // no scaling of the number needed; rounding applies only when a floating-point source
     // is narrowed to an integral destination (`silent_cast` truncates that case)
     if constexpr (Mode != rounding_mode::truncated && treat_as_floating_point<typename From::rep> &&
@@ -123,9 +124,9 @@ template<QuantityPoint ToQP, rounding_mode Mode = rounding_mode::truncated, type
          QuantityPoint FromQP = std::remove_cvref_t<FwdFromQP>>
   requires(mp_units::utility::castable(FromQP::quantity_spec, ToQP::quantity_spec)) &&
           (detail::same_absolute_point_origins(ToQP::point_origin, FromQP::point_origin)) &&
-          ((equivalent(FromQP::unit, ToQP::unit) &&
+          ((mp_units::utility::equivalent(FromQP::unit, ToQP::unit) &&
             std::constructible_from<typename ToQP::rep, typename FromQP::rep>) ||
-           (!equivalent(FromQP::unit, ToQP::unit)))
+           (!mp_units::utility::equivalent(FromQP::unit, ToQP::unit)))
 [[nodiscard]] constexpr QuantityPoint auto sudo_cast(FwdFromQP&& qp)
 {
   if constexpr (std::is_same_v<MP_UNITS_NONCONST_TYPE(ToQP::point_origin),
@@ -168,7 +169,7 @@ template<QuantityPoint ToQP, rounding_mode Mode = rounding_mode::truncated, type
 
     constexpr auto output_unit_ref = make_reference(FromQP::quantity_spec, ToQP::unit);
 
-    if constexpr (equivalent(FromQP::unit, ToQP::unit)) {
+    if constexpr (mp_units::utility::equivalent(FromQP::unit, ToQP::unit)) {
       // Same unit, different origin: no scaling needed — add the offset directly in the
       // common rep without any unit conversion.  This is always exact.
       using intermediate_type = quantity<FromQP::reference, c_rep_type>;

@@ -311,8 +311,8 @@ namespace uncertainty_wrappers {
 
 // the absolute form derives the relative one for the RSU-declared constant above:
 // u(x) = u_r · |x| = 1e-3 · 2 m = 2e-3 m
-static_assert(equivalent(get_standard_uncertainty(conversion_uncertainty::measured_base),
-                         mag_ratio<2, 1000>* si::metre));
+static_assert(utility::equivalent(get_standard_uncertainty(conversion_uncertainty::measured_base),
+                                  mag_ratio<2, 1000>* si::metre));
 
 // electron magnetic moment, CODATA 2022: −9.284 764 6917(29) × 10⁻²⁴ J/T; a negative-valued
 // constant declared with the absolute form
@@ -338,7 +338,7 @@ static_assert(detail::magnitude_is_positive<get_relative_standard_uncertainty(el
 inline constexpr struct negative_measured final :
     named_constant<"tnm", -mag<2> * si::metre, relative_standard_uncertainty{mag_ratio<1, 1> * mag_power<10, -3>}> {
 } negative_measured;
-static_assert(equivalent(get_standard_uncertainty(negative_measured), mag_ratio<2, 1000>* si::metre));
+static_assert(utility::equivalent(get_standard_uncertainty(negative_measured), mag_ratio<2, 1000>* si::metre));
 static_assert(detail::magnitude_is_positive<get_relative_standard_uncertainty(negative_measured)>);
 
 // the conversion engine folds the uncertainty of an absolute-form constant exactly as it does

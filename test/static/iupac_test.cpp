@@ -38,23 +38,23 @@ using namespace mp_units::si::unit_symbols;
 // pressure
 // the standard atmosphere is the CODATA adopted value, not a unit of its own
 static_assert(atm == codata::standard_atmosphere);
-static_assert(equivalent(atm, mag<101'325>* Pa));
+static_assert(utility::equivalent(atm, mag<101'325>* Pa));
 
-static_assert(equivalent(Torr, mag_ratio<101'325, 760>* Pa));
+static_assert(utility::equivalent(Torr, mag_ratio<101'325, 760>* Pa));
 static_assert(isq::pressure(760 * Torr) == isq::pressure(1 * atm));
 
 // the conventional definition gives exactly 133.322 387 415 Pa
-static_assert(equivalent(mmHg, mag_ratio<133'322'387'415, 1'000'000'000>* Pa));
+static_assert(utility::equivalent(mmHg, mag_ratio<133'322'387'415, 1'000'000'000>* Pa));
 
 // 760 mmHg is 101 325.014 435 4 Pa, not one atmosphere, so mmHg and Torr are different units
-static_assert(!equivalent(mmHg, Torr));
+static_assert(!utility::equivalent(mmHg, Torr));
 static_assert(isq::pressure(760. * mmHg) > isq::pressure(1. * atm));
 
 // energy
-static_assert(equivalent(cal_th, mag_ratio<4'184, 1'000>* J));
-static_assert(equivalent(cal_IT, mag_ratio<41'868, 10'000>* J));
+static_assert(utility::equivalent(cal_th, mag_ratio<4'184, 1'000>* J));
+static_assert(utility::equivalent(cal_IT, mag_ratio<41'868, 10'000>* J));
 static_assert(isq::energy(1'000 * cal_th) == isq::energy(4'184 * J));
 static_assert(isq::energy(10'000 * cal_IT) == isq::energy(41'868 * J));
-static_assert(!equivalent(cal_th, cal_IT));
+static_assert(!utility::equivalent(cal_th, cal_IT));
 
 }  // namespace

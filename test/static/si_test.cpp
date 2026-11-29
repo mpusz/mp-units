@@ -95,22 +95,22 @@ static_assert(1 * l == 1 * cubic(dm));
 
 static_assert(1 * t == 1000 * kg);
 
-static_assert(equivalent(bar, mag_power<10, 5>* Pa));
+static_assert(utility::equivalent(bar, mag_power<10, 5>* Pa));
 static_assert(1 * bar == 100'000 * Pa);
 
-static_assert(equivalent(eV, mag_ratio<1'602'176'634, 1'000'000'000>* mag_power<10, -19>* J));
+static_assert(utility::equivalent(eV, mag_ratio<1'602'176'634, 1'000'000'000>* mag_power<10, -19>* J));
 
 // the rows of Table 8 that `si` does not provide
-static_assert(equivalent(non_si::barn, mag_power<10, -28>* square(m)));
+static_assert(utility::equivalent(non_si::barn, mag_power<10, -28>* square(m)));
 static_assert(1 * non_si::barn == 100 * square(fm));
 
-static_assert(equivalent(non_si::unit_symbols::Å, mag_power<10, -10>* m));
+static_assert(utility::equivalent(non_si::unit_symbols::Å, mag_power<10, -10>* m));
 static_assert(10 * non_si::unit_symbols::Å == 1 * nm);
 
 static_assert(100 * non_si::gal == 1 * m / s2);
 
 static_assert(is_of_type<non_si::dalton, struct codata::codata2022::dalton>);
-static_assert(equivalent(non_si::dalton, mag_ratio<166'053'906'892, 100'000'000'000>* mag_power<10, -27>* kg));
+static_assert(utility::equivalent(non_si::dalton, mag_ratio<166'053'906'892, 100'000'000'000>* mag_power<10, -27>* kg));
 
 static_assert(1 * non_si::nautical_mile == 1852 * m);
 static_assert(3600 * non_si::knot == 1852 * m / s);
