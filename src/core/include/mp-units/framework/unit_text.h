@@ -127,7 +127,7 @@ template<typename... Us, Unit U>
     else
       return mag<1>;
   };
-  constexpr auto canonical_u = mp_units::get_canonical_unit(U{});
+  constexpr auto canonical_u = mp_units::detail::get_canonical_unit(U{});
   constexpr UnitMagnitude auto cmag = get_magnitude() / canonical_u.mag;
   if constexpr (cmag == mag<1>)
     return U{};

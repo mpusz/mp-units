@@ -50,20 +50,20 @@ namespace mp_units::detail {
 template<Unit T, auto M, typename U>
 [[nodiscard]] consteval auto get_canonical_unit_impl(T, const scaled_unit_impl<M, U>&)
 {
-  auto base = mp_units::get_canonical_unit(U{});
+  auto base = mp_units::detail::get_canonical_unit(U{});
   return canonical_unit{M * base.mag, base.reference_unit};
 }
 
 template<Unit T, typename... Us>
 [[nodiscard]] consteval auto get_canonical_unit_impl(T, const common_unit<Us...>& u)
 {
-  return mp_units::get_canonical_unit(u._common_unit_);
+  return mp_units::detail::get_canonical_unit(u._common_unit_);
 }
 
 template<Unit T, symbol_text Symbol, auto M, auto U>
 [[nodiscard]] consteval auto get_canonical_unit_impl(T, const prefixed_unit<Symbol, M, U>&)
 {
-  auto base = mp_units::get_canonical_unit(U);
+  auto base = mp_units::detail::get_canonical_unit(U);
   return canonical_unit{M * base.mag, base.reference_unit};
 }
 
@@ -76,13 +76,13 @@ template<Unit T, symbol_text Symbol, auto... Args>
 template<Unit T, symbol_text Symbol, Unit auto U, auto... Args>
 [[nodiscard]] consteval auto get_canonical_unit_impl(T, const named_unit<Symbol, U, Args...>&)
 {
-  return mp_units::get_canonical_unit(U);
+  return mp_units::detail::get_canonical_unit(U);
 }
 
 template<Unit T, symbol_text Symbol, Unit auto U, auto... Args>
 [[nodiscard]] consteval auto get_canonical_unit_impl(T, const named_constant<Symbol, U, Args...>&)
 {
-  return mp_units::get_canonical_unit(U);
+  return mp_units::detail::get_canonical_unit(U);
 }
 
 template<typename F, int Num, int... Den, typename... Us>
@@ -96,7 +96,7 @@ template<typename F, int Num, int... Den, typename... Us>
 template<typename T, typename F, int Num, int... Den>
 [[nodiscard]] consteval auto get_canonical_unit_impl(T, const power<F, Num, Den...>&)
 {
-  auto base = mp_units::get_canonical_unit(F{});
+  auto base = mp_units::detail::get_canonical_unit(F{});
   if constexpr (requires { typename decltype(base.reference_unit)::_num_; }) {
     auto num = get_canonical_unit_impl(power<F, Num, Den...>{}, typename decltype(base.reference_unit)::_num_{});
     auto den = get_canonical_unit_impl(power<F, Num, Den...>{}, typename decltype(base.reference_unit)::_den_{});
@@ -370,8 +370,8 @@ template<Unit U1, UnitConvertibleTo<U1{}> U2>
       // TODO Check if there is a better choice here
       return detail::better_type_name(u1, u2);
   } else {
-    constexpr auto canonical_lhs = mp_units::get_canonical_unit(U1{});
-    constexpr auto canonical_rhs = mp_units::get_canonical_unit(U2{});
+    constexpr auto canonical_lhs = mp_units::detail::get_canonical_unit(U1{});
+    constexpr auto canonical_rhs = mp_units::detail::get_canonical_unit(U2{});
 
     if constexpr (is_positive_integral_power(canonical_lhs.mag / canonical_rhs.mag))
       return u2;
