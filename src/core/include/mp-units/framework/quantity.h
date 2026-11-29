@@ -206,9 +206,9 @@ template<Reference auto R, typename Res>
 
 // Quantities whose specifications have a common one, which is what adding, subtracting and comparing
 // them needs. Asked before the common reference is formed, so that `length + time` is reported in these
-// words rather than as an invalid call to `find_common_reference`. Only the two-quantity overloads of
-// the operators and `hypot` evaluate it, and only with operands that are the mistake, so the sentence
-// is not gated.
+// words rather than as an invalid call to `find_common_reference`. Only the operators on two quantities,
+// `fmod`, `remainder` and `hypot` evaluate it, and only with operands that are the mistake, so the
+// sentence is not gated.
 template<auto QS1, auto QS2>
 concept QuantitySpecsOfTheSameKind =
   have_common_quantity_spec(QS1, QS2) ||
