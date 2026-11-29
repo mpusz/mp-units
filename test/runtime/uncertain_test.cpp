@@ -547,6 +547,21 @@ TEST_CASE("uncertain text output", "[uncertain]")
     CHECK(MP_UNITS_STD_FMT::format("{:~}", uncertain{1.0, 0.0996}) == "1.00(10)");
   }
 
+  SECTION("concise notation rounds the value as it is written")
+  {
+    // the nearest `double` lies below the tie, and the value rounds up to the even digit
+    CHECK(MP_UNITS_STD_FMT::format("{:.1~}", uncertain{2.675, 0.01}) == "2.68(1)");
+    CHECK(MP_UNITS_STD_FMT::format("{:.1~}", uncertain{-2.675, 0.01}) == "-2.68(1)");
+    CHECK(MP_UNITS_STD_FMT::format("{:.1~}", uncertain{6.67435e-11, 1e-15}) == "6.6744(1)e-11");
+    // the nearest `double` lies above the tie, and the value rounds down to the even digit
+    CHECK(MP_UNITS_STD_FMT::format("{:.1~}", uncertain{2.665, 0.01}) == "2.66(1)");
+    CHECK(MP_UNITS_STD_FMT::format("{:.1~}", uncertain{0.005, 0.01}) == "0.00(1)");
+    // a tie that a `double` represents exactly
+    CHECK(MP_UNITS_STD_FMT::format("{:.1~}", uncertain{0.125, 0.01}) == "0.12(1)");
+    // the options of the underlying formatter still apply to the moved value
+    CHECK(MP_UNITS_STD_FMT::format("{:#.1~}", uncertain{2.675, 0.01}) == "2.68(1)");
+  }
+
   SECTION("concise notation honors the presentation type")
   {
     CHECK(MP_UNITS_STD_FMT::format("{:e~}", uncertain{23.4782, 0.0032}) == "2.34782(32)e+01");
