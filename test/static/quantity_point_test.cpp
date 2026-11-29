@@ -1514,6 +1514,32 @@ static_assert(is_of_type<rhine_reference - mean_sea_level, quantity<si::centi<si
 static_assert((rhine_reference - mean_sea_level).numerical_value_in(cm) == -27);
 static_assert(((mean_sea_level + 330 * m) - (rhine_reference + 300 * m)).unit == si::centi<si::metre>);
 static_assert(((mean_sea_level + 330 * m) - (rhine_reference + 300 * m)).numerical_value_in(cm) == 3027);
+// a displacement stored in a unit coarser than the reference unit of its canonical form keeps it (`km`
+// rather than `m`, and `V` rather than the gram-based reference unit of a volt)
+inline constexpr struct three_km_level final : relative_point_origin<mean_sea_level + 3 * km> {
+} three_km_level;
+static_assert(is_of_type<three_km_level - mean_sea_level, quantity<si::kilo<si::metre>, int>>);
+static_assert((three_km_level - mean_sea_level).numerical_value_in(km) == 3);
+inline constexpr struct zero_potential final : absolute_point_origin<isq::electric_potential> {
+} zero_potential;
+inline constexpr struct five_volt_level final : relative_point_origin<zero_potential + 5 * V> {
+} five_volt_level;
+static_assert((five_volt_level - zero_potential).unit == V);
+static_assert((five_volt_level - zero_potential).numerical_value_in(V) == 5);
+// a displacement whose coarsest exact unit is not a multiple of its own unit keeps its own unit, so that a
+// difference of two inch points across it stays in inches (`127 mm` would make it `1/5000 m`)
+inline constexpr struct five_inch_level final : relative_point_origin<mean_sea_level + 5 * in> {
+} five_inch_level;
+static_assert((five_inch_level - mean_sea_level).unit == in);
+static_assert(((five_inch_level + 1 * in) - (mean_sea_level + 1 * in)).unit == in);
+static_assert(((five_inch_level + 1 * in) - (mean_sea_level + 1 * in)).numerical_value_in(in) == 5);
+// a displacement in a unit scaled by an irrational factor has no exact integral unit, so it is kept as stored
+inline constexpr struct zero_angle final : absolute_point_origin<isq::angular_measure> {
+} zero_angle;
+inline constexpr struct right_angle final : relative_point_origin<zero_angle + 90 * non_si::degree> {
+} right_angle;
+static_assert((right_angle - zero_angle).unit == non_si::degree);
+static_assert((right_angle - zero_angle).numerical_value_in(non_si::degree) == 90);
 // a zero displacement between distinct origins has no magnitude to seed a unit, so it is left as stored
 static_assert(is_of_type<ground_level - same_ground_level1, quantity<isq::height[m], int>>);
 static_assert((ground_level - same_ground_level1).numerical_value_in(m) == 0);

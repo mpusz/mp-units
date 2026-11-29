@@ -87,10 +87,12 @@ template<typename FwdQ, detail::PointOrigin PO, Quantity Q = std::remove_cvref_t
 // exactly. Feeding this into the common-unit machinery instead of the unit an origin happens to be
 // stored in produces the most efficient common unit for point differences (e.g. the offset of the
 // Celsius origin stored as `273150 mK` is re-expressed as `5463 (1/20 K)`, so that a temperature
-// point difference is no longer forced down to millikelvins). Displacements that are already an
-// integer number of the coherent unit are left untouched (e.g. a `42 m` origin offset stays `42 m`),
-// and so are those whose unit already is the coarsest one: a named unit reads better than the scaled
-// unit of the same magnitude (e.g. a `-27 cm` origin offset stays in `cm` rather than `(1/100 m)`).
+// point difference is no longer forced down to millikelvins). The displacement is re-expressed only when
+// that unit is an integer multiple greater than one of the unit it is stored in, so it is never finer than the
+// stored unit: a `3 km` origin offset stays `3 km`, a `-27 cm` one stays in `cm` rather than `(1/100 m)`
+// (a named unit reads better than the scaled unit of the same magnitude), and a `5 in` one stays in `in`
+// rather than becoming `127 mm`, which would make a difference of two inch points finer than an inch. An
+// irrational displacement has no such unit and is kept as stored.
 // The displacement between two origins is a compile-time constant, so it is passed as an NTTP.
 template<Quantity auto Q>
 [[nodiscard]] consteval Quantity auto coarsen_origin_displacement()
@@ -103,11 +105,17 @@ template<Quantity auto Q>
   else {
     constexpr auto canonical = mp_units::detail::get_canonical_unit(Q.unit);
     constexpr auto value_in_coherent_unit = mag<detail::abs(v)> * canonical.mag;
-    constexpr Unit auto coarsest = pow<-1>(denominator(value_in_coherent_unit)) * canonical.reference_unit;
-    if constexpr (mp_units::utility::equivalent(coarsest, Q.unit))
+    // An irrational value (an origin stored in a unit scaled by pi) has no exact integral unit. Otherwise the
+    // coarsest unit computed below is used only when it is an integer multiple greater than one of the unit
+    // of `Q`: `(1/20 K)` is 50 `mK`, while `m` is no multiple of `km`, nor `mm` of `in`.
+    if constexpr (!is_rational(value_in_coherent_unit) ||
+                  is_integral(canonical.mag * denominator(value_in_coherent_unit)) ||
+                  !is_integral(pow<-1>(canonical.mag * denominator(value_in_coherent_unit))))
       return Q;
-    else
+    else {
+      constexpr Unit auto coarsest = pow<-1>(denominator(value_in_coherent_unit)) * canonical.reference_unit;
       return Q.in(coarsest, truncated);
+    }
   }
 }
 
