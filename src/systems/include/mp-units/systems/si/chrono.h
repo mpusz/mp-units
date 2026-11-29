@@ -154,7 +154,8 @@ namespace detail {
 template<QuantityOf<isq::duration> Q>
 [[nodiscard]] constexpr auto to_chrono_duration(const Q& q)
 {
-  return std::chrono::duration<typename Q::rep, decltype(detail::as_ratio(get_canonical_unit(Q::unit).mag))>{q};
+  return std::chrono::duration<typename Q::rep,
+                               decltype(detail::as_ratio(mp_units::detail::get_canonical_unit(Q::unit).mag))>{q};
 }
 
 template<QuantityPointOf<isq::time> QP>
@@ -163,9 +164,8 @@ template<QuantityPointOf<isq::time> QP>
 {
   using clock = decltype(QP::absolute_point_origin)::clock;
   using rep = QP::rep;
-  using ret_type =
-    std::chrono::time_point<clock,
-                            std::chrono::duration<rep, decltype(detail::as_ratio(get_canonical_unit(QP::unit).mag))>>;
+  using ret_type = std::chrono::time_point<
+    clock, std::chrono::duration<rep, decltype(detail::as_ratio(mp_units::detail::get_canonical_unit(QP::unit).mag))>>;
   return ret_type(to_chrono_duration(qp - qp.absolute_point_origin));
 }
 

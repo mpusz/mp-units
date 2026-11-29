@@ -341,8 +341,10 @@ template<typename Q1, typename Q2, typename Cmp>
 {
   using ct = std::common_type_t<Q1, Q2>;
   using ct_rep = value_type_t<typename ct::rep>;
-  constexpr UnitMagnitude auto lhs_m = get_canonical_unit(Q1::unit).mag / get_canonical_unit(ct::unit).mag;
-  constexpr UnitMagnitude auto rhs_m = get_canonical_unit(Q2::unit).mag / get_canonical_unit(ct::unit).mag;
+  constexpr UnitMagnitude auto lhs_m =
+    mp_units::detail::get_canonical_unit(Q1::unit).mag / mp_units::detail::get_canonical_unit(ct::unit).mag;
+  constexpr UnitMagnitude auto rhs_m =
+    mp_units::detail::get_canonical_unit(Q2::unit).mag / mp_units::detail::get_canonical_unit(ct::unit).mag;
   const auto& lhs_val = lhs.numerical_value_is_an_implementation_detail_;
   const auto& rhs_val = rhs.numerical_value_is_an_implementation_detail_;
   if constexpr (sizeof(ct_rep) < sizeof(int128_t)) {
@@ -377,8 +379,10 @@ template<typename Q1, typename Q2, typename Cmp>
     // widen to a double-width integer so the unit-ratio scaling can't overflow
     using wide_t = double_width_int_for_t<ct_rep>;
     if constexpr (!overflows_non_zero_common_values<wide_t>(Q1::unit, Q2::unit)) {
-      constexpr UnitMagnitude auto lhs_m = get_canonical_unit(Q1::unit).mag / get_canonical_unit(ct::unit).mag;
-      constexpr UnitMagnitude auto rhs_m = get_canonical_unit(Q2::unit).mag / get_canonical_unit(ct::unit).mag;
+      constexpr UnitMagnitude auto lhs_m =
+        mp_units::detail::get_canonical_unit(Q1::unit).mag / mp_units::detail::get_canonical_unit(ct::unit).mag;
+      constexpr UnitMagnitude auto rhs_m =
+        mp_units::detail::get_canonical_unit(Q2::unit).mag / mp_units::detail::get_canonical_unit(ct::unit).mag;
       return cmp(scale_by_magnitude<wide_t>(lhs_m, lhs.numerical_value_is_an_implementation_detail_),
                  scale_by_magnitude<wide_t>(rhs_m, rhs.numerical_value_is_an_implementation_detail_));
     } else {

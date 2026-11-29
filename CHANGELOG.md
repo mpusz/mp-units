@@ -634,6 +634,8 @@ This page documents the version history and changes for the **mp-units** library
       should constrain with `QuantityOf` or `QuantityPointOf` instead
 - deprecated: `equivalent` in `mp_units`. It is not proposed for standardization and has
       moved to `mp_units::utility`, so qualify the call: `utility::equivalent(N * m, J)`
+- (!) refactor: `get_canonical_unit` moved to `mp_units::detail`. It returned an
+      implementation detail, and the canonical form of a unit is the library's own choice
 - (!) refactor: `pi_c`, the magnitude constant behind the `pi` unit, is an implementation
       detail now. Use the `pi` unit instead, e.g., `pi * metre` rather than
       `mag<pi_c> * metre`

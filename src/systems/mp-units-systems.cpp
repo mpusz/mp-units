@@ -58,7 +58,7 @@ import std;
 namespace mp_units::detail {
 
 template<Unit auto... Us>
-constexpr bool warm_canonical_units = (((void)get_canonical_unit(Us), ...), true);
+constexpr bool warm_canonical_units = (((void)mp_units::detail::get_canonical_unit(Us), ...), true);
 
 static_assert(
   warm_canonical_units<si::metre, si::kilogram, si::second, si::ampere, si::kelvin, si::mole, si::candela, si::radian,

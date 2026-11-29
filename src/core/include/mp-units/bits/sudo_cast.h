@@ -96,7 +96,8 @@ template<Quantity To, rounding_mode Mode = rounding_mode::truncated, typename Fw
         detail::silent_cast<typename To::rep>(std::forward<FwdFrom>(q).numerical_value_is_an_implementation_detail_),
         To::reference};
   } else {
-    constexpr UnitMagnitude auto c_mag = get_canonical_unit(From::unit).mag / get_canonical_unit(To::unit).mag;
+    constexpr UnitMagnitude auto c_mag =
+      mp_units::detail::get_canonical_unit(From::unit).mag / mp_units::detail::get_canonical_unit(To::unit).mag;
 
     auto res = scale_impl<typename To::rep, Mode>(c_mag, q.numerical_value_is_an_implementation_detail_);
     // A conversion factor built from measured constants is itself a measured value, so a
@@ -151,7 +152,7 @@ template<QuantityPoint ToQP, rounding_mode Mode = rounding_mode::truncated, type
     // The intermediate unit determines the order of (b) and (c).
 
     constexpr UnitMagnitude auto c_mag =
-      mp_units::get_canonical_unit(FromQP::unit).mag / mp_units::get_canonical_unit(ToQP::unit).mag;
+      mp_units::detail::get_canonical_unit(FromQP::unit).mag / mp_units::detail::get_canonical_unit(ToQP::unit).mag;
     using type_traits = conversion_type_traits<c_mag, typename FromQP::rep, typename ToQP::rep>;
     using c_rep_type = type_traits::c_rep_type;
     using c_type = type_traits::c_type;
