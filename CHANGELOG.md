@@ -631,11 +631,11 @@ This page documents the version history and changes for the **mp-units** library
       or `codata::codata2014::magnetic_constant` for the exact pre-2019 one. These are NOT
       interchangeable with the `hep` constants of the same name, which belong to a
       different system of quantities
-- deprecated: `implicitly_convertible`, `explicitly_convertible` and `castable` in
-      `mp_units`. They are not proposed for standardization and have moved to
-      `mp_units::utility`. ADL doesn't find them there, so qualify the call:
-      `utility::implicitly_convertible(isq::width, isq::length)`. A generic interface
-      should constrain with `QuantityOf` or `QuantityPointOf` instead
+- deprecated: `implicitly_convertible`, `explicitly_convertible`, `castable` and
+      `interconvertible` in `mp_units`. They are not proposed for standardization and
+      have moved to `mp_units::utility`. ADL doesn't find them there, so qualify the
+      call: `utility::implicitly_convertible(isq::width, isq::length)`. A generic
+      interface should constrain with `QuantityOf` or `QuantityPointOf` instead
 - deprecated: `equivalent` in `mp_units`. It is not proposed for standardization and has
       moved to `mp_units::utility`, so qualify the call: `utility::equivalent(N * m, J)`
 - (!) refactor: `get_canonical_unit` moved to `mp_units::detail`. It returned an
