@@ -55,8 +55,8 @@ template<typename Rep, Unit UFrom, Unit UTo>
     return false;
   else if constexpr (std::totally_ordered_with<Rep, std::uintmax_t> &&
                      requires(Rep v) { representation_values<Rep>::max(); }) {
-    const auto factor =
-      try_get_value<std::uintmax_t>(numerator(get_canonical_unit(UFrom{}).mag / get_canonical_unit(UTo{}).mag));
+    const auto factor = try_get_value<std::uintmax_t>(
+      numerator(mp_units::detail::get_canonical_unit(UFrom{}).mag / mp_units::detail::get_canonical_unit(UTo{}).mag));
     if (!factor.has_value())
       return true;  // factor overflows uintmax_t => certainly overflows Rep too
     else if constexpr (std::is_integral_v<Rep>)
@@ -151,7 +151,7 @@ MP_UNITS_EXPORT_BEGIN
   if constexpr (std::is_same_v<decltype(from), decltype(to)>)
     return true;
   else
-    return is_integral(get_canonical_unit(from).mag / get_canonical_unit(to).mag);
+    return is_integral(mp_units::detail::get_canonical_unit(from).mag / mp_units::detail::get_canonical_unit(to).mag);
 }
 
 /**

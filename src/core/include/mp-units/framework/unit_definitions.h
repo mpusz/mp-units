@@ -145,14 +145,14 @@ template<symbol_text Symbol, auto M, auto U>
 template<typename... Us>
 [[nodiscard]] consteval bool unit_mag_is_positive(const common_unit<Us...>&);
 
-}  // namespace detail
-
-// TODO this should really be in the `details` namespace and not exported but is used in `chrono.h`
-// (a part of mp_units.systems)
+// Exported only because `si/chrono.h` and the interface unit of the systems module use it from another
+// module. The canonical form of a unit is an implementation choice, so users must not depend on it.
 MP_UNITS_EXPORT [[nodiscard]] consteval auto get_canonical_unit(Unit auto u)
 {
-  return detail::get_canonical_unit_result<decltype(u)>;
+  return get_canonical_unit_result<decltype(u)>;
 }
+
+}  // namespace detail
 
 namespace utility {
 
@@ -192,8 +192,6 @@ namespace utility {
  *
  * @tparam Lhs the type of the first unit
  * @tparam Rhs the type of the second unit
- *
- * @see @ref get_canonical_unit for the canonical unit
  */
 MP_UNITS_EXPORT template<Unit Lhs, Unit Rhs>
 [[nodiscard]] consteval bool equivalent(Lhs lhs, Rhs rhs)
@@ -201,8 +199,8 @@ MP_UNITS_EXPORT template<Unit Lhs, Unit Rhs>
   if constexpr (std::is_same_v<Lhs, Rhs>)
     return true;
   else {
-    const auto lhs_canonical = mp_units::get_canonical_unit(lhs);
-    const auto rhs_canonical = mp_units::get_canonical_unit(rhs);
+    const auto lhs_canonical = mp_units::detail::get_canonical_unit(lhs);
+    const auto rhs_canonical = mp_units::detail::get_canonical_unit(rhs);
     return lhs_canonical.mag == rhs_canonical.mag && lhs_canonical.reference_unit == rhs_canonical.reference_unit;
   }
 }
@@ -758,7 +756,8 @@ MP_UNITS_EXPORT template<MeasuredConstant U>
     return U::_relative_standard_uncertainty_;
   else
     // unqualified on purpose: `abs_magnitude` is a hidden friend of the magnitude, found via ADL
-    return abs_magnitude(get_canonical_unit(U::_standard_uncertainty_).mag / get_canonical_unit(u).mag);
+    return abs_magnitude(mp_units::detail::get_canonical_unit(U::_standard_uncertainty_).mag /
+                         mp_units::detail::get_canonical_unit(u).mag);
 }
 
 /**
@@ -832,8 +831,8 @@ constexpr bool is_specialization_of_prefixed_unit<prefixed_unit<Args...>> = true
 template<Unit U1, UnitConvertibleTo<U1{}> U2>
 [[nodiscard]] consteval Unit auto get_common_scaled_unit(U1, U2)
 {
-  constexpr auto canonical_lhs = mp_units::get_canonical_unit(U1{});
-  constexpr auto canonical_rhs = mp_units::get_canonical_unit(U2{});
+  constexpr auto canonical_lhs = mp_units::detail::get_canonical_unit(U1{});
+  constexpr auto canonical_rhs = mp_units::detail::get_canonical_unit(U2{});
   constexpr auto common_mag = common_magnitude(canonical_lhs.mag, canonical_rhs.mag);
   if constexpr (common_mag == mag<1>)
     return canonical_lhs.reference_unit;

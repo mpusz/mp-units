@@ -280,9 +280,9 @@ concept UnitOf =
    (unsatisfied<"Unit '{}' is associated with quantity of kind '{}' which is not convertible to the '{}' quantity">(
      U{}, type_name(get_quantity_spec(U{})._quantity_spec_), type_name(QS))));
 
-MP_UNITS_EXPORT [[nodiscard]] consteval auto get_canonical_unit(Unit auto u);
-
 namespace detail {
+
+MP_UNITS_EXPORT [[nodiscard]] consteval auto get_canonical_unit(Unit auto u);
 
 template<auto U1, auto U2>
 concept UnitsOfCompatibleQuantities =
@@ -292,11 +292,12 @@ concept UnitsOfCompatibleQuantities =
 
 template<auto U1, auto U2>
 concept ConvertibleUnits =
-  (mp_units::get_canonical_unit(U1).reference_unit == mp_units::get_canonical_unit(U2).reference_unit) ||
+  (mp_units::detail::get_canonical_unit(U1).reference_unit ==
+   mp_units::detail::get_canonical_unit(U2).reference_unit) ||
   unsatisfied<
     "Units '{}' and '{}' are not convertible because they are defined in terms of "
-    "different reference units ('{}' and '{}')">(U1, U2, mp_units::get_canonical_unit(U1).reference_unit,
-                                                 mp_units::get_canonical_unit(U2).reference_unit);
+    "different reference units ('{}' and '{}')">(U1, U2, mp_units::detail::get_canonical_unit(U1).reference_unit,
+                                                 mp_units::detail::get_canonical_unit(U2).reference_unit);
 
 template<typename U1, auto U2>
 concept UnitConvertibleTo =
