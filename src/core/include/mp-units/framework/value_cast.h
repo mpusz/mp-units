@@ -69,8 +69,13 @@ template<typename Rep, Unit UFrom, Unit UTo>
     return false;
 }
 
+// A change of unit that keeps the quantity specification. The caller checks that `ToU` measures that
+// quantity (`UnitOf`), so only the scaling between the two units is asked here, not whether their
+// kinds relate on their own: `Hz * ms` and `Smpl` are of unrelated kinds, yet a sampling rate in
+// hertz times a duration is a number of samples. A conversion that changes the quantity
+// specification asks the kinds as well (`ImplicitConversion`).
 template<auto FromU, auto ToU, typename Rep>
-concept ExplicitlyCastable = UnitConvertibleTo<MP_UNITS_NTTP_HACK(decltype(FromU)), ToU> &&
+concept ExplicitlyCastable = (FromU == ToU || ConvertibleUnits<FromU, ToU>) &&
                              (!scaling_overflows_non_zero_values<Rep>(FromU, ToU) ||
                               unsatisfied<"The result of scaling '{}' to '{}' overflows the '{}' representation type">(
                                 FromU, ToU, type_name<Rep>()));

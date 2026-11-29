@@ -266,33 +266,16 @@ the axes is what changes that.
 
 Each argument has to be implicitly convertible to the _quantity spec_ declared for its
 position. A plain number is not, and neither is a quantity of the whole's own spec, since
-`isq::velocity` converts to an axis only explicitly:
+`isq::velocity` converts to an axis only explicitly. A simple quantity such as
+`30 * km / h` fails too, because it has the kind of `length / time` and each axis is a
+kind of its own:
 
 ```cpp
 // snippet-after: decomp
-// auto by_number = quantity<flight_velocity[km / h], utility::cartesian_vector<double>>{30.0, 10.0, -2.0};          // ❌ neither names an axis of this decomposition
-// auto by_whole = quantity<flight_velocity[km / h], utility::cartesian_vector<double>>{isq::velocity(30 * km / h),  // error: neither names an axis of this decomposition
-//                                                                             isq::velocity(10 * km / h),
-//                                                                             isq::velocity(-2 * km / h)};
+// auto by_number = quantity<flight_velocity[km / h], utility::cartesian_vector<double>>{30.0, 10.0, -2.0};  // ❌ a number names no axis
+// auto by_whole = quantity<flight_velocity[km / h], utility::cartesian_vector<double>>{isq::velocity(30 * km / h), isq::velocity(10 * km / h), isq::velocity(-2 * km / h)};  // ❌ the whole converts to an axis only explicitly
+// auto by_kind = quantity<flight_velocity[km / h], utility::cartesian_vector<double>>{30 * km / h, 10 * km / h, -2 * km / h};  // ❌ each axis is a kind of its own
 ```
-
-!!! info "Simple quantities forfeit the order check"
-
-    A [quantity kind](../../users_guide/framework_basics/simple_and_typed_quantities.md)
-    converts into every quantity of its hierarchy, so `30 * km / h` fits *every* axis and any
-    order of such arguments compiles:
-
-    ```cpp
-    // snippet-after: decomp
-    // compiles: a kind quantity names no position
-    const quantity<flight_velocity[km / h], utility::cartesian_vector<double>> unchecked = {30 * km / h,
-                                                                                   10 * km / h,
-                                                                                   -2 * km / h};
-    ```
-
-    This is the same trade the library offers everywhere: reaching for a simple _quantity_ opts
-    out of kind safety, and this constructor does not second-guess that choice. Pass axis-typed
-    components when you want the positions checked.
 
 The type being constructed pins the unit, so each argument is converted into it under the
 [ordinary conversion rules](../../users_guide/framework_basics/value_conversions.md), and

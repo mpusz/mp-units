@@ -109,11 +109,18 @@ concept ImplicitScaling = ExplicitlyCastable<FromUnit, ToUnit, Rep> &&
                            unsatisfied<"Scaling from '{}' to '{}' is truncating for '{}' representation type">(
                              unit_symbol(FromUnit), unit_symbol(ToUnit), type_name<Rep>()));
 
+// A change of unit and representation that keeps the quantity specification.
 template<auto FromUnit, typename FromRep, auto ToUnit, typename ToRep>
-concept ImplicitConversion = ExplicitlyCastable<FromUnit, ToUnit, ToRep> &&
+concept ImplicitUnitChange = ExplicitlyCastable<FromUnit, ToUnit, ToRep> &&
                              (mp_units::implicitly_scalable<FromUnit, FromRep, ToUnit, ToRep> ||
                               unsatisfied<"Conversion from '{}' as '{}' to '{}' as '{}' is truncating">(
                                 unit_symbol(FromUnit), type_name<FromRep>(), unit_symbol(ToUnit), type_name<ToRep>()));
+
+// A conversion that may change the quantity specification as well: the units' kinds have to relate
+// on their own, so that `rad/s` doesn't become `Hz` with the number kept.
+template<auto FromUnit, typename FromRep, auto ToUnit, typename ToRep>
+concept ImplicitConversion = UnitConvertibleTo<MP_UNITS_NTTP_HACK(decltype(FromUnit)), ToUnit> &&
+                             ImplicitUnitChange<FromUnit, FromRep, ToUnit, ToRep>;
 
 template<typename QTo, typename QFrom>
 concept QuantityConstructibleFrom =
@@ -638,13 +645,10 @@ template<std::size_t, typename T>
 using component_element_type = T;
 
 // Every argument is implicitly convertible to the component quantity of its position. That single
-// rule is what makes a swapped pair of axis-typed arguments ill-formed, and it deliberately goes no
-// further: a quantity kind converts into every quantity of its hierarchy, so a unit-only argument
-// such as `30 * km / h` fits every position and any order of those compiles. Refusing one here would
-// make this the only place in the library that second-guesses that conversion, and reaching for a
-// kind quantity is the documented way to opt out of kind safety. The argument pack and the index pack
-// have equal length (guaranteed by the count check in `ComposableFrom`), so the fold expands them in
-// lockstep.
+// rule is what makes a swapped pair of axis-typed arguments ill-formed. Each declared axis is a kind
+// of its own, so a unit-only argument such as `30 * km / h` fits no position of a declared
+// decomposition. The argument pack and the index pack have equal length (guaranteed by the count
+// check in `ComposableFrom`), so the fold expands them in lockstep.
 template<auto R, typename Rep, typename... Qs, std::size_t... Idxs>
 [[nodiscard]] consteval bool axis_quantities_convertible(std::index_sequence<Idxs...>)
 {
@@ -934,7 +938,7 @@ public:
   }
 
   template<RepresentationOf<quantity_spec> ToRep, UnitOf<quantity_spec> ToU>
-    requires detail::RepConstructibleFrom<ToRep, rep> && detail::ImplicitConversion<unit, rep, ToU{}, ToRep>
+    requires detail::RepConstructibleFrom<ToRep, rep> && detail::ImplicitUnitChange<unit, rep, ToU{}, ToRep>
   [[nodiscard]] constexpr QuantityOf<quantity_spec> auto in(ToU) const
   {
     return detail::sudo_cast<quantity<detail::make_reference(quantity_spec, ToU{}), ToRep>>(*this);
@@ -1049,7 +1053,7 @@ public:
   // Not `noexcept`, unlike the overloads above: converting to `ToRep` may throw, as a checked
   // representation does on overflow.
   template<RepresentationOf<quantity_spec> ToRep, UnitOf<quantity_spec> U>
-    requires detail::RepConstructibleFrom<ToRep, rep> && detail::ImplicitConversion<unit, rep, U{}, ToRep>
+    requires detail::RepConstructibleFrom<ToRep, rep> && detail::ImplicitUnitChange<unit, rep, U{}, ToRep>
   [[nodiscard]] constexpr RepresentationOf<quantity_spec> auto numerical_value_in(U) const
   {
     return in<ToRep>(U{}).numerical_value_is_an_implementation_detail_;

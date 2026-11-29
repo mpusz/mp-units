@@ -56,6 +56,21 @@ MP_UNITS_EXPORT template<QuantitySpec From, QuantitySpec To>
 
 }  // namespace utility
 
+namespace detail {
+
+// Whether a unit whose quantity specification is `from` may measure a quantity of `to`. The kind of
+// a unit reaches through a `subkind` of its own kind, although a quantity of that kind doesn't
+// convert to it implicitly. `isq::angular_measure[one]` is valid, while `1 * one` converts to it
+// only explicitly.
+template<QuantitySpec From, QuantitySpec To>
+[[nodiscard]] consteval bool unit_kind_convertible(From from, To to)
+{
+  return mp_units::detail::convertible(from, to) == conversion_rank::implicit ||
+         mp_units::detail::convertible<unit_kind>(from, to) == conversion_rank::implicit;
+}
+
+}  // namespace detail
+
 MP_UNITS_EXPORT_BEGIN
 
 template<QuantitySpec From, QuantitySpec To>

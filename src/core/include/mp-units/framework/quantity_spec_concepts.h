@@ -152,6 +152,9 @@ template<QuantitySpec QS>
   return qs._character_;
 }
 
+template<QuantitySpec From, QuantitySpec To>
+[[nodiscard]] consteval bool unit_kind_convertible(From from, To to);
+
 }  // namespace detail
 
 namespace utility {

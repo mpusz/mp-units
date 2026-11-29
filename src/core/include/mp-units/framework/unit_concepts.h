@@ -276,7 +276,7 @@ concept PrefixableUnit = Unit<T> && is_derived_from_specialization_of_v<T, named
 MP_UNITS_EXPORT template<typename U, auto QS>
 concept UnitOf =
   Unit<U> && QuantitySpec<MP_UNITS_NTTP_HACK(decltype(QS))> &&
-  (mp_units::utility::implicitly_convertible(get_quantity_spec(U{}), QS) ||
+  (mp_units::detail::unit_kind_convertible(get_quantity_spec(U{}), QS) ||
    (unsatisfied<"Unit '{}' is associated with quantity of kind '{}' which is not convertible to the '{}' quantity">(
      U{}, type_name(get_quantity_spec(U{})._quantity_spec_), type_name(QS))));
 

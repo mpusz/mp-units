@@ -15,6 +15,53 @@ This page documents the version history and changes for the **mp-units** library
       factor and the relativistic β, a relation that no quantity equation can state
 - feat: `hep::lorentz_factor` is defined as `hep::coordinate_time / hep::proper_time`, so
       the ratio of the two times converts to it explicitly
+- (!) fix: `1 * Hz` no longer converts to a `quantity<rad / s>`, not even explicitly.
+      50 Hz is about 314 rad/s (ω = 2π f), and the conversion would keep the number. A
+      kind has no conversion to a target that adds a declared kind, such as an angle, and
+      doesn't reach the tree of the kind's quantity, such as a frequency. Write
+      `2 * π * rad * f` instead. The reverse is closed the same way for a target that is
+      a kind: `quantity<Hz>(omega)` and `omega.in(Hz)` are ill-formed, and
+      `omega / (2 * π * rad)` gives the frequency. `quantity<isq::frequency[Hz]>(omega)`
+      stays ill-formed, as `rad / s` and `Hz` measure no common quantity. A typed target
+      in a unit of its own is still reached explicitly, as in
+      `quantity<isq::angular_momentum[kg * m2 / s]>(q)` with `q` in `kg m² rad / s`
+- (!) refactor: `isq::angular_frequency` and `isq_angle::angular_frequency` are defined
+      as `phase_angle * frequency` (ω = 2π f), so
+      `isq::phase_angle(2 * π * rad) * isq::frequency(f)` converts to it implicitly. A
+      typed `phase_angle / duration` converts to it only explicitly, as a duration isn't
+      necessarily a period duration
+- (!) refactor: `isq::phase_angle` is no longer declared with `subkind`, so a phase angle
+      adds to and compares with angles such as a rotational displacement. With the
+      `subkind` rule below, `quantity<isq::phase_angle[rad]> phase = 1 * rad;` and
+      `quantity<isq::angular_frequency[rad / s]> omega = 2 * rad / s;` would have been
+      ill-formed otherwise
+- (!) fix: a quantity of a kind converts implicitly only into quantities of that kind. A
+      quantity declared with `subkind` starts a kind of its own. A quantity of the
+      parent's kind now converts to it only explicitly, and the conversion back was
+      explicit already. `1 * rad + 1 * one`, `1 * rad == 1 * one`,
+      `quantity<isq::angular_measure[rad]> angle = 0.5 * one;`, and
+      `quantity<isq::loss_angle[rad]> delta = 0.1 * rad;` are ill-formed, and
+      `isq::angular_measure(0.5 * one)` and `isq::loss_angle(0.1 * rad)` say which
+      quantity is meant. The same holds for a declared kind written in the target, also as
+      one of its factors, so `1 / s` converts to a `quantity<rad / s>` and `1 * kg / m3`
+      to a _mass concentration of water_ only explicitly, and for the declared axes of a
+      vector decomposition, which a simple quantity such as `30 * km / h` no longer fills.
+      A unit of the parent's kind still measures the subkind, so
+      `isq::angular_measure[one]` is valid. `1 * deg + 1 * percent` used to be a hard
+      error inside the library, and the constraints of `operator+` now reject it
+- fix: a quantity declared with `subkind` under a parent that carries another declared
+      kind converts to that parent and from it explicitly also when squared, in a product
+      or in a quotient. Only the bare pair converted, and
+      `pow<2>(child)` to `pow<2>(parent)` was not even castable
+- fix: `q.in(u)`, `value_cast` and `numerical_value_in` ask whether the new unit
+      measures the quantity, not whether the two units' kinds relate on their own, so a
+      sampling rate in hertz times a duration converts to a unit of samples. A conversion
+      that changes the quantity still asks both, so `quantity<isq::frequency[Hz]>(omega)`
+      stays ill-formed
+- fix: the common unit of an angle unit and a unit of a number, such as `deg` and
+      `percent`, measures an angle, so
+      `isq::angular_measure(1. * percent) + isq::angular_measure(1. * deg)` compiles
+      instead of failing inside the library
 - (!) fix: `RepresentationOf` rejects a cv-qualified type and a reference. A `const`
       type already failed it, but a `volatile` one was accepted, and every arithmetic
       operation of the quantity then accessed a volatile object. Read a hardware register

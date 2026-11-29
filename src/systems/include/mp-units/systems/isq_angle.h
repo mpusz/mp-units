@@ -77,10 +77,10 @@ QUANTITY_SPEC(solid_angular_measure, angular::solid_angle,
               pow<2>(cotes_angle_constant) * isq::area / pow<2>(isq::radius), non_negative);
 QUANTITY_SPEC(rotational_displacement, angular_measure, cotes_angle_constant* isq::path_length / isq::radius);
 inline constexpr auto angular_displacement = rotational_displacement;
-QUANTITY_SPEC(phase_angle, angular_measure, subkind);
+QUANTITY_SPEC(phase_angle, angular_measure);
 QUANTITY_SPEC(angular_velocity, angular_displacement / isq::duration, quantity_tensor_order::vector);
 QUANTITY_SPEC(angular_acceleration, angular_velocity / isq::duration);
-QUANTITY_SPEC(angular_frequency, phase_angle / isq::duration);
+QUANTITY_SPEC(angular_frequency, phase_angle* isq::frequency);  // ω = 2π f (ISO 80000-3 defines it as dφ/dt)
 QUANTITY_SPEC(angular_repetency, phase_angle / isq::wavelength, non_negative);
 inline constexpr auto angular_wavenumber = angular_repetency;
 QUANTITY_SPEC(wave_vector, angular_repetency, quantity_tensor_order::vector);

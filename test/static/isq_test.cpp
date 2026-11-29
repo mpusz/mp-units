@@ -599,6 +599,16 @@ static_assert(utility::implicitly_convertible(isq::electron_density * isq::hole_
 static_assert(utility::explicitly_convertible(pow<1, 2>(isq::electron_density * isq::hole_density),
                                               isq::intrinsic_carrier_density));
 
+// a quantity converts implicitly from and to its own equation also when that equation names its parent:
+// pairing the modulus with the stress would leave the strain without a partner
+static_assert(utility::implicitly_convertible(isq::normal_stress / isq::relative_linear_strain,
+                                              isq::modulus_of_elasticity));
+static_assert(utility::implicitly_convertible(isq::modulus_of_elasticity,
+                                              isq::normal_stress / isq::relative_linear_strain));
+static_assert(utility::implicitly_convertible(isq::shear_stress / isq::shear_strain, isq::modulus_of_rigidity));
+static_assert(utility::implicitly_convertible(isq::pressure / isq::relative_volume_strain,
+                                              isq::modulus_of_compression));
+
 // vibrational modes and electronic states are both counts, but adding one to the other is
 // meaningless, so each is a kind of its own below the shared count parent
 static_assert(!utility::implicitly_convertible(isq::number_of_states, isq::number_of_vibrational_modes));
@@ -622,8 +632,31 @@ static_assert(detail::find_common_quantity_spec(isq::lower_critical_magnetic_flu
 static_assert(!utility::castable(isq::frequency * isq::width, isq::activity* isq::length));
 static_assert(utility::implicitly_convertible(isq::radiant_intensity * isq::solid_angular_measure, isq::radiant_flux));
 static_assert(!utility::castable(isq::irradiance / isq::wavelength, isq::spectral_radiant_exitance));
-static_assert(utility::explicitly_convertible(isq::radiance, isq::radiant_flux / isq::area));
-static_assert(!utility::implicitly_convertible(isq::radiance, isq::radiant_flux / isq::area));
+// radiance is radiant intensity per area, and radiant intensity is radiant flux per solid angle. The
+// solid angle doesn't drop out, as between `illuminance` and `cd/m²`
+static_assert(!utility::castable(isq::radiance, isq::radiant_flux / isq::area));
+
+// a twin, defined as a quantity of another tree times a dimensionless remainder with a declared kind
+// (ω = 2π f, modeled as `phase_angle * frequency`), stays apart from that tree unless the other side
+// brings the kind or the twin's own side cancels it
+static_assert(!utility::castable(pow<2>(isq::frequency), pow<2>(isq::angular_frequency)));
+static_assert(!utility::castable(isq::frequency / isq::length, isq::angular_frequency / isq::width));
+static_assert(!utility::castable(pow<2>(isq::angular_frequency), kind_of<pow<2>(isq::frequency)>));
+static_assert(!utility::castable(isq::illuminance, kind_of<isq::luminous_intensity / pow<2>(isq::length)>));
+// also where only a named target's equation brings the twin in
+static_assert(!UnitOf<decltype(one / (Hz * m3)), isq::density_of_vibrational_states>);
+static_assert(UnitOf<decltype(s / m3), isq::density_of_vibrational_states>);
+static_assert(utility::explicitly_convertible(isq::angular_measure * isq::frequency, isq::angular_frequency));
+static_assert(utility::implicitly_convertible(isq::frequency * isq::wavelength, isq::phase_speed));
+static_assert(utility::implicitly_convertible(isq::luminous_intensity * isq::solid_angular_measure,
+                                              isq::luminous_flux));
+
+// a kind of `frequency` doesn't take an angle beside it, so the two-step route from it to `angular_frequency`
+// through `phase_angle * frequency` is closed, also for the kind factor of a mixed source
+static_assert(!utility::castable(kind_of<isq::frequency>, isq::phase_angle* isq::frequency));
+static_assert(!utility::castable(isq::phase_angle * isq::frequency, kind_of<isq::frequency>));
+static_assert(utility::implicitly_convertible(isq::phase_angle * isq::frequency, isq::angular_frequency));
+static_assert(!utility::castable(kind_of<isq::frequency> * isq::mass, isq::angular_measure / isq::time * isq::mass));
 
 // trading one declared kind for another is not a conversion
 static_assert(!utility::castable(isq::photon_flux / isq::solid_angular_measure, isq::transfer_rate));
@@ -759,8 +792,68 @@ static_assert(utility::explicitly_convertible(isq::angular_velocity * isq::radiu
 static_assert(utility::implicitly_convertible(isq::angular_velocity * isq::radius / isq::angular_measure / isq::speed,
                                               dimensionless));
 
-// a source kind is exempt from the cap on gained kinds
-static_assert(utility::implicitly_convertible(kind_of<dimensionless>, isq::angular_measure));
+// a source kind is exempt from the cap on a kind gained in an equation: `kg m²` is a unit of
+// `moment_of_inertia`, which is defined over `angular_velocity`
+static_assert(utility::implicitly_convertible(kind_of<isq::mass * pow<2>(isq::length)>, isq::moment_of_inertia));
+
+// but a sub-kind is another kind, so a kind of its parent reaches it only explicitly, whether the
+// sub-kind is the target or a factor of it
+static_assert(!utility::implicitly_convertible(kind_of<dimensionless>, isq::angular_measure));
+static_assert(utility::explicitly_convertible(kind_of<dimensionless>, isq::angular_measure));
+static_assert(!utility::implicitly_convertible(kind_of<isq::mass_density>, isq::mass_concentration_of_water));
+static_assert(!utility::implicitly_convertible(kind_of<isq::mass / pow<3>(isq::length)>,
+                                               isq::mass_concentration_of_water));
+static_assert(!utility::implicitly_convertible(kind_of<inverse(isq::time)>, isq::angular_measure / isq::time));
+static_assert(utility::explicitly_convertible(kind_of<inverse(isq::time)>, isq::angular_measure / isq::time));
+
+// a phase angle is an angle, not a kind of its own, so `rad` reaches it and the quantities defined over it
+static_assert(utility::implicitly_convertible(kind_of<isq::angular_measure>, isq::phase_angle));
+static_assert(utility::implicitly_convertible(kind_of<isq::angular_measure / isq::time>, isq::angular_frequency));
+static_assert(utility::implicitly_convertible(kind_of<isq::angular_measure / isq::length>, isq::angular_repetency));
+static_assert(!utility::implicitly_convertible(kind_of<isq::angular_measure>, isq::loss_angle));
+
+// angular frequency is defined as ω = 2π f, the phase angle of one cycle times the frequency, so a
+// phase angle times an activity is no angular frequency, and a typed phase angle per duration reaches it
+// only explicitly
+static_assert(utility::implicitly_convertible(isq::phase_angle * isq::frequency, isq::angular_frequency));
+static_assert(!utility::castable(isq::phase_angle * isq::activity, isq::angular_frequency));
+static_assert(!utility::implicitly_convertible(isq::phase_angle / isq::duration, isq::angular_frequency));
+static_assert(utility::explicitly_convertible(isq::phase_angle / isq::duration, isq::angular_frequency));
+
+// a kind that gains a declared kind while the target doesn't reach the tree of a named factor of the
+// kind has no conversion: 50 Hz is not 50 rad/s, while `1/s` becomes `rad/s` explicitly
+static_assert(!utility::castable(kind_of<isq::frequency>, isq::angular_measure / isq::time));
+static_assert(!utility::castable(kind_of<isq::activity>, isq::angular_measure / isq::time));
+static_assert(utility::explicitly_convertible(kind_of<inverse(isq::time)>, isq::angular_measure / isq::time));
+static_assert(utility::implicitly_convertible(kind_of<isq::frequency>, inverse(isq::time)));
+
+// and the other way round, into a kind: a kind that loses a declared kind while it doesn't reach the
+// tree of a named factor of the target kind has no conversion either, so `rad/s` is no `Hz`
+static_assert(!utility::castable(kind_of<isq::angular_measure / isq::time>, kind_of<isq::frequency>));
+static_assert(utility::explicitly_convertible(kind_of<isq::angular_measure / isq::time>, inverse(isq::time)));
+
+// the engine can't tell a cycle from a radian, so a kind target without the angle is out of reach also
+// where no 2π is involved; a unit without the angle, or a typed target, still gets there
+static_assert(!utility::castable(kind_of<isq::force * isq::length * isq::angular_measure>, kind_of<isq::energy>));
+static_assert(!utility::castable(kind_of<isq::angular_measure * isq::length / isq::time>, kind_of<isq::speed>));
+static_assert(!utility::castable(kind_of<isq::angular_measure * isq::mass * isq::length / isq::time>,
+                                 kind_of<isq::momentum>));
+static_assert(utility::explicitly_convertible(kind_of<isq::angular_measure * isq::length / isq::time>,
+                                              kind_of<isq::length / isq::time>));
+static_assert(utility::explicitly_convertible(kind_of<isq::angular_measure * isq::length / isq::time>, isq::speed));
+
+// a typed target names the quantity it wants, so dropping the angle into it stays explicit, also where
+// the ISQ definition has no angle, as for angular momentum
+static_assert(utility::explicitly_convertible(kind_of<isq::angular_measure / isq::time>, isq::frequency));
+static_assert(utility::explicitly_convertible(
+  kind_of<isq::mass * pow<2>(isq::length) * isq::angular_measure / isq::time>, isq::angular_momentum));
+static_assert(!utility::implicitly_convertible(
+  kind_of<isq::mass * pow<2>(isq::length) * isq::angular_measure / isq::time>, isq::angular_momentum));
+static_assert(
+  utility::explicitly_convertible(kind_of<isq::mass * pow<2>(isq::length) * isq::angular_measure / isq::time>,
+                                  kind_of<isq::mass * pow<2>(isq::length) / isq::time>));
+static_assert(utility::implicitly_convertible(kind_of<isq::mass * pow<2>(isq::length) / isq::time>,
+                                              isq::angular_momentum));
 
 // a kind of a derived quantity can still rank `cast`
 static_assert(utility::castable(kind_of<inverse(isq::repetency)>, isq::height));
@@ -827,5 +920,28 @@ static_assert(!utility::implicitly_convertible(turn_rate_kind, isq::angular_velo
 static_assert(utility::explicitly_convertible(isq::angular_velocity, turn_rate_kind));
 static_assert(utility::explicitly_convertible(kind_of<isq::angular_velocity>, turn_rate_kind));
 static_assert(!utility::implicitly_convertible(kind_of<isq::angular_velocity>, turn_rate_kind));
+
+// the child's own kind and the angle its parent carries are related kinds, so their trade is explicit
+// wherever the two quantities meet: squared, in a product, in a quotient, and against the parent's
+// equation. A trade with an unrelated kind stays `none`.
+static_assert(utility::explicitly_convertible(pow<2>(turn_rate_kind), pow<2>(isq::angular_velocity)));
+static_assert(!utility::implicitly_convertible(pow<2>(turn_rate_kind), pow<2>(isq::angular_velocity)));
+static_assert(utility::explicitly_convertible(pow<2>(isq::angular_velocity), pow<2>(turn_rate_kind)));
+static_assert(utility::explicitly_convertible(turn_rate_kind * isq::mass, isq::angular_velocity* isq::mass));
+static_assert(utility::explicitly_convertible(turn_rate_kind / isq::length, isq::angular_velocity / isq::width));
+static_assert(utility::explicitly_convertible(isq::angular_velocity / isq::width, turn_rate_kind / isq::length));
+static_assert(utility::explicitly_convertible(turn_rate_kind, isq::angular_measure / isq::time));
+static_assert(utility::explicitly_convertible(isq::angular_measure / isq::time, turn_rate_kind));
+static_assert(!utility::castable(turn_rate_kind, isq::solid_angular_measure / isq::time));
+static_assert(!utility::castable(isq::solid_angular_measure / isq::time, turn_rate_kind));
+static_assert(!utility::castable(pow<2>(isq::angular_measure), pow<2>(isq::solid_angular_measure)));
+
+// an ancestor and its descendant convert explicitly also when the kinds they trade are unrelated: the
+// grandchild's own equation carries a count, and only its grandparent carries the angle
+QUANTITY_SPEC(count_rate, turn_rate, isq::number_of_entities / isq::duration);
+static_assert(utility::explicitly_convertible(count_rate, turn_rate));
+static_assert(utility::explicitly_convertible(count_rate, isq::angular_velocity));
+static_assert(utility::explicitly_convertible(isq::angular_velocity, count_rate));
+static_assert(!utility::implicitly_convertible(count_rate, isq::angular_velocity));
 
 }  // namespace

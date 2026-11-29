@@ -45,6 +45,13 @@ namespace mp_units::detail {
 // The four outcomes a user sees. The public predicates are thresholds on this order.
 enum class conversion_rank : std::int8_t { none, cast, explicit_only, implicit };
 
+// What the source of a conversion is. A `kind_of<K>` source has not committed to a position below
+// `K`, but as a quantity it stays a quantity of kind `K`. A quantity below a `subkind` of `K` is of
+// another kind and is reached only explicitly. The kind of a unit only asks whether the unit may
+// measure a quantity in the tree of `K`, and there a `subkind` is no boundary, so `one` measures
+// `isq::angular_measure`. A kind boundary that ranks `none` applies to the kind of a unit as well.
+enum kind_source : std::int8_t { not_a_kind, quantity_kind, unit_kind };
+
 // The rank of a conversion is its weakest step.
 [[nodiscard]] consteval conversion_rank weaker(conversion_rank lhs, conversion_rank rhs)
 {
@@ -113,9 +120,10 @@ template<QuantitySpec Q>
 // The tree rule: two named quantity specifications relate through their positions in the tree
 // alone. Equations are never consulted here.
 
-// A source `kind_of<K>` has not committed to a position below `K`, so a downcast from it is implicit.
-// Leaving a declared kind on the way up stays explicit for any source.
-template<typename From, typename To, bool SourceIsKind = false>
+// A source `kind_of<K>` has not committed to a position below `K`, so a downcast from it is implicit
+// as long as it stays within the kind. Leaving a declared kind on the way up stays explicit for any
+// source.
+template<typename From, typename To, kind_source SourceIsKind = not_a_kind>
 [[nodiscard]] consteval conversion_rank convertible_named()
 {
   using enum conversion_rank;
@@ -126,25 +134,29 @@ template<typename From, typename To, bool SourceIsKind = false>
   else if constexpr (detail::is_ancestor_or_self<To, From>())
     return std::is_same_v<kind_root<From>, kind_root<To>> ? implicit : explicit_only;
   else if constexpr (detail::is_ancestor_or_self<From, To>())
-    return SourceIsKind ? implicit : explicit_only;
+    return SourceIsKind == unit_kind ||
+               (SourceIsKind == quantity_kind && std::is_same_v<kind_root<From>, kind_root<To>>)
+             ? implicit
+             : explicit_only;
   else
     return std::is_same_v<kind_root<From>, kind_root<To>> ? cast : none;
 }
 
-// The kind rules for a named kind root `K`. `kind_of<K>` means "any quantity of the tree of `K`,
+// The kind rules for a named kind root `K`. `kind_of<K>` means "any quantity of the kind `K`,
 // which one is not known yet". It has no fixed position in the tree and so no sibling. A
 // conversion between a kind of a named root and a named quantity never ranks `cast`. (A kind of a
 // derived root goes through the equation rules instead, where a factor can meet a sibling:
 // `kind_of<acceleration * time>` to `special_speed` meets `velocity` as a sibling.)
 
-// `kind_of<K> -> To` (and `kind_of<K> -> kind_of<To>`): the kind may be specialized freely, through
-// sub-kind roots as well. Above its root it leaves a declared kind.
-template<typename K, typename To>
+// `kind_of<K> -> To` (and `kind_of<K> -> kind_of<To>`): the kind may be specialized freely within
+// the kind `K`. Below a `subkind` of `K` is another kind, which only the kind of a unit reaches
+// implicitly. Above its root it leaves a declared kind.
+template<typename K, typename To, kind_source Source>
 [[nodiscard]] consteval conversion_rank convertible_from_kind()
 {
   using enum conversion_rank;
   if constexpr (detail::is_ancestor_or_self<K, To>())
-    return implicit;
+    return Source == unit_kind || std::is_same_v<kind_root<To>, K> ? implicit : explicit_only;
   else if constexpr (detail::is_ancestor_or_self<To, K>())
     return explicit_only;
   else

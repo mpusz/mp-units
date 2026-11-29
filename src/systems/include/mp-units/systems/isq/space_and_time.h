@@ -73,7 +73,7 @@ QUANTITY_SPEC(curvature, inverse(radius_of_curvature), non_negative);
 QUANTITY_SPEC(volume, pow<3>(length), non_negative);
 QUANTITY_SPEC(rotational_displacement, angular_measure, path_length / radius);
 inline constexpr auto angular_displacement = rotational_displacement;
-QUANTITY_SPEC(phase_angle, angular_measure, subkind);
+QUANTITY_SPEC(phase_angle, angular_measure);
 QUANTITY_SPEC(speed, length / time, non_negative);        // differs from ISO 80000
 QUANTITY_SPEC(velocity, speed, displacement / duration);  // vector  // differs from ISO 80000
 QUANTITY_SPEC(acceleration, velocity / duration);         // vector
@@ -83,7 +83,7 @@ QUANTITY_SPEC(angular_acceleration, angular_velocity / duration);
 QUANTITY_SPEC(time_constant, duration);
 QUANTITY_SPEC(rotation, dimensionless);
 QUANTITY_SPEC(rotational_frequency, rotation / duration);
-QUANTITY_SPEC(angular_frequency, phase_angle / duration);
+QUANTITY_SPEC(angular_frequency, phase_angle* frequency);  // ω = 2π f (ISO 80000-3 defines it as dφ/dt)
 QUANTITY_SPEC(wavelength, length);
 QUANTITY_SPEC(repetency, inverse(wavelength), non_negative);
 inline constexpr auto wavenumber = repetency;

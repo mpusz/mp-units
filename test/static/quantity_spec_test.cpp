@@ -68,6 +68,7 @@ QUANTITY_SPEC_(wavelength, length);
 QUANTITY_SPEC_(position_vector, length, quantity_tensor_order::vector);
 QUANTITY_SPEC_(displacement, length, quantity_tensor_order::vector);
 QUANTITY_SPEC_(period_duration, time);
+QUANTITY_SPEC_(time_constant, time);
 QUANTITY_SPEC_(rotation, dimensionless);
 QUANTITY_SPEC_(repetency, inverse(wavelength), non_negative);
 QUANTITY_SPEC_(frequency, inverse(period_duration), non_negative);
@@ -78,6 +79,7 @@ QUANTITY_SPEC_(angular_measure, dimensionless, arc_length / radius, subkind);
 QUANTITY_SPEC_(special_angular_measure, angular_measure);
 QUANTITY_SPEC_(rotational_displacement, angular_measure, path_length / radius);
 QUANTITY_SPEC_(phase_angle, angular_measure);
+QUANTITY_SPEC_(restated_angle, angular_measure, angular_measure * length / width);
 QUANTITY_SPEC_(solid_angular_measure, dimensionless, area / pow<2>(radius), subkind, non_negative);
 QUANTITY_SPEC_(dimensionless_rate, dimensionless / time);
 QUANTITY_SPEC_(angular_measure_rate, angular_measure / time);
@@ -135,8 +137,12 @@ QUANTITY_SPEC_(pixel_count, dimensionless);
 QUANTITY_SPEC_(pixel_x, pixel_count);
 QUANTITY_SPEC_(pixel_y, pixel_count);
 QUANTITY_SPEC_(pixel_area, dimensionless, pixel_x * pixel_y);
+QUANTITY_SPEC_(scaled_pixel_area, dimensionless, pixel_x* pixel_y* time / period_duration);
 QUANTITY_SPEC_(pixel_pitch, length, length / pixel_count);
 QUANTITY_SPEC_(image_width, length, pixel_pitch * pixel_count);
+QUANTITY_SPEC_(geometric_mean_length, length, sqrt(width * height));
+QUANTITY_SPEC_(geometric_mean_kind, length, sqrt(width * height), subkind);
+QUANTITY_SPEC_(aspect_length, length, width* height / radius);
 
 // V2 workaround: altitude and depth are signed coordinates (can be negative)
 QUANTITY_SPEC_(altitude, length);                    // signed vertical coordinate
@@ -849,8 +855,11 @@ static_assert(convertible(kind_of<energy>, energy) == implicit);
 static_assert(convertible(kind_of<energy>, potential_energy) == implicit);
 static_assert(convertible(kind_of<energy>, kinetic_energy) == implicit);
 static_assert(convertible(kind_of<dimensionless>, rotation) == implicit);
-static_assert(convertible(kind_of<dimensionless>, angular_measure) == implicit);
-static_assert(convertible(kind_of<dimensionless>, rotational_displacement) == implicit);
+
+// a kind to a quantity below a sub-kind of its tree, which is of another kind
+static_assert(convertible(kind_of<dimensionless>, angular_measure) == explicit_only);
+static_assert(convertible(kind_of<dimensionless>, rotational_displacement) == explicit_only);
+static_assert(convertible(kind_of<angular_measure>, phase_angle) == implicit);  // a child, not a sub-kind
 
 // kind to a type of a different dimension
 static_assert(convertible(kind_of<length>, mass) == none);
@@ -903,7 +912,7 @@ static_assert(convertible(length / pow<2>(time), kind_of<acceleration>) == expli
 static_assert(convertible(mass * pow<2>(length) / pow<2>(time), kind_of<energy>) == implicit);
 
 // converting kind to a kind
-static_assert(convertible(kind_of<dimensionless>, kind_of<angular_measure>) == implicit);
+static_assert(convertible(kind_of<dimensionless>, kind_of<angular_measure>) == explicit_only);
 static_assert(convertible(kind_of<angular_measure>, kind_of<dimensionless>) == explicit_only);
 
 // converting derived kind to a kind
@@ -965,7 +974,7 @@ static_assert(convertible(angular_measure_rate * radius, speed) == explicit_only
 static_assert(convertible(angular_measure / solid_angular_measure, dimensionless) == explicit_only);
 static_assert(convertible(special_angular_measure / angular_measure, dimensionless) == implicit);
 static_assert(convertible(angular_measure / time, dimensionless_rate) == explicit_only);
-static_assert(convertible(kind_of<dimensionless>, angular_measure) == implicit);
+static_assert(convertible(kind_of<dimensionless>, angular_measure) == explicit_only);
 static_assert(convertible(dimensionless / angular_measure, dimensionless) == explicit_only);
 static_assert(convertible(kinetic_energy / (angular_measure * mass * pow<2>(speed)), dimensionless) == explicit_only);
 static_assert(convertible(inverse(phase_angle), radius / arc_length) == explicit_only);
@@ -986,6 +995,34 @@ static_assert(convertible(north_speed * energy, east_speed* energy) == cast);
 static_assert(convertible(electromagnetism_power * time / period_duration, active_power) == implicit);
 static_assert(convertible(active_power, electromagnetism_power* time / period_duration) == implicit);
 static_assert(convertible(pow<2>(active_power), pow<2>(electromagnetism_power* time / period_duration)) == implicit);
+
+// the equation doesn't have to be matched exactly: an ingredient that converts implicitly to one of
+// the equation converts as well, while the reverse is a downcast
+static_assert(convertible(electromagnetism_power * time_constant / period_duration, active_power) == implicit);
+static_assert(convertible(active_power, electromagnetism_power* time_constant / period_duration) == explicit_only);
+
+// an equation that names only an ancestor of the quantity's own tree is still its definition
+static_assert(convertible(pixel_pitch, length / pixel_count) == implicit);
+static_assert(convertible(length / pixel_count, pixel_pitch) == implicit);
+
+// a product of its own tree is expanded before pairing, so a later upcast of a factor stays implicit
+static_assert(convertible(geometric_mean_length, sqrt(width* height)) == implicit);
+static_assert(convertible(sqrt(width * height), geometric_mean_length) == implicit);
+static_assert(convertible(aspect_length, width* height / radius) == implicit);
+static_assert(convertible(aspect_length, length* height / radius) == implicit);
+static_assert(convertible(aspect_length, width* length / radius) == implicit);
+
+// a declared kind defined over its own tree converts to its equation explicitly, as it does to its parent
+static_assert(convertible(geometric_mean_kind, sqrt(width* height)) == explicit_only);
+static_assert(convertible(sqrt(width * height), geometric_mean_kind) == explicit_only);
+static_assert(convertible(pow<2>(geometric_mean_kind), width* height) == explicit_only);
+static_assert(convertible(geometric_mean_kind, length) == explicit_only);
+
+// an equation over the quantity's own tree and other trees
+static_assert(convertible(scaled_pixel_area, pixel_count* pixel_y) == implicit);
+static_assert(convertible(pixel_count * pixel_y, scaled_pixel_area) == explicit_only);
+static_assert(convertible(pixel_x * pixel_y * time / period_duration, scaled_pixel_area) == implicit);
+static_assert(convertible(scaled_pixel_area, pixel_x * pixel_y * time / period_duration) == implicit);
 
 // a factor whose equation names a sibling is expanded rather than paired with that sibling
 static_assert(convertible(image_width / pixel_count, pixel_pitch) == implicit);
@@ -1033,8 +1070,8 @@ static_assert(convertible(pow<2>(frequency) * mass, pow<2>(activity) * mass) == 
 static_assert(convertible(frequency * mass, mass / time) == implicit);
 static_assert(convertible(energy / torque, dimensionless) == implicit);
 
-// a kind converts implicitly into the sub-kinds of its tree
-static_assert(convertible(kind_of<dimensionless>, storage_capacity) == implicit);
+// a kind reaches the sub-kinds of its tree only explicitly
+static_assert(convertible(kind_of<dimensionless>, storage_capacity) == explicit_only);
 static_assert(convertible(kind_of<acceleration * time>, special_speed) == cast);
 
 // nested kinds
@@ -1064,11 +1101,11 @@ static_assert(convertible(dimensionless, solid_angular_measure) == explicit_only
 static_assert(convertible(dimensionless, kind_of<angular_measure>) == explicit_only);
 static_assert(convertible(dimensionless, kind_of<solid_angular_measure>) == explicit_only);
 
-static_assert(convertible(kind_of<dimensionless>, angular_measure) == implicit);
-static_assert(convertible(kind_of<dimensionless>, solid_angular_measure) == implicit);
+static_assert(convertible(kind_of<dimensionless>, angular_measure) == explicit_only);
+static_assert(convertible(kind_of<dimensionless>, solid_angular_measure) == explicit_only);
 
-static_assert(convertible(kind_of<dimensionless>, kind_of<angular_measure>) == implicit);
-static_assert(convertible(kind_of<dimensionless>, kind_of<solid_angular_measure>) == implicit);
+static_assert(convertible(kind_of<dimensionless>, kind_of<angular_measure>) == explicit_only);
+static_assert(convertible(kind_of<dimensionless>, kind_of<solid_angular_measure>) == explicit_only);
 
 // derived nested kinds
 static_assert(convertible(dimensionless / time, dimensionless / time) == implicit);
@@ -1101,11 +1138,11 @@ static_assert(convertible(dimensionless / time, solid_angular_measure / time) ==
 static_assert(convertible(dimensionless / time, kind_of<angular_measure / time>) == explicit_only);
 static_assert(convertible(dimensionless / time, kind_of<solid_angular_measure / time>) == explicit_only);
 
-static_assert(convertible(kind_of<dimensionless / time>, angular_measure / time) == implicit);
-static_assert(convertible(kind_of<dimensionless / time>, solid_angular_measure / time) == implicit);
+static_assert(convertible(kind_of<dimensionless / time>, angular_measure / time) == explicit_only);
+static_assert(convertible(kind_of<dimensionless / time>, solid_angular_measure / time) == explicit_only);
 
-static_assert(convertible(kind_of<dimensionless / time>, kind_of<angular_measure / time>) == implicit);
-static_assert(convertible(kind_of<dimensionless / time>, kind_of<solid_angular_measure / time>) == implicit);
+static_assert(convertible(kind_of<dimensionless / time>, kind_of<angular_measure / time>) == explicit_only);
+static_assert(convertible(kind_of<dimensionless / time>, kind_of<solid_angular_measure / time>) == explicit_only);
 
 // named derived nested kinds
 static_assert(convertible(dimensionless_rate, dimensionless_rate) == implicit);
@@ -1165,16 +1202,18 @@ static_assert(convertible(dimensionless_rate, kind_of<angular_measure / time>) =
 static_assert(convertible(dimensionless_rate, solid_angular_measure / time) == explicit_only);
 static_assert(convertible(dimensionless_rate, kind_of<solid_angular_measure / time>) == explicit_only);
 
-static_assert(convertible(kind_of<dimensionless_rate>, angular_measure / time) == implicit);
-static_assert(convertible(kind_of<dimensionless_rate>, solid_angular_measure / time) == implicit);
+// a kind of a named rate leaves its tree for an angle per time, as `Hz` would for `rad/s`
+static_assert(convertible(kind_of<dimensionless_rate>, angular_measure / time) == none);
+static_assert(convertible(kind_of<dimensionless_rate>, solid_angular_measure / time) == none);
 
-static_assert(convertible(kind_of<dimensionless_rate>, kind_of<angular_measure / time>) == implicit);
-static_assert(convertible(kind_of<dimensionless_rate>, kind_of<solid_angular_measure / time>) == implicit);
+static_assert(convertible(kind_of<dimensionless_rate>, kind_of<angular_measure / time>) == none);
+static_assert(convertible(kind_of<dimensionless_rate>, kind_of<solid_angular_measure / time>) == none);
 
 static_assert(convertible(dimensionless / time, dimensionless_rate) == implicit);
 static_assert(convertible(angular_measure / time, dimensionless_rate) == explicit_only);
 static_assert(convertible(solid_angular_measure / time, dimensionless_rate) == explicit_only);
 
+// a typed target names the quantity it wants, so a kind of an angle per time reaches it explicitly
 static_assert(convertible(kind_of<dimensionless / time>, dimensionless_rate) == implicit);
 static_assert(convertible(kind_of<angular_measure / time>, dimensionless_rate) == explicit_only);
 static_assert(convertible(kind_of<solid_angular_measure / time>, dimensionless_rate) == explicit_only);
@@ -1183,9 +1222,11 @@ static_assert(convertible(dimensionless / time, kind_of<dimensionless_rate>) == 
 static_assert(convertible(angular_measure / time, kind_of<dimensionless_rate>) == explicit_only);
 static_assert(convertible(solid_angular_measure / time, kind_of<dimensionless_rate>) == explicit_only);
 
+// but a kind target doesn't: the kind leaves the angle and reaches no named rate, as `rad/s` would for
+// `Hz`
 static_assert(convertible(kind_of<dimensionless / time>, kind_of<dimensionless_rate>) == implicit);
-static_assert(convertible(kind_of<angular_measure / time>, kind_of<dimensionless_rate>) == explicit_only);
-static_assert(convertible(kind_of<solid_angular_measure / time>, kind_of<dimensionless_rate>) == explicit_only);
+static_assert(convertible(kind_of<angular_measure / time>, kind_of<dimensionless_rate>) == none);
+static_assert(convertible(kind_of<solid_angular_measure / time>, kind_of<dimensionless_rate>) == none);
 
 static_assert(convertible(angular_measure / time, solid_angular_measure_rate) == none);
 static_assert(convertible(angular_measure / time, kind_of<solid_angular_measure_rate>) == none);
@@ -1203,16 +1244,25 @@ static_assert(convertible(kind_of<dimensionless / time>, solid_angular_measure_r
 static_assert(convertible(kind_of<dimensionless / time>, kind_of<angular_measure_rate>) == implicit);
 static_assert(convertible(kind_of<dimensionless / time>, kind_of<solid_angular_measure_rate>) == implicit);
 
+// an angle whose equation names the angle again is still one angle: a declared kind of the `subkind`
+// chain counts once, also when the equation carries it
+static_assert(convertible(restated_angle, angular_measure) == implicit);
+static_assert(convertible(restated_angle * length / width, angular_measure) == implicit);
+static_assert(convertible(angular_measure, restated_angle) == explicit_only);
+
 // detail::find_common_quantity_spec
+template<auto Q1, auto Q2>
+concept have_common_quantity_spec = requires { detail::find_common_quantity_spec(Q1, Q2); };
+
 static_assert(detail::find_common_quantity_spec(length, length) == length);
 static_assert(detail::find_common_quantity_spec(kind_of<length>, kind_of<length>) == kind_of<length>);
 static_assert(detail::find_common_quantity_spec(kind_of<length>, length) == length);
 static_assert(detail::find_common_quantity_spec(length, kind_of<length>) == length);
 static_assert(detail::find_common_quantity_spec(width, kind_of<length>) == width);
 static_assert(detail::find_common_quantity_spec(kind_of<length>, width) == width);
-static_assert(detail::find_common_quantity_spec(kind_of<dimensionless>, kind_of<angular_measure>) ==
-              kind_of<angular_measure>);
-static_assert(detail::find_common_quantity_spec(kind_of<dimensionless>, angular_measure) == angular_measure);
+static_assert(!have_common_quantity_spec<kind_of<dimensionless>, kind_of<angular_measure>>);
+static_assert(!have_common_quantity_spec<kind_of<dimensionless>, angular_measure>);
+static_assert(!have_common_quantity_spec<dimensionless, angular_measure>);
 
 static_assert(detail::find_common_quantity_spec(width, height) == length);
 static_assert(detail::find_common_quantity_spec(distance, path_length) == path_length);
