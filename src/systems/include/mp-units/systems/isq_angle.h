@@ -84,8 +84,9 @@ QUANTITY_SPEC(angular_frequency, phase_angle* isq::frequency);  // ω = 2π f (I
 QUANTITY_SPEC(angular_repetency, phase_angle / isq::wavelength, non_negative);
 inline constexpr auto angular_wavenumber = angular_repetency;
 QUANTITY_SPEC(wave_vector, angular_repetency, quantity_tensor_order::vector);
-QUANTITY_SPEC(phase_speed, angular_frequency / angular_repetency);
-QUANTITY_SPEC(group_speed, angular_frequency / angular_repetency);
+QUANTITY_SPEC(phase_speed, isq::speed, angular_frequency / angular_repetency);
+QUANTITY_SPEC(group_speed, isq::speed, angular_frequency / angular_repetency,
+              possibly_negative);  // ISO: dω/dk, negative in backward-wave media
 QUANTITY_SPEC(phase_coefficient, phase_angle / isq::path_length);
 
 // mechanics
@@ -96,7 +97,7 @@ QUANTITY_SPEC(torque, moment_of_force, quantity_tensor_order::scalar);
 QUANTITY_SPEC(angular_impulse, angular_momentum, moment_of_force* isq::time);  // vector
 
 // electromagnetism
-QUANTITY_SPEC(phase_speed_of_electromagnetic_waves, angular_frequency / angular_wavenumber);
+QUANTITY_SPEC(phase_speed_of_electromagnetic_waves, phase_speed);
 QUANTITY_SPEC(phase_difference, phase_angle);
 QUANTITY_SPEC(loss_angle, angular_measure, subkind);
 

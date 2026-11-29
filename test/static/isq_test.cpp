@@ -98,7 +98,7 @@ static_assert(verify(isq::wavenumber, scalar, non_negative, one / m));
 static_assert(verify(isq::angular_repetency, scalar, non_negative, one / m));
 static_assert(verify(isq::wave_vector, vector, one / m));
 static_assert(verify(isq::angular_wavenumber, scalar, non_negative, one / m));
-static_assert(verify(isq::phase_speed, scalar, m / s));
+static_assert(verify(isq::phase_speed, scalar, non_negative, m / s));
 static_assert(verify(isq::group_speed, scalar, m / s));
 static_assert(verify(isq::damping_coefficient, scalar, non_negative, one / s));
 static_assert(verify(isq::logarithmic_decrement, scalar, one));
@@ -302,7 +302,7 @@ static_assert(verify(isq::coercive_field_strength, scalar, A / m));
 static_assert(verify(isq::magnetic_vector_potential, vector, J / (A * m), kg* m / (s2 * A)));
 static_assert(verify(isq::electromagnetic_energy_density, scalar, non_negative, J / m3, kg / (m * s2)));
 static_assert(verify(isq::Poynting_vector, vector, W / m2, kg / s3));
-static_assert(verify(isq::phase_speed_of_electromagnetic_waves, scalar, m / s));
+static_assert(verify(isq::phase_speed_of_electromagnetic_waves, scalar, non_negative, m / s));
 static_assert(verify(isq::speed_of_light_in_vacuum, scalar, non_negative, m / s));
 static_assert(verify(isq::light_speed_in_vacuum, scalar, non_negative, m / s));
 static_assert(verify(isq::luminal_speed, scalar, non_negative, m / s));
@@ -711,6 +711,18 @@ static_assert(utility::implicitly_convertible(isq::angular_frequency / isq::angu
 static_assert(!utility::implicitly_convertible(inverse(isq::wavelength), isq::angular_repetency));
 static_assert(utility::explicitly_convertible(inverse(isq::wavelength), isq::angular_repetency));
 
+// phase speed and group speed are speeds (ISO 80000-3 3-23.1, 3-23.2), so they reach `speed` implicitly,
+// a speed reaches them explicitly, and one is the other only by a cast; the phase speed of
+// electromagnetic waves (IEC 80000-6 6-35.1) is a phase speed
+static_assert(utility::implicitly_convertible(isq::phase_speed, isq::speed));
+static_assert(utility::implicitly_convertible(isq::group_speed, isq::speed));
+static_assert(!utility::implicitly_convertible(isq::speed, isq::group_speed));
+static_assert(utility::explicitly_convertible(isq::speed, isq::group_speed));
+static_assert(!utility::explicitly_convertible(isq::phase_speed, isq::group_speed));
+static_assert(utility::castable(isq::phase_speed, isq::group_speed));
+static_assert(utility::implicitly_convertible(kind_of<isq::speed>, isq::phase_speed));
+static_assert(utility::implicitly_convertible(isq::phase_speed_of_electromagnetic_waves, isq::phase_speed));
+
 // inductance and reluctance are defined over the total magnetic flux (IEC 80000-6 6-41.1, 6-39), so
 // an inductance's equation is a permeance's only explicitly (magnetic tension is a child of current)
 static_assert(utility::implicitly_convertible(isq::total_magnetic_flux / isq::electric_current, isq::inductance));
@@ -778,9 +790,25 @@ static_assert(utility::implicitly_convertible(isq::rotation, dimensionless));
 static_assert(!utility::implicitly_convertible(isq::angular_measure, dimensionless));
 static_assert(utility::explicitly_convertible(isq::angular_measure, dimensionless));
 
-// a declared kind behaves much like a dimension: it doesn't convert to its inverse or its square
+// a declared kind behaves much like a dimension: it doesn't convert to its inverse
 static_assert(!utility::castable(isq::angular_measure, inverse(isq::angular_measure)));
-static_assert(!utility::castable(pow<2>(isq::angular_measure), isq::solid_angular_measure));
+
+// the library defines a solid angle (ISO 80000-3 3-8) as an area over the square of a radius, which
+// the square of an angle (arc length over radius) reaches, so an angle squared is a solid angle explicitly and
+// `rad * rad` measures one; a single angle and the cube of an angle are not
+static_assert(utility::explicitly_convertible(pow<2>(isq::angular_measure), isq::solid_angular_measure));
+static_assert(!utility::implicitly_convertible(pow<2>(isq::angular_measure), isq::solid_angular_measure));
+static_assert(utility::explicitly_convertible(isq::solid_angular_measure, pow<2>(isq::angular_measure)));
+static_assert(UnitOf<decltype(rad * rad), isq::solid_angular_measure>);
+static_assert(UnitOf<decltype(deg * deg), isq::solid_angular_measure>);
+static_assert(!UnitOf<decltype(sr), pow<2>(isq::angular_measure)>);
+static_assert(!utility::castable(isq::angular_measure, isq::solid_angular_measure));
+static_assert(!UnitOf<decltype(rad), isq::solid_angular_measure>);
+static_assert(!UnitOf<decltype(sr), isq::angular_measure>);
+static_assert(!utility::castable(pow<3>(isq::angular_measure), isq::solid_angular_measure));
+static_assert(!UnitOf<decltype(rad * rad * rad), isq::solid_angular_measure>);
+static_assert(utility::explicitly_convertible(pow<2>(isq::phase_angle), isq::solid_angular_measure));
+static_assert(utility::explicitly_convertible(pow<2>(isq::rotational_displacement), isq::solid_angular_measure));
 
 // one declared kind lost and another gained is `none`, even with a factor common to both sides
 static_assert(!utility::castable(isq::angular_measure * isq::length, isq::solid_angular_measure* isq::length));
@@ -855,9 +883,17 @@ static_assert(
 static_assert(utility::implicitly_convertible(kind_of<isq::mass * pow<2>(isq::length) / isq::time>,
                                               isq::angular_momentum));
 
-// a kind of a derived quantity can still rank `cast`
-static_assert(utility::castable(kind_of<inverse(isq::repetency)>, isq::height));
-static_assert(!utility::explicitly_convertible(kind_of<inverse(isq::repetency)>, isq::height));
+// the factors that the equations of a kind bring in pair as kinds of their kind roots, so the
+// wavelength inside `repetency` is any length for `height`, while in the typed quotient it is a
+// sibling of `height`
+static_assert(utility::implicitly_convertible(kind_of<inverse(isq::repetency)>, isq::height));
+static_assert(utility::castable(inverse(isq::repetency), isq::height));
+static_assert(!utility::explicitly_convertible(inverse(isq::repetency), isq::height));
+// a plain number inside an equation stays what it is: the quality factor of `dose_equivalent` is no
+// strain, so `Sv` doesn't measure an absorbed dose times a strain
+static_assert(!utility::explicitly_convertible(kind_of<isq::dose_equivalent>,
+                                               isq::absorbed_dose* isq::relative_linear_strain));
+static_assert(!UnitOf<decltype(Sv), isq::absorbed_dose * isq::relative_linear_strain>);
 
 // different roots of one dimension stay apart unless an equation of one mentions the other's tree
 static_assert(!utility::castable(isq::frequency * isq::width, isq::activity* isq::length));
@@ -934,6 +970,9 @@ static_assert(utility::explicitly_convertible(turn_rate_kind, isq::angular_measu
 static_assert(utility::explicitly_convertible(isq::angular_measure / isq::time, turn_rate_kind));
 static_assert(!utility::castable(turn_rate_kind, isq::solid_angular_measure / isq::time));
 static_assert(!utility::castable(isq::solid_angular_measure / isq::time, turn_rate_kind));
+// the parent carries the angle in its numerator, so an angle gained in the other part is unrelated
+static_assert(!utility::castable(turn_rate_kind, inverse(isq::duration* isq::angular_measure)));
+static_assert(!utility::castable(inverse(isq::duration * isq::angular_measure), turn_rate_kind));
 static_assert(!utility::castable(pow<2>(isq::angular_measure), pow<2>(isq::solid_angular_measure)));
 
 // an ancestor and its descendant convert explicitly also when the kinds they trade are unrelated: the

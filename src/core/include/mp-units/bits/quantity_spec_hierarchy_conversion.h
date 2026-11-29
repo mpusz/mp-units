@@ -145,8 +145,9 @@ template<typename From, typename To, kind_source SourceIsKind = not_a_kind>
 // The kind rules for a named kind root `K`. `kind_of<K>` means "any quantity of the kind `K`,
 // which one is not known yet". It has no fixed position in the tree and so no sibling. A
 // conversion between a kind of a named root and a named quantity never ranks `cast`. (A kind of a
-// derived root goes through the equation rules instead, where a factor can meet a sibling:
-// `kind_of<acceleration * time>` to `special_speed` meets `velocity` as a sibling.)
+// derived root goes through the equation rules instead, where the factors its equations bring in pair
+// as kinds of their kind roots too: `kind_of<acceleration * time>` meets `special_speed` as a kind of
+// `speed`, not as the sibling `velocity`.)
 
 // `kind_of<K> -> To` (and `kind_of<K> -> kind_of<To>`): the kind may be specialized freely within
 // the kind `K`. Below a `subkind` of `K` is another kind, which only the kind of a unit reaches

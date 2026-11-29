@@ -42,7 +42,7 @@ import std;
 #endif
 
 // The equation rule: at least one side is a derived quantity specification. The rules named below
-// ("exact equation first", "different roots stay apart", "a product of its own tree", "pairing",
+// ("different roots stay apart", "expanding instead of pairing", "pairing",
 // "self-cancel only against an empty side", "reduce the deepest factor") are the ones the user's
 // guide page on quantity specification conversions describes, and the cap on the rank is the kind
 // boundary described there.
@@ -119,7 +119,7 @@ struct quantity_spec_factors<struct dimensionless> {
 };
 
 // Both inputs are sorted by `quantity_spec_less` with one element per base, and so is the result,
-// which the pairing walk and the exact equation check of the equation rule rely on.
+// which the pairing walk of the equation rule relies on.
 template<typename Lhs, typename Rhs>
 using merge_quantity_spec_factors = expr_consolidate<type_list_merge_sorted<Lhs, Rhs, type_list_of_quantity_spec_less>>;
 
@@ -292,31 +292,34 @@ template<typename Kind, typename... Ts>
   return (... || std::is_same_v<expr_type<Ts>, Kind>);
 }
 
-// Whether the quantity of the declared kind `Below` lies below a quantity that carries `Carried`.
-template<typename Below, typename Carried>
+// Whether the quantity of the declared kind `Below` lies below a quantity that carries `Carried`, in
+// the numerator (`InNum`) or the denominator of what that quantity carries.
+template<typename Below, typename Carried, bool InNum>
 [[nodiscard]] consteval bool ancestor_carries()
 {
   if constexpr (!HasParent<Below>)
     return false;
   else {
     using parent = parent_of<Below>;
-    return detail::holds_kind<Carried>(typename carried_kinds<parent>::num{}) ||
-           detail::holds_kind<Carried>(typename carried_kinds<parent>::den{}) ||
-           detail::ancestor_carries<parent, Carried>();
+    using carried = conditional<InNum, typename carried_kinds<parent>::num, typename carried_kinds<parent>::den>;
+    return detail::holds_kind<Carried>(carried{}) || detail::ancestor_carries<parent, Carried, InNum>();
   }
 }
 
-template<typename Kind, typename... Others>
+// `SamePart`: the two kinds sit in the same part of their sides, so the ancestor carries the other
+// one in its numerator; otherwise in its denominator.
+template<typename Kind, bool SamePart, typename... Others>
 [[nodiscard]] consteval bool related_to_any(type_list<Others...>)
 {
-  return (... ||
-          (detail::ancestor_carries<Kind, expr_type<Others>>() || detail::ancestor_carries<expr_type<Others>, Kind>()));
+  return (... || (detail::ancestor_carries<Kind, expr_type<Others>, SamePart>() ||
+                  detail::ancestor_carries<expr_type<Others>, Kind, SamePart>()));
 }
 
-template<typename Others, typename... Kinds>
+template<typename SameOthers, typename OtherOthers, typename... Kinds>
 [[nodiscard]] consteval bool all_related(type_list<Kinds...>)
 {
-  return (... && detail::related_to_any<expr_type<Kinds>>(Others{}));
+  return (... && (detail::related_to_any<expr_type<Kinds>, true>(SameOthers{}) ||
+                  detail::related_to_any<expr_type<Kinds>, false>(OtherOthers{})));
 }
 
 // A kind lost together with one gained is a trade. Two unrelated kinds traded are not a conversion
@@ -324,11 +327,82 @@ template<typename Others, typename... Kinds>
 // below a quantity that carries the other: a declared-kind child of `angular_velocity` defined
 // without the angle gains its own kind and lacks the angle its parent carries. Such a child and its
 // parent convert explicitly, and the check looks only at the kinds, so their squares and their
-// products with other factors do as well.
-template<typename Lost, typename Gained>
+// products with other factors do as well. The parent carries the angle in its numerator, so the child
+// is related only to an angle on the same side of the fraction as its own kind (`turn_rate_kind`
+// doesn't convert to `inverse(duration * angular_measure)`).
+template<typename LostNum, typename LostDen, typename GainedNum, typename GainedDen>
 [[nodiscard]] consteval bool related_trade()
 {
-  return detail::all_related<Gained>(Lost{}) && detail::all_related<Lost>(Gained{});
+  return detail::all_related<GainedNum, GainedDen>(LostNum{}) && detail::all_related<GainedDen, GainedNum>(LostDen{}) &&
+         detail::all_related<LostNum, LostDen>(GainedNum{}) && detail::all_related<LostDen, LostNum>(GainedDen{});
+}
+
+template<typename FromNum, typename FromDen, typename ToNum, typename ToDen, kind_source SourceIsKind,
+         bool TargetIsKind>
+[[nodiscard]] consteval conversion_rank convertible_factors();
+
+// The dimension of the product of a factor list, before anything in it cancels.
+template<typename... Ts>
+[[nodiscard]] consteval Dimension auto list_dimension(type_list<Ts...>)
+{
+  return (dimension_one * ... *
+          // a hidden friend of the dimension, so found by ADL only
+          pow<detail::get_exponent(Ts{}).num, detail::get_exponent(Ts{}).den>(dimension_of<expr_type<Ts>>));
+}
+
+// Two declared kinds traded one for the other, each with its exponent and in the same part, are
+// related through their definitions when the equation of one, raised to its exponent, converts
+// implicitly to that of the other: `pow<2>(angular_measure)` and `solid_angular_measure`
+// (`pow<2>(arc_length / radius)` against `area / pow<2>(radius)`). `angular_measure` alone reaches
+// `area / pow<2>(radius)` only explicitly, so the bare pair is not related. The result is `implicit`
+// when the lost kind's equation converts implicitly to the gained one's, `explicit_only` when only the
+// other way round does, and `none` when the two are not related. A kind whose equation is only
+// inherited (a count, with the empty equation of `dimensionless`) has no definition of its own to
+// relate.
+template<typename Lost, typename Gained>
+[[nodiscard]] consteval conversion_rank equation_related_trade()
+{
+  using enum conversion_rank;
+  using lk = expr_type<Lost>;
+  using gk = expr_type<Gained>;
+  if constexpr (!detail::defines_equation<lk>() || !detail::defines_equation<gk>())
+    return none;
+  else {
+    constexpr ratio le = detail::get_exponent(Lost{});
+    constexpr ratio ge = detail::get_exponent(Gained{});
+    using lnum = rational_power_list<typename equation_of<lk>::_num_, le>;
+    using lden = rational_power_list<typename equation_of<lk>::_den_, le>;
+    using gnum = rational_power_list<typename equation_of<gk>::_num_, ge>;
+    using gden = rational_power_list<typename equation_of<gk>::_den_, ge>;
+    // the powers must match as well: `pow<3>(arc_length / radius)` is a number too, but it is L³/L³
+    // against the L²/L² of `area / pow<2>(radius)`, so `rad * rad * rad` doesn't measure a solid angle
+    if constexpr (!std::is_same_v<decltype(detail::list_dimension(lnum{})), decltype(detail::list_dimension(gnum{}))> ||
+                  !std::is_same_v<decltype(detail::list_dimension(lden{})), decltype(detail::list_dimension(gden{}))>)
+      return none;
+    else {
+      constexpr conversion_rank forward = detail::convertible_factors<lnum, lden, gnum, gden, not_a_kind, false>();
+      if constexpr (forward == implicit)
+        return implicit;
+      else if constexpr (detail::convertible_factors<gnum, gden, lnum, lden, not_a_kind, false>() == implicit)
+        return explicit_only;
+      else
+        return none;
+    }
+  }
+}
+
+// One kind lost and one gained, both in the numerator or both in the denominator.
+template<typename LostNum, typename LostDen, typename GainedNum, typename GainedDen>
+[[nodiscard]] consteval conversion_rank single_trade_relation()
+{
+  if constexpr (type_list_size<LostNum> == 1 && type_list_size<GainedNum> == 1 && type_list_size<LostDen> == 0 &&
+                type_list_size<GainedDen> == 0)
+    return detail::equation_related_trade<type_list_front<LostNum>, type_list_front<GainedNum>>();
+  else if constexpr (type_list_size<LostDen> == 1 && type_list_size<GainedDen> == 1 && type_list_size<LostNum> == 0 &&
+                     type_list_size<GainedNum> == 0)
+    return detail::equation_related_trade<type_list_front<LostDen>, type_list_front<GainedDen>>();
+  else
+    return conversion_rank::none;
 }
 
 // `lost` holds the declared kinds that From carries in excess of To, and `gained` those that To
@@ -366,11 +440,20 @@ template<typename FromNum, typename FromDen, typename ToNum, typename ToDen, kin
   // nested so that the kinds are compared only when one is lost and one gained
   constexpr bool unrelated_trade = [] {
     if constexpr (type_list_size<lost> > 0 && type_list_size<gained> > 0)
-      return !detail::related_trade<lost, gained>();
+      return !detail::related_trade<typename num_diff::num, typename den_diff::num, typename num_diff::den,
+                                    typename den_diff::den>();
     else
       return false;
   }();
-  if constexpr (unrelated_trade)
+  // nested so that the equations are compared only for a trade unrelated through the hierarchy
+  constexpr conversion_rank by_equations = [] {
+    if constexpr (unrelated_trade)
+      return detail::single_trade_relation<typename num_diff::num, typename den_diff::num, typename num_diff::den,
+                                           typename den_diff::den>();
+    else
+      return none;
+  }();
+  if constexpr (unrelated_trade && by_equations == none)
     // one declared kind traded for an unrelated one, like
     // `isq::angular_measure * isq::length -> isq::solid_angular_measure * isq::length`
     return none;
@@ -383,7 +466,9 @@ template<typename FromNum, typename FromDen, typename ToNum, typename ToDen, kin
                      detail::any_tree_lost<FromFactors>(ToFactors{}))
     return none;
   else if constexpr (dissolved)
-    return explicit_only;
+    // a kind traded for one its definition reaches stays explicit as well, except that the kind of a
+    // unit measures it: `rad * rad` measures a solid angle
+    return SourceIsKind == unit_kind && by_equations == implicit ? implicit : explicit_only;
   else if constexpr (SourceIsKind == not_a_kind && created && !detail::all_gained_below_open<OpenBases>(gained{}))
     return explicit_only;
   else
@@ -512,100 +597,6 @@ template<typename M, kind_source SourceIsKind>
   return detail::defines_equation<M>() || SourceIsKind != not_a_kind ? conversion_rank::implicit
                                                                      : conversion_rank::explicit_only;
 }
-// Exact equation first: one side is a single factor `N^e` and the other side is exactly `eq(N)^e`.
-// That factor is expanded before any pairing, otherwise a quantity whose
-// equation mentions its own tree would pair with it as a sibling.
-
-// Whether `OtherNum / OtherDen` is exactly `EqNum / EqDen` raised to the exponent of the factor `E`.
-// A function rather than a constrained partial specialization: gcc-12 crashes on a class-type
-// non-type template argument spelled as a call in a base-specifier (`rational_power_list<EqNum,
-// detail::get_exponent(E{})>`), and a named constant sidesteps it.
-// Whether a factor is open does not change which quantity it names, so lists are compared with
-// the open factors unwrapped.
-template<typename E>
-struct closed_element {
-  using type = open_base<E>;
-};
-
-template<typename T, int... Ints>
-struct closed_element<power<T, Ints...>> {
-  using type = power<open_base<T>, Ints...>;
-};
-
-template<typename List>
-struct closed_elements;
-
-template<typename... Ts>
-struct closed_elements<type_list<Ts...>> {
-  using type = type_list<typename closed_element<Ts>::type...>;
-};
-
-template<typename E, typename EqNum, typename EqDen, typename OtherNum, typename OtherDen>
-[[nodiscard]] consteval bool recipe_matches()
-{
-  if constexpr (type_list_size<EqNum> == type_list_size<OtherNum> &&
-                type_list_size<EqDen> == type_list_size<OtherDen>) {
-    constexpr ratio exponent = detail::get_exponent(E{});
-    if constexpr (OpenFactor<expr_type<E>> || any_open<OtherNum> || any_open<OtherDen>)
-      return std::is_same_v<typename closed_elements<OtherNum>::type,
-                            typename closed_elements<rational_power_list<EqNum, exponent>>::type> &&
-             std::is_same_v<typename closed_elements<OtherDen>::type,
-                            typename closed_elements<rational_power_list<EqDen, exponent>>::type>;
-    else
-      return std::is_same_v<OtherNum, rational_power_list<EqNum, exponent>> &&
-             std::is_same_v<OtherDen, rational_power_list<EqDen, exponent>>;
-  } else
-    return false;
-}
-
-// A side of any other shape than one factor with an equation has no equation for the other side to
-// match.
-template<typename SideNum, typename SideDen, typename OtherNum, typename OtherDen>
-struct is_recipe : std::false_type {};
-
-template<typename E, typename OtherNum, typename OtherDen>
-  requires HasEquation<expr_type<E>>
-struct is_recipe<type_list<E>, type_list<>, OtherNum, OtherDen> :
-    std::bool_constant<detail::recipe_matches<E, typename equation_of<expr_type<E>>::_num_,
-                                              typename equation_of<expr_type<E>>::_den_, OtherNum, OtherDen>()> {};
-
-// a factor in the denominator carries a negative exponent, which inverts its equation
-template<typename E, typename OtherNum, typename OtherDen>
-  requires HasEquation<expr_type<E>>
-struct is_recipe<type_list<>, type_list<E>, OtherNum, OtherDen> :
-    std::bool_constant<detail::recipe_matches<E, typename equation_of<expr_type<E>>::_den_,
-                                              typename equation_of<expr_type<E>>::_num_, OtherNum, OtherDen>()> {};
-
-template<typename Root, typename... Ts>
-[[nodiscard]] consteval bool all_of_tree(type_list<Ts...>)
-{
-  return (... && std::is_same_v<hierarchy_root<expr_type<Ts>>, Root>);
-}
-
-// A product of its own tree: one side is a single factor whose (non-empty) equation consists
-// entirely of quantities of its own tree. In the ISQ this happens in the `dimensionless` tree,
-// where every pure number is a sibling of every other, and for `intrinsic_carrier_density`, defined
-// as `sqrt(electron_density * hole_density)` within the number density tree. Nothing here restricts
-// it to these trees: a user's `geometric_mean_length` defined over `sqrt(width * height)` triggers
-// it in the `length` tree.
-
-template<typename Q>
-struct is_own_tree_product_quantity : std::false_type {};
-
-template<HasEquation Q>
-  requires(type_list_size<typename equation_of<Q>::_num_> + type_list_size<typename equation_of<Q>::_den_> > 0)
-struct is_own_tree_product_quantity<Q> :
-    std::bool_constant<detail::all_of_tree<hierarchy_root<Q>>(typename equation_of<Q>::_num_{}) &&
-                       detail::all_of_tree<hierarchy_root<Q>>(typename equation_of<Q>::_den_{})> {};
-
-template<typename SideNum, typename SideDen>
-struct is_own_tree_product : std::false_type {};
-
-template<typename E>
-struct is_own_tree_product<type_list<E>, type_list<>> : is_own_tree_product_quantity<expr_type<E>> {};
-
-template<typename E>
-struct is_own_tree_product<type_list<>, type_list<E>> : is_own_tree_product_quantity<expr_type<E>> {};
 
 // pair
 
@@ -643,12 +634,17 @@ template<typename F, typename FromRest, typename ToPre, typename ToPost, kind_so
     using from_after = type_list_join<power_or_T_list<from_base, from_exp - common>, FromRest>;
     using to_after = type_list_join<ToPre, power_or_T_list<to_base, to_exp - common>, type_list_pop_front<ToPost>>;
     using continued = decltype(detail::pair_tree_factors<from_after, to_after, SourceIsKind>());
-    // an open source factor pairs as a kind does; an open target factor as the quantity it wraps
+    // an open source factor pairs as a kind does; an open target factor as the quantity it wraps. A
+    // factor of a kind source, or an open one, that an expansion brought in is a kind too, of its kind
+    // root, except a plain number: `ionizing_radiation_quality_factor` inside `dose_equivalent` would
+    // otherwise pair with any dimensionless quantity, and `Sv` measure an absorbed dose times a strain
     constexpr conversion_rank pair = [] {
       if constexpr (OpenFactor<from_base> || OpenFactor<to_base>)
-        return detail::convertible_named<open_base<from_base>, open_base<to_base>,
-                                         OpenFactor<from_base> && SourceIsKind == not_a_kind ? quantity_kind
-                                                                                             : SourceIsKind>();
+        return detail::convertible_named<
+          conditional<OpenFactor<from_base>, kind_root<open_base<from_base>>, open_base<from_base>>, open_base<to_base>,
+          OpenFactor<from_base> && SourceIsKind == not_a_kind ? quantity_kind : SourceIsKind>();
+      else if constexpr (SourceIsKind != not_a_kind && !std::is_same_v<kind_root<from_base>, struct dimensionless>)
+        return detail::convertible_named<kind_root<from_base>, to_base, SourceIsKind>();
       else
         return detail::convertible_named<from_base, to_base, SourceIsKind>();
     }();
@@ -808,6 +804,17 @@ template<typename Root, typename Factors, typename... Ts>
 // `rotation` before the `angular_displacement` inside `angular_velocity` is on the table. Two named
 // siblings of different kind roots also pair as `none`, and they are deferred only while a remaining
 // equation names one of them itself (see `any_remaining_equation_names`).
+// Quantities of one tree whose kind roots are declared kinds defining their own equations
+// (`angular_measure`, so also `phase_angle`, against `solid_angular_measure`) are not decided by their
+// positions when those rank `none`. They are left unpaired, so that their equations are expanded,
+// and the kind boundary relates the two kinds through those equations.
+template<typename... Ts>
+[[nodiscard]] consteval bool all_defining_kinds(type_list<Ts...>)
+{
+  return (... && (DeclaredKind<kind_root<open_base<expr_type<Ts>>>> &&
+                  detail::defines_equation<kind_root<open_base<expr_type<Ts>>>>()));
+}
+
 template<typename From, typename To, typename All, kind_source SourceIsKind>
 [[nodiscard]] consteval auto pair_lists()
 {
@@ -824,13 +831,24 @@ template<typename From, typename To, typename All, kind_source SourceIsKind>
         decltype(detail::pair_tree_factors<typename from_split::factors, typename to_split::factors, SourceIsKind>());
       using tail =
         decltype(detail::pair_lists<typename from_split::rest, typename to_split::rest, All, SourceIsKind>());
+      constexpr bool by_definition = [] {
+        if constexpr (matched::rank == none)
+          return detail::all_defining_kinds(typename from_split::factors{}) &&
+                 detail::all_defining_kinds(typename to_split::factors{});
+        else
+          return false;
+      }();
       constexpr bool deferrable = matched::rank == cast || matched::rank == none;
       using paired = pairing_result<detail::weaker(matched::rank, tail::rank),
                                     type_list_join<typename matched::from_rest, typename tail::from_rest>,
                                     type_list_join<typename matched::to_rest, typename tail::to_rest>, true,
                                     deferrable || tail::has_deferrable>;
+      if constexpr (by_definition)
+        return pairing_result<tail::rank, type_list_join<typename from_split::factors, typename tail::from_rest>,
+                              type_list_join<typename to_split::factors, typename tail::to_rest>, tail::paired,
+                              tail::has_deferrable>{};
       // nested so that the scan of `All` is instantiated only for a tree that may actually be deferred
-      if constexpr (deferrable) {
+      else if constexpr (deferrable) {
         constexpr bool defers = [] {
           if constexpr (matched::rank == cast || SourceIsKind != not_a_kind)
             return detail::any_remaining_equation_mentions<from_root, matched::rank == none>(All{});
@@ -967,10 +985,11 @@ template<typename Lhs, typename Rhs>
 template<typename Lhs, typename Rhs>
 constexpr twin_relation twin_relation_of = detail::relate_twins<Lhs, Rhs>();
 
-// `FromNum / FromDen` and `ToNum / ToDen` are the two sides, oriented so that `Lhs` and the factors of
-// the list sit in the numerators.
+// Whether the factor `Lhs` and some factor of the list form a twin pair that blocks. `FromNum / FromDen`
+// and `ToNum / ToDen` are the two sides, oriented so that `Lhs` and the factors of the list sit in the
+// numerators.
 template<typename Lhs, typename FromNum, typename FromDen, typename ToNum, typename ToDen, typename... Ts>
-[[nodiscard]] consteval bool twin_blocks_any(type_list<Ts...>)
+[[nodiscard]] consteval bool twin_blocks_factor(type_list<Ts...>)
 {
   return (... || [] {
     // nested so that the carried kinds are computed only for a twin pair
@@ -985,10 +1004,11 @@ template<typename Lhs, typename FromNum, typename FromDen, typename ToNum, typen
   }());
 }
 
+// Whether some factor of the list and some factor of `To` form a twin pair that blocks.
 template<typename To, typename FromNum, typename FromDen, typename ToNum, typename ToDen, typename... Fs>
-[[nodiscard]] consteval bool any_twin_blocks(type_list<Fs...>)
+[[nodiscard]] consteval bool twin_blocks_list(type_list<Fs...>)
 {
-  return (... || detail::twin_blocks_any<Fs, FromNum, FromDen, ToNum, ToDen>(To{}));
+  return (... || detail::twin_blocks_factor<Fs, FromNum, FromDen, ToNum, ToDen>(To{}));
 }
 
 // Whether `Q` is a twin of some quantity: its equation has, in the numerator and to the first power, a
@@ -1023,8 +1043,8 @@ template<typename FromNum, typename FromDen, typename ToNum, typename ToDen>
 {
   if constexpr (any_twin_quantity<FromNum> || any_twin_quantity<FromDen> || any_twin_quantity<ToNum> ||
                 any_twin_quantity<ToDen>)
-    return detail::any_twin_blocks<ToNum, FromNum, FromDen, ToNum, ToDen>(FromNum{}) ||
-           detail::any_twin_blocks<ToDen, FromDen, FromNum, ToDen, ToNum>(FromDen{});
+    return detail::twin_blocks_list<ToNum, FromNum, FromDen, ToNum, ToDen>(FromNum{}) ||
+           detail::twin_blocks_list<ToDen, FromDen, FromNum, ToDen, ToNum>(FromDen{});
   else
     return false;
 }
@@ -1361,10 +1381,10 @@ template<conversion_rank Rank, typename FromNum, typename FromDen, typename ToNu
     return detail::best_expansion<deepest, false, false, 0, Rank, FromNum, FromDen, ToNum, ToDen, SourceIsKind>();
 }
 
-// Whether the equation of `Q` names another branch of its own tree, a quantity of that tree that is
-// not an ancestor of `Q` (`notional = price * count`, with `price` a sibling of `notional`). An
-// equation that names only an ancestor (`price = currency / count`) is not counted: pairing already
-// relates a factor to its ancestors.
+// Whether the equation of `Q` has a factor of its own tree: a sibling branch (`notional = price *
+// count`, with `price` a sibling of `notional`), an ancestor (`modulus_of_elasticity = normal_stress /
+// relative_linear_strain`, below `normal_stress`), or every factor of the equation
+// (`intrinsic_carrier_density = sqrt(electron_density * hole_density)`).
 template<typename Q>
 [[nodiscard]] consteval bool equation_names_own_branch()
 {
@@ -1372,8 +1392,7 @@ template<typename Q>
     return false;
   else
     return []<typename... Ts>(type_list<Ts...>) {
-      return (... || (std::is_same_v<hierarchy_root<expr_type<Ts>>, hierarchy_root<Q>> &&
-                      !detail::is_ancestor_or_self<expr_type<Ts>, Q>()));
+      return (... || std::is_same_v<hierarchy_root<expr_type<Ts>>, hierarchy_root<Q>>);
     }(type_list_join<typename equation_of<Q>::_num_, typename equation_of<Q>::_den_>{});
 }
 
@@ -1383,8 +1402,8 @@ template<typename... Ts>
   return (... || detail::equation_names_own_branch<expr_type<Ts>>());
 }
 
-// Every factor of one list, from position `I` on, whose equation names another branch of its own
-// tree is expanded in turn and the best rank is kept. The search stops at the first `implicit`.
+// Every factor of one list, from position `I` on, whose equation has a factor of its own tree is
+// expanded in turn and the best rank is kept. The search stops at the first `implicit`.
 template<bool Source, bool InNum, std::size_t I, conversion_rank Rank, typename FromNum, typename FromDen,
          typename ToNum, typename ToDen, kind_source SourceIsKind>
 [[nodiscard]] consteval conversion_rank best_own_tree_expansion()
@@ -1412,11 +1431,14 @@ template<bool Source, bool InNum, std::size_t I, conversion_rank Rank, typename 
   }
 }
 
-// A sibling pairing ranks `cast`, but a factor whose equation names another branch of its own tree
-// may hide a better partner: `notional / count -> price` pairs `notional` with `price` as siblings,
-// while `notional` is defined as `price * count`. Expanding each such factor is tried as well, and
-// the best rank is kept, so that the verdict matches `notional -> price * count`. Pairing stays one
-// of the choices: `notional / count -> fee` remains `cast`, as `price -> fee` is.
+// A factor whose equation has a factor of its own tree may be expanded instead of paired. Pairing
+// matches it with a quantity of its tree by position, which can hide a better partner:
+// `notional / count -> price` pairs `notional` with `price` as siblings, while `notional` is defined
+// as `price * count`, and `modulus_of_elasticity -> normal_stress / relative_linear_strain` would pair
+// the modulus with its parent and leave the strain unpaired. Whenever the paired path ranks below the
+// running rank (`none` included), expanding each such factor is tried as well and the best rank is
+// kept, so that a quantity and its own equation convert to each other implicitly. The paired result
+// is kept as one of the alternatives: `notional / count -> fee` remains `cast`, as `price -> fee` is.
 template<conversion_rank Rank, typename FromNum, typename FromDen, typename ToNum, typename ToDen,
          kind_source SourceIsKind>
 [[nodiscard]] consteval conversion_rank own_tree_expansion()
@@ -1441,34 +1463,8 @@ template<conversion_rank Rank, typename FromNum, typename FromDen, typename ToNu
   }
 }
 
-// The two single-factor rules that come before pairing, in their order: exact equation first, then
-// a product of its own tree, the From side before the To side in each. Both are the same
-// substitution of the one factor. After an exact equation the two sides are the same product.
-enum class leading_operation : std::int8_t { none, expand_source, expand_target };
-
-template<typename FromNum, typename FromDen, typename ToNum, typename ToDen>
-[[nodiscard]] consteval leading_operation find_leading_operation()
-{
-  using enum leading_operation;
-  // both rules need a side of a single factor, so the traits are not even instantiated otherwise
-  constexpr bool from_single = type_list_size<FromNum> + type_list_size<FromDen> == 1;
-  constexpr bool to_single = type_list_size<ToNum> + type_list_size<ToDen> == 1;
-  if constexpr (from_single) {
-    if constexpr (is_recipe<FromNum, FromDen, ToNum, ToDen>::value) return expand_source;
-  }
-  if constexpr (to_single) {
-    if constexpr (is_recipe<ToNum, ToDen, FromNum, FromDen>::value) return expand_target;
-  }
-  if constexpr (from_single) {
-    if constexpr (is_own_tree_product<FromNum, FromDen>::value) return expand_source;
-  }
-  if constexpr (to_single) {
-    if constexpr (is_own_tree_product<ToNum, ToDen>::value) return expand_target;
-  }
-  return none;
-}
-
-// One step of the procedure: done, a single-factor rule, pair (a cross-tree pair ends it with `none`),
+// One step of the procedure: done, pair (a cross-tree pair ends it with `none`), retry a factor of its own
+// tree when pairing lost rank,
 // self-cancel against an empty counterpart, reduce the deepest. Every step removes a factor or
 // replaces one by factors of strictly smaller depth, so it terminates.
 template<conversion_rank Rank, typename FromNum, typename FromDen, typename ToNum, typename ToDen,
@@ -1477,14 +1473,8 @@ template<conversion_rank Rank, typename FromNum, typename FromDen, typename ToNu
 {
   using enum conversion_rank;
   if constexpr (std::is_same_v<FromNum, ToNum> && std::is_same_v<FromDen, ToDen>)
-    // both sides are empty, or the same product (right after an exact equation)
+    // both sides are empty, or the same product
     return Rank;
-  else if constexpr (constexpr leading_operation operation =
-                       detail::find_leading_operation<FromNum, FromDen, ToNum, ToDen>();
-                     operation == leading_operation::expand_source)
-    return detail::expand_source<Rank, FromNum, FromDen, ToNum, ToDen, type_list_size<FromNum> == 1, 0, SourceIsKind>();
-  else if constexpr (operation == leading_operation::expand_target)
-    return detail::expand_target<Rank, FromNum, FromDen, ToNum, ToDen, type_list_size<ToNum> == 1, 0, SourceIsKind>();
   else {
     constexpr std::size_t from_size = type_list_size<FromNum> + type_list_size<FromDen>;
     constexpr std::size_t to_size = type_list_size<ToNum> + type_list_size<ToDen>;
@@ -1503,22 +1493,23 @@ template<conversion_rank Rank, typename FromNum, typename FromDen, typename ToNu
       return none;
     else if constexpr (num::paired || den::paired) {
       constexpr conversion_rank rank = detail::weaker(Rank, detail::weaker(num::rank, den::rank));
-      if constexpr (rank == none)
-        return none;
-      else {
-        constexpr conversion_rank paired = detail::reduce<rank, typename num::from_rest, typename den::from_rest,
-                                                          typename num::to_rest, typename den::to_rest, SourceIsKind>();
-        // nested so that the factors are scanned only when a pairing ranked `cast`
-        if constexpr (rank == cast && Rank > cast) {
-          if constexpr (detail::any_names_own_branch(type_list_join<FromNum, FromDen, ToNum, ToDen>{})) {
-            constexpr conversion_rank expanded =
-              detail::own_tree_expansion<Rank, FromNum, FromDen, ToNum, ToDen, SourceIsKind>();
-            return expanded > paired ? expanded : paired;
-          } else
-            return paired;
+      constexpr conversion_rank paired = [] {
+        if constexpr (rank == none)
+          return none;
+        else
+          return detail::reduce<rank, typename num::from_rest, typename den::from_rest, typename num::to_rest,
+                                typename den::to_rest, SourceIsKind>();
+      }();
+      // nested so that the factors are scanned only when the paired path lost rank
+      if constexpr (paired < Rank) {
+        if constexpr (detail::any_names_own_branch(type_list_join<FromNum, FromDen, ToNum, ToDen>{})) {
+          constexpr conversion_rank expanded =
+            detail::own_tree_expansion<Rank, FromNum, FromDen, ToNum, ToDen, SourceIsKind>();
+          return expanded > paired ? expanded : paired;
         } else
           return paired;
-      }
+      } else
+        return paired;
     } else if constexpr (to_size == 0) {
       // a ratio of two quantities of one dimension is a plain number
       using cancel = decltype(detail::self_cancel<type_list<>, FromNum, FromDen>());

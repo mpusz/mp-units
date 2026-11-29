@@ -143,6 +143,8 @@ QUANTITY_SPEC_(image_width, length, pixel_pitch * pixel_count);
 QUANTITY_SPEC_(geometric_mean_length, length, sqrt(width * height));
 QUANTITY_SPEC_(geometric_mean_kind, length, sqrt(width * height), subkind);
 QUANTITY_SPEC_(aspect_length, length, width* height / radius);
+QUANTITY_SPEC_(eff, dimensionless);
+QUANTITY_SPEC_(len_eff, length, length* eff);
 
 // V2 workaround: altitude and depth are signed coordinates (can be negative)
 QUANTITY_SPEC_(altitude, length);                    // signed vertical coordinate
@@ -1005,7 +1007,8 @@ static_assert(convertible(active_power, electromagnetism_power* time_constant / 
 static_assert(convertible(pixel_pitch, length / pixel_count) == implicit);
 static_assert(convertible(length / pixel_count, pixel_pitch) == implicit);
 
-// a product of its own tree is expanded before pairing, so a later upcast of a factor stays implicit
+// a quantity whose equation has only factors of its own tree is expanded instead of paired, so a later
+// upcast of a factor stays implicit
 static_assert(convertible(geometric_mean_length, sqrt(width* height)) == implicit);
 static_assert(convertible(sqrt(width * height), geometric_mean_length) == implicit);
 static_assert(convertible(aspect_length, width* height / radius) == implicit);
@@ -1030,9 +1033,14 @@ static_assert(convertible(image_width / pixel_count, pixel_pitch) ==
               convertible(image_width, pixel_pitch* pixel_count));
 static_assert(convertible(pixel_pitch, image_width / pixel_count) == implicit);
 static_assert(convertible(image_width, pixel_pitch) == cast);
-// pairing stays one of the choices, and an equation that names only an ancestor is not expanded for it
+// the paired result is one of the alternatives; the quotient is ranked through the equations of its
+// factors, so `image_width / pixel_count` is `length / pixel_count` and reaches `height` by a downcast
 static_assert(convertible(pixel_pitch, height) == cast);
-static_assert(convertible(image_width / pixel_count, height) == cast);
+static_assert(convertible(image_width / pixel_count, height) == explicit_only);
+// a product converts as the equation of the target gives also where that equation names the target's
+// own parent: `width * eff` reaches `length * eff` by an upcast
+static_assert(convertible(width * eff, len_eff) == implicit);
+static_assert(convertible(len_eff, width* eff) == explicit_only);
 
 // a factor common to both sides doesn't change how they relate
 static_assert(convertible(north_speed * mass, east_speed* mass) == convertible(north_speed, east_speed));
@@ -1072,7 +1080,10 @@ static_assert(convertible(energy / torque, dimensionless) == implicit);
 
 // a kind reaches the sub-kinds of its tree only explicitly
 static_assert(convertible(kind_of<dimensionless>, storage_capacity) == explicit_only);
-static_assert(convertible(kind_of<acceleration * time>, special_speed) == cast);
+// the velocity inside `acceleration` pairs as a kind of speed for a kind source, and as a sibling of
+// `special_speed` for a typed one
+static_assert(convertible(kind_of<acceleration * time>, special_speed) == implicit);
+static_assert(convertible(acceleration * time, special_speed) == cast);
 
 // nested kinds
 static_assert(convertible(dimensionless, dimensionless) == implicit);

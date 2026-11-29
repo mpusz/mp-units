@@ -53,11 +53,26 @@ This page documents the version history and changes for the **mp-units** library
       kind converts to that parent and from it explicitly also when squared, in a product
       or in a quotient. Only the bare pair converted, and
       `pow<2>(child)` to `pow<2>(parent)` was not even castable
+- (!) refactor: `isq::phase_speed` and `isq::group_speed` are children of `isq::speed`,
+      and `isq::phase_speed_of_electromagnetic_waves` of `isq::phase_speed`, so they
+      convert to `isq::speed` implicitly; a phase speed is non-negative, a group speed may
+      be negative
+- fix: `rad * rad` and `deg * deg` measure `isq::solid_angular_measure`, and
+      `pow<2>(isq::angular_measure)` converts to it explicitly. `rad` and `rad * rad * rad`
+      don't measure it
+- fix: a quantity declared with `subkind` under a parent that carries an angle doesn't
+      convert to a quantity with the angle on the other side of the fraction, such as
+      `inverse(isq::duration * isq::angular_measure)`
 - fix: `q.in(u)`, `value_cast` and `numerical_value_in` ask whether the new unit
       measures the quantity, not whether the two units' kinds relate on their own, so a
       sampling rate in hertz times a duration converts to a unit of samples. A conversion
       that changes the quantity still asks both, so `quantity<isq::frequency[Hz]>(omega)`
       stays ill-formed
+- fix: `kind_of<isq::acceleration * isq::time>` converts implicitly to a child of
+      `isq::speed`: the factors that the equations of a kind bring in pair as kinds too
+- fix: a product converts as the equations of its factors give also where an equation
+      names the factor's own parent, as in `isq::width * eff` to a length defined as
+      `isq::length * eff`
 - fix: the common unit of an angle unit and a unit of a number, such as `deg` and
       `percent`, measures an angle, so
       `isq::angular_measure(1. * percent) + isq::angular_measure(1. * deg)` compiles

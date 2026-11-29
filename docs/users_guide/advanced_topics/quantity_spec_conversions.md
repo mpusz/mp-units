@@ -445,17 +445,14 @@ static_assert(utility::implicitly_convertible(kind_of<isq::length / isq::time>, 
 ### Which operation applies
 
 Step 2 makes one operation at a time. After each operation it starts again from the top,
-until both sides are the same: both empty, or the same product right after an exact
-equation:
+until both sides are the same: both empty, or the same product:
 
 ```mermaid
 flowchart TD
     left{step 2:<br>both sides the same?} -- yes --> done([go to step 3])
     left -- no --> twin{a twin whose kind<br>the other side lacks?}
     twin -- yes --> r_no
-    twin -- no --> single{exact equation, or<br>a product of its own tree?}
-    single -- no --> pair[pair the factors of every<br>tree found on both sides,<br>except siblings still waiting]
-    single -- yes --> sub[expand it]
+    twin -- no --> pair[pair the factors of every<br>tree found on both sides,<br>except siblings still waiting<br>and quantities whose kind<br>roots define their equations<br>and would pair as none;<br>if that loses rank, also try<br>expanding a factor whose<br>equation has a factor<br>of its own tree]
     pair --> apart{a pair ranking none, or<br>different roots of one<br>dimension left unpaired,<br>neither equation mentioning<br>the other's tree?}
     apart -- yes --> r_no([none])
     apart -- no --> paired{anything paired?}
@@ -464,7 +461,6 @@ flowchart TD
     cancel -- no --> deep{a factor with<br>an equation?}
     deep -- no --> r_no
     deep -- yes --> reduce[expand the deepest,<br>or the shallowest target<br>factor while siblings wait]
-    sub --> left
     paired -- yes --> left
     cancelled --> left
     reduce --> left
@@ -501,40 +497,36 @@ The rules say which operation applies when more than one could:
     static_assert(utility::explicitly_convertible(kind_of<inverse(isq::time)>, isq::phase_angle * isq::frequency));
     ```
 
-- **Exact equation first.** We want a quantity and its own equation to convert to each
-    other implicitly. `isq::modulus_of_elasticity` is a _normal stress_ defined as
-    `normal_stress / relative_linear_strain`. The problem is that pairing would match the
-    modulus with its parent `isq::normal_stress` and leave the strain without a partner,
-    which ranks `explicit`. So when one side is a single named quantity, possibly raised
-    to a power, and the other side is exactly the equation of that quantity's defining
-    ancestor raised to the same power, that quantity is expanded before any other
-    operation:
+- **Pairing.** Otherwise, whenever a source factor and a target factor share a tree, they
+    are paired. Two factors of one tree relate by their positions in the hierarchy, not by
+    their equations. The exception is a pair of quantities whose kind roots are declared
+    kinds that define their own equations, such as _phase angle_ and _solid angular
+    measure_ (the kind root of _phase angle_ is _angular measure_): where their positions
+    would pair them as `none`, they are left unpaired, and their equations decide (see
+    [the kind boundary](#the-kind-boundary)). A pair of siblings waits while some other
+    factor still has an equation that mentions their tree, so that siblings are paired only
+    once every factor of their tree is present. When a tree offers several ways to pair,
+    the rank of the pairing is the best over all pairings of that tree's factors.
+
+- **Expanding instead of pairing.** We want a quantity and its own equation to convert to
+    each other implicitly. `isq::modulus_of_elasticity` is a _normal stress_ defined as
+    `normal_stress / relative_linear_strain`. The problem is that pairing matches by
+    position: it would pair the modulus with its parent `isq::normal_stress` and leave the
+    strain without a partner, which ranks `explicit`. So whenever the paired path ranks
+    below the rank reached so far, `none` included, the library also tries expanding each
+    factor whose equation has a factor of its own tree, and keeps the best rank. That
+    factor can be an ancestor, as for the modulus, a sibling branch, or every factor of the
+    equation, as for `isq::intrinsic_carrier_density`, defined as
+    `sqrt(electron_density * hole_density)`. The paired result is kept as one of the
+    alternatives.
 
     ```cpp
     static_assert(utility::implicitly_convertible(isq::normal_stress / isq::relative_linear_strain, isq::modulus_of_elasticity));
     static_assert(utility::implicitly_convertible(isq::modulus_of_elasticity, isq::normal_stress / isq::relative_linear_strain));
     ```
 
-- **A product of its own tree.** A single named quantity whose equation is non-empty and
-    consists only of quantities from its own tree is expanded before pairing. In the ISQ
-    this happens in the `dimensionless` tree, where every pure number is a sibling of
-    every other, and for `isq::intrinsic_carrier_density`, defined as
-    `sqrt(electron_density * hole_density)` within the _number density_ tree. With
-    `pixel_x` and `pixel_y` children of `pixel_count`, and `pixel_area` a `dimensionless`
-    quantity defined as `pixel_x * pixel_y` but not a kind, `pixel_area` to
-    `pixel_count * pixel_y` is `implicit` and the reverse is `explicit`, instead of both
-    being cast between siblings.
-
-- **Pairing.** Otherwise, whenever a source factor and a target factor share a tree, they
-    are paired. Two factors of one tree relate by their positions in the hierarchy, not by
-    their equations. A pair of siblings waits while some other factor still has an
-    equation that mentions their tree, so that siblings are paired only once every factor
-    of their tree is present. When a tree offers several ways to pair, the rank of the
-    pairing is the best over all pairings of that tree's factors. When siblings pair as
-    `cast`, the library also tries expanding each factor whose equation names another
-    branch of its own tree, a quantity of that tree that is not one of its ancestors, and
-    keeps the better rank. `isq::instantaneous_power * isq::time_constant / isq::period`
-    to `isq::active_power` is not the exact equation of _active power_, which is
+    `isq::instantaneous_power * isq::time_constant / isq::period` to `isq::active_power`
+    is not the equation of _active power_, which is
     `inverse(period) * (instantaneous_power * time)`. Pairing matches the two powers as
     siblings below _power_, which is a `cast`, and expanding _active power_ gives
     `implicit`.
@@ -548,9 +540,11 @@ The rules say which operation applies when more than one could:
 
     With `pixel_pitch` a _length_ defined as `length / pixel_count` and `image_width` a
     _length_ defined as `pixel_pitch * pixel_count`, `image_width / pixel_count` to
-    `pixel_pitch` is `implicit`, like `image_width` to `pixel_pitch * pixel_count`. An
-    equation that names only an ancestor is not expanded for this, so
-    `image_width / pixel_count` to `height` stays `cast`, like `pixel_pitch` to `height`.
+    `pixel_pitch` is `implicit`, like `image_width` to `pixel_pitch * pixel_count`. The
+    library can't tell that `image_width / pixel_count` is meant as a pixel pitch, so it
+    ranks the quotient through the equations of its factors. That gives
+    `length / pixel_count`, and its conversion to `height` is a downcast, `explicit`. The
+    named `pixel_pitch` to `height` is a `cast` between siblings.
 
 - **Different roots stay apart.** Two named quantities of the same dimension from
     different trees, left over after pairing, end the conversion with `none`, unless the
@@ -611,11 +605,10 @@ The rules say which operation applies when more than one could:
     `none`. Expanding the shallowest factor first lets the factor that brings the tree in
     meet the waiting siblings before anything cancels it.
 
-The process stops when both lists are the same: both empty, or the same product right
-after an exact equation. Its rank is the lowest rank of the operations taken, or
-`implicit` if no operation was needed, lowered further by the kind boundary where it
-applies. It stops with `none` when a pair ranks `none`, or when factors remain and no
-operation applies.
+The process stops when both lists are the same: both empty, or the same product. Its rank
+is the lowest rank of the operations taken, or `implicit` if no operation was needed,
+lowered further by the kind boundary where it applies. It stops with `none` when a pair
+ranks `none`, or when factors remain and no operation applies.
 
 
 ### The kind boundary
@@ -649,10 +642,34 @@ static_assert(!utility::castable(isq::angular_measure, inverse(isq::angular_meas
 
 Two kinds are related when the quantity of one lies below a quantity that carries the
 other: a declared-kind child of _angular velocity_ defined as `inverse(isq::duration)`
-gains its own kind and lacks the angle that its parent carries. A trade of related kinds
-goes on to the next questions, which rank it `explicit` unless question 2 or 3 applies,
-for the two quantities, their squares and their products alike (see
-[Special cases](#special-cases), case 8).
+gains its own kind and lacks the angle that its parent carries. The parent carries the
+angle in its numerator, so the child is related only to an angle on the same side of the
+fraction as its own kind, and `inverse(isq::duration * isq::angular_measure)` stays `none`.
+A trade of related kinds goes on to the next questions, which rank it `explicit` unless
+question 2 or 3 applies, for the two quantities, their squares and their products alike
+(see [Special cases](#special-cases), case 8).
+
+We want `rad * rad` and `deg * deg` to measure a solid angle, and a single angle not to be
+one. Both are declared kinds of the `dimensionless` tree, so by their positions they pair
+as `none`. The library defines a solid angle as `area / pow<2>(radius)`, and
+`pow<2>(arc_length / radius)`, the square of an angle, reaches that equation implicitly. So
+two declared
+kinds that define their own equations are compared through those equations instead of by
+position, and they are related when one equation, raised to its power, converts implicitly
+to the other and both have the same dimensions in their numerators and in their
+denominators. `arc_length / radius` alone is a ratio of lengths, not of areas, so a single
+angle is not related to a solid angle, and neither is the cube of an angle. A trade of
+kinds related this way goes on to the next questions as well. It ends `explicit`, except
+for the kind of a unit whose kind's equation reaches the other one implicitly, which
+measures it.
+
+```cpp
+static_assert(utility::explicitly_convertible(pow<2>(isq::angular_measure), isq::solid_angular_measure));
+static_assert(!utility::implicitly_convertible(pow<2>(isq::angular_measure), isq::solid_angular_measure));
+static_assert(UnitOf<decltype(rad * rad), isq::solid_angular_measure>);
+static_assert(!utility::castable(isq::angular_measure, isq::solid_angular_measure));
+static_assert(!UnitOf<decltype(rad), isq::solid_angular_measure>);
+```
 
 ```mermaid
 flowchart TD
@@ -1039,35 +1056,39 @@ The cases below are not obvious from the rules above.
     ```
 
 4. **A kind of a derived quantity runs the equation rule.** `kind_of<K>` with a derived `K`
-    runs the equation rule on `K`, with the source known to be a kind. A downcast from it
-    within its kind ranks `implicit`, dropping a declared kind stays `explicit`, and a factor
-    that meets the target sideways still ranks `cast`:
+    runs the equation rule on `K`, with the source known to be a kind. The factors that the
+    equations bring in are kinds too, of their kind roots, except a plain number of the
+    `dimensionless` tree, which stays what it is, so a downcast from any of them
+    within its kind ranks `implicit` and dropping a declared kind stays `explicit`. The
+    _wavelength_ inside `isq::repetency` meets `isq::height` as a _length_, while the typed
+    quotient meets it as a sibling:
 
     ```cpp
-    static_assert(utility::castable(kind_of<inverse(isq::repetency)>, isq::height));
-    static_assert(!utility::explicitly_convertible(kind_of<inverse(isq::repetency)>, isq::height));
+    static_assert(utility::implicitly_convertible(kind_of<inverse(isq::repetency)>, isq::height));
+    static_assert(utility::castable(inverse(isq::repetency), isq::height));
+    static_assert(!utility::explicitly_convertible(inverse(isq::repetency), isq::height));
     ```
 
 5. **`none` without "nothing in common".** `isq::angular_measure` to
-    `inverse(isq::angular_measure)` and `pow<2>(isq::angular_measure)` to
-    `isq::solid_angular_measure` are `none` by design. A declared kind behaves much like a
-    dimension and doesn't convert to its inverse or to its square:
+    `inverse(isq::angular_measure)` and `isq::angular_measure` to
+    `isq::solid_angular_measure` are `none` by design. A declared kind doesn't convert to
+    its inverse, and an angle reaches a solid angle only when squared:
 
     ```cpp
     static_assert(!utility::castable(isq::angular_measure, inverse(isq::angular_measure)));
-    static_assert(!utility::castable(pow<2>(isq::angular_measure), isq::solid_angular_measure));
+    static_assert(!utility::castable(isq::angular_measure, isq::solid_angular_measure));
     ```
 
 6. **A kind passes the character check.** A kind admits every character, so
     `kind_of<isq::length / isq::time>` converts implicitly to the vector `isq::velocity`,
-    and `kind_of<isq::acceleration * isq::time>` to a scalar child of _speed_ with a cast:
+    and `kind_of<isq::acceleration * isq::time>`, whose _acceleration_ is defined over the
+    vector _velocity_, implicitly to a scalar child of _speed_:
 
     ```cpp
     inline constexpr struct special_speed : quantity_spec<isq::speed> {} special_speed;
 
     static_assert(utility::implicitly_convertible(kind_of<isq::length / isq::time>, isq::velocity));
-    static_assert(utility::castable(kind_of<isq::acceleration * isq::time>, special_speed));
-    static_assert(!utility::explicitly_convertible(kind_of<isq::acceleration * isq::time>, special_speed));
+    static_assert(utility::implicitly_convertible(kind_of<isq::acceleration * isq::time>, special_speed));
     ```
 
 7. **The kind boundary nets within a side first.** Each kind's numerator count is netted
