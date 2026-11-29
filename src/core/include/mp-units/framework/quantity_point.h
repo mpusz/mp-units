@@ -119,6 +119,45 @@ template<Quantity auto Q>
   }
 }
 
+// `true` if `Anc` is `PO` or an origin that `PO` is defined relative to, directly or through others
+template<typename Anc, PointOrigin PO>
+[[nodiscard]] consteval bool is_origin_or_ancestor_of(PO)
+{
+  if constexpr (std::is_same_v<PO, Anc>)
+    return true;
+  else if constexpr (is_derived_from_specialization_of_v<PO, relative_point_origin>)
+    return is_origin_or_ancestor_of<Anc>(PO::_quantity_point_.point_origin);
+  else
+    return false;
+}
+
+// The nearest origin that `PO1` and `PO2` are, or are defined relative to, found by type. `void` when there
+// is none, as for two natural origins that only compare equal.
+template<PointOrigin PO1, PointOrigin PO2>
+[[nodiscard]] consteval auto nearest_common_origin(PO1, PO2)
+{
+  if constexpr (is_origin_or_ancestor_of<PO2>(PO1{}))
+    return std::type_identity<PO2>{};
+  else if constexpr (is_derived_from_specialization_of_v<PO2, relative_point_origin>)
+    return nearest_common_origin(PO1{}, PO2::_quantity_point_.point_origin);
+  else
+    return std::type_identity<void>{};
+}
+
+// The sum of the deltas that define `PO` relative to its ancestor `Anc`. Each is re-expressed in its origin
+// displacement unit before it is added, so that the sum is not computed in the finest unit on the path, where
+// a large integral offset could overflow.
+template<typename Anc, PointOrigin PO>
+[[nodiscard]] consteval Quantity auto offset_from_ancestor(PO)
+{
+  constexpr auto parent = PO::_quantity_point_.point_origin;
+  constexpr auto own = coarsen_origin_displacement<PO::_quantity_point_.delta_from(parent)>();
+  if constexpr (std::is_same_v<MP_UNITS_NONCONST_TYPE(parent), Anc>)
+    return own;
+  else
+    return own + offset_from_ancestor<Anc>(parent);
+}
+
 struct point_origin_interface {
   template<detail::PointOrigin PO>
   [[nodiscard]] friend consteval QuantitySpec auto get_quantity_spec(PO po)
@@ -154,8 +193,19 @@ struct point_origin_interface {
              is_derived_from_specialization_of_v<PO2, relative_point_origin>)
   [[nodiscard]] friend constexpr Quantity auto operator-(PO1, PO2)
   {
+    // Measured along the definitions of the origins, from the nearest origin they share, so that only the
+    // units the offsets on that path are stored in take part (`ice_point + 1 deg_F` is `1 deg_F` from
+    // `ice_point`, not a value in the `mK` that `ice_point` is stored in).
+    using common = decltype(detail::nearest_common_origin(PO1{}, PO2{}))::type;
     constexpr auto raw = [] {
-      if constexpr (is_derived_from_specialization_of_v<PO1, absolute_point_origin>)
+      if constexpr (!std::is_void_v<common> && !std::is_same_v<PO1, PO2>) {
+        if constexpr (std::is_same_v<PO1, common>)
+          return -detail::offset_from_ancestor<common>(PO2{});
+        else if constexpr (std::is_same_v<PO2, common>)
+          return detail::offset_from_ancestor<common>(PO1{});
+        else
+          return detail::offset_from_ancestor<common>(PO1{}) - detail::offset_from_ancestor<common>(PO2{});
+      } else if constexpr (is_derived_from_specialization_of_v<PO1, absolute_point_origin>)
         return PO1{} - PO2::_quantity_point_;
       else if constexpr (is_derived_from_specialization_of_v<PO2, absolute_point_origin>)
         return PO1::_quantity_point_ - PO2{};

@@ -1517,6 +1517,28 @@ static_assert((point<deg_F>(0) - si::absolute_zero).unit == mag_ratio<1, 180> * 
 static_assert((point<deg_F>(0) - point<deg_C>(0)).unit == mag_ratio<1, 9> * si::kelvin);
 static_assert((point<deg_F>(0) - si::ice_point).unit == mag_ratio<1, 9> * si::kelvin);
 static_assert((point<deg_F>(0) - si::ice_point).numerical_value_in(mag_ratio<1, 9> * si::kelvin) == -160);
+// an origin offset is measured along the definitions of the origins, from the nearest origin they share, so the
+// `mK` the ice point is stored in takes no part between two origins defined relative to it
+inline constexpr struct one_fahrenheit_up final : relative_point_origin<si::ice_point + delta<deg_F>(1)> {
+} one_fahrenheit_up;
+inline constexpr struct three_fahrenheit_up final : relative_point_origin<one_fahrenheit_up + delta<deg_F>(2)> {
+} three_fahrenheit_up;
+static_assert((one_fahrenheit_up - si::ice_point).unit == deg_F);
+static_assert((three_fahrenheit_up - si::ice_point).unit == deg_F);
+static_assert((three_fahrenheit_up - si::ice_point).numerical_value_in(deg_F) == 3);
+static_assert((three_fahrenheit_up - one_fahrenheit_up).unit == deg_F);
+static_assert(((si::ice_point + delta<deg_F>(10)) - one_fahrenheit_up).unit == deg_F);
+static_assert(((si::ice_point + delta<deg_F>(10)) - one_fahrenheit_up).numerical_value_in(deg_F) == 9);
+static_assert(((three_fahrenheit_up + delta<deg_F>(1)) - (one_fahrenheit_up + delta<deg_F>(1))).unit == deg_F);
+// each stored delta on the path is re-expressed before the deltas are added, so a large integral offset
+// is not summed in the finest unit on the path, where it would overflow
+inline constexpr struct hot_level final :
+    relative_point_origin<si::absolute_zero + delta<si::milli<si::kelvin>>(1'000'000'000)> {
+} hot_level;
+inline constexpr struct hot_fahrenheit_level final : relative_point_origin<hot_level + delta<deg_F>(1)> {
+} hot_fahrenheit_level;
+static_assert(utility::equivalent((hot_fahrenheit_level - si::absolute_zero).unit, mag_ratio<1, 9>* si::kelvin));
+static_assert((hot_fahrenheit_level - si::absolute_zero).numerical_value_in(mag_ratio<1, 9> * si::kelvin) == 9'000'005);
 // so a point measured from an origin relative to the ice point converts to a point of the ice point
 inline constexpr struct five_degrees final : relative_point_origin<point<deg_C>(5)> {
 } five_degrees;
