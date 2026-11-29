@@ -3,7 +3,7 @@
 
 # dimensionless Hierarchy
 
-**Systems:** Core, HEP, ISQ, Natural
+**Systems:** Core, HEP, ISQ, ISQ Angle, Natural
 
 **Dimension:** dimensionless
 
@@ -139,6 +139,18 @@ flowchart LR
     dimensionless --- isq_transmittance
     isq_waiting_probability["<b><a href="../../systems/isq/#waiting_probability" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::waiting_probability</a></b>"]
     dimensionless --- isq_waiting_probability
+    isq_angle_luminous_absorptance["<b><a href="../../systems/isq_angle/#luminous_absorptance" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq_angle::luminous_absorptance</a></b><br><i>(<a href="../../systems/isq/#luminous_flux" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">luminous_flux</a> / <a href="../../systems/isq/#luminous_flux" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">luminous_flux</a>)</i>"]
+    dimensionless --- isq_angle_luminous_absorptance
+    isq_angle_luminous_efficiency["<b><a href="../../systems/isq_angle/#luminous_efficiency" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq_angle::luminous_efficiency</a></b><br><i>(<a href="../../systems/isq/#luminous_efficacy_of_radiation" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">luminous_efficacy_of_radiation</a> / <a href="../../systems/isq/#luminous_efficacy_of_radiation" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">luminous_efficacy_of_radiation</a>)</i>"]
+    dimensionless --- isq_angle_luminous_efficiency
+    isq_angle_spectral_luminous_efficiency["<b><a href="../../systems/isq_angle/#spectral_luminous_efficiency" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq_angle::spectral_luminous_efficiency</a></b>"]
+    isq_angle_luminous_efficiency --- isq_angle_spectral_luminous_efficiency
+    isq_angle_luminous_reflectance["<b><a href="../../systems/isq_angle/#luminous_reflectance" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq_angle::luminous_reflectance</a></b><br><i>(<a href="../../systems/isq/#luminous_flux" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">luminous_flux</a> / <a href="../../systems/isq/#luminous_flux" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">luminous_flux</a>)</i>"]
+    dimensionless --- isq_angle_luminous_reflectance
+    isq_angle_luminous_transmittance["<b><a href="../../systems/isq_angle/#luminous_transmittance" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq_angle::luminous_transmittance</a></b><br><i>(<a href="../../systems/isq/#luminous_flux" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">luminous_flux</a> / <a href="../../systems/isq/#luminous_flux" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">luminous_flux</a>)</i>"]
+    dimensionless --- isq_angle_luminous_transmittance
+    isq_angle_radiance_factor["<b><a href="../../systems/isq_angle/#radiance_factor" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq_angle::radiance_factor</a></b><br><i>(<a href="../../systems/isq/#radiance" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">radiance</a> / <a href="../../systems/isq/#radiance" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">radiance</a>)</i>"]
+    dimensionless --- isq_angle_radiance_factor
     dimensionless -.- natural_angular_measure
     natural_speed["<b><a href="../../systems/natural/#speed" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">natural::speed</a></b><br><i>(<a href="../../systems/isq/#length" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">length</a> / <a href="../../systems/isq/#duration" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">duration</a>)</i>"]
     dimensionless --- natural_speed

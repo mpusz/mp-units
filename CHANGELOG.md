@@ -8,6 +8,9 @@ This page documents the version history and changes for the **mp-units** library
 
 ### 2.6.0 <small>TBD</small> { id="2.6.0" }
 
+- (!) feat: `isq_angle` redefines every ISQ quantity that involves an angle, the radiometric
+      and photometric ones included, and keeps their ISQ subkinds. `isq_angle::rotation` and
+      `isq_angle::propagation_coefficient` are now the ISQ quantities, without an angle
 - feat: `hep::beta_from_gamma()` and `hep::gamma_from_beta()` convert between the Lorentz
       factor and the relativistic β, a relation that no quantity equation can state
 - feat: `hep::lorentz_factor` is defined as `hep::coordinate_time / hep::proper_time`, so
