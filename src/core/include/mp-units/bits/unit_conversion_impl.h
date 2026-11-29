@@ -361,7 +361,7 @@ template<Unit U1, UnitConvertibleTo<U1{}> U2>
 {
   if constexpr (std::is_same_v<U1, U2>)
     return u1;
-  else if constexpr (equivalent(U1{}, U2{})) {
+  else if constexpr (mp_units::utility::equivalent(U1{}, U2{})) {
     if constexpr (std::derived_from<U1, typename U2::_base_type_>)
       return u1;
     else if constexpr (std::derived_from<U2, typename U1::_base_type_>)

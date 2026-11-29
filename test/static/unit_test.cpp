@@ -127,7 +127,7 @@ static_assert(is_of_type<degree_Celsius, degree_Celsius_>);
 static_assert(is_of_type<get_canonical_unit(degree_Celsius).reference_unit, kelvin_>);
 static_assert(get_canonical_unit(degree_Celsius).mag == mag<1>);
 static_assert(degree_Celsius != kelvin);
-static_assert(equivalent(degree_Celsius, kelvin));
+static_assert(utility::equivalent(degree_Celsius, kelvin));
 
 static_assert(is_of_type<radian, radian_>);
 static_assert(is_of_type<get_canonical_unit(radian).reference_unit, one_>);
@@ -448,19 +448,19 @@ static_assert(invalid_operations<second>);
 static_assert(second == second);
 static_assert(metre / second == metre / second);
 static_assert(milli<metre> / milli<second> != si::micro<metre> / si::micro<second>);
-static_assert(equivalent(milli<metre> / milli<second>, si::micro<metre> / si::micro<second>));
+static_assert(utility::equivalent(milli<metre> / milli<second>, si::micro<metre> / si::micro<second>));
 static_assert(milli<metre> / si::micro<second> != si::micro<metre> / si::nano<second>);
-static_assert(equivalent(milli<metre> / si::micro<second>, si::micro<metre> / si::nano<second>));
+static_assert(utility::equivalent(milli<metre> / si::micro<second>, si::micro<metre> / si::nano<second>));
 static_assert(si::micro<metre> / milli<second> != si::nano<metre> / si::micro<second>);
-static_assert(equivalent(si::micro<metre> / milli<second>, si::nano<metre> / si::micro<second>));
+static_assert(utility::equivalent(si::micro<metre> / milli<second>, si::nano<metre> / si::micro<second>));
 static_assert(milli<metre> * kilo<metre> != si::deci<metre> * si::deca<metre>);
-static_assert(equivalent(milli<metre> * kilo<metre>, si::deci<metre>* si::deca<metre>));
+static_assert(utility::equivalent(milli<metre> * kilo<metre>, si::deci<metre>* si::deca<metre>));
 static_assert(kilo<metre> * milli<metre> != si::deca<metre> * si::deci<metre>);
-static_assert(equivalent(kilo<metre> * milli<metre>, si::deca<metre>* si::deci<metre>));
+static_assert(utility::equivalent(kilo<metre> * milli<metre>, si::deca<metre>* si::deci<metre>));
 
 // comparisons of equivalent units (named vs unnamed/derived)
 static_assert(one / second != hertz);
-static_assert(equivalent(one / second, hertz));
+static_assert(utility::equivalent(one / second, hertz));
 
 // comparisons of equivalent units of different quantities
 static_assert(hertz != becquerel);
@@ -468,12 +468,12 @@ static_assert(hertz != becquerel);
 // comparisons of scaled units
 static_assert(kilo<metre> == kilometre);
 static_assert(mag<1000> * metre != kilo<metre>);
-static_assert(equivalent(mag<1000> * metre, kilo<metre>));
+static_assert(utility::equivalent(mag<1000> * metre, kilo<metre>));
 static_assert(mag<1000> * metre != kilometre);
-static_assert(equivalent(mag<1000> * metre, kilometre));
+static_assert(utility::equivalent(mag<1000> * metre, kilometre));
 
 static_assert(mag<60> * metre / second != metre / (mag_ratio<1, 60> * second));
-static_assert(equivalent(mag<60> * metre / second, metre / (mag_ratio<1, 60> * second)));
+static_assert(utility::equivalent(mag<60> * metre / second, metre / (mag_ratio<1, 60> * second)));
 
 // static_assert(mag<detail::pi_c> * one * metre == mag<detail::pi_c> * metre);
 // static_assert(mag<detail::pi_c> * metre / (mag<detail::pi_c> * one) == metre);
@@ -491,7 +491,7 @@ static_assert(is_of_type<metre / metre, one_>);
 static_assert(is_of_type<kilo<metre> / metre, derived_unit<kilo_<metre_>, per<metre_>>>);
 static_assert(metre / metre == one);
 static_assert(hertz * second != one);
-static_assert(equivalent(hertz * second, one));
+static_assert(utility::equivalent(hertz * second, one));
 static_assert(one * one == one);
 static_assert(is_of_type<one * one, one_>);
 static_assert(one * percent == percent);
@@ -500,17 +500,17 @@ static_assert(is_of_type<one * percent, percent_>);
 static_assert(is_of_type<percent * one, percent_>);
 
 static_assert(hertz != one / second);
-static_assert(equivalent(hertz, one / second));
+static_assert(utility::equivalent(hertz, one / second));
 static_assert(newton != kilogram * metre / square(second));
-static_assert(equivalent(newton, kilogram* metre / square(second)));
+static_assert(utility::equivalent(newton, kilogram* metre / square(second)));
 static_assert(joule != kilogram * square(metre) / square(second));
-static_assert(equivalent(joule, kilogram* square(metre) / square(second)));
+static_assert(utility::equivalent(joule, kilogram* square(metre) / square(second)));
 static_assert(joule != newton * metre);
-static_assert(equivalent(joule, newton* metre));
+static_assert(utility::equivalent(joule, newton* metre));
 static_assert(watt != joule / second);
-static_assert(equivalent(watt, joule / second));
+static_assert(utility::equivalent(watt, joule / second));
 static_assert(watt != kilogram * square(metre) / cubic(second));
-static_assert(equivalent(watt, kilogram* square(metre) / cubic(second)));
+static_assert(utility::equivalent(watt, kilogram* square(metre) / cubic(second)));
 
 // power
 static_assert(std::is_same_v<decltype(pow<2>(metre)), decltype(metre * metre)>);

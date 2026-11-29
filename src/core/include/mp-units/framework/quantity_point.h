@@ -104,7 +104,7 @@ template<Quantity auto Q>
     constexpr auto canonical = get_canonical_unit(Q.unit);
     constexpr auto value_in_coherent_unit = mag<detail::abs(v)> * canonical.mag;
     constexpr Unit auto coarsest = pow<-1>(denominator(value_in_coherent_unit)) * canonical.reference_unit;
-    if constexpr (equivalent(coarsest, Q.unit))
+    if constexpr (mp_units::utility::equivalent(coarsest, Q.unit))
       return Q;
     else
       return Q.in(coarsest, truncated);

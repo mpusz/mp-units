@@ -154,6 +154,61 @@ MP_UNITS_EXPORT [[nodiscard]] consteval auto get_canonical_unit(Unit auto u)
   return detail::get_canonical_unit_result<decltype(u)>;
 }
 
+namespace utility {
+
+/**
+ * Tests whether two units are of the same size
+ *
+ * Two different units may measure the same amount. `operator==` tells whether the two are
+ * the same unit, and this function whether a number means the same in both, which is the case
+ * when their canonical units match. Only the units are compared. `Hz` and `Bq` are equivalent,
+ * although they measure quantities of different kinds. `K` and `deg_C` are equivalent too,
+ * although their origins differ.
+ *
+ * Code that uses a numerical value as it is, without scaling it, needs this test. For example,
+ * `numerical_value_ref_in` returns a reference to the stored number, so it accepts only a unit
+ * equivalent to the one of the quantity:
+ *
+ * @code{.cpp}
+ * void legacy_update(double& joules);
+ *
+ * template<QuantityOf<isq::energy> Q>
+ *   requires std::same_as<typename Q::rep, double>
+ * void update(Q& q)
+ * {
+ *   if constexpr (utility::equivalent(Q::unit, si::joule))
+ *     legacy_update(q.numerical_value_ref_in(si::joule));
+ *   else {
+ *     double joules = q.numerical_value_in(si::joule);
+ *     legacy_update(joules);
+ *     q = joules * si::joule;
+ *   }
+ * }
+ * @endcode
+ *
+ * @param lhs the first unit
+ * @param rhs the second unit
+ * @return `true` if a value means the same amount in both units
+ *
+ * @tparam Lhs the type of the first unit
+ * @tparam Rhs the type of the second unit
+ *
+ * @see @ref get_canonical_unit for the canonical unit
+ */
+MP_UNITS_EXPORT template<Unit Lhs, Unit Rhs>
+[[nodiscard]] consteval bool equivalent(Lhs lhs, Rhs rhs)
+{
+  if constexpr (std::is_same_v<Lhs, Rhs>)
+    return true;
+  else {
+    const auto lhs_canonical = mp_units::get_canonical_unit(lhs);
+    const auto rhs_canonical = mp_units::get_canonical_unit(rhs);
+    return lhs_canonical.mag == rhs_canonical.mag && lhs_canonical.reference_unit == rhs_canonical.reference_unit;
+  }
+}
+
+}  // namespace utility
+
 namespace detail {
 
 // This is evaluated for every named unit definition while system headers are being parsed, so it has to stay cheap.
@@ -238,16 +293,14 @@ struct unit_interface {
     return std::is_same_v<Lhs, Rhs>;
   }
 
+  /**
+   * The former name of @ref utility::equivalent
+   */
   template<Unit Lhs, Unit Rhs>
-  [[nodiscard]] friend consteval bool equivalent(Lhs lhs, Rhs rhs)
+  [[deprecated("2.6.0: Use `utility::equivalent` instead")]] [[nodiscard]] friend consteval bool equivalent(Lhs lhs,
+                                                                                                            Rhs rhs)
   {
-    if constexpr (std::is_same_v<Lhs, Rhs>)
-      return true;
-    else {
-      const auto lhs_canonical = mp_units::get_canonical_unit(lhs);
-      const auto rhs_canonical = mp_units::get_canonical_unit(rhs);
-      return lhs_canonical.mag == rhs_canonical.mag && lhs_canonical.reference_unit == rhs_canonical.reference_unit;
-    }
+    return mp_units::utility::equivalent(lhs, rhs);
   }
 
   template<Unit Self>

@@ -302,7 +302,8 @@ template<auto R, auto PO, typename Rep>
  */
 template<auto R, auto S, auto T, typename Rep1, typename Rep2, typename Rep3>
   requires detail::QuantitySpecsOfTheSameKind<get_quantity_spec(R) * get_quantity_spec(S), get_quantity_spec(T)> &&
-           (equivalent(get_unit(R) * get_unit(S), get_unit(T))) && requires(Rep1 v1, Rep2 v2, Rep3 v3) {
+           (mp_units::utility::equivalent(get_unit(R) * get_unit(S), get_unit(T))) &&
+           requires(Rep1 v1, Rep2 v2, Rep3 v3) {
              requires requires { fma(v1, v2, v3); }
 #if MP_UNITS_HOSTED
                         || requires { std::fma(v1, v2, v3); }
@@ -335,7 +336,8 @@ fma(const quantity<R, Rep1>& a, const quantity<S, Rep2>& x, const quantity<T, Re
  */
 template<auto R, auto S, auto T, auto Origin, typename Rep1, typename Rep2, typename Rep3>
   requires detail::QuantitySpecsOfTheSameKind<get_quantity_spec(R) * get_quantity_spec(S), get_quantity_spec(T)> &&
-           (equivalent(get_unit(R) * get_unit(S), get_unit(T))) && requires(Rep1 v1, Rep2 v2, Rep3 v3) {
+           (mp_units::utility::equivalent(get_unit(R) * get_unit(S), get_unit(T))) &&
+           requires(Rep1 v1, Rep2 v2, Rep3 v3) {
              requires requires { fma(v1, v2, v3); }
 #if MP_UNITS_HOSTED
                         || requires { std::fma(v1, v2, v3); }

@@ -130,8 +130,9 @@ concept ScalarRepConvertible =
      type_name<Rep>(), type_name<T>()));
 
 template<auto R>
-concept UnitOne = Reference<MP_UNITS_NTTP_HACK(decltype(R))> &&
-                  (equivalent(get_unit(R), one) && detail::get_associated_quantity(get_unit(R)) == dimensionless);
+concept UnitOne =
+  Reference<MP_UNITS_NTTP_HACK(decltype(R))> &&
+  (mp_units::utility::equivalent(get_unit(R), one) && detail::get_associated_quantity(get_unit(R)) == dimensionless);
 
 template<auto R>
 concept ExplicitFromNumber =
@@ -792,13 +793,13 @@ public:
   [[nodiscard]] quantity() = default;
 
   template<Reference R2>
-    requires(equivalent(unit, get_unit(R2{})))
+    requires(mp_units::utility::equivalent(unit, get_unit(R2{})))
   [[nodiscard]] constexpr quantity(rep val, R2) : numerical_value_is_an_implementation_detail_(std::move(val))
   {
   }
 
   template<typename Value, Reference R2>
-    requires(equivalent(unit, get_unit(R2{}))) && (!detail::RepConstructibleFrom<rep, Value>)
+    requires(mp_units::utility::equivalent(unit, get_unit(R2{}))) && (!detail::RepConstructibleFrom<rep, Value>)
   constexpr quantity(Value val, R2)
 #if MP_UNITS_HAS_DELETED_FUNCTION_MESSAGE
     = delete ("Conversion is truncating");
@@ -807,7 +808,7 @@ public:
 #endif
 
   template<typename FwdValue, Reference R2>
-    requires(!equivalent(unit, get_unit(R2{}))) &&
+    requires(!mp_units::utility::equivalent(unit, get_unit(R2{}))) &&
             detail::QuantityConstructibleFrom<quantity, quantity<R2{}, std::remove_cvref_t<FwdValue>>>
   [[nodiscard]] constexpr quantity(FwdValue&& val, R2) :
       quantity(::mp_units::quantity{std::forward<FwdValue>(val), R2{}})
@@ -870,7 +871,8 @@ public:
   }
 
   template<auto R2, typename Rep2>
-    requires detail::QuantityConstructibleFrom<quantity, quantity<R2, Rep2>> && (equivalent(unit, get_unit(R2)))
+    requires detail::QuantityConstructibleFrom<quantity, quantity<R2, Rep2>> &&
+             (mp_units::utility::equivalent(unit, get_unit(R2)))
   // NOLINTNEXTLINE(google-explicit-constructor, hicpp-explicit-conversions)
   [[nodiscard]] constexpr explicit(!std::convertible_to<Rep2, rep> ||
                                    !mp_units::utility::implicitly_convertible(get_quantity_spec(R2), quantity_spec) ||
@@ -885,7 +887,8 @@ public:
   }
 
   template<auto R2, typename Rep2>
-    requires detail::QuantityConstructibleFrom<quantity, quantity<R2, Rep2>> && (!equivalent(unit, get_unit(R2)))
+    requires detail::QuantityConstructibleFrom<quantity, quantity<R2, Rep2>> &&
+             (!mp_units::utility::equivalent(unit, get_unit(R2)))
   // NOLINTNEXTLINE(google-explicit-constructor, hicpp-explicit-conversions)
   [[nodiscard]] constexpr explicit(!std::convertible_to<Rep2, rep> ||
                                    !mp_units::utility::implicitly_convertible(get_quantity_spec(R2), quantity_spec) ||
@@ -1003,21 +1006,21 @@ public:
 
   // data access
   template<UnitOf<quantity_spec> U>
-    requires(equivalent(U{}, unit))
+    requires(mp_units::utility::equivalent(U{}, unit))
   [[nodiscard]] constexpr rep& numerical_value_ref_in(U) & noexcept
   {
     return numerical_value_is_an_implementation_detail_;
   }
 
   template<UnitOf<quantity_spec> U>
-    requires(equivalent(U{}, unit))
+    requires(mp_units::utility::equivalent(U{}, unit))
   [[nodiscard]] constexpr const rep& numerical_value_ref_in(U) const& noexcept
   {
     return numerical_value_is_an_implementation_detail_;
   }
 
   template<UnitOf<quantity_spec> U>
-    requires(equivalent(U{}, unit))
+    requires(mp_units::utility::equivalent(U{}, unit))
   constexpr const rep&& numerical_value_ref_in(U) const&& noexcept
 #if MP_UNITS_HAS_DELETED_FUNCTION_MESSAGE
     = delete ("Can't form a reference to a temporary");
@@ -1145,7 +1148,7 @@ public:
             }
   constexpr quantity& operator+=(const quantity<R2, Rep2>& other) &
   {
-    if constexpr (equivalent(unit, get_unit(R2)))
+    if constexpr (mp_units::utility::equivalent(unit, get_unit(R2)))
       numerical_value_is_an_implementation_detail_ += other.numerical_value_is_an_implementation_detail_;
     else if constexpr (requires { other.in(unit); })
       numerical_value_is_an_implementation_detail_ += other.in(unit).numerical_value_is_an_implementation_detail_;
@@ -1163,7 +1166,7 @@ public:
             }
   constexpr quantity& operator-=(const quantity<R2, Rep2>& other) &
   {
-    if constexpr (equivalent(unit, get_unit(R2)))
+    if constexpr (mp_units::utility::equivalent(unit, get_unit(R2)))
       numerical_value_is_an_implementation_detail_ -= other.numerical_value_is_an_implementation_detail_;
     else if constexpr (requires { other.in(unit); })
       numerical_value_is_an_implementation_detail_ -= other.in(unit).numerical_value_is_an_implementation_detail_;
@@ -1183,7 +1186,7 @@ public:
   constexpr quantity& operator%=(const quantity<R2, Rep2>& other) &
   {
     MP_UNITS_PRECONDITION_DEBUG(other != mp_units::zero);
-    if constexpr (equivalent(unit, get_unit(R2)))
+    if constexpr (mp_units::utility::equivalent(unit, get_unit(R2)))
       numerical_value_is_an_implementation_detail_ %= other.numerical_value_is_an_implementation_detail_;
     else
       numerical_value_is_an_implementation_detail_ %= other.in(unit).numerical_value_is_an_implementation_detail_;
