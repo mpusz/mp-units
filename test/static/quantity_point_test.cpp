@@ -1503,6 +1503,27 @@ static_assert(si::ice_point - si::absolute_zero == delta<si::milli<si::kelvin>>(
 static_assert((si::ice_point - si::absolute_zero).unit == mag_ratio<1, 20> * si::kelvin);
 static_assert((si::ice_point - si::absolute_zero).numerical_value_in(mag_ratio<1, 20> * si::kelvin) == 5463);
 static_assert((usc::fahrenheit_zero - si::ice_point).unit == mag_ratio<1, 9> * si::kelvin);
+// the differences of the zeros of the temperature scales use their most efficient units (#714), and a point
+// minus an origin is the same as the point minus the point at zero from that origin
+static_assert((point<deg_C>(0) - point<K>(0)).unit == mag_ratio<1, 20> * si::kelvin);
+static_assert((point<deg_C>(0) - point<K>(0)).numerical_value_in(mag_ratio<1, 20> * si::kelvin) == 5463);
+static_assert((point<deg_C>(0) - si::absolute_zero).unit == mag_ratio<1, 20> * si::kelvin);
+static_assert((point<deg_C>(0) - point<deg_F>(0)).unit == mag_ratio<1, 9> * si::kelvin);
+static_assert((point<deg_C>(0) - point<deg_F>(0)).numerical_value_in(mag_ratio<1, 9> * si::kelvin) == 160);
+static_assert((point<deg_C>(0) - usc::fahrenheit_zero).unit == mag_ratio<1, 9> * si::kelvin);
+static_assert((point<deg_F>(0) - point<K>(0)).unit == mag_ratio<1, 180> * si::kelvin);
+static_assert((point<deg_F>(0) - point<K>(0)).numerical_value_in(mag_ratio<1, 180> * si::kelvin) == 45967);
+static_assert((point<deg_F>(0) - si::absolute_zero).unit == mag_ratio<1, 180> * si::kelvin);
+static_assert((point<deg_F>(0) - point<deg_C>(0)).unit == mag_ratio<1, 9> * si::kelvin);
+static_assert((point<deg_F>(0) - si::ice_point).unit == mag_ratio<1, 9> * si::kelvin);
+static_assert((point<deg_F>(0) - si::ice_point).numerical_value_in(mag_ratio<1, 9> * si::kelvin) == -160);
+// so a point measured from an origin relative to the ice point converts to a point of the ice point
+inline constexpr struct five_degrees final : relative_point_origin<point<deg_C>(5)> {
+} five_degrees;
+static_assert(((five_degrees + delta<deg_C>(20)) - si::ice_point).unit == deg_C);
+static_assert(std::convertible_to<quantity_point<deg_C, five_degrees, int>, quantity_point<deg_C, si::ice_point, int>>);
+static_assert(quantity_point<deg_C, si::ice_point, int>(five_degrees + delta<deg_C>(20)).delta_from_zero() ==
+              delta<deg_C>(25));
 // a displacement that is already an integer number of the coherent unit keeps that unit untouched
 static_assert(is_of_type<mean_sea_level - ground_level, quantity<isq::height[m], int>>);
 static_assert((mean_sea_level - ground_level).numerical_value_in(m) == -42);

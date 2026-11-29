@@ -864,13 +864,10 @@ struct quantity_point_iface {
         return qp.quantity_ref_from(PO1);
       else
         return qp.quantity_ref_from(PO1) + (PO1 - quantity_point<R1, PO1, Rep1>::absolute_point_origin);
-    } else {
-      if constexpr (PO1 == po._quantity_point_.point_origin)
-        return qp.quantity_ref_from(PO1) - po._quantity_point_.quantity_ref_from(po._quantity_point_.point_origin);
-      else
-        return qp.quantity_ref_from(PO1) - po._quantity_point_.quantity_ref_from(po._quantity_point_.point_origin) +
-               (PO1 - po._quantity_point_.point_origin);
-    }
+    } else
+      // add the displacement as `PO1 - po` gives it, not as `po` is stored, so that `qp - po` is `qp` minus the
+      // point at zero from `po`: `0 deg_F - ice_point` is `-160 (1/9 K)`, not a value in `(1/9000 K)`
+      return qp.quantity_ref_from(PO1) + (PO1 - po);
   }
 
   // operator- (po - qp)

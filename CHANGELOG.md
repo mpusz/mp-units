@@ -143,8 +143,8 @@ This page documents the version history and changes for the **mp-units** library
       deprecated
 - refactor: `scale<To>(M, value)` is renamed to `scale_by_magnitude<To>(M, value)`, which
       says what the value is scaled by. The former name is deprecated
-- feat: cross-origin point differences re-express an integral origin offset in a coarser
-      exact unit when one is available (#714)
+- feat: cross-origin point differences, and a point minus an origin, re-express an integral
+      origin offset in a coarser exact unit when one is available (#714)
 - fix: a point converts to another origin of its absolute point origin only when its delta
       from that origin converts
 - refactor: `quantity_from()` and `quantity_from_zero()` of a quantity point are renamed to
