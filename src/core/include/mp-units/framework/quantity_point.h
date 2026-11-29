@@ -1056,6 +1056,42 @@ template<detail::PointOrigin auto PO, Quantity Q, bool Lower>
   return limit;
 }
 
+// The type of the delta of the point `QP` from the point origin `PO`, before it is converted to the
+// `quantity_type` of a point measured from `PO`. Measured from another origin, its unit, representation
+// type, and quantity specification are the common ones of `QP` and of the displacement of the origins. `void`
+// when there is no such delta, as some compilers (e.g. Clang 16) evaluate the `explicit` specifier of a
+// converting constructor, which names this type, before its constraint.
+template<auto PO, typename QP>
+struct delta_from_origin_type : std::type_identity<void> {};
+
+// The origins are compared only when they share an absolute point origin: comparing two relative origins
+// of different frames compares their points, which is ill-formed.
+template<auto PO, typename QP>
+concept PointOfTheSameFrameAs = QuantityPoint<QP> && (detail::same_absolute_point_origins(PO, QP::point_origin));
+
+template<auto PO, typename QP>
+  requires PointOfTheSameFrameAs<PO, QP> && (PO == QP::point_origin)
+struct delta_from_origin_type<PO, QP> : std::type_identity<typename QP::quantity_type> {};
+
+template<auto PO, typename QP>
+  requires PointOfTheSameFrameAs<PO, QP> && (!(PO == QP::point_origin)) && requires(const QP& qp) { qp - PO; }
+struct delta_from_origin_type<PO, QP> : std::type_identity<decltype(std::declval<const QP&>() - PO)> {};
+
+template<auto PO, typename QP>
+using delta_from_origin_t = delta_from_origin_type<PO, QP>::type;
+
+// The delta `D` of the point `QP` expressed as a quantity of the specification of `QP`. Whether a point
+// converts implicitly depends on its own specification, not on the one the displacement of the origins
+// brings in: a height measured from an origin displaced by an altitude stays a height.
+template<typename QP, typename D>
+struct delta_in_spec_of_type : std::type_identity<void> {};
+
+template<typename QP, Quantity D>
+struct delta_in_spec_of_type<QP, D> : std::type_identity<quantity<QP::quantity_spec[D::unit], typename D::rep>> {};
+
+template<typename QP, typename D>
+using delta_in_spec_of_t = delta_in_spec_of_type<QP, D>::type;
+
 }  // namespace detail
 
 MP_UNITS_EXPORT_BEGIN
@@ -1312,9 +1348,10 @@ public:
   }
 
   template<QuantityPointOf<absolute_point_origin> QP>
-    requires std::constructible_from<quantity_type, typename QP::quantity_type>
+    requires std::constructible_from<quantity_type, detail::delta_from_origin_t<point_origin, QP>>
   // NOLINTNEXTLINE(google-explicit-constructor, hicpp-explicit-conversions)
-  [[nodiscard]] constexpr explicit(!std::convertible_to<typename QP::quantity_type, quantity_type>)
+  [[nodiscard]] constexpr explicit(
+    !std::convertible_to<detail::delta_in_spec_of_t<QP, detail::delta_from_origin_t<point_origin, QP>>, quantity_type>)
     quantity_point(const QP& qp)
       MP_UNITS_PRE_CONSTEVAL_HACK(detail::bounds_precondition<point_origin>(quantity_from_point(qp))) :
       quantity_from_origin_is_an_implementation_detail_(detail::enforce_bounds<point_origin>(quantity_from_point(qp)))

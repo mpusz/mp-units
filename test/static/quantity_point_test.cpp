@@ -1526,6 +1526,26 @@ inline constexpr struct five_volt_level final : relative_point_origin<zero_poten
 } five_volt_level;
 static_assert((five_volt_level - zero_potential).unit == V);
 static_assert((five_volt_level - zero_potential).numerical_value_in(V) == 5);
+// a point converts to a point of another origin only when its delta from that origin converts, and that
+// delta has the common unit and representation type of the point and of the displacement of the origins
+inline constexpr struct half_metre_level final : relative_point_origin<mean_sea_level + 0.5 * isq::height[m]> {
+} half_metre_level;
+static_assert(!std::constructible_from<quantity_point<isq::height[m], mean_sea_level, int>,
+                                       quantity_point<isq::height[m], half_metre_level, int>>);
+static_assert(std::convertible_to<quantity_point<isq::height[m], half_metre_level, int>,
+                                  quantity_point<isq::height[m], mean_sea_level, double>>);
+static_assert(!std::constructible_from<quantity_point<si::kelvin, si::absolute_zero, int>,
+                                       quantity_point<si::degree_Celsius, si::ice_point, int>>);
+static_assert(std::convertible_to<quantity_point<si::degree_Celsius, si::ice_point, int>,
+                                  quantity_point<si::kelvin, si::absolute_zero, double>>);
+// whether the conversion is implicit depends on the specification of the point, not of the displacement
+inline constexpr struct dead_sea_level final : relative_point_origin<mean_sea_level + (-430) * isq::altitude[m]> {
+} dead_sea_level;
+static_assert(std::convertible_to<quantity_point<isq::height[m], dead_sea_level, int>,
+                                  quantity_point<isq::height[m], mean_sea_level, int>>);
+static_assert(quantity_point<isq::height[m], mean_sea_level, int>(
+                quantity_point<isq::height[m], dead_sea_level, int>(500 * isq::height[m], dead_sea_level))
+                .delta_from(mean_sea_level) == 70 * isq::height[m]);
 // a displacement whose coarsest exact unit is not a multiple of its own unit keeps its own unit, so that a
 // difference of two inch points across it stays in inches (`127 mm` would make it `1/5000 m`)
 inline constexpr struct five_inch_level final : relative_point_origin<mean_sea_level + 5 * in> {
