@@ -1503,6 +1503,49 @@ static_assert(si::ice_point - si::absolute_zero == delta<si::milli<si::kelvin>>(
 static_assert((si::ice_point - si::absolute_zero).unit == mag_ratio<1, 20> * si::kelvin);
 static_assert((si::ice_point - si::absolute_zero).numerical_value_in(mag_ratio<1, 20> * si::kelvin) == 5463);
 static_assert((usc::fahrenheit_zero - si::ice_point).unit == mag_ratio<1, 9> * si::kelvin);
+// the differences of the zeros of the temperature scales use their most efficient units (#714), and a point
+// minus an origin is the same as the point minus the point at zero from that origin
+static_assert((point<deg_C>(0) - point<K>(0)).unit == mag_ratio<1, 20> * si::kelvin);
+static_assert((point<deg_C>(0) - point<K>(0)).numerical_value_in(mag_ratio<1, 20> * si::kelvin) == 5463);
+static_assert((point<deg_C>(0) - si::absolute_zero).unit == mag_ratio<1, 20> * si::kelvin);
+static_assert((point<deg_C>(0) - point<deg_F>(0)).unit == mag_ratio<1, 9> * si::kelvin);
+static_assert((point<deg_C>(0) - point<deg_F>(0)).numerical_value_in(mag_ratio<1, 9> * si::kelvin) == 160);
+static_assert((point<deg_C>(0) - usc::fahrenheit_zero).unit == mag_ratio<1, 9> * si::kelvin);
+static_assert((point<deg_F>(0) - point<K>(0)).unit == mag_ratio<1, 180> * si::kelvin);
+static_assert((point<deg_F>(0) - point<K>(0)).numerical_value_in(mag_ratio<1, 180> * si::kelvin) == 45967);
+static_assert((point<deg_F>(0) - si::absolute_zero).unit == mag_ratio<1, 180> * si::kelvin);
+static_assert((point<deg_F>(0) - point<deg_C>(0)).unit == mag_ratio<1, 9> * si::kelvin);
+static_assert((point<deg_F>(0) - si::ice_point).unit == mag_ratio<1, 9> * si::kelvin);
+static_assert((point<deg_F>(0) - si::ice_point).numerical_value_in(mag_ratio<1, 9> * si::kelvin) == -160);
+// an origin offset is measured along the definitions of the origins, from the nearest origin they share, so the
+// `mK` the ice point is stored in takes no part between two origins defined relative to it
+inline constexpr struct one_fahrenheit_up final : relative_point_origin<si::ice_point + delta<deg_F>(1)> {
+} one_fahrenheit_up;
+inline constexpr struct three_fahrenheit_up final : relative_point_origin<one_fahrenheit_up + delta<deg_F>(2)> {
+} three_fahrenheit_up;
+static_assert((one_fahrenheit_up - si::ice_point).unit == deg_F);
+static_assert((three_fahrenheit_up - si::ice_point).unit == deg_F);
+static_assert((three_fahrenheit_up - si::ice_point).numerical_value_in(deg_F) == 3);
+static_assert((three_fahrenheit_up - one_fahrenheit_up).unit == deg_F);
+static_assert(((si::ice_point + delta<deg_F>(10)) - one_fahrenheit_up).unit == deg_F);
+static_assert(((si::ice_point + delta<deg_F>(10)) - one_fahrenheit_up).numerical_value_in(deg_F) == 9);
+static_assert(((three_fahrenheit_up + delta<deg_F>(1)) - (one_fahrenheit_up + delta<deg_F>(1))).unit == deg_F);
+// each stored delta on the path is re-expressed before the deltas are added, so a large integral offset
+// is not summed in the finest unit on the path, where it would overflow
+inline constexpr struct hot_level final :
+    relative_point_origin<si::absolute_zero + delta<si::milli<si::kelvin>>(1'000'000'000)> {
+} hot_level;
+inline constexpr struct hot_fahrenheit_level final : relative_point_origin<hot_level + delta<deg_F>(1)> {
+} hot_fahrenheit_level;
+static_assert(utility::equivalent((hot_fahrenheit_level - si::absolute_zero).unit, mag_ratio<1, 9>* si::kelvin));
+static_assert((hot_fahrenheit_level - si::absolute_zero).numerical_value_in(mag_ratio<1, 9> * si::kelvin) == 9'000'005);
+// so a point measured from an origin relative to the ice point converts to a point of the ice point
+inline constexpr struct five_degrees final : relative_point_origin<point<deg_C>(5)> {
+} five_degrees;
+static_assert(((five_degrees + delta<deg_C>(20)) - si::ice_point).unit == deg_C);
+static_assert(std::convertible_to<quantity_point<deg_C, five_degrees, int>, quantity_point<deg_C, si::ice_point, int>>);
+static_assert(quantity_point<deg_C, si::ice_point, int>(five_degrees + delta<deg_C>(20)).delta_from_zero() ==
+              delta<deg_C>(25));
 // a displacement that is already an integer number of the coherent unit keeps that unit untouched
 static_assert(is_of_type<mean_sea_level - ground_level, quantity<isq::height[m], int>>);
 static_assert((mean_sea_level - ground_level).numerical_value_in(m) == -42);
@@ -1514,6 +1557,52 @@ static_assert(is_of_type<rhine_reference - mean_sea_level, quantity<si::centi<si
 static_assert((rhine_reference - mean_sea_level).numerical_value_in(cm) == -27);
 static_assert(((mean_sea_level + 330 * m) - (rhine_reference + 300 * m)).unit == si::centi<si::metre>);
 static_assert(((mean_sea_level + 330 * m) - (rhine_reference + 300 * m)).numerical_value_in(cm) == 3027);
+// a displacement stored in a unit coarser than the reference unit of its canonical form keeps it (`km`
+// rather than `m`, and `V` rather than the gram-based reference unit of a volt)
+inline constexpr struct three_km_level final : relative_point_origin<mean_sea_level + 3 * km> {
+} three_km_level;
+static_assert(is_of_type<three_km_level - mean_sea_level, quantity<si::kilo<si::metre>, int>>);
+static_assert((three_km_level - mean_sea_level).numerical_value_in(km) == 3);
+inline constexpr struct zero_potential final : absolute_point_origin<isq::electric_potential> {
+} zero_potential;
+inline constexpr struct five_volt_level final : relative_point_origin<zero_potential + 5 * V> {
+} five_volt_level;
+static_assert((five_volt_level - zero_potential).unit == V);
+static_assert((five_volt_level - zero_potential).numerical_value_in(V) == 5);
+// a point converts to a point of another origin only when its delta from that origin converts, and that
+// delta has the common unit and representation type of the point and of the displacement of the origins
+inline constexpr struct half_metre_level final : relative_point_origin<mean_sea_level + 0.5 * isq::height[m]> {
+} half_metre_level;
+static_assert(!std::constructible_from<quantity_point<isq::height[m], mean_sea_level, int>,
+                                       quantity_point<isq::height[m], half_metre_level, int>>);
+static_assert(std::convertible_to<quantity_point<isq::height[m], half_metre_level, int>,
+                                  quantity_point<isq::height[m], mean_sea_level, double>>);
+static_assert(!std::constructible_from<quantity_point<si::kelvin, si::absolute_zero, int>,
+                                       quantity_point<si::degree_Celsius, si::ice_point, int>>);
+static_assert(std::convertible_to<quantity_point<si::degree_Celsius, si::ice_point, int>,
+                                  quantity_point<si::kelvin, si::absolute_zero, double>>);
+// whether the conversion is implicit depends on the specification of the point, not of the displacement
+inline constexpr struct dead_sea_level final : relative_point_origin<mean_sea_level + (-430) * isq::altitude[m]> {
+} dead_sea_level;
+static_assert(std::convertible_to<quantity_point<isq::height[m], dead_sea_level, int>,
+                                  quantity_point<isq::height[m], mean_sea_level, int>>);
+static_assert(quantity_point<isq::height[m], mean_sea_level, int>(
+                quantity_point<isq::height[m], dead_sea_level, int>(500 * isq::height[m], dead_sea_level))
+                .delta_from(mean_sea_level) == 70 * isq::height[m]);
+// a displacement whose coarsest exact unit is not a multiple of its own unit keeps its own unit, so that a
+// difference of two inch points across it stays in inches (`127 mm` would make it `1/5000 m`)
+inline constexpr struct five_inch_level final : relative_point_origin<mean_sea_level + 5 * in> {
+} five_inch_level;
+static_assert((five_inch_level - mean_sea_level).unit == in);
+static_assert(((five_inch_level + 1 * in) - (mean_sea_level + 1 * in)).unit == in);
+static_assert(((five_inch_level + 1 * in) - (mean_sea_level + 1 * in)).numerical_value_in(in) == 5);
+// a displacement in a unit scaled by an irrational factor has no exact integral unit, so it is kept as stored
+inline constexpr struct zero_angle final : absolute_point_origin<isq::angular_measure> {
+} zero_angle;
+inline constexpr struct right_angle final : relative_point_origin<zero_angle + 90 * non_si::degree> {
+} right_angle;
+static_assert((right_angle - zero_angle).unit == non_si::degree);
+static_assert((right_angle - zero_angle).numerical_value_in(non_si::degree) == 90);
 // a zero displacement between distinct origins has no magnitude to seed a unit, so it is left as stored
 static_assert(is_of_type<ground_level - same_ground_level1, quantity<isq::height[m], int>>);
 static_assert((ground_level - same_ground_level1).numerical_value_in(m) == 0);
