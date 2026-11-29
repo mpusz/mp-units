@@ -45,10 +45,10 @@ int main()
   using namespace mp_units::si::unit_symbols;
 
   std::cout << "The seven defining constants of the SI and the seven corresponding units they define:\n";
-  std::cout << MP_UNITS_STD_FMT::format("- hyperfine transition frequency of Cs: {} = {::N[.0]}\n",
+  std::cout << MP_UNITS_STD_FMT::format("- hyperfine transition frequency of Cs: {} = {::N[.0f]}\n",
                                         1. * hyperfine_structure_transition_frequency_of_cs,
                                         (1. * hyperfine_structure_transition_frequency_of_cs).in(Hz));
-  std::cout << MP_UNITS_STD_FMT::format("- speed of light in vacuum:             {} = {::N[.0]}\n",
+  std::cout << MP_UNITS_STD_FMT::format("- speed of light in vacuum:             {} = {::N[.0f]}\n",
                                         1. * speed_of_light_in_vacuum, (1. * speed_of_light_in_vacuum).in(m / s));
   std::cout << MP_UNITS_STD_FMT::format("- Planck constant:                      {} = {::N[.8e]}\n",
                                         1. * planck_constant, (1. * planck_constant).in(J * s));

@@ -169,8 +169,67 @@ jobs:
         run: |
           python3 scripts/check_doc_snippets.py --cxx g++-15 --jobs "$(nproc)" --summary "$GITHUB_STEP_SUMMARY"
 
+  # Runs every example that has a page under docs/examples/ and checks the output shown on the
+  # page against what it prints (scripts/check_example_output.py). It runs in one configuration
+  # only, because portability is what the unit tests check. Like `snippets`, it gates `deploy`.
+  example-output:
+    name: Check example output
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      CC: /home/linuxbrew/.linuxbrew/bin/gcc-16
+      CXX: /home/linuxbrew/.linuxbrew/bin/g++-16
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: 3.x
+      - name: Install GCC 16
+        # The newest GCC, from Homebrew as in the Conan workflow: Ubuntu 24.04 packages GCC up
+        # to 14, and the toolchain PPA carries only GCC 16 snapshots.
+        run: |
+          BREW=/home/linuxbrew/.linuxbrew/bin/brew
+          FORMULA=gcc@16
+          $BREW info --formula $FORMULA &>/dev/null || FORMULA=gcc  # the newest GCC is unversioned
+          # GCC 16 emits `.base64`, which Ubuntu 24.04's binutils 2.42 cannot assemble.
+          $BREW install $FORMULA binutils
+          echo "$($BREW --prefix binutils)/bin" >> "$GITHUB_PATH"
+          "$CXX" --version  # fails if Homebrew's newest GCC is no longer 16
+      - name: Install Conan and Ninja
+        run: |
+          pip install -U conan ninja
+          conan profile detect --force
+      - name: Cache Conan data
+        uses: actions/cache@v5
+        with:
+          path: ~/.conan2/p
+          key: example-output-conan-${{ hashFiles('conanfile.py') }}
+          restore-keys: |
+            example-output-conan-
+      - name: Install Conan dependencies
+        # `build:all` because the project configures its tests too. The integrations are off
+        # because `linear_algebra` shows no output on its page.
+        run: |
+          conan install . -b missing -s compiler.cppstd=26 -s build_type=Release \
+                          -c tools.cmake.cmaketoolchain:generator="Ninja Multi-Config" \
+                          -c user.mp-units.build:all=True \
+                          -c tools.build:compiler_executables="{\"c\": \"$CC\", \"cpp\": \"$CXX\"}" \
+                          -o '&:cxx_modules=False' -o '&:std_format=True' -o '&:contracts=none' \
+                          -o '&:integration_eigen=False' -o '&:integration_glm=False' -o '&:integration_blaze=False'
+      - name: Build the examples
+        run: |
+          source build/generators/conanbuild.sh
+          cmake --preset conan-default
+          cmake --build --preset conan-release --target $(python3 scripts/check_example_output.py --list-targets)
+      - name: Check the output shown on every example page
+        # On failure the script appends each page that differs, with a diff, to the job summary.
+        run: |
+          python3 scripts/check_example_output.py --bin-dir build/example/Release --summary "$GITHUB_STEP_SUMMARY"
+
   deploy:
-    needs: [link-check, snippets]
+    needs: [link-check, snippets, example-output]
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 45

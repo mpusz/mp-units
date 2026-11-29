@@ -98,7 +98,8 @@ utility::spherical_vector v{20.0 * m / s, 50.0 * deg, 30.0 * deg};
 
 // scale by a duration: radius m/s -> m, angles unchanged; still spherical, no conversion
 utility::spherical_vector displacement = v * (3.0 * s);
-std::cout << "range " << displacement.radius() << '\n';  // quantity<m>
+// quantity<m>
+std::cout << "range " << displacement.radius() << '\n';  // range 60 m
 
 quantity xyz = displacement.to_cartesian();  // convert only when you need x/y/z components
 ```

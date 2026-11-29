@@ -75,7 +75,8 @@ int main()
   quantity temp_diff = delta<K>(10);  // Changed by 10 K
 
   std::cout << "Temperature difference: " << temp_diff << "\n";
-  std::cout << "In Celsius: " << temp_diff.in(deg_C) << "\n";  // Also 10 °C change
+  // Also 10 °C change
+  std::cout << "In Celsius: " << temp_diff.in(deg_C) << "\n";  // In Celsius: 10 °C
 
   // You can add/subtract relative temperatures
   quantity total_change = temp_diff + delta<K>(5);
@@ -154,9 +155,9 @@ int main()
 
   quantity_point temp = point<deg_C>(20.);
 
-  std::cout << "Celsius:    " << temp << "\n";           // 20 °C
-  std::cout << "Fahrenheit: " << temp.in(deg_F) << "\n"; // 68 °F
-  std::cout << "Kelvin:     " << temp.in(K) << "\n";     // 293.15 K
+  std::cout << "Celsius:    " << temp << "\n";           // Celsius:    20 °C
+  std::cout << "Fahrenheit: " << temp.in(deg_F) << "\n"; // Fahrenheit: 68 °F
+  std::cout << "Kelvin:     " << temp.in(K) << "\n";     // Kelvin:     293.15 K
 
   std::cout << "\nAre they equal? " << (temp.in(K) == temp.in(deg_C) ? "Yes" : "No") << "\n";
   std::cout << "Difference: " << (temp.in(K) - temp.in(deg_C)) << "\n";

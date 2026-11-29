@@ -35,6 +35,7 @@
 #ifdef MP_UNITS_IMPORT_STD
 import std;
 #else
+#include <algorithm>
 #include <cmath>
 #include <compare>
 #include <concepts>
@@ -786,25 +787,112 @@ struct scientific_parts {
 {
   const auto exp_pos = text.find_first_of("eE");
   scientific_parts parts;
-  for (const char ch : text.substr(0, exp_pos))
-    if ('0' <= ch && ch <= '9') parts.digits.push_back(ch);
+  for (const char glyph : text.substr(0, exp_pos))
+    if ('0' <= glyph && glyph <= '9') parts.digits.push_back(glyph);
   if (exp_pos == std::string_view::npos) return parts;
 
   auto exp_text = text.substr(exp_pos + 1);
   const bool negative = !exp_text.empty() && exp_text.front() == '-';
   if (!exp_text.empty() && (exp_text.front() == '-' || exp_text.front() == '+')) exp_text.remove_prefix(1);
-  for (const char ch : exp_text) parts.exponent = parts.exponent * 10 + (ch - '0');
+  for (const char glyph : exp_text) parts.exponent = parts.exponent * 10 + (glyph - '0');
   if (negative) parts.exponent = -parts.exponent;
   return parts;
+}
+
+// The shortest decimal form of `val` that reads back as `val`, the digits `{}` prints for
+// it, as its significant digits and the exponent of the first of them.
+template<std::floating_point T>
+[[nodiscard]] scientific_parts shortest_decimal(T val)
+{
+  const std::string text = MP_UNITS_STD_FMT::format("{}", val);
+  const auto exp_pos = text.find_first_of("eE");
+  scientific_parts parts;
+  int before_point = -1;
+  for (const char glyph : std::string_view{text}.substr(0, exp_pos)) {
+    if (glyph == '.')
+      before_point = static_cast<int>(parts.digits.size());
+    else if ('0' <= glyph && glyph <= '9')
+      parts.digits.push_back(glyph);
+  }
+  if (before_point < 0) before_point = static_cast<int>(parts.digits.size());
+  const auto leading = parts.digits.find_first_not_of('0');
+  if (leading == std::string::npos) return {"0", 0};
+  parts.digits.erase(0, leading);
+  parts.digits.erase(parts.digits.find_last_not_of('0') + 1);
+  const int exponent =
+    exp_pos == std::string::npos ? 0 : split_scientific(std::string_view{text}.substr(exp_pos)).exponent;
+  parts.exponent = exponent + before_point - static_cast<int>(leading) - 1;
+  return parts;
+}
+
+// `parts` rounded to `count` significant digits, a tie to even, carrying into the exponent
+// when the digits round up to the next power of ten
+[[nodiscard]] inline scientific_parts round_significant(scientific_parts parts, int count)
+{
+  const auto kept = static_cast<std::size_t>(count);
+  if (parts.digits.size() <= kept) {
+    parts.digits.resize(kept, '0');
+    return parts;
+  }
+  const char first_dropped = parts.digits[kept];
+  const bool more_dropped = parts.digits.find_first_not_of('0', kept + 1) != std::string::npos;
+  const bool odd = (parts.digits[kept - 1] - '0') % 2 == 1;
+  parts.digits.resize(kept);
+  if (first_dropped > '5' || (first_dropped == '5' && (more_dropped || odd))) {
+    auto pos = kept;
+    while (pos > 0 && parts.digits[pos - 1] == '9') parts.digits[--pos] = '0';
+    if (pos > 0) {
+      ++parts.digits[pos - 1];
+    } else {
+      parts.digits.insert(parts.digits.begin(), '1');
+      parts.digits.pop_back();
+      ++parts.exponent;
+    }
+  }
+  return parts;
+}
+
+// `value`, moved by one step to the other side of a decimal tie at `position` (the power of
+// ten of the last digit shown) when the formatter of `T` would round it away from the even
+// digit. That formatter rounds the binary value, and the nearest `double` to `2.675` lies
+// below it, so `{:.2f}` prints `2.67` although `2.675` rounded to even is `2.68`.
+template<std::floating_point T>
+[[nodiscard]] T round_as_written(T value, int position, bool scientific)
+{
+  using std::abs;
+  using std::nextafter;
+  if (value == representation_values<T>::zero()) return value;
+  const scientific_parts written = shortest_decimal(value);
+  const int kept = written.exponent - position + 1;
+  const bool tie =
+    kept >= (scientific ? 1 : 0) && std::cmp_equal(kept, written.digits.size() - 1) && written.digits.back() == '5';
+  if (!tie) return value;
+  const bool round_up = kept > 0 && (written.digits[static_cast<std::size_t>(kept) - 1] - '0') % 2 == 1;
+  const T abs_value = abs(value);
+  const std::string shown = scientific ? MP_UNITS_STD_FMT::format("{:.{}e}", abs_value, kept - 1)
+                                       : MP_UNITS_STD_FMT::format("{:.{}f}", abs_value, -position);
+  const auto significant = [](std::string digits) {
+    digits.erase(0, std::min(digits.find_first_not_of('0'), digits.size()));
+    return digits;
+  };
+  const bool rounds_up = significant(split_scientific(shown).digits) !=
+                         significant(written.digits.substr(0, static_cast<std::size_t>(kept)));
+  if (rounds_up == round_up) return value;
+  // `value` is the nearest `T` to the tie, so the next one in that direction lies past it
+  return nextafter(value, round_up ? value * 2 : representation_values<T>::zero());
 }
 
 /**
  * Renders `value(digits)` as specified in ISO 80000-1:2022, 7.2.4
  *
  * The digits in parentheses are the standard uncertainty expressed in terms of the least
- * significant digits of the value (`23.4782(32)` means `23.4782 ± 0.0032`). Every rounding
- * decision is delegated to the formatter of `T`, so a carry (`9.99` becoming `10.0`) is
- * resolved by the same rules that round any other number.
+ * significant digits of the value (`23.4782(32)` means `23.4782 ± 0.0032`). The uncertainty
+ * is rounded from its shortest decimal form, the digits `{}` prints for it, with a tie going
+ * to the even digit. So `1.5e-15` rounded to one digit is `2`, as it is written, although the
+ * nearest `double` lies just below the tie. The value is rounded as it is written too. Its
+ * digits still come from the formatter of `T`, so that `#` and `L` apply to it, and a value
+ * whose nearest `T` lies on the wrong side of a decimal tie is moved across the tie first. A
+ * carry (`9.99` becoming `10.0`) is resolved by the same rules that round any other number.
  *
  * @param sig_digits the number of significant digits of the uncertainty
  * @param type the presentation type: `e`/`f`/`g` and their uppercase forms, or `\0` for auto
@@ -843,7 +931,7 @@ template<std::floating_point T, typename ValueFormatter>
     return with_sign(std::move(text));
   }
 
-  const scientific_parts unc = split_scientific(fmt_sci(uncertainty, sig_digits - 1));
+  const scientific_parts unc = round_significant(shortest_decimal(uncertainty), sig_digits);
   const int place = unc.exponent - (sig_digits - 1);
   const int value_exponent = split_scientific(fmt_sci(value, 6)).exponent;
 
@@ -852,6 +940,8 @@ template<std::floating_point T, typename ValueFormatter>
   // `place > 0` switches to the scientific form where the significant digits are explicit.
   const bool scientific =
     (type == 'e' || type == 'E') || (type != 'f' && type != 'F' && (value_exponent < -4 || place > 0));
+  // where the value's last shown digit sits, as the branches below choose it
+  value = round_as_written(value, scientific ? std::min(place, value_exponent) : std::min(place, 0), scientific);
 
   int decimals = 0;
   int shown_place = 0;

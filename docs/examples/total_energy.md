@@ -88,7 +88,7 @@ and readability.
 **Sample Output:**
 
 ```text
-*** SI units (c = 1 c = 2.99792e+08 m/s) ***
+*** SI units (c = 1 c = 299792458 m/s) ***
 
 [in `GeV` and `c`]
 p = 4 GeV/c

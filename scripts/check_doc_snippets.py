@@ -33,6 +33,14 @@ that reports a deprecation counts as a failure, because a sample that teaches a
 deprecated spelling is out of date. A sample from a doc comment also gets the
 header it documents.
 
+A trailing comment on a statement that writes to standard output (`std::cout`,
+`std::print`, `std::println`) is what that statement prints: the whole line, without
+the newline. A sample with such comments is also linked and run, with a mark written
+after each of those statements, and each comment is compared with the last line
+printed since the mark before it. A statement that runs never or more than once is
+reported, and so is a program that fails. A comment starting with `❌`, or a page
+annotation such as `(1)!`, is not output.
+
 Where the body belongs is decided by trying each placement and keeping whichever
 the compiler accepts. Given files, only the samples in those files are checked
 (with the samples they are compiled after), unless one of them is this script or a
@@ -237,6 +245,92 @@ def rejected_groups(lines):
     return groups
 
 
+# A statement that writes to standard output. Its trailing comment shows what it prints.
+OUTPUT_CALL = re.compile(r"\bstd::(?:cout\b|print\s*\(|println\s*\()")
+# A trailing comment that annotates the page rather than showing output: `// (1)!`
+ANNOTATION = re.compile(r"^\(\d+\)!$")
+# Written after each statement whose output is checked, so its output can be told apart.
+MARK_BEGIN, MARK_END = "\x1e", "\x1f"
+OUTPUT_RUNTIME = (
+    "#include <cstdio>\n"
+    "#include <iostream>\n"
+    "inline void mp_units_snippet_mark(int line)\n"
+    "{\n"
+    "  std::cout << std::flush;\n"
+    "  std::fflush(stdout);\n"
+    '  std::printf("\\x1e%d\\x1f", line);\n'
+    "  std::fflush(stdout);\n"
+    "}"
+)
+RUN_TIMEOUT = 10  # seconds a sample may run
+
+
+def output_comments(lines):
+    """The lines whose trailing comment shows what their statement prints, by index.
+
+    The statement writes to standard output and ends on that line, and the comment is
+    neither a `❌` nor a page annotation.
+    """
+    out = {}
+    for i, line in enumerate(lines):
+        if not is_code(line) or "//" not in line or not code_of(line).endswith(";"):
+            continue
+        comment = line.split("//", 1)[1].strip()
+        if not comment or comment.startswith("❌") or ANNOTATION.match(comment):
+            continue
+        start = i
+        while (
+            start > 0
+            and is_code(lines[start - 1])
+            and not ends_statement(lines[start - 1])
+        ):
+            start -= 1
+        if any(OUTPUT_CALL.search(code_of(lines[j])) for j in range(start, i + 1)):
+            out[i] = comment
+    return out
+
+
+def marked(line, i):
+    """Line `i` with a mark written after its statement, on the same line."""
+    pos = line.index("//")
+    return f"{line[:pos].rstrip()} ::mp_units_snippet_mark({i});  {line[pos:]}"
+
+
+def output_problems(stdout, expected):
+    """What differs between the printed output and the comments, as (line index, message) pairs.
+
+    A comment is compared with the last line its statement printed, which is everything
+    printed since the mark before it.
+    """
+    printed, runs = {}, {}
+    pieces = stdout.split(MARK_BEGIN)
+    since = pieces[0]
+    for piece in pieces[1:]:
+        number, _, after = piece.partition(MARK_END)
+        i = int(number)
+        runs[i] = runs.get(i, 0) + 1
+        printed.setdefault(i, since)
+        since = after
+    problems = []
+    for i, want in sorted(expected.items()):
+        if runs.get(i, 0) != 1:
+            times = "never" if not runs.get(i) else f"{runs[i]} times"
+            problems.append(
+                (
+                    i,
+                    f"the statement runs {times}, so its comment can't show what it prints",
+                )
+            )
+            continue
+        text = printed[i][:-1] if printed[i].endswith("\n") else printed[i]
+        got = text.rsplit("\n", 1)[-1].rstrip()
+        if got != want.rstrip():
+            problems.append(
+                (i, f"prints `{got}`, but its comment says `{want.rstrip()}`")
+            )
+    return problems
+
+
 class Sample:
     def __init__(self, origin, line, body, template, header=None, std=None):
         self.origin, self.line, self.template, self.std = origin, line, template, std
@@ -250,6 +344,9 @@ class Sample:
         self.context = None  # what a sample compiled after this one gets
         self.error = ""
         self.error_line = line
+        self.output_failed = (
+            False  # compiles, but prints something its comments don't show
+        )
         self.embed = (
             False  # an embedded file, compiled only as another sample's context
         )
@@ -692,7 +789,7 @@ def contribution(lines, placement):
     return part
 
 
-def render(sample, lines, placement, ctx, pch="", prologue="", epilogue=""):
+def render(sample, lines, placement, ctx, pch="", prologue="", epilogue="", runtime=""):
     """The translation unit, and a map from its line numbers to the sample's own lines."""
     out = []
 
@@ -704,6 +801,8 @@ def render(sample, lines, placement, ctx, pch="", prologue="", epilogue=""):
 
     everything = range(len(lines))
     if placement == "raw":
+        if runtime:
+            add(runtime)
         add_body(everything)
     else:
         top = hoisted(lines)
@@ -712,6 +811,8 @@ def render(sample, lines, placement, ctx, pch="", prologue="", epilogue=""):
         rest = [i for i in everything if i not in top]
         if pch:
             add(pch)
+        if runtime:
+            add(runtime)
         add_body(includes)
         if sample.header:
             add(f"#include <{sample.header}>")
@@ -909,12 +1010,13 @@ class ResultCache:
             "\0".join(f"{f}\0{self.digest(f)}" for f in files).encode()
         ).hexdigest()
 
-    def compile(self, cmd, src, text, pch, stub, prepare):
+    def compile(self, cmd, src, text, pch, stub, prepare, execute=None):
         """`cmd` run on `src` holding `text`, which includes the precompiled header `pch`.
 
         `stub` is what the header's stub holds. The result comes from the cache when
         nothing the compile read has changed. Otherwise `prepare` builds the precompiled
-        header first.
+        header first. `execute`, given the full compiler command, runs it in place of a
+        plain compile, and the standard output it returns is kept too.
         """
         src.write_text(text, encoding="utf-8")
         # The stub's name differs between checkouts, so its contents identify it instead.
@@ -943,17 +1045,18 @@ class ResultCache:
                 return subprocess.CompletedProcess(
                     cmd,
                     known["returncode"],
-                    "",
+                    known.get("stdout", ""),
                     self.local(known["stderr"]).replace(self.SRC, str(src)),
                 )
         with self.lock:
             self.misses += 1
         prepare()
         depfile = src.with_suffix(".d")
-        r = subprocess.run(
-            [*cmd, "-MD", "-MF", str(depfile), str(src)],
-            capture_output=True,
-            text=True,
+        full = [*cmd, "-MD", "-MF", str(depfile), str(src)]
+        r = (
+            execute(full)
+            if execute
+            else subprocess.run(full, capture_output=True, text=True)
         )
         # No depfile when an `#include` isn't found. That outcome isn't kept, so the
         # file appearing later is noticed.
@@ -976,6 +1079,7 @@ class ResultCache:
             new = {
                 "returncode": r.returncode,
                 "stderr": self.portable(r.stderr.replace(str(src), self.SRC)),
+                "stdout": r.stdout or "",
                 "deps": deps,
                 "fingerprint": self.fingerprint(deps),
             }
@@ -1120,6 +1224,68 @@ def build(args, work, selected):
         src.write_text(text, encoding="utf-8")
         return subprocess.run([*cmd, str(src)], capture_output=True, text=True)
 
+    def run_one(src, text, std, tpl, pch):
+        """Compiles, links and runs `text`. The result's stdout is what the program printed."""
+        cmd = [*flags(std), f"-I{pch_dir}"]
+        exe = src.with_suffix("")
+
+        def execute(full):
+            c = subprocess.run([*full, "-o", str(exe)], capture_output=True, text=True)
+            if c.returncode != 0:
+                return subprocess.CompletedProcess(full, c.returncode, "", c.stderr)
+            try:
+                p = subprocess.run(
+                    [str(exe)],
+                    capture_output=True,
+                    text=True,
+                    timeout=RUN_TIMEOUT,
+                    cwd=work,
+                )
+            except subprocess.TimeoutExpired:
+                return subprocess.CompletedProcess(
+                    full, 1, "", f"did not finish in {RUN_TIMEOUT} s"
+                )
+            return subprocess.CompletedProcess(full, p.returncode, p.stdout, p.stderr)
+
+        prepare = (lambda: precompile(tpl, std)) if pch else (lambda: None)
+        if cache:
+            return cache.compile(cmd, src, text, pch, stubs.get(pch), prepare, execute)
+        prepare()
+        src.write_text(text, encoding="utf-8")
+        return execute([*cmd, str(src)])
+
+    def check_output(idx, s, ctx):
+        """Each trailing comment on a statement that prints has to be what it prints."""
+        expected = output_comments(s.lines)
+        if not expected:
+            return
+        lines = s.body().split("\n")
+        for i in expected:
+            lines[i] = marked(lines[i], i)
+        tpl = s.template
+        pch, prologue, pch_header = preamble.get((tpl, s.std), ("", "", None))
+        epilogue = templates[tpl].split("{{BODY}}", 1)[1] if tpl else ""
+        text, _ = render(
+            s, lines, s.placement, ctx, pch, prologue, epilogue, OUTPUT_RUNTIME
+        )
+        src = work / f"s{idx}_{tpl}_run.cpp"
+        r = run_one(src, text, s.std, tpl, pch_header)
+        if r.returncode != 0:
+            problems = [
+                (
+                    min(expected),
+                    f"the program fails, so its output can't be checked:\n{r.stderr}",
+                )
+            ]
+        else:
+            problems = output_problems(r.stdout, expected)
+        if problems:
+            s.output_failed = True
+            s.error_line = s.line + 1 + problems[0][0]
+            s.error = "\n".join(
+                f"line {s.line + 1 + i}: {message}" for i, message in problems
+            )
+
     def attempt(idx, s, tpl, placement, ctx, keep=()):
         where = (
             "split" + str(placement[1]) if isinstance(placement, tuple) else placement
@@ -1215,6 +1381,8 @@ def build(args, work, selected):
                         check_rejected(idx, s, ctx or EMPTY)
                         if not s.placement:
                             s.error = s.error or failed_as_decl
+                if s.placement:
+                    check_output(idx, s, ctx or EMPTY)
                 return s
             attempts.append((r.stderr, src, linemap))
         # The first attempt is rarely the informative one: a declaration tried
@@ -1403,9 +1571,10 @@ def main():
         for i in sorted(s.setup)
     ]
 
-    ok = [r for r in results if r.placement]
+    ok = [r for r in results if r.placement and not r.output_failed]
     bad = sorted(
-        (r for r in results if not r.placement), key=lambda r: (r.origin, r.line)
+        (r for r in results if not r.placement or r.output_failed),
+        key=lambda r: (r.origin, r.line),
     )
     by_placement = {}
     for r in ok:
@@ -1451,7 +1620,10 @@ def main():
             print("\nreproduce one with:", repro(bad[0], args), "--report /dev/stdout")
     if args.summary and bad:
         with open(args.summary, "a", encoding="utf-8") as fh:
-            fh.write(f"## ❌ {len(bad)} documentation sample(s) do not compile\n\n")
+            fh.write(
+                f"## ❌ {len(bad)} documentation sample(s) do not compile, "
+                "or print something their comments don't show\n\n"
+            )
             for r in bad:
                 fh.write(
                     f"### `{r.origin}:{r.error_line}`\n\n```text\n{readable(r.error)}\n```\n\n"

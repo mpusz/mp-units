@@ -186,26 +186,29 @@ Time curve:
 - at 1 ms voltage is 3.180 V
 - at 2 ms voltage is 2.022 V
 - at 3 ms voltage is 1.286 V
-- at 4 ms voltage is 817.638 mV    ← Transition to millivolts
+- at 4 ms voltage is 817.638 mV
 - at 5 ms voltage is 519.946 mV
 ...
 - at 15 ms voltage is 5.623 mV
+...
 - at 18 ms voltage is 1.446 mV
-- at 19 ms voltage is 919.446 µV   ← Transition to microvolts
+- at 19 ms voltage is 919.446 µV
 - at 20 ms voltage is 584.688 µV
 ...
 - at 30 ms voltage is 6.323 µV
+...
 - at 34 ms voltage is 1.034 µV
-- at 35 ms voltage is 657.491 nV   ← Transition to nanovolts
+- at 35 ms voltage is 657.491 nV
 ...
 - at 45 ms voltage is 7.110 nV
+...
 - at 49 ms voltage is 1.163 nV
-- at 50 ms voltage is 739.358 pV   ← Transition to picovolts
+- at 50 ms voltage is 739.358 pV
 ```
 
-The output demonstrates seamless transitions between SI prefixes (V → mV → μV → nV → pV)
-as the voltage decays over 9 orders of magnitude, keeping values in a readable range
-throughout.
+The output demonstrates seamless transitions between SI prefixes (V → mV → μV → nV → pV,
+at 4, 19, 35 and 50 ms) as the voltage decays over 9 orders of magnitude, keeping values
+in a readable range throughout.
 
 ## Why This Matters
 

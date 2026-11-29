@@ -350,10 +350,13 @@ public:
     // normalization is done in displacement space relative to the equator.
     quantity lat_q = lat_in.delta_from(equator);
 
-    // Fold latitude into [-180°, 180°] first.
-    lat_q = fmod(lat_q + half_turn, full_turn);
-    if (lat_q < lat_q.zero()) lat_q += full_turn;
-    lat_q -= half_turn;
+    // Fold latitude into [-180°, 180°] first. A value already there is left alone,
+    // because the fold's floating-point arithmetic can change its last digits.
+    if (lat_q < -half_turn || lat_q > half_turn) {
+      lat_q = fmod(lat_q + half_turn, full_turn);
+      if (lat_q < lat_q.zero()) lat_q += full_turn;
+      lat_q -= half_turn;
+    }
 
     // Reflect at the poles, shifting longitude by 180°; wrap_to_range on
     // prime_meridian normalizes the longitude back into (-180°, 180°].

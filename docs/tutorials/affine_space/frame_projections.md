@@ -165,8 +165,8 @@ int main()
   quantity_point in_cam1 = world_pt.point_for(camera_frame, cam1);
   quantity_point in_cam2 = world_pt.point_for(camera_frame, cam2);
 
-  std::cout << "cam1: " << in_cam1.delta_from(camera_frame) << "\n";  // 3 m
-  std::cout << "cam2: " << in_cam2.delta_from(camera_frame) << "\n";  // 6 m
+  std::cout << "cam1: " << in_cam1.delta_from(camera_frame) << "\n";  // cam1: 3 m
+  std::cout << "cam2: " << in_cam2.delta_from(camera_frame) << "\n";  // cam2: 6 m
 }
 ```
 

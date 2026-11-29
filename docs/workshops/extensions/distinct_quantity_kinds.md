@@ -64,7 +64,8 @@ Here's how different approaches handle (or fail to handle) this scenario:
 
     // Compare system requirement vs pump capacity
     if (h_mercury_as_water > h_pump_rating_m) {
-      std::cout << "Pump is undersized!\n";  // This will trigger!
+      // This will trigger!
+      std::cout << "Pump is undersized!\n";  // Pump is undersized!
     }
     ```
 
@@ -90,7 +91,8 @@ Here's how different approaches handle (or fail to handle) this scenario:
 
     // Compare system requirement vs pump capacity
     if (h_mercury_as_water > h_pump_rating) {
-      std::cout << "Pump is undersized!\n";  // This will trigger!
+      // This will trigger!
+      std::cout << "Pump is undersized!\n";  // Pump is undersized!
     }
     ```
 

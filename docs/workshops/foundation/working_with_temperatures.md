@@ -157,9 +157,9 @@ int main()
     // snippet-template: systems
     using namespace mp_units::usc::unit_symbols;
     quantity_point temp = point<deg_C>(20.);
-    std::cout << temp;           // "20 °C"
-    std::cout << temp.in(K);     // "293.15 K"
-    std::cout << temp.in(deg_F); // "68 °F"
+    std::cout << temp;           // 20 °C
+    std::cout << temp.in(K);     // 293.15 K
+    std::cout << temp.in(deg_F); // 68 °F
     ```
 
     `.in(unit)` converts both the value and the origin to the target unit's built-in
