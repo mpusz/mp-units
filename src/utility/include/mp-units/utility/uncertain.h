@@ -868,9 +868,9 @@ template<std::floating_point T>
     kept >= (scientific ? 1 : 0) && std::cmp_equal(kept, written.digits.size() - 1) && written.digits.back() == '5';
   if (!tie) return value;
   const bool round_up = kept > 0 && (written.digits[static_cast<std::size_t>(kept) - 1] - '0') % 2 == 1;
-  const T magnitude = abs(value);
-  const std::string shown = scientific ? MP_UNITS_STD_FMT::format("{:.{}e}", magnitude, kept - 1)
-                                       : MP_UNITS_STD_FMT::format("{:.{}f}", magnitude, -position);
+  const T abs_value = abs(value);
+  const std::string shown = scientific ? MP_UNITS_STD_FMT::format("{:.{}e}", abs_value, kept - 1)
+                                       : MP_UNITS_STD_FMT::format("{:.{}f}", abs_value, -position);
   const auto significant = [](std::string digits) {
     digits.erase(0, std::min(digits.find_first_not_of('0'), digits.size()));
     return digits;
