@@ -90,6 +90,9 @@ The library provides four rounding policies:
 | `rounded_down` | rounds towards negative infinity                                    | `std::chrono::floor`                        |
 | `rounded_up`   | rounds towards positive infinity                                    | `std::chrono::ceil`                         |
 
+`truncated` accepts any destination, as `static_cast` does. The other three need an integral
+one, and the note below explains why.
+
 !!! note
 
     A rounding policy is not a request to round the quantity. It answers a narrower
@@ -110,13 +113,19 @@ The library provides four rounding policies:
     quantity a = q.in(cm);                   // 2.54 cm, exact, so no policy is needed
     quantity b = ceil<cm>(q);                // 3.0 cm, a whole number of centimetres
     quantity c = q.in<int>(cm, rounded_up);  // 3 cm, `int` cannot hold 2.54
-    quantity d = q.in(cm, rounded_up);       // ❌
+    // auto d = q.in(cm, rounded_up);        // ❌ a double stores 2.54 cm
+    // auto e = q.in(cm, rounded);           // ❌ a double stores 2.54 cm
     ```
 
-    The last line is rejected rather than silently yielding `2.54 cm`. A `double`
+    The last two lines are rejected rather than silently yielding `2.54 cm`. A `double`
     destination holds the exact result, so there is no neighboring value for the policy to
     choose, and answering with the input unchanged would be a poor answer to a question the
-    user seemed to be asking. Reach for `ceil<cm>(q)` to round the quantity itself.
+    user seemed to be asking. Reach for `ceil<cm>(q)` or `round<cm>(q)` to round the
+    quantity itself.
+
+    The `std::chrono` counterparts in the table above match for integral destinations only.
+    `std::chrono::floor` doesn't round a floating-point duration to a whole number of the
+    unit, while `mp_units::floor` does.
 
 !!! important
 
@@ -156,9 +165,9 @@ for backward compatibility.
 !!! note
 
     A floating-point destination represents every conversion result with a rounding error
-    of at most half ULP, which is the semantics of `rounded`, and the directed modes cannot
-    be delivered for it. This is why a floating-point destination accepts only the
-    `truncated` (understood as the `static_cast` semantics) and `rounded` policies.
+    of at most half ULP, which leaves no neighboring value for an adjusting policy to pick.
+    This is why a floating-point destination accepts only the `truncated` policy
+    (understood as the `static_cast` semantics).
 
     Rounding happens only on the way to an integral representation, so that is where the policies
     ask something of the representation type:

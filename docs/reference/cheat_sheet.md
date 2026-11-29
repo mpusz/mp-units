@@ -316,6 +316,7 @@ quantity d4 = (1567 * m).in(km, rounded_up);                   // 2 km
 quantity d5 = (1.23 * s).in<int>(ms, rounded);                 // 1230 ms (unit and rep)
 int speed_value = (100 * km / h).numerical_value_in(m / s, rounded);  // 28
 quantity d6 = value_cast<km>(1567 * m, rounded);               // 2 km (generic contexts)
+quantity d7 = round<km>(1567. * m);                            // 2.0 km (a double takes floor/ceil/round)
 ```
 
 | Policy         | Rounds towards                    | `std::chrono` counterpart |
@@ -324,6 +325,9 @@ quantity d6 = value_cast<km>(1567 * m, rounded);               // 2 km (generic 
 | `rounded`      | nearest, to even in halfway cases | `round`                   |
 | `rounded_down` | negative infinity                 | `floor`                   |
 | `rounded_up`   | positive infinity                 | `ceil`                    |
+
+A floating-point destination accepts only `truncated`. The `std::chrono` counterparts match
+for integral representations.
 
 ## Output & Formatting
 

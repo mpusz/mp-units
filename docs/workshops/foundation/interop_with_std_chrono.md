@@ -192,8 +192,8 @@ int main()
     - States which representable value you get when the conversion cannot be exact
     - Returns the representation type expected by `std::chrono` duration constructors
 
-    The policy vocabulary maps onto the `std::chrono` conversion functions, so the choice you
-    would make there is the choice you make here:
+    For an integral representation, the policy vocabulary maps onto the `std::chrono`
+    conversion functions, so the choice you would make there is the choice you make here:
 
     | **mp-units**   | `std::chrono`   |
     |----------------|-----------------|

@@ -762,7 +762,7 @@ This page documents the version history and changes for the **mp-units** library
         inverse of `point<Unit>(value)`) (#813)
 - (!) feat: rounding policies (`truncated`, `rounded`, `rounded_down`, `rounded_up`) added
         for truncating conversions; passed as the last argument of `in()`, `numerical_value_in()`,
-        and `value_cast()` (#534)
+        and `value_cast()`; a floating-point destination accepts only `truncated` (#534)
 - (!) refactor: `force_in()` and `force_numerical_value_in()` deprecated (use `in()` and
         `numerical_value_in()` with a rounding policy, e.g. `truncated`) (#534)
 - (!) fix: truncating conversions by an irrational factor (e.g. `rad` -> `deg`) now round

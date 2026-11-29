@@ -83,8 +83,8 @@ concept ExplicitlyCastable = UnitConvertibleTo<MP_UNITS_NTTP_HACK(decltype(FromU
 // result falls on, which needs a real scalar (a vector, a tensor, or a complex value offers no single
 // value to compare against a boundary), and rounding a floating-point value works on its integral
 // part, which the library performs for standard floating-point types only. A floating-point
-// destination instead represents every result to within half ULP on its own (the semantics of
-// `rounded`), so it rounds nothing and only rejects the directed policies as undeliverable.
+// destination stores the exact result to within half ULP, which leaves an adjusting policy nothing to
+// adjust. It rejects one instead of ignoring it because the caller who passes it expects a rounded result.
 //
 // Each requirement is stated as a plain predicate naming the case that violates it, so that the
 // library can ask whether a policy applies without emitting a diagnostic: `unsatisfied` throws where
@@ -108,13 +108,13 @@ constexpr bool rounding_lacks_standard_floating_point =
   !std::floating_point<FromRep>;
 
 template<typename Policy, typename ToRep>
-constexpr bool rounding_direction_undeliverable =
-  treat_as_floating_point<ToRep> && (std::is_same_v<Policy, rounded_down_t> || std::is_same_v<Policy, rounded_up_t>);
+constexpr bool rounding_lacks_integral_destination = AdjustingRoundingPolicy<Policy> && treat_as_floating_point<ToRep>;
 
 template<typename Policy, typename FromRep, typename ToRep>
 constexpr bool rounding_policy_applies =
   RoundingPolicy<Policy> && !rounding_lacks_real_scalars<Policy, FromRep, ToRep> &&
-  !rounding_lacks_standard_floating_point<Policy, FromRep, ToRep> && !rounding_direction_undeliverable<Policy, ToRep>;
+  !rounding_lacks_standard_floating_point<Policy, FromRep, ToRep> &&
+  !rounding_lacks_integral_destination<Policy, ToRep>;
 
 template<typename Policy, typename FromRep, typename ToRep>
 concept ValidRoundingPolicyFor =
@@ -126,9 +126,10 @@ concept ValidRoundingPolicyFor =
   (!rounding_lacks_standard_floating_point<Policy, FromRep, ToRep> ||
    unsatisfied<"Rounding a floating-point '{}' to an integral '{}' requires a standard floating-point "
                "source type">(type_name<FromRep>(), type_name<ToRep>())) &&
-  (!rounding_direction_undeliverable<Policy, ToRep> ||
-   unsatisfied<"A floating-point representation type '{}' rounds every conversion result to nearest; "
-               "only the 'truncated' and 'rounded' policies are valid for it">(type_name<ToRep>()));
+  (!rounding_lacks_integral_destination<Policy, ToRep> ||
+   unsatisfied<"A floating-point '{}' destination keeps the fractional part, so only the 'truncated' policy "
+               "applies to it; use 'floor', 'ceil', or 'round' to round to a whole number of a unit">(
+     type_name<ToRep>()));
 
 }  // namespace detail
 
@@ -164,8 +165,8 @@ MP_UNITS_EXPORT_BEGIN
  *
  * A fixed-point decimal type with six fractional digits stores `1234 mm` as `1.234 m` exactly, but
  * isn't floating-point, so the default asks for a cast. Specializing @ref treat_as_floating_point
- * for it would make the conversions implicit, but would also reject the `rounded_down` and
- * `rounded_up` policies. When all the conversions a program makes fit in six digits, this
+ * for it would make the conversions implicit, but would also reject the `rounded`, `rounded_down`,
+ * and `rounded_up` policies. When all the conversions a program makes fit in six digits, this
  * specialization makes them implicit instead:
  *
  * @code{.cpp}
