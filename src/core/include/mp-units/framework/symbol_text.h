@@ -222,11 +222,11 @@ public:
   // member, which is what a constructor's contract requires anyway - it is checked before the
   // member initializers run.
   // NOLINTNEXTLINE(google-explicit-constructor, hicpp-explicit-conversions)
-  [[nodiscard]] constexpr explicit(false) symbol_text(char ch)
-    MP_UNITS_PRE_DEFERRED(detail::is_basic_literal_character_set_char(ch)) :
-      utf8_(static_cast<char8_t>(ch)), portable_(ch)
+  [[nodiscard]] constexpr explicit(false) symbol_text(char symbol_char)
+    MP_UNITS_PRE_DEFERRED(detail::is_basic_literal_character_set_char(symbol_char)) :
+      utf8_(static_cast<char8_t>(symbol_char)), portable_(symbol_char)
   {
-    MP_UNITS_PRE_DEFERRED_COMPAT(detail::is_basic_literal_character_set_char(ch));
+    MP_UNITS_PRE_DEFERRED_COMPAT(detail::is_basic_literal_character_set_char(symbol_char));
   }
 
   // NOLINTNEXTLINE(*-avoid-c-arrays, google-explicit-constructor, hicpp-explicit-conversions)
