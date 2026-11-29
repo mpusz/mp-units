@@ -20,14 +20,24 @@ flowchart LR
     angular_angle --- hep_scattering_angle
     isq_angle_angular_measure["<b><a href="../../systems/isq_angle/#angular_measure" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq_angle::angular_measure</a></b><br><i>(<a href="../../systems/isq_angle/#cotes_angle_constant" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">cotes_angle_constant</a> * isq::arc_length / isq::radius)</i>"]
     angular_angle --- isq_angle_angular_measure
-    isq_angle_loss_angle["<b><a href="../../systems/isq_angle/#loss_angle" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq_angle::loss_angle</a></b>"]
-    isq_angle_angular_measure --- isq_angle_loss_angle
-    isq_angle_phase_angle["<b><a href="../../systems/isq_angle/#phase_angle" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq_angle::phase_angle</a></b>"]
-    isq_angle_angular_measure --- isq_angle_phase_angle
+    isq_angle_Bragg_angle["<b><a href="../../systems/isq_angle/#Bragg_angle" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq_angle::Bragg_angle</a></b>"]
+    isq_angle_angular_measure --- isq_angle_Bragg_angle
+    isq_angle_angular_measure -.- isq_angle_loss_angle
+    isq_angle_angular_measure -.- isq_angle_phase_angle
+    isq_angle_rotational_displacement["<b><a href="../../systems/isq_angle/#rotational_displacement" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq_angle::rotational_displacement</a></b><br><i>(<a href="../../systems/isq_angle/#cotes_angle_constant" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">cotes_angle_constant</a> * isq::path_length / isq::radius)</i>"]
+    isq_angle_angular_measure --- isq_angle_rotational_displacement
     isq_angle_cotes_angle_constant["<b><a href="../../systems/isq_angle/#cotes_angle_constant" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq_angle::cotes_angle_constant</a></b>"]
     angular_angle --- isq_angle_cotes_angle_constant
-    isq_angle_rotational_displacement["<b><a href="../../systems/isq_angle/#rotational_displacement" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq_angle::rotational_displacement</a></b><br><i>(<a href="../../systems/isq_angle/#cotes_angle_constant" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">cotes_angle_constant</a> * isq::path_length / isq::radius)</i>"]
-    angular_angle --- isq_angle_rotational_displacement
-    isq_angle_rotation["<b><a href="../../systems/isq_angle/#rotation" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq_angle::rotation</a></b>"]
-    isq_angle_rotational_displacement --- isq_angle_rotation
+    subgraph kind_isq_angle_loss_angle[" "]
+        isq_angle_loss_angle["<b><a href="../../systems/isq_angle/#loss_angle" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq_angle::loss_angle</a></b>"]
+    end
+    subgraph kind_isq_angle_phase_angle[" "]
+        isq_angle_phase_angle["<b><a href="../../systems/isq_angle/#phase_angle" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq_angle::phase_angle</a></b>"]
+        isq_angle_phase_difference["<b><a href="../../systems/isq_angle/#phase_difference" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq_angle::phase_difference</a></b>"]
+        isq_angle_phase_angle --- isq_angle_phase_difference
+    end
 ```
+
+**Legend:**
+
+- Subgraphs with a dotted line from the parent indicate a distinct quantity kind (created with `subkind`). These subtrees are type-isolated: quantities inside cannot be added or compared to those outside their subgraph without explicit conversion.

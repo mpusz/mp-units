@@ -7,7 +7,7 @@ This section contains all quantity hierarchy trees across all systems, grouped b
 
 ## Dimension: 1
 
-- [`dimensionless`](dimensionless.md) (82 quantities)
+- [`dimensionless`](dimensionless.md) (88 quantities)
 
 ## Dimension: A
 
@@ -71,7 +71,7 @@ This section contains all quantity hierarchy trees across all systems, grouped b
 
 ## Dimension: JT
 
-- [`isq::luminous_energy`](luminous_energy.md) (1 quantity)
+- [`isq::luminous_energy`](luminous_energy_isq.md) (1 quantity)
 
 ## Dimension: L²
 
@@ -92,7 +92,6 @@ This section contains all quantity hierarchy trees across all systems, grouped b
 ## Dimension: α²
 
 - [`angular::solid_angle`](solid_angle.md) (1 quantity)
-- [`isq_angle::solid_angular_measure`](solid_angular_measure.md) (1 quantity)
 
 ## Dimension: E⁻¹
 
@@ -124,7 +123,7 @@ This section contains all quantity hierarchy trees across all systems, grouped b
 - [`isq::angular_repetency`](angular_repetency_isq.md) (6 quantities)
 - [`isq::curvature`](curvature.md) (1 quantity)
 - [`isq::linear_attenuation_coefficient`](linear_attenuation_coefficient.md) (2 quantities)
-- [`isq::propagation_coefficient`](propagation_coefficient_isq.md) (3 quantities)
+- [`isq::propagation_coefficient`](propagation_coefficient.md) (3 quantities)
 - [`isq::repetency`](repetency.md) (1 quantity)
 
 ## Dimension: T⁻²
@@ -144,7 +143,7 @@ This section contains all quantity hierarchy trees across all systems, grouped b
 - [`isq::frequency`](frequency_isq.md) (2 quantities)
 - [`isq::modulation_rate`](modulation_rate.md) (1 quantity)
 - [`isq::photon_flux`](photon_flux.md) (1 quantity)
-- [`isq::photon_intensity`](photon_intensity.md) (1 quantity)
+- [`isq::photon_intensity`](photon_intensity_isq.md) (1 quantity)
 - [`isq::rotational_frequency`](rotational_frequency.md) (1 quantity)
 - [`isq::transfer_rate`](transfer_rate.md) (3 quantities)
 
@@ -157,6 +156,10 @@ This section contains all quantity hierarchy trees across all systems, grouped b
 ## Dimension: α²I
 
 - [`hep::luminous_flux`](luminous_flux_hep.md) (1 quantity)
+
+## Dimension: α²J
+
+- [`isq_angle::luminous_flux`](luminous_flux_isq_angle.md) (1 quantity)
 
 ## Dimension: EL⁻³
 
@@ -187,7 +190,7 @@ This section contains all quantity hierarchy trees across all systems, grouped b
 
 - [`isq::illuminance`](illuminance_isq.md) (1 quantity)
 - [`isq::luminance`](luminance.md) (1 quantity)
-- [`isq::luminous_exitance`](luminous_exitance.md) (1 quantity)
+- [`isq::luminous_exitance`](luminous_exitance_isq.md) (1 quantity)
 
 ## Dimension: LT⁻²
 
@@ -197,10 +200,13 @@ This section contains all quantity hierarchy trees across all systems, grouped b
 
 - [`hep::proper_velocity`](proper_velocity.md) (1 quantity)
 - [`hep::speed`](speed_hep.md) (2 quantities)
-- [`isq::group_speed`](group_speed.md) (1 quantity)
-- [`isq::phase_speed`](phase_speed.md) (1 quantity)
-- [`isq::phase_speed_of_electromagnetic_waves`](phase_speed_of_electromagnetic_waves.md) (1 quantity)
+- [`isq::group_speed`](group_speed_isq.md) (1 quantity)
+- [`isq::phase_speed`](phase_speed_isq.md) (1 quantity)
+- [`isq::phase_speed_of_electromagnetic_waves`](phase_speed_of_electromagnetic_waves_isq.md) (1 quantity)
 - [`isq::speed`](speed_isq.md) (4 quantities)
+- [`isq_angle::group_speed`](group_speed_isq_angle.md) (1 quantity)
+- [`isq_angle::phase_speed`](phase_speed_isq_angle.md) (1 quantity)
+- [`isq_angle::phase_speed_of_electromagnetic_waves`](phase_speed_of_electromagnetic_waves_isq_angle.md) (1 quantity)
 
 ## Dimension: ML⁻²
 
@@ -225,7 +231,7 @@ This section contains all quantity hierarchy trees across all systems, grouped b
 - [`isq::Poynting_vector`](Poynting_vector.md) (1 quantity)
 - [`isq::density_of_heat_flow_rate`](density_of_heat_flow_rate.md) (1 quantity)
 - [`isq::irradiance`](irradiance.md) (1 quantity)
-- [`isq::radiance`](radiance.md) (1 quantity)
+- [`isq::radiance`](radiance_isq.md) (1 quantity)
 - [`isq::radiant_exitance`](radiant_exitance.md) (1 quantity)
 
 ## Dimension: MT⁻¹
@@ -243,13 +249,12 @@ This section contains all quantity hierarchy trees across all systems, grouped b
 
 ## Dimension: TL⁻³
 
-- [`isq::density_of_vibrational_states`](density_of_vibrational_states.md) (1 quantity)
+- [`isq::density_of_vibrational_states`](density_of_vibrational_states_isq.md) (1 quantity)
 
 ## Dimension: αL⁻¹
 
-- [`isq_angle::angular_repetency`](angular_repetency_isq_angle.md) (1 quantity)
+- [`isq_angle::angular_repetency`](angular_repetency_isq_angle.md) (6 quantities)
 - [`isq_angle::phase_coefficient`](phase_coefficient.md) (1 quantity)
-- [`isq_angle::propagation_coefficient`](propagation_coefficient_isq_angle.md) (1 quantity)
 
 ## Dimension: αT⁻²
 
@@ -257,8 +262,12 @@ This section contains all quantity hierarchy trees across all systems, grouped b
 
 ## Dimension: αT⁻¹
 
-- [`isq_angle::angular_frequency`](angular_frequency_isq_angle.md) (1 quantity)
+- [`isq_angle::angular_frequency`](angular_frequency_isq_angle.md) (2 quantities)
 - [`isq_angle::angular_velocity`](angular_velocity_isq_angle.md) (1 quantity)
+
+## Dimension: α²JT
+
+- [`isq_angle::luminous_energy`](luminous_energy_isq_angle.md) (1 quantity)
 
 ## Dimension: ETL⁻¹
 
@@ -287,7 +296,7 @@ This section contains all quantity hierarchy trees across all systems, grouped b
 
 ## Dimension: JTL⁻²
 
-- [`isq::luminous_exposure`](luminous_exposure.md) (1 quantity)
+- [`isq::luminous_exposure`](luminous_exposure_isq.md) (1 quantity)
 
 ## Dimension: LMT⁻²
 
@@ -297,7 +306,7 @@ This section contains all quantity hierarchy trees across all systems, grouped b
 ## Dimension: LMT⁻³
 
 - [`isq::spectral_radiant_flux`](spectral_radiant_flux.md) (1 quantity)
-- [`isq::spectral_radiant_intensity`](spectral_radiant_intensity.md) (1 quantity)
+- [`isq::spectral_radiant_intensity`](spectral_radiant_intensity_isq.md) (1 quantity)
 
 ## Dimension: LMT⁻¹
 
@@ -357,7 +366,7 @@ This section contains all quantity hierarchy trees across all systems, grouped b
 - [`isq::complex_power`](complex_power.md) (3 quantities)
 - [`isq::heat_flow_rate`](heat_flow_rate.md) (1 quantity)
 - [`isq::power`](power_isq.md) (7 quantities)
-- [`isq::radiant_intensity`](radiant_intensity.md) (1 quantity)
+- [`isq::radiant_intensity`](radiant_intensity_isq.md) (1 quantity)
 - [`isq::reactive_power`](reactive_power.md) (1 quantity)
 
 ## Dimension: L²MT⁻¹
@@ -373,7 +382,7 @@ This section contains all quantity hierarchy trees across all systems, grouped b
 
 - [`isq::photon_exitance`](photon_exitance.md) (1 quantity)
 - [`isq::photon_irradiance`](photon_irradiance.md) (1 quantity)
-- [`isq::photon_radiance`](photon_radiance.md) (1 quantity)
+- [`isq::photon_radiance`](photon_radiance_isq.md) (1 quantity)
 
 ## Dimension: ΘT³M⁻¹
 
@@ -382,6 +391,15 @@ This section contains all quantity hierarchy trees across all systems, grouped b
 ## Dimension: α²IL⁻²
 
 - [`hep::illuminance`](illuminance_hep.md) (1 quantity)
+
+## Dimension: α²JL⁻²
+
+- [`isq_angle::illuminance`](illuminance_isq_angle.md) (1 quantity)
+- [`isq_angle::luminous_exitance`](luminous_exitance_isq_angle.md) (1 quantity)
+
+## Dimension: α⁻²T⁻¹
+
+- [`isq_angle::photon_intensity`](photon_intensity_isq_angle.md) (1 quantity)
 
 ## Dimension: IL⁻²Θ⁻²
 
@@ -412,7 +430,7 @@ This section contains all quantity hierarchy trees across all systems, grouped b
 ## Dimension: ML⁻¹T⁻³
 
 - [`isq::spectral_irradiance`](spectral_irradiance.md) (1 quantity)
-- [`isq::spectral_radiance`](spectral_radiance.md) (1 quantity)
+- [`isq::spectral_radiance`](spectral_radiance_isq.md) (1 quantity)
 - [`isq::spectral_radiant_exitance`](spectral_radiant_exitance.md) (1 quantity)
 
 ## Dimension: ML⁻¹T⁻¹
@@ -423,6 +441,18 @@ This section contains all quantity hierarchy trees across all systems, grouped b
 
 - [`isq::coefficient_of_heat_transfer`](coefficient_of_heat_transfer.md) (1 quantity)
 - [`isq::surface_coefficient_of_heat_transfer`](surface_coefficient_of_heat_transfer.md) (1 quantity)
+
+## Dimension: Mα⁻²T⁻³
+
+- [`isq_angle::radiance`](radiance_isq_angle.md) (1 quantity)
+
+## Dimension: Tα⁻¹L⁻³
+
+- [`isq_angle::density_of_vibrational_states`](density_of_vibrational_states_isq_angle.md) (1 quantity)
+
+## Dimension: α²JTL⁻²
+
+- [`isq_angle::luminous_exposure`](luminous_exposure_isq_angle.md) (1 quantity)
 
 ## Dimension: ETQ⁻¹L⁻²
 
@@ -444,6 +474,10 @@ This section contains all quantity hierarchy trees across all systems, grouped b
 
 - [`isq::thermal_conductivity`](thermal_conductivity.md) (1 quantity)
 
+## Dimension: LMα⁻²T⁻³
+
+- [`isq_angle::spectral_radiant_intensity`](spectral_radiant_intensity_isq_angle.md) (1 quantity)
+
 ## Dimension: L²Θ⁻¹T⁻²
 
 - [`isq::specific_entropy`](specific_entropy.md) (1 quantity)
@@ -460,7 +494,7 @@ This section contains all quantity hierarchy trees across all systems, grouped b
 
 ## Dimension: JT³L⁻²M⁻¹
 
-- [`isq::luminous_efficacy`](luminous_efficacy.md) (5 quantities)
+- [`isq::luminous_efficacy`](luminous_efficacy_isq.md) (5 quantities)
 
 ## Dimension: L²MI⁻²T⁻²
 
@@ -491,14 +525,17 @@ This section contains all quantity hierarchy trees across all systems, grouped b
 
 - [`isq::thermal_conductance`](thermal_conductance.md) (1 quantity)
 
+## Dimension: L²Mα⁻²T⁻³
+
+- [`isq_angle::radiant_intensity`](radiant_intensity_isq_angle.md) (1 quantity)
+
 ## Dimension: L²Mα⁻¹T⁻²
 
 - [`isq_angle::moment_of_force`](moment_of_force_isq_angle.md) (2 quantities)
 
 ## Dimension: L²Mα⁻¹T⁻¹
 
-- [`isq_angle::angular_impulse`](angular_impulse.md) (1 quantity)
-- [`isq_angle::angular_momentum`](angular_momentum_isq_angle.md) (1 quantity)
+- [`isq_angle::angular_momentum`](angular_momentum_isq_angle.md) (2 quantities)
 
 ## Dimension: L³MI⁻²T⁻³
 
@@ -511,6 +548,10 @@ This section contains all quantity hierarchy trees across all systems, grouped b
 ## Dimension: ΘT³L⁻²M⁻¹
 
 - [`isq::thermal_resistance`](thermal_resistance.md) (1 quantity)
+
+## Dimension: α⁻²L⁻²T⁻¹
+
+- [`isq_angle::photon_radiance`](photon_radiance_isq_angle.md) (1 quantity)
 
 ## Dimension: I²T²L⁻²M⁻¹
 
@@ -536,6 +577,14 @@ This section contains all quantity hierarchy trees across all systems, grouped b
 
 - [`isq::pressure_coefficient`](pressure_coefficient.md) (1 quantity)
 
+## Dimension: Mα⁻²L⁻¹T⁻³
+
+- [`isq_angle::spectral_radiance`](spectral_radiance_isq_angle.md) (1 quantity)
+
+## Dimension: α²JT³L⁻²M⁻¹
+
+- [`isq_angle::luminous_efficacy`](luminous_efficacy_isq_angle.md) (5 quantities)
+
 ## Dimension: L²MI⁻¹Θ⁻¹T⁻³
 
 - [`isq::Seebeck_coefficient`](Seebeck_coefficient.md) (2 quantities)
@@ -544,4 +593,4 @@ This section contains all quantity hierarchy trees across all systems, grouped b
 
 - [`isq::Lorenz_coefficient`](Lorenz_coefficient.md) (1 quantity)
 
-**Total hierarchies:** 194
+**Total hierarchies:** 207
