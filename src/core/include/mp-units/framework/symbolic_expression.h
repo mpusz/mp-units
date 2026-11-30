@@ -202,12 +202,8 @@ struct expr_type_impl<power<T, Ints...>> {
   using type = T;
 };
 
-}  // namespace detail
-
 template<typename T>
-using expr_type = detail::expr_type_impl<T>::type;
-
-namespace detail {
+using expr_type = expr_type_impl<T>::type;
 
 template<typename T>
 constexpr bool is_specialization_of_power = false;
