@@ -207,4 +207,12 @@ static_assert(utility::implicitly_convertible(isq::radius * isq_angle::angular_m
                                               isq::arc_length));
 static_assert(utility::implicitly_convertible(isq_angle::angular_frequency / isq_angle::angular_repetency, isq::speed));
 
+// angular frequency is defined as ω = 2π f, as in `isq`: a phase angle times a frequency reaches it, a
+// phase angle times an activity doesn't, and a typed phase angle per duration only explicitly
+static_assert(utility::implicitly_convertible(isq_angle::phase_angle * isq::frequency, isq_angle::angular_frequency));
+static_assert(!utility::castable(isq_angle::phase_angle * isq::activity, isq_angle::angular_frequency));
+static_assert(!utility::implicitly_convertible(isq_angle::phase_angle / isq::duration, isq_angle::angular_frequency));
+static_assert(utility::explicitly_convertible(isq_angle::phase_angle / isq::duration, isq_angle::angular_frequency));
+static_assert(utility::implicitly_convertible(kind_of<angular::angle / isq::time>, isq_angle::angular_frequency));
+
 }  // namespace

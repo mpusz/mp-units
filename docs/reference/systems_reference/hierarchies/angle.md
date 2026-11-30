@@ -23,18 +23,16 @@ flowchart LR
     isq_angle_Bragg_angle["<b><a href="../../systems/isq_angle/#Bragg_angle" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq_angle::Bragg_angle</a></b>"]
     isq_angle_angular_measure --- isq_angle_Bragg_angle
     isq_angle_angular_measure -.- isq_angle_loss_angle
-    isq_angle_angular_measure -.- isq_angle_phase_angle
+    isq_angle_phase_angle["<b><a href="../../systems/isq_angle/#phase_angle" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq_angle::phase_angle</a></b>"]
+    isq_angle_angular_measure --- isq_angle_phase_angle
+    isq_angle_phase_difference["<b><a href="../../systems/isq_angle/#phase_difference" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq_angle::phase_difference</a></b>"]
+    isq_angle_phase_angle --- isq_angle_phase_difference
     isq_angle_rotational_displacement["<b><a href="../../systems/isq_angle/#rotational_displacement" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq_angle::rotational_displacement</a></b><br><i>(<a href="../../systems/isq_angle/#cotes_angle_constant" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">cotes_angle_constant</a> * isq::path_length / isq::radius)</i>"]
     isq_angle_angular_measure --- isq_angle_rotational_displacement
     isq_angle_cotes_angle_constant["<b><a href="../../systems/isq_angle/#cotes_angle_constant" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq_angle::cotes_angle_constant</a></b>"]
     angular_angle --- isq_angle_cotes_angle_constant
     subgraph kind_isq_angle_loss_angle[" "]
         isq_angle_loss_angle["<b><a href="../../systems/isq_angle/#loss_angle" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq_angle::loss_angle</a></b>"]
-    end
-    subgraph kind_isq_angle_phase_angle[" "]
-        isq_angle_phase_angle["<b><a href="../../systems/isq_angle/#phase_angle" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq_angle::phase_angle</a></b>"]
-        isq_angle_phase_difference["<b><a href="../../systems/isq_angle/#phase_difference" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq_angle::phase_difference</a></b>"]
-        isq_angle_phase_angle --- isq_angle_phase_difference
     end
 ```
 

@@ -457,7 +457,7 @@ we need to type `kind_of<isq::length>`.
     `isq::length` and `kind_of<isq::length>` are two different things.
 
 Such an entity behaves as any quantity of its kind. This means that it is implicitly
-convertible to any quantity in a tree.
+convertible to any quantity of that kind in a tree.
 
 ```cpp
 static_assert(!utility::implicitly_convertible(isq::length, isq::height));
@@ -639,7 +639,20 @@ Quantities marked with `subkind` behave differently from regular hierarchy membe
         quantity<isq::height[m]> h = h_fluid;  // ❌
         ```
 
-4. **Can be used with `kind_of`**:
+4. **Require explicit conversion from a quantity of the parent's kind**:
+
+    `2 * m` may be any quantity of the kind _length_, so it becomes a _height_ implicitly.
+    A _fluid head_ is a kind of its own, so `2 * m` converts to it only explicitly. The
+    metre still measures it, and `fluid_head[m]` is a valid reference:
+
+    ```cpp
+    // snippet-continues
+    quantity<isq::height[m]> h = 2 * m;                   // OK
+    quantity<fluid_head[m]> h_fluid = fluid_head(2 * m);  // OK
+    // quantity<fluid_head[m]> bad = 2 * m;               // ❌ a fluid head is a kind of its own
+    ```
+
+5. **Can be used with `kind_of`**:
 
     Unlike regular hierarchy members, `subkind` quantities can be used with `kind_of`:
 

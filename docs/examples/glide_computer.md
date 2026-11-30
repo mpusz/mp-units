@@ -112,8 +112,8 @@ All types use **`subkind`** to prevent accidental mixing (e.g., `latitude + long
 
 ### Great Circle Distance
 
-```cpp title="geographic.h" linenums="375"
---8<-- "example/include/geographic.h:375:375"
+```cpp title="geographic.h" linenums="377"
+--8<-- "example/include/geographic.h:377:377"
 ```
 
 The `spherical_distance` function calculates the shortest _distance_ between two points
@@ -121,8 +121,8 @@ on Earth's surface using the great-circle formula. Since _latitude_ and _longitu
 `subkind`, the function explicitly converts them to plain `angular_measure` for
 trigonometric operations:
 
-```cpp title="geographic.h" linenums="382"
---8<-- "example/include/geographic.h:382:385"
+```cpp title="geographic.h" linenums="384"
+--8<-- "example/include/geographic.h:384:387"
 ```
 
 This ensures type safety while allowing mathematical operations when explicitly intended.

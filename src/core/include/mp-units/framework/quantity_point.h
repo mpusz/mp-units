@@ -1933,7 +1933,7 @@ public:
   }
 
   template<UnitOf<quantity_spec> U, detail::RoundingPolicy Policy>
-    requires(PO == default_point_origin(R)) && detail::ExplicitlyCastable<unit, U{}, rep> &&
+    requires(PO == default_point_origin(R)) && detail::UnitChangeCastable<unit, U{}, rep> &&
             detail::ValidRoundingPolicyFor<Policy, rep, rep>
   [[nodiscard]] constexpr RepresentationOf<quantity_spec> auto numerical_value_in(U, Policy policy) const noexcept
   {
@@ -1944,7 +1944,7 @@ public:
   // representation does on overflow.
   template<RepresentationOf<quantity_spec> ToRep, UnitOf<quantity_spec> U>
     requires(PO == default_point_origin(R)) && detail::RepConstructibleFrom<ToRep, rep> &&
-            detail::ImplicitConversion<unit, rep, U{}, ToRep>
+            detail::ImplicitUnitChange<unit, rep, U{}, ToRep>
   [[nodiscard]] constexpr RepresentationOf<quantity_spec> auto numerical_value_in(U) const
   {
     return in<ToRep>(U{}).delta_from_zero().numerical_value_in(U{});
@@ -1952,14 +1952,14 @@ public:
 
   template<RepresentationOf<quantity_spec> ToRep, UnitOf<quantity_spec> U, detail::RoundingPolicy Policy>
     requires(PO == default_point_origin(R)) && std::constructible_from<ToRep, rep> &&
-            detail::ExplicitlyCastable<unit, U{}, ToRep> && detail::ValidRoundingPolicyFor<Policy, rep, ToRep>
+            detail::UnitChangeCastable<unit, U{}, ToRep> && detail::ValidRoundingPolicyFor<Policy, rep, ToRep>
   [[nodiscard]] constexpr RepresentationOf<quantity_spec> auto numerical_value_in(U, Policy policy) const
   {
     return in<ToRep>(U{}, policy).delta_from_zero().numerical_value_in(U{});
   }
 
   template<UnitOf<quantity_spec> U>
-    requires(PO == default_point_origin(R)) && detail::ExplicitlyCastable<unit, U{}, rep>
+    requires(PO == default_point_origin(R)) && detail::UnitChangeCastable<unit, U{}, rep>
   [[deprecated(
     "2.6.0: use `numerical_value_in(unit, policy)` with a rounding policy (e.g. `truncated`) "
     "instead")]] [[nodiscard]] constexpr RepresentationOf<quantity_spec> auto force_numerical_value_in(U) const noexcept
@@ -1996,14 +1996,14 @@ public:
   }
 
   template<RepresentationOf<quantity_spec> ToRep, UnitOf<quantity_spec> ToU>
-    requires detail::RepConstructibleFrom<ToRep, rep> && detail::ImplicitConversion<unit, rep, ToU{}, ToRep>
+    requires detail::RepConstructibleFrom<ToRep, rep> && detail::ImplicitUnitChange<unit, rep, ToU{}, ToRep>
   [[nodiscard]] constexpr QuantityPointOf<quantity_spec> auto in(ToU) const
   {
     return in_impl(ToU{}, [](const auto& q) { return q.template in<ToRep>(ToU{}); });
   }
 
   template<UnitOf<quantity_spec> ToU, detail::RoundingPolicy Policy>
-    requires detail::ExplicitlyCastable<unit, ToU{}, rep> && detail::ValidRoundingPolicyFor<Policy, rep, rep>
+    requires detail::UnitChangeCastable<unit, ToU{}, rep> && detail::ValidRoundingPolicyFor<Policy, rep, rep>
   [[nodiscard]] constexpr QuantityPointOf<quantity_spec> auto in(ToU, Policy policy) const
   {
     return in_impl(ToU{}, [policy](const auto& q) { return q.in(ToU{}, policy); });
@@ -2017,7 +2017,7 @@ public:
   }
 
   template<RepresentationOf<quantity_spec> ToRep, UnitOf<quantity_spec> ToU, detail::RoundingPolicy Policy>
-    requires std::constructible_from<ToRep, rep> && detail::ExplicitlyCastable<unit, ToU{}, ToRep> &&
+    requires std::constructible_from<ToRep, rep> && detail::UnitChangeCastable<unit, ToU{}, ToRep> &&
              detail::ValidRoundingPolicyFor<Policy, rep, ToRep>
   [[nodiscard]] constexpr QuantityPointOf<quantity_spec> auto in(ToU, Policy policy) const
   {
@@ -2025,7 +2025,7 @@ public:
   }
 
   template<UnitOf<quantity_spec> ToU>
-    requires detail::ExplicitlyCastable<unit, ToU{}, rep>
+    requires detail::UnitChangeCastable<unit, ToU{}, rep>
   [[deprecated(
     "2.6.0: use `in(unit, policy)` with a rounding policy (e.g. `truncated`) "
     "instead")]] [[nodiscard]] constexpr QuantityPointOf<quantity_spec> auto force_in(ToU) const
@@ -2042,7 +2042,7 @@ public:
   }
 
   template<RepresentationOf<quantity_spec> ToRep, UnitOf<quantity_spec> ToU>
-    requires std::constructible_from<ToRep, rep> && detail::ExplicitlyCastable<unit, ToU{}, rep>
+    requires std::constructible_from<ToRep, rep> && detail::UnitChangeCastable<unit, ToU{}, rep>
   [[deprecated(
     "2.6.0: use `in<Rep>(unit, policy)` with a rounding policy (e.g. `truncated`) "
     "instead")]] [[nodiscard]] constexpr QuantityPointOf<quantity_spec> auto force_in(ToU) const

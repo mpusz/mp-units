@@ -679,7 +679,7 @@ static_assert((15'000. * nm).in(m).numerical_value_in(nm) == 15'000.);
 // check if unit conversion works - don't bother about the actual result
 static_assert((1. * rad + 1. * deg).in(rad) != 0 * rad);
 static_assert((1. * rad + 1. * deg).in(deg) != 0 * deg);
-static_assert((1. * rad + 1. * deg).in(one) != 0 * one);
+static_assert((1. * rad + 1. * deg).in(one) != isq::angular_measure(0 * one));
 
 #if MP_UNITS_HOSTED
 static_assert(((2.f + 1if) * isq::voltage_phasor[V]).in(mV).numerical_value_in(mV) == 2000.f + 1000if);
@@ -1153,6 +1153,118 @@ concept invalid_binary_operations = requires {
   requires !requires { m % Q<isq::length[m], int>(1); };
 };
 static_assert(invalid_binary_operations<quantity>);
+
+// a sub-kind is a kind of its own: a quantity of its parent kind crosses into it, and back, only
+// explicitly, so a number and an angle neither add nor compare, and they have no common type
+template<auto Q1, auto Q2>
+concept apart_kinds = requires {
+  requires !requires { Q1 + Q2; };
+  requires !requires { Q2 + Q1; };
+  requires !requires { Q1 - Q2; };
+  requires !requires { Q1 == Q2; };
+  requires !requires { Q1 < Q2; };
+  requires !requires { typename std::common_type_t<decltype(Q1), decltype(Q2)>; };
+  requires !std::convertible_to<decltype(Q1), quantity<decltype(Q2)::reference, double>>;
+  requires !std::convertible_to<decltype(Q2), quantity<decltype(Q1)::reference, double>>;
+  requires std::constructible_from<quantity<decltype(Q2)::reference, double>, decltype(Q1)>;
+  requires std::constructible_from<quantity<decltype(Q1)::reference, double>, decltype(Q2)>;
+};
+static_assert(apart_kinds<1 * rad, 1 * one>);
+static_assert(apart_kinds<1 * rad, 1 * percent>);
+static_assert(apart_kinds<1 * deg, 1 * percent>);
+static_assert(apart_kinds<isq::angular_measure(1 * rad), 1 * one>);
+static_assert(apart_kinds<1 * lm / W, isq::luminous_efficacy_of_source(1 * lm / W)>);
+static_assert(apart_kinds<1 / s, 1 * rad / s>);
+
+// a frequency and the corresponding angular frequency have different numerical values (ω = 2π f), so `Hz`
+// doesn't convert to `rad/s` even explicitly, and multiplying by the angle of one cycle does
+static_assert(!std::constructible_from<quantity<rad / s, double>, quantity<Hz, double>>);
+static_assert(std::convertible_to<decltype(2. * π * rad * (50. * Hz)), quantity<rad / s, double>>);
+static_assert(std::convertible_to<decltype(isq::phase_angle(2. * π * rad) * isq::frequency(50. * Hz)),
+                                  quantity<isq::angular_frequency[rad / s], double>>);
+static_assert(std::convertible_to<quantity<Hz, double>, quantity<one / s, double>>);
+
+// nor does `Hz` measure an angular frequency, so `.in(Hz)` on an angle per time is ill-formed, while
+// `1/s` measures one, as ISO 80000-3 gives s⁻¹ as the unit of angular frequency
+static_assert(!UnitOf<decltype(Hz), isq::angular_measure / isq::time>);
+static_assert(!UnitOf<decltype(Hz), isq::angular_frequency>);
+static_assert(UnitOf<decltype(one / s), isq::angular_frequency>);
+static_assert(UnitOf<decltype(rad / s), isq::angular_frequency>);
+static_assert(UnitOf<decltype(Hz), isq::frequency>);
+// also not where the angular frequency is written out or sits in a product
+static_assert(!UnitOf<decltype(Hz), isq::phase_angle * isq::frequency>);
+static_assert(UnitOf<decltype(one / s), isq::phase_angle * isq::frequency>);
+static_assert(!UnitOf<decltype(Hz / m), isq::angular_frequency / isq::width>);
+static_assert(!UnitOf<decltype(Hz * Hz), pow<2>(isq::angular_frequency)>);
+// a phase speed is ω/k = f λ, so the angles cancel
+static_assert(UnitOf<decltype(m * Hz), isq::phase_speed>);
+// likewise, `cd/m²` measures luminance and doesn't measure `isq::illuminance` (lx = cd sr/m²)
+static_assert(!UnitOf<decltype(cd / m2), isq::illuminance>);
+static_assert(UnitOf<decltype(cd / m2), isq::luminance>);
+static_assert(UnitOf<decltype(lm / m2), isq::illuminance>);
+// and in the other direction
+static_assert(!std::constructible_from<quantity<cd / m2, double>, quantity<isq::illuminance[lx], double>>);
+static_assert(!std::constructible_from<quantity<Hz * Hz, double>,
+                                       quantity<pow<2>(isq::angular_frequency)[rad * rad / (s * s)], double>>);
+// a frequency times an angle isn't a frequency, in either direction
+static_assert(!std::constructible_from<quantity<Hz, double>, quantity<Hz * rad, double>>);
+static_assert(!std::constructible_from<quantity<Hz * rad, double>, quantity<Hz, double>>);
+template<typename Q>
+concept convertible_to_hertz = requires(Q q) { q.in(Hz); };
+static_assert(!convertible_to_hertz<decltype(isq::angular_measure(1. * rad) / isq::time(1. * s))>);
+static_assert(!convertible_to_hertz<decltype(1. * rad / s)>);
+static_assert(convertible_to_hertz<decltype(isq::frequency(1. / s))>);
+
+// a change of unit asks whether the new unit measures the quantity, not whether the two units' kinds
+// relate: a sampling rate in hertz times a duration is a number of samples, while a frequency times a
+// time is no count, as a hertz counts cycles
+QUANTITY_SPEC(sample_count, dimensionless, subkind);
+QUANTITY_SPEC(sample_duration, isq::period_duration);
+QUANTITY_SPEC(sampling_rate, isq::frequency, sample_count / sample_duration);
+inline constexpr struct sample final : named_unit<"Smpl", one, kind_of<sample_count>> {
+} sample;
+template<typename Q>
+concept in_samples = requires(Q q) { q.in(sample); };
+static_assert(in_samples<decltype(35. * ms * sampling_rate(44'100. * Hz))>);
+static_assert(!in_samples<decltype(35. * ms * (44'100. * Hz))>);
+static_assert(!in_samples<decltype(isq::frequency(44'100. * Hz) * isq::time(35. * ms))>);
+
+// nor does `rad/s` convert to `Hz`, as 1 rad/s is not 1 Hz, while dropping the angle into `1/s` is
+// explicit, as for any angle
+static_assert(!std::constructible_from<quantity<Hz, double>, quantity<rad / s, double>>);
+// a typed frequency is reached from an angle per time explicitly, but `rad/s` and `Hz` are no units of
+// one quantity, so not in `Hz`
+static_assert(!std::constructible_from<quantity<isq::frequency[Hz], double>, quantity<rad / s, double>>);
+// a typed target without an angle is reached explicitly from a unit with one
+static_assert(std::constructible_from<quantity<isq::torque[N * m], double>, quantity<N * m / rad, double>>);
+static_assert(std::constructible_from<quantity<isq::power[W], double>, quantity<N * m * rad / s, double>>);
+static_assert(
+  std::constructible_from<quantity<isq::angular_momentum[kg * m2 / s], double>, quantity<kg * m2 * rad / s, double>>);
+static_assert(std::constructible_from<quantity<isq::radiant_flux[W], double>, quantity<W / sr, double>>);
+static_assert(std::constructible_from<quantity<one / s, double>, quantity<rad / s, double>>);
+static_assert(!std::convertible_to<quantity<rad / s, double>, quantity<one / s, double>>);
+
+// so `Hz` and `deg/s` have no common unit, in either order
+template<auto U1, auto U2>
+concept with_common_unit = requires { mp_units::detail::find_common_unit(U1, U2); };
+static_assert(!with_common_unit<Hz, deg / s>);
+static_assert(!with_common_unit<deg / s, Hz>);
+static_assert(with_common_unit<Hz, one / s>);
+
+// once both are made the sub-kind, they are quantities of one kind
+static_assert(
+  is_of_type<isq::angular_measure(1 * rad) + isq::angular_measure(1 * one), quantity<isq::angular_measure[rad], int>>);
+static_assert(isq::angular_measure(1 * rad) + isq::angular_measure(100 * percent) == isq::angular_measure(2 * rad));
+static_assert(isq::angular_measure(1 * rad) == isq::angular_measure(1 * one));
+
+// the common unit of a degree and a percent measures an angle, because `one` does, so two angles in
+// those units add, while a degree and a percent as plain quantities stay apart (above)
+static_assert(get_quantity_spec(std::common_type_t<quantity<isq::angular_measure[percent], double>,
+                                                   quantity<isq::angular_measure[deg], double>>::unit) ==
+              kind_of<isq::angular_measure>);
+static_assert(
+  QuantityOf<decltype(isq::angular_measure(1. * percent) + isq::angular_measure(1. * deg)), isq::angular_measure>);
+static_assert(isq::angular_measure(50. * percent) + isq::angular_measure(0. * deg) == isq::angular_measure(0.5 * rad));
 
 // same representation type
 static_assert(is_of_type<1 * m + 1 * m, quantity<si::metre, int>>);

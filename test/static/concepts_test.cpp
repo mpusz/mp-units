@@ -136,8 +136,8 @@ static_assert(!QuantitySpecOf<kind_of_<struct isq::angular_measure>, kind_of<dim
 
 static_assert(!QuantitySpecOf<struct dimensionless, isq::angular_measure>);
 static_assert(!QuantitySpecOf<struct dimensionless, kind_of<isq::angular_measure>>);
-static_assert(QuantitySpecOf<kind_of_<struct dimensionless>, isq::angular_measure>);
-static_assert(QuantitySpecOf<kind_of_<struct dimensionless>, kind_of<isq::angular_measure>>);
+static_assert(!QuantitySpecOf<kind_of_<struct dimensionless>, isq::angular_measure>);
+static_assert(!QuantitySpecOf<kind_of_<struct dimensionless>, kind_of<isq::angular_measure>>);
 
 static_assert(!QuantitySpecOf<struct isq::solid_angular_measure, isq::angular_measure>);
 static_assert(!QuantitySpecOf<struct isq::solid_angular_measure, kind_of<isq::angular_measure>>);
@@ -384,7 +384,7 @@ static_assert(ReferenceOf<decltype(isq::angular_measure[si::degree]), isq::angul
 static_assert(!ReferenceOf<decltype(isq::angular_measure[si::radian]), dimensionless>);
 static_assert(!ReferenceOf<decltype(isq::angular_measure[si::degree]), dimensionless>);
 static_assert(ReferenceOf<struct one, isq::rotation>);
-static_assert(ReferenceOf<struct one, isq::angular_measure>);
+static_assert(!ReferenceOf<struct one, isq::angular_measure>);
 static_assert(!ReferenceOf<decltype(dimensionless[one]), isq::rotation>);
 static_assert(!ReferenceOf<decltype(dimensionless[one]), isq::angular_measure>);
 
@@ -791,7 +791,7 @@ static_assert(!QuantityOf<quantity<si::radian>, dimensionless>);
 static_assert(QuantityOf<quantity<isq::angular_measure[si::radian]>, isq::angular_measure>);
 static_assert(!QuantityOf<quantity<isq::angular_measure[si::radian]>, dimensionless>);
 static_assert(QuantityOf<quantity<one>, isq::rotation>);
-static_assert(QuantityOf<quantity<one>, isq::angular_measure>);
+static_assert(!QuantityOf<quantity<one>, isq::angular_measure>);
 static_assert(!QuantityOf<quantity<dimensionless[one]>, isq::rotation>);
 static_assert(!QuantityOf<quantity<dimensionless[one]>, isq::angular_measure>);
 

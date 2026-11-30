@@ -41,7 +41,10 @@ using namespace mp_units;
 
 TEST_CASE("hep::beta_from_gamma and hep::gamma_from_beta", "[hep][math]")
 {
-  SECTION("a particle at rest") { REQUIRE(hep::beta_from_gamma(hep::lorentz_factor(1. * one)) == 0. * one); }
+  SECTION("a particle at rest")
+  {
+    REQUIRE(hep::beta_from_gamma(hep::lorentz_factor(1. * one)) == hep::relativistic_beta(0. * one));
+  }
 
   SECTION("gamma 1.25 is beta 0.6")
   {

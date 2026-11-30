@@ -484,8 +484,9 @@ MP_UNITS_EXPORT_BEGIN
  * Makes a quantity a kind of its own within the tree of its parent
  *
  * The quantity keeps the dimension and units of its parent, but doesn't add to, compare with, or
- * implicitly convert to any other named quantity of its parent's kind, the parent included. That
- * keeps apart quantities measured in the same unit that must not be mixed:
+ * implicitly convert to any other quantity of its parent's kind, the parent included. A quantity of
+ * the parent's kind, such as `10 * one`, converts to it only explicitly. That keeps apart quantities
+ * measured in the same unit that must not be mixed:
  *
  * @code{.cpp}
  * // both count pixels, but a horizontal count added to a vertical one is a bug
@@ -917,8 +918,9 @@ struct derived_quantity_spec : detail::derived_quantity_spec_impl<Expr...> {};
  * A few are subkinds instead, such as _angular measure_, _solid angular measure_, _number of
  * entities_, and _storage capacity_. They have dimension one too, but each is a kind of its own,
  * so it doesn't add to or implicitly convert to `dimensionless` or its children, and it doesn't
- * take a raw number. Only a plain value such as `3 * one`, which may be any quantity of dimension
- * one, adds to all of them:
+ * take a raw number. The unit @ref one measures them too, but `3 * one` is a quantity of the kind of
+ * `dimensionless`, so it converts to them only explicitly, as in
+ * `isq::angular_measure(3 * one)`:
  *
  * @code{.cpp}
  * // the gain of an amplifier, a ratio of two powers

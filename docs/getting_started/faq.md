@@ -185,6 +185,34 @@ exists. The units carry no such distinction.
     and in
     [the Systems of Quantities chapter](../users_guide/framework_basics/systems_of_quantities.md).
 
+## Why doesn't `1 * rad + 1 * one` compile?
+
+We want an angle and a plain number to stay apart. The SI Brochure (9th edition, Table 4)
+lists the radian as `m/m`, so the two share a dimension and the unit `one` measures both.
+The library models _angular measure_ as a `subkind` of _dimensionless_, which makes it a
+kind of its own:
+
+```cpp
+// auto sum = 1 * rad + 1 * one;   // Compile-time error: quantities of different kinds
+// bool eq = 1 * rad == 1 * one;   // Compile-time error: quantities of different kinds
+```
+
+An angle can't become a number implicitly, because that drops the angle. If a number
+became an angle implicitly, the conversion would work in one direction only, and
+`1 * rad + 1 * one` would compile while `1 * rad + 1 * percent` would not. Whether a
+number is an angle is the author's decision, so the library asks for it in both
+directions:
+
+```cpp
+quantity angle = isq::angular_measure(1 * rad) + isq::angular_measure(1 * one);  // 2 rad
+quantity number = dimensionless((1. * rad).in(one)) + 1 * one;                   // 2
+```
+
+The unit `one` still measures an _angular measure_, so `isq::angular_measure[one]` is a
+valid reference. The same rule applies to every `subkind`, such as _storage capacity_ or
+the axes of a
+[vector decomposition](../how_to_guides/advanced_usage/decompose_vector_quantity.md).
+
 ## Why a Dimensionless Quantity Is Not Just a Fundamental Arithmetic Type
 
 In the initial design of this library, the resulting type of division of two quantities was

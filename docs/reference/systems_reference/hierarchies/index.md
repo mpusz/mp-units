@@ -200,13 +200,7 @@ This section contains all quantity hierarchy trees across all systems, grouped b
 
 - [`hep::proper_velocity`](proper_velocity.md) (1 quantity)
 - [`hep::speed`](speed_hep.md) (2 quantities)
-- [`isq::group_speed`](group_speed_isq.md) (1 quantity)
-- [`isq::phase_speed`](phase_speed_isq.md) (1 quantity)
-- [`isq::phase_speed_of_electromagnetic_waves`](phase_speed_of_electromagnetic_waves_isq.md) (1 quantity)
-- [`isq::speed`](speed_isq.md) (4 quantities)
-- [`isq_angle::group_speed`](group_speed_isq_angle.md) (1 quantity)
-- [`isq_angle::phase_speed`](phase_speed_isq_angle.md) (1 quantity)
-- [`isq_angle::phase_speed_of_electromagnetic_waves`](phase_speed_of_electromagnetic_waves_isq_angle.md) (1 quantity)
+- [`isq::speed`](speed_isq.md) (7 quantities)
 
 ## Dimension: ML⁻²
 
@@ -593,4 +587,4 @@ This section contains all quantity hierarchy trees across all systems, grouped b
 
 - [`isq::Lorenz_coefficient`](Lorenz_coefficient.md) (1 quantity)
 
-**Total hierarchies:** 207
+**Total hierarchies:** 201

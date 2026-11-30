@@ -256,19 +256,22 @@ static_assert(invalid_unit<solid_angular_measure, bit>);
 static_assert(invalid_unit<storage_capacity, radian>);
 static_assert(invalid_unit<storage_capacity, steradian>);
 
+// a unit of the parent kind measures a sub-kind, although its quantities do not convert implicitly
+static_assert(is_of_type<angular_measure[one], reference<angular_measure_, one_>>);
+static_assert(is_of_type<solid_angular_measure[one], reference<solid_angular_measure_, one_>>);
+static_assert(is_of_type<storage_capacity[one], reference<storage_capacity_, one_>>);
+
 static_assert(is_of_type<detail::find_common_reference(dimensionless[one], one), reference<dimensionless_, one_>>);
-static_assert(is_of_type<detail::find_common_reference(radian, one), radian_>);
-static_assert(is_of_type<detail::find_common_reference(one, radian), radian_>);
 static_assert(
-  is_of_type<detail::find_common_reference(angular_measure[radian], one), reference<angular_measure_, radian_>>);
-static_assert(
-  is_of_type<detail::find_common_reference(one, angular_measure[radian]), reference<angular_measure_, radian_>>);
+  is_of_type<detail::find_common_reference(angular_measure[radian], radian), reference<angular_measure_, radian_>>);
+static_assert(is_of_type<detail::find_common_reference(angular_measure[radian], angular_measure[one]),
+                         reference<angular_measure_, radian_>>);
 
 // the deprecated public name still forwards to the common reference
 MP_UNITS_DIAGNOSTIC_PUSH
 MP_UNITS_DIAGNOSTIC_IGNORE_DEPRECATED
-static_assert(
-  is_of_type<get_common_reference(angular_measure[radian], one, radian), reference<angular_measure_, radian_>>);
+static_assert(is_of_type<get_common_reference(angular_measure[radian], angular_measure[one], radian),
+                         reference<angular_measure_, radian_>>);
 template<auto R1, auto R2>
 concept no_deprecated_common_reference = !requires { get_common_reference(R1, R2); };
 static_assert(no_deprecated_common_reference<hertz, becquerel>);
@@ -290,27 +293,21 @@ static_assert(no_common_reference<radian, solid_angular_measure[steradian]>);
 static_assert(no_common_reference<angular_measure[radian], solid_angular_measure[steradian]>);
 static_assert(no_common_reference<radian, dimensionless[one]>);
 static_assert(no_common_reference<angular_measure[radian], dimensionless[one]>);
+static_assert(no_common_reference<radian, one>);
+static_assert(no_common_reference<angular_measure[radian], one>);
+static_assert(no_common_reference<steradian, one>);
+static_assert(no_common_reference<bit, one>);
 
-// addition of various dimensionless quantities
-static_assert(is_of_type<1 * radian + 1 * one, quantity<radian, int>>);
-static_assert(is_of_type<angular_measure(1 * radian) + 1 * one, quantity<angular_measure[radian], int>>);
-static_assert(is_of_type<1 * steradian + 1 * one, quantity<steradian, int>>);
+// a number joins an angle once it is explicitly made one
 static_assert(
-  is_of_type<solid_angular_measure(1 * steradian) + 1 * one, quantity<solid_angular_measure[steradian], int>>);
-
-// subtraction of various dimensionless quantities
-static_assert(is_of_type<1 * radian - 1 * one, quantity<radian, int>>);
-static_assert(is_of_type<angular_measure(1 * radian) - 1 * one, quantity<angular_measure[radian], int>>);
-static_assert(is_of_type<1 * steradian - 1 * one, quantity<steradian, int>>);
+  is_of_type<angular_measure(1 * radian) + angular_measure(1 * one), quantity<angular_measure[radian], int>>);
+static_assert(is_of_type<1 * radian + angular_measure(1 * one), quantity<angular_measure[radian], int>>);
+static_assert(is_of_type<solid_angular_measure(1 * steradian) + solid_angular_measure(1 * one),
+                         quantity<solid_angular_measure[steradian], int>>);
 static_assert(
-  is_of_type<solid_angular_measure(1 * steradian) - 1 * one, quantity<solid_angular_measure[steradian], int>>);
-
-// comparison of various dimensionless quantities
-static_assert(1 * radian == 1 * one);
-static_assert(angular_measure(1 * radian) == 1 * one);
-
-static_assert(1 * steradian == 1 * one);
-static_assert(solid_angular_measure(1 * steradian) == 1 * one);
+  is_of_type<angular_measure(1 * radian) - angular_measure(1 * one), quantity<angular_measure[radian], int>>);
+static_assert(angular_measure(1 * radian) == angular_measure(1 * one));
+static_assert(solid_angular_measure(1 * steradian) == solid_angular_measure(1 * one));
 
 // invalid operations on dimensionless quantities
 template<auto Q1, auto Q2>
@@ -327,6 +324,10 @@ static_assert(invalid_addition<angular_measure(1 * radian), solid_angular_measur
 static_assert(invalid_addition<angular_measure(1 * radian), storage_capacity(1 * bit)>);
 static_assert(invalid_addition<1 * radian, dimensionless(1 * one)>);
 static_assert(invalid_addition<angular_measure(1 * radian), dimensionless(1 * one)>);
+static_assert(invalid_addition<1 * radian, 1 * one>);
+static_assert(invalid_addition<angular_measure(1 * radian), 1 * one>);
+static_assert(invalid_addition<1 * steradian, 1 * one>);
+static_assert(invalid_addition<1 * bit, 1 * one>);
 
 template<auto Q1, auto Q2>
 concept invalid_subtraction = requires {
@@ -342,6 +343,10 @@ static_assert(invalid_subtraction<angular_measure(1 * radian), solid_angular_mea
 static_assert(invalid_subtraction<angular_measure(1 * radian), storage_capacity(1 * bit)>);
 static_assert(invalid_subtraction<1 * radian, dimensionless(1 * one)>);
 static_assert(invalid_subtraction<angular_measure(1 * radian), dimensionless(1 * one)>);
+static_assert(invalid_subtraction<1 * radian, 1 * one>);
+static_assert(invalid_subtraction<angular_measure(1 * radian), 1 * one>);
+static_assert(invalid_subtraction<1 * steradian, 1 * one>);
+static_assert(invalid_subtraction<1 * bit, 1 * one>);
 
 template<auto Q1, auto Q2>
 concept invalid_comparison = requires {
@@ -357,6 +362,10 @@ static_assert(invalid_comparison<angular_measure(1 * radian), solid_angular_meas
 static_assert(invalid_comparison<angular_measure(1 * radian), storage_capacity(1 * bit)>);
 static_assert(invalid_comparison<1 * radian, dimensionless(1 * one)>);
 static_assert(invalid_comparison<angular_measure(1 * radian), dimensionless(1 * one)>);
+static_assert(invalid_comparison<1 * radian, 1 * one>);
+static_assert(invalid_comparison<angular_measure(1 * radian), 1 * one>);
+static_assert(invalid_comparison<1 * steradian, 1 * one>);
+static_assert(invalid_comparison<1 * bit, 1 * one>);
 
 // make_reference
 static_assert(is_of_type<make_reference(length, metre), reference<length_, metre_>>);

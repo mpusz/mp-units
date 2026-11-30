@@ -345,13 +345,14 @@ but still allow the usage of `one` and its scaled versions for such quantities.
 
 !!! info
 
-    It is worth mentioning here that converting up the hierarchy beyond a subkind requires an
-    explicit conversion. For example:
+    Crossing a subkind requires an explicit conversion in both directions. For example:
 
     ```cpp
     static_assert(utility::implicitly_convertible(isq::rotation, dimensionless));
     static_assert(!utility::implicitly_convertible(isq::angular_measure, dimensionless));
     static_assert(utility::explicitly_convertible(isq::angular_measure, dimensionless));
+    static_assert(!utility::implicitly_convertible(kind_of<dimensionless>, isq::angular_measure));
+    static_assert(utility::explicitly_convertible(kind_of<dimensionless>, isq::angular_measure));
     ```
 
     This increases type safety and prevents accidental quantities with invalid units. For example,
@@ -362,6 +363,14 @@ but still allow the usage of `one` and its scaled versions for such quantities.
     ```cpp
     quantity q1 = isq::angular_measure(42. * rad);
     quantity<dimensionless[one]> q2 = dimensionless(q1.in(one));
+    ```
+
+    Converting a number to an angle is explicit too. `one` measures an _angular measure_,
+    but `0.5 * one` is a number, and an explicit conversion makes it an angle:
+
+    ```cpp
+    quantity q3 = isq::angular_measure(0.5 * one);  // OK
+    // auto q4 = 1 * rad + 1 * one;                 // Compile-time error
     ```
 
 

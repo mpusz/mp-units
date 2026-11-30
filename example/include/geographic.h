@@ -140,7 +140,7 @@ inline constexpr struct north_cw final :
 // Heading azimuth: 0° = North, counter-clockwise positive (heading = geometric_azimuth - 90°)
 // Implemented as a relative origin: North lies at +90° from east
 inline constexpr struct north_ccw final :
-    mp_units::relative_point_origin<east + 90.0 * mp_units::si::degree,
+    mp_units::relative_point_origin<east + geometric_azimuth(90.0 * mp_units::si::degree),
                                     mp_units::wrap_to_range{-180 * mp_units::si::degree, 180 * mp_units::si::degree}> {
 } north_ccw;
 
@@ -342,9 +342,11 @@ public:
     using mp_units::quantity;
     using mp_units::si::degree;
 
-    constexpr quantity half_turn = T{180} * degree;
-    constexpr quantity full_turn = T{360} * degree;
-    constexpr quantity quarter_turn = T{90} * degree;
+    // each angle is its own kind (`subkind`), so the constants name the one they apply to
+    constexpr quantity half_turn = geo_latitude(T{180} * degree);
+    constexpr quantity full_turn = geo_latitude(T{360} * degree);
+    constexpr quantity quarter_turn = geo_latitude(T{90} * degree);
+    constexpr quantity lon_half_turn = geo_longitude(T{180} * degree);
 
     // Latitude reflection (`half_turn - lat_q`) is not defined on points, so the
     // normalization is done in displacement space relative to the equator.
@@ -362,10 +364,10 @@ public:
     // prime_meridian normalizes the longitude back into (-180°, 180°].
     if (lat_q > quarter_turn) {
       lat_q = half_turn - lat_q;
-      lon += half_turn;
+      lon += lon_half_turn;
     } else if (lat_q < -quarter_turn) {
       lat_q = -half_turn - lat_q;
-      lon += half_turn;
+      lon += lon_half_turn;
     }
 
     lat = equator + lat_q;
