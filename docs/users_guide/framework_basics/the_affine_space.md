@@ -342,9 +342,9 @@ assert(origin2 - qp2 == -120 * m);
 // assert(qp2 - qp1 == 20 * m);                    // ❌
 // assert(qp1 - origin2 == 100 * m);               // ❌
 // assert(qp2 - origin1 == 120 * m);               // ❌
-// assert(qp2.delta_from(qp1) == 20 * m);       // ❌
-// assert(qp1.delta_from(origin2) == 100 * m);  // ❌
-// assert(qp2.delta_from(origin1) == 120 * m);  // ❌
+// assert(qp2.delta_from(qp1) == 20 * m);          // ❌
+// assert(qp1.delta_from(origin2) == 100 * m);     // ❌
+// assert(qp2.delta_from(origin1) == 120 * m);     // ❌
 ```
 
 

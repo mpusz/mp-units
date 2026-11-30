@@ -118,7 +118,7 @@ Even when the dimension is correct, using the wrong unit silently produces wrong
 void set_speed_limit(double speed_km_h);  // Expects km/h, but what if you pass m/s?
 set_speed_limit(25.0);                    // 25 what? km/h? m/s? mph? Compiles but dangerous!
 
-double diameter_in = 12.5;   // inches
+double diameter_in = 12.5;                    // inches
 double diameter_mm = diameter_in * 25.4;      // Is this magic number really correct?
 double area_cm2 = diameter_mm * diameter_mm;  // Bug: forgot to convert mm → cm first!
 ```
@@ -819,15 +819,15 @@ Quantity hierarchies allow distinguishing specialized quantities within the same
     quantity<isq::energy[J]> e1 = Ep;                // ✅ OK: upcast to grandparent
 
     // Explicit conversion needed from parent to child
-    // quantity<isq::potential_energy[J]> wrong = total;  // ❌ downcast not allowed
+    // quantity<isq::potential_energy[J]> wrong = total;                   // ❌ downcast not allowed
     quantity<isq::potential_energy[J]> pe = isq::potential_energy(total);  // ✅ OK: explicit
 
     // Siblings cannot be directly converted
-    // quantity<isq::kinetic_energy[J]> bad = Ep;  // ❌ cannot convert between siblings
+    // quantity<isq::kinetic_energy[J]> bad = Ep;                                  // ❌ cannot convert between siblings
     quantity<isq::kinetic_energy[J]> ke = quantity_cast<isq::kinetic_energy>(Ep);  // ✅ OK: forced cast
 
-    process_potential_energy(Ep);     // ✅ OK: exact match
-    // process_potential_energy(Ek);  // ❌ kinetic_energy is not potential_energy
+    process_potential_energy(Ep);                            // ✅ OK: exact match
+    // process_potential_energy(Ek);                         // ❌ kinetic_energy is not potential_energy
     process_potential_energy(isq::potential_energy(total));  // ✅ OK: explicit conversion
     ```
 
@@ -1131,8 +1131,8 @@ quantity<isq::work[J]> work = scalar_product(force, displacement);              
 // Moment of force is vector product → vector result
 quantity<isq::moment_of_force[N * m], vec3> moment = vector_product(position, force); // Returns vector
 
-// quantity<isq::work[J]> work = vector_product(force, displacement);                   // ❌
-// quantity<isq::work[J]> work = magnitude(vector_product(force, displacement));        // ❌
+// quantity<isq::work[J]> work = vector_product(force, displacement);                     // ❌
+// quantity<isq::work[J]> work = magnitude(vector_product(force, displacement));          // ❌
 // quantity<isq::moment_of_force[N * m], vec3> moment = vector_product(force, position);  // ❌
 
 // Torque is the scalar magnitude of moment of force
@@ -1412,7 +1412,7 @@ safety alone cannot catch. Consider these examples:
     quantity<kg>        total_dried   = std::reduce(...);
     quantity<delta<kg>> water_lost    = total_initial - total_dried; // delta (explicit)
 
-    // moisture_change(total_initial, water_lost);  // ❌ Types don't match
+    // moisture_change(total_initial, water_lost);   // ❌ Types don't match
     moisture_change(water_lost, total_initial);      // ✅ OK
     ```
 

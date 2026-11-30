@@ -38,7 +38,7 @@ function requires you to explicitly specify the expected unit:
 // snippet-id: legacy
 void legacy_check_speed_limit(double speed_in_km_per_h);
 
-quantity speed = 180 * km / (2 * h);  // 90 km/h
+quantity speed = 180 * km / (2 * h);                         // 90 km/h
 legacy_check_speed_limit(speed.numerical_value_in(km / h));  // ✅ Passes 90
 ```
 
@@ -107,7 +107,7 @@ to `.numerical_value_in()`:
 
 ```cpp
 // snippet-after: legacy:decls
-quantity speed = 33 * m / s;   // 118.8 km/h
+quantity speed = 33 * m / s;                                            // 118.8 km/h
 legacy_check_speed_limit(speed.numerical_value_in(km / h, truncated));  // ✅ Truncates to 118
 ```
 

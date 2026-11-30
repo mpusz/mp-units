@@ -382,7 +382,7 @@ int main()
     ```cpp
     // snippet-after: solution
     // snippet-setup: quantity isp = 311. * s;
-    quantity thrust_legacy = 390'000 * kgf;  // Legacy Russian engines
+    quantity thrust_legacy = 390'000 * kgf;   // Legacy Russian engines
     quantity thrust_modern = 500 * kN;        // Modern engines
 
     // Same function works for both:

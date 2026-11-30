@@ -253,7 +253,7 @@ All three are distinct from each other and from geometric _lengths_:
 // snippet-template: hep
 using namespace mp_units::hep::unit_symbols;
 
-quantity X0       = hep::radiation_length(88.97 * mm);  // lead X₀
+quantity X0       = hep::radiation_length(88.97 * mm);    // lead X₀
 quantity lambda_I = hep::interaction_length(194.4 * mm);  // lead λ_I  
 quantity path     = hep::path_length(50. * mm);
 

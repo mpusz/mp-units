@@ -733,8 +733,8 @@ Log to linear uses `.linear()` (and `.absolute()` to drop a point's origin):
 ```cpp
 // snippet-template: none (not this library: proposed logarithmic-quantities design, not implemented)
 quantity p     = point<dBm>(10.0);
-quantity p_lin = p.linear();          // a linear point, 10 mW
-quantity p_abs = p_lin.absolute();    // 10 mW as an absolute quantity
+quantity p_lin = p.linear();                       // a linear point, 10 mW
+quantity p_abs = p_lin.absolute();                 // 10 mW as an absolute quantity
 quantity ratio = (3.0 * dB<isq::power>).linear();  // the linear ratio, dimensionless
 ```
 
@@ -1084,8 +1084,8 @@ linear domain, and the design gives you the crossing for it:
 
 ```cpp
 // snippet-template: none (not this library: proposed logarithmic-quantities design, not implemented)
-quantity spl  = point<dB_SPL>(94.0);   // 1 Pa
-quantity sens = point<dB_VPa>(-40.0);  // 10 mV/Pa
+quantity spl  = point<dB_SPL>(94.0);                                               // 1 Pa
+quantity sens = point<dB_VPa>(-40.0);                                              // 10 mV/Pa
 quantity out  = (spl.linear().absolute() * sens.linear().absolute()).log_in(dBV);  // -40 dBV
 ```
 

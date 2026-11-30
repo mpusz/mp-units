@@ -347,7 +347,7 @@ int main()
     // explicit_export = true: mp-units → Legacy requires explicit syntax
     quantity<si::metre / si::second> speed_new = 30 * m / s;
     bool safe = legacy_is_safe_velocity(MeterPerSecond(speed_new));  // ✅ Explicit conversion
-    // bool wrong = legacy_is_safe_velocity(speed_new);  // ❌
+    // bool wrong = legacy_is_safe_velocity(speed_new);              // ❌
     ```
 
     This asymmetry:

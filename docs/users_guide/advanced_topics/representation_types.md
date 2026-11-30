@@ -694,7 +694,7 @@ quantity<si::metre, double>     qd  = 1.5 * m;
 quantity<si::metre, my_decimal> qdm = qd;       // ✅ Implicit (double fits in my_decimal)
 
 quantity<si::metre, my_decimal> qm  = my_decimal{1.5} * m;
-// quantity<si::metre, double> qdb = qm;        // ❌ requires value_cast
+// quantity<si::metre, double> qdb = qm;                       // ❌ requires value_cast
 quantity<si::metre, double>     qdb = value_cast<double>(qm);  // ✅ Explicit
 ```
 

@@ -374,7 +374,7 @@ library must scale to a common unit internally:
 using namespace mp_units::usc::unit_symbols;
 quantity<L, std::int64_t> vol1 = 5'000'000'000'000LL * L;  // 5 trillion liters
 quantity<gal, std::int64_t> vol2 = 3'000'000'000LL * gal;  // 3 billion gal ≈ 11.4B L  
-bool greater = (vol1 > vol2);  // Should be true (5T L >> 11.4B L)
+bool greater = (vol1 > vol2);                              // Should be true (5T L >> 11.4B L)
 // Common unit: L (vol1's unit)  
 // Intermediate for vol2: 3×10⁹ × 3'785'411'784 / 10⁶ (overflows int64_t)
 // mp-units 2.5.0: UB ❌ (intermediate overflow produces unpredictable comparison)
@@ -510,7 +510,7 @@ the API:
     using namespace mp_units::usc::unit_symbols;
     quantity<L, std::int64_t> vol1 = 5'000'000'000'000LL * L;  // 5 trillion liters
     quantity<gal, std::int64_t> vol2 = 3'000'000'000LL * gal;  // 3B gal ≈ 11.4B L
-    bool greater = (vol1 > vol2);  // Should be true (5T L >> 11.4B L)
+    bool greater = (vol1 > vol2);                              // Should be true (5T L >> 11.4B L)
     // Common unit: L (vol1's unit)
     // Intermediate for vol2: 3×10⁹ × 3'785'411'784 / 10⁶ (overflows int64_t)
     // Output: true ✓ (intermediate computed in 128-bit type, result is bool)
@@ -523,7 +523,7 @@ the API:
     using namespace mp_units::usc::unit_symbols;
     quantity<L, std::int64_t> vol1 = 5'000'000'000'000LL * L;  // 5 trillion liters
     quantity<gal, std::int64_t> vol2 = 3'000'000'000LL * gal;  // 3B gal ≈ 11.4B L
-    bool greater = (vol1 > vol2);  // Should be true (5T L >> 11.4B L)
+    bool greater = (vol1 > vol2);                              // Should be true (5T L >> 11.4B L)
     // Common unit: L (vol1's unit)
     // Intermediate for vol2: 3×10⁹ × 3'785'411'784 / 10⁶ (overflows int64_t)
     // Output: UB ❌ (intermediate overflow, result unpredictable)
