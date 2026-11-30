@@ -59,7 +59,7 @@ inline constexpr auto electric_tension = voltage;
 QUANTITY_SPEC(induced_voltage, voltage);                      // TODO what is a correct equation here?
 QUANTITY_SPEC(electric_flux_density, electric_polarization);  // vector
 inline constexpr auto electric_displacement = electric_flux_density;
-QUANTITY_SPEC(phase_speed_of_electromagnetic_waves, angular_frequency / angular_wavenumber);
+QUANTITY_SPEC(phase_speed_of_electromagnetic_waves, phase_speed);
 // `speed_of_light_in_vacuum` (item 6-35.2) and its aliases live in `shared_quantities.h`
 QUANTITY_SPEC(permittivity, electric_flux_density / electric_field_strength, quantity_tensor_order::scalar);
 QUANTITY_SPEC(electric_flux, electric_flux_density* area, quantity_tensor_order::scalar);

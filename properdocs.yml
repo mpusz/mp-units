@@ -423,8 +423,6 @@ nav:
               - force (isq): reference/systems_reference/hierarchies/force_isq.md
               - frequency (hep): reference/systems_reference/hierarchies/frequency_hep.md
               - frequency (isq): reference/systems_reference/hierarchies/frequency_isq.md
-              - group_speed (isq): reference/systems_reference/hierarchies/group_speed_isq.md
-              - group_speed (isq_angle): reference/systems_reference/hierarchies/group_speed_isq_angle.md
               - heat_capacity: reference/systems_reference/hierarchies/heat_capacity.md
               - heat_flow_rate: reference/systems_reference/hierarchies/heat_flow_rate.md
               - illuminance (hep): reference/systems_reference/hierarchies/illuminance_hep.md
@@ -486,10 +484,6 @@ nav:
               - permeance: reference/systems_reference/hierarchies/permeance.md
               - permittivity: reference/systems_reference/hierarchies/permittivity.md
               - phase_coefficient: reference/systems_reference/hierarchies/phase_coefficient.md
-              - phase_speed (isq): reference/systems_reference/hierarchies/phase_speed_isq.md
-              - phase_speed (isq_angle): reference/systems_reference/hierarchies/phase_speed_isq_angle.md
-              - phase_speed_of_electromagnetic_waves (isq): reference/systems_reference/hierarchies/phase_speed_of_electromagnetic_waves_isq.md
-              - phase_speed_of_electromagnetic_waves (isq_angle): reference/systems_reference/hierarchies/phase_speed_of_electromagnetic_waves_isq_angle.md
               - photon_exitance: reference/systems_reference/hierarchies/photon_exitance.md
               - photon_exposure: reference/systems_reference/hierarchies/photon_exposure.md
               - photon_flux: reference/systems_reference/hierarchies/photon_flux.md

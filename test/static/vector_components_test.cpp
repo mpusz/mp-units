@@ -269,11 +269,10 @@ concept invalid_compositions = requires {
   requires !composable<fwd_q, drift_q, quantity<isq::velocity[km / h]>>;      // a bare velocity is not an axis
   requires !composable<fwd_q, drift_q, quantity<isq::acceleration[m / s2]>>;  // an unrelated kind
   requires !composable<double, double, double>;                               // plain numbers name no axis
-  // a quantity kind converts into every quantity of its hierarchy, so it fits every position and
-  // forfeits the order check: reaching for one is the usual way to opt out of kind safety, and this
-  // constructor does not second-guess it
-  requires composable<quantity<km / h>, quantity<km / h>, quantity<km / h>>;
-  requires composable<fwd_q, drift_q, quantity<km / h>>;
+  // each axis is a kind of its own, which a quantity of the kind of the whole reaches only
+  // explicitly, so a unit-only quantity fits no position
+  requires !composable<quantity<km / h>, quantity<km / h>, quantity<km / h>>;
+  requires !composable<fwd_q, drift_q, quantity<km / h>>;
   // a unit conversion per argument is fine as long as it is value-preserving
   requires composable<fwd_q, quantity<wind_drift[m / s]>, sink_q>;
   // and the ordinary truncation rules apply to each argument on its own: a floating-point component
@@ -535,18 +534,16 @@ static_assert(!std::constructible_from<quantity<one, vec3i>, double, double, dou
 // ---- tuple-like composition with typed and with unit-only component vectors, in both modes ----
 namespace {
 
-// a named whole: typed component vectors compose in order only, while unit-only ones fit every
-// position and forfeit the order check, as the separate arguments do
+// a named whole: typed component vectors compose in order only, and unit-only ones fit no position,
+// as the separate arguments do
 using kind_q = quantity<km / h>;
-static_assert(Q{std::tuple{30.0 * km / h, -4.0 * km / h, -2.5 * km / h}} == v);
-static_assert(std::convertible_to<std::tuple<kind_q, kind_q, kind_q>, Q>);
-static_assert(std::convertible_to<std::tuple<fwd_q, drift_q, kind_q>, Q>);
-static_assert(std::convertible_to<typed_la::column_vector<kind_q, kind_q, kind_q>, Q>);
+static_assert(!std::constructible_from<Q, std::tuple<kind_q, kind_q, kind_q>>);
+static_assert(!std::constructible_from<Q, std::tuple<fwd_q, drift_q, kind_q>>);
+static_assert(!std::constructible_from<Q, typed_la::column_vector<kind_q, kind_q, kind_q>>);
 
-// so do the component vectors of an undeclared decomposition, which carry only the whole's kind
-static_assert(Q{get<0>(uv), get<1>(uv), get<2>(uv)} == v);
+// nor do the component vectors of an undeclared decomposition, which carry only the whole's kind
 static_assert(
-  std::constructible_from<Q, std::tuple_element_t<2, U>, std::tuple_element_t<0, U>, std::tuple_element_t<1, U>>);
+  !std::constructible_from<Q, std::tuple_element_t<0, U>, std::tuple_element_t<1, U>, std::tuple_element_t<2, U>>);
 
 // an unnamed whole: component vectors of its kind compose, unit-only ones too, and axis-typed ones
 // do not
@@ -562,11 +559,12 @@ static_assert(U{typed_la::make_column_vector<vel_q, vel_q, vel_q>(uv)} == uv);
 using kv_component = std::tuple_element_t<0, decltype(kv)>;
 static_assert(decltype(kv){typed_la::make_column_vector<kv_component, kv_component, kv_component>(kv)} == kv);
 
-// a declared axis is a kind of its own, so dropping it for a unit-only component vector is explicit,
-// as it is for any single quantity, while converting back to the axis is implicit
+// a declared axis is a kind of its own, so a unit-only component vector converts to it, and back,
+// only explicitly, as any single quantity does
 static_assert(!std::convertible_to<std::tuple_element_t<0, Q>, kind_q>);
 static_assert(std::constructible_from<kind_q, std::tuple_element_t<0, Q>>);
-static_assert(Q{std::tuple{kind_q{get<0>(v)}, kind_q{get<1>(v)}, kind_q{get<2>(v)}}} == v);
+static_assert(!std::convertible_to<kind_q, std::tuple_element_t<0, Q>>);
+static_assert(std::constructible_from<std::tuple_element_t<0, Q>, kind_q>);
 
 // a member `get` is held to the same rules as an argument-dependent one
 static_assert(!std::constructible_from<Q, typed_la::member_get_vector<drift_q, fwd_q, sink_q>>);

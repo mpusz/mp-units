@@ -75,6 +75,17 @@ concept ExplicitlyCastable = UnitConvertibleTo<MP_UNITS_NTTP_HACK(decltype(FromU
                               unsatisfied<"The result of scaling '{}' to '{}' overflows the '{}' representation type">(
                                 FromU, ToU, type_name<Rep>()));
 
+// A change of unit that keeps the quantity specification. The caller checks that `ToU` measures that
+// quantity (`UnitOf`), so only the scaling between the two units is asked here, not whether their
+// kinds relate on their own: `Hz * ms` and `Smpl` are of unrelated kinds, yet a sampling rate in
+// hertz times a duration is a number of samples. A conversion that changes the quantity
+// specification asks the kinds as well (`ExplicitlyCastable`).
+template<auto FromU, auto ToU, typename Rep>
+concept UnitChangeCastable = (FromU == ToU || ConvertibleUnits<FromU, ToU>) &&
+                             (!scaling_overflows_non_zero_values<Rep>(FromU, ToU) ||
+                              unsatisfied<"The result of scaling '{}' to '{}' overflows the '{}' representation type">(
+                                FromU, ToU, type_name<Rep>()));
+
 // The `truncated` policy is the exact replacement for the pre-2.6.0 forcing conversions, so it keeps
 // supporting every representation type they did.
 //
@@ -204,7 +215,7 @@ constexpr bool implicitly_scalable =
  */
 template<auto ToU, typename FwdQ, detail::RoundingPolicy Policy = truncated_t, Quantity Q = std::remove_cvref_t<FwdQ>>
   requires UnitOf<MP_UNITS_NTTP_HACK(decltype(ToU)), Q::quantity_spec> &&
-           detail::ExplicitlyCastable<Q::unit, ToU, typename Q::rep> &&
+           detail::UnitChangeCastable<Q::unit, ToU, typename Q::rep> &&
            detail::ValidRoundingPolicyFor<Policy, typename Q::rep, typename Q::rep>
 [[nodiscard]] constexpr Quantity auto value_cast(FwdQ&& q, Policy = Policy{})
 {
@@ -252,7 +263,7 @@ template<typename ToRep, typename FwdQ, detail::RoundingPolicy Policy = truncate
 template<Unit auto ToU, typename ToRep, typename FwdQ, detail::RoundingPolicy Policy = truncated_t,
          Quantity Q = std::remove_cvref_t<FwdQ>>
   requires UnitOf<MP_UNITS_NTTP_HACK(decltype(ToU)), Q::quantity_spec> && RepresentationOf<ToRep, Q::quantity_spec> &&
-           std::constructible_from<ToRep, typename Q::rep> && detail::ExplicitlyCastable<Q::unit, ToU, ToRep> &&
+           std::constructible_from<ToRep, typename Q::rep> && detail::UnitChangeCastable<Q::unit, ToU, ToRep> &&
            detail::ValidRoundingPolicyFor<Policy, typename Q::rep, ToRep>
 [[nodiscard]] constexpr Quantity auto value_cast(FwdQ&& q, Policy = Policy{})
 {
@@ -263,7 +274,7 @@ template<Unit auto ToU, typename ToRep, typename FwdQ, detail::RoundingPolicy Po
 template<typename ToRep, Unit auto ToU, typename FwdQ, detail::RoundingPolicy Policy = truncated_t,
          Quantity Q = std::remove_cvref_t<FwdQ>>
   requires UnitOf<MP_UNITS_NTTP_HACK(decltype(ToU)), Q::quantity_spec> && RepresentationOf<ToRep, Q::quantity_spec> &&
-           std::constructible_from<ToRep, typename Q::rep> && detail::ExplicitlyCastable<Q::unit, ToU, ToRep> &&
+           std::constructible_from<ToRep, typename Q::rep> && detail::UnitChangeCastable<Q::unit, ToU, ToRep> &&
            detail::ValidRoundingPolicyFor<Policy, typename Q::rep, ToRep>
 [[nodiscard]] constexpr Quantity auto value_cast(FwdQ&& q, Policy policy = Policy{})
 {
@@ -296,7 +307,7 @@ template<Quantity ToQ, typename FwdQ, detail::RoundingPolicy Policy = truncated_
              detail::type_name(Q::quantity_spec), detail::type_name(ToQ::quantity_spec))) &&
           UnitOf<decltype(ToQ::unit), Q::quantity_spec> &&
           std::constructible_from<typename ToQ::rep, typename Q::rep> &&
-          detail::ExplicitlyCastable<Q::unit, ToQ::unit, typename ToQ::rep> &&
+          detail::UnitChangeCastable<Q::unit, ToQ::unit, typename ToQ::rep> &&
           detail::ValidRoundingPolicyFor<Policy, typename Q::rep, typename ToQ::rep>
 [[nodiscard]] constexpr Quantity auto value_cast(FwdQ&& q, Policy = Policy{})
 {
@@ -319,7 +330,7 @@ template<Quantity ToQ, typename FwdQ, detail::RoundingPolicy Policy = truncated_
 template<Unit auto ToU, typename FwdQP, detail::RoundingPolicy Policy = truncated_t,
          QuantityPoint QP = std::remove_cvref_t<FwdQP>>
   requires UnitOf<MP_UNITS_NTTP_HACK(decltype(ToU)), QP::quantity_spec> &&
-           detail::ExplicitlyCastable<QP::unit, ToU, typename QP::rep> &&
+           detail::UnitChangeCastable<QP::unit, ToU, typename QP::rep> &&
            detail::ValidRoundingPolicyFor<Policy, typename QP::rep, typename QP::rep>
 [[nodiscard]] constexpr QuantityPoint auto value_cast(FwdQP&& qp, Policy policy = Policy{})
 {
@@ -369,7 +380,7 @@ template<typename ToRep, typename FwdQP, detail::RoundingPolicy Policy = truncat
 template<Unit auto ToU, typename ToRep, typename FwdQP, detail::RoundingPolicy Policy = truncated_t,
          QuantityPoint QP = std::remove_cvref_t<FwdQP>>
   requires UnitOf<MP_UNITS_NTTP_HACK(decltype(ToU)), QP::quantity_spec> && RepresentationOf<ToRep, QP::quantity_spec> &&
-           std::constructible_from<ToRep, typename QP::rep> && detail::ExplicitlyCastable<QP::unit, ToU, ToRep> &&
+           std::constructible_from<ToRep, typename QP::rep> && detail::UnitChangeCastable<QP::unit, ToU, ToRep> &&
            detail::ValidRoundingPolicyFor<Policy, typename QP::rep, ToRep>
 [[nodiscard]] constexpr QuantityPoint auto value_cast(FwdQP&& qp, Policy policy = Policy{})
 {
@@ -381,7 +392,7 @@ template<Unit auto ToU, typename ToRep, typename FwdQP, detail::RoundingPolicy P
 template<typename ToRep, Unit auto ToU, typename FwdQP, detail::RoundingPolicy Policy = truncated_t,
          QuantityPoint QP = std::remove_cvref_t<FwdQP>>
   requires UnitOf<MP_UNITS_NTTP_HACK(decltype(ToU)), QP::quantity_spec> && RepresentationOf<ToRep, QP::quantity_spec> &&
-           std::constructible_from<ToRep, typename QP::rep> && detail::ExplicitlyCastable<QP::unit, ToU, ToRep> &&
+           std::constructible_from<ToRep, typename QP::rep> && detail::UnitChangeCastable<QP::unit, ToU, ToRep> &&
            detail::ValidRoundingPolicyFor<Policy, typename QP::rep, ToRep>
 [[nodiscard]] constexpr QuantityPoint auto value_cast(FwdQP&& qp, Policy policy = Policy{})
 {
@@ -415,7 +426,7 @@ template<Quantity ToQ, typename FwdQP, detail::RoundingPolicy Policy = truncated
              detail::type_name(QP::quantity_spec), detail::type_name(ToQ::quantity_spec))) &&
           UnitOf<decltype(ToQ::unit), QP::quantity_spec> &&
           std::constructible_from<typename ToQ::rep, typename QP::rep> &&
-          detail::ExplicitlyCastable<QP::unit, ToQ::unit, typename ToQ::rep> &&
+          detail::UnitChangeCastable<QP::unit, ToQ::unit, typename ToQ::rep> &&
           detail::ValidRoundingPolicyFor<Policy, typename QP::rep, typename ToQ::rep>
 [[nodiscard]] constexpr QuantityPoint auto value_cast(FwdQP&& qp, Policy policy = Policy{})
 {
@@ -460,7 +471,7 @@ template<QuantityPoint ToQP, typename FwdQP, detail::RoundingPolicy Policy = tru
   requires(ToQP::quantity_spec == QP::quantity_spec) && UnitOf<decltype(ToQP::unit), QP::quantity_spec> &&
           (detail::same_absolute_point_origins(ToQP::point_origin, QP::point_origin)) &&
           std::constructible_from<typename ToQP::rep, typename QP::rep> &&
-          detail::ExplicitlyCastable<QP::unit, ToQP::unit, typename ToQP::rep> &&
+          detail::UnitChangeCastable<QP::unit, ToQP::unit, typename ToQP::rep> &&
           detail::ValidRoundingPolicyFor<Policy, typename QP::rep, typename ToQP::rep>
 [[nodiscard]] constexpr QuantityPoint auto value_cast(FwdQP&& qp, Policy = Policy{})
 {

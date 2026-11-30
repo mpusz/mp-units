@@ -62,6 +62,25 @@ MP_UNITS_EXPORT template<QuantitySpec QS1, QuantitySpec QS2>
 
 }  // namespace utility
 
+namespace detail {
+
+// Whether a unit whose quantity specification is `from` may measure a quantity of `to`. The kind of
+// a unit reaches through a `subkind` of its own kind, although a quantity of that kind doesn't
+// convert to it implicitly. `isq::angular_measure[one]` is valid, while `1 * one` converts to it
+// only explicitly. The kind of a unit never ranks below the kind of a quantity, so the conversion of a
+// quantity's kind is asked first: it is the instantiation the quantity built from that unit uses as
+// well, and the unit's own conversion is instantiated only where that one is not implicit.
+template<QuantitySpec From, QuantitySpec To>
+[[nodiscard]] consteval bool unit_kind_convertible(From, To)
+{
+  if constexpr (mp_units::detail::convertible(From{}, To{}) == conversion_rank::implicit)
+    return true;
+  else
+    return mp_units::detail::convertible<From, To, unit_kind>(From{}, To{}) == conversion_rank::implicit;
+}
+
+}  // namespace detail
+
 MP_UNITS_EXPORT_BEGIN
 
 template<QuantitySpec From, QuantitySpec To>

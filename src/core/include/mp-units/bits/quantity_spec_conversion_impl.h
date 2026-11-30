@@ -42,7 +42,7 @@ import std;
 // rules, or the equation rule, and the common quantity specification is derived from it.
 namespace mp_units::detail {
 
-template<QuantitySpec From, QuantitySpec To>
+template<QuantitySpec From, QuantitySpec To, kind_source Source = quantity_kind>
 [[nodiscard]] consteval conversion_rank convertible(From, To)
 {
   using enum conversion_rank;
@@ -54,19 +54,32 @@ template<QuantitySpec From, QuantitySpec To>
   else if constexpr (QuantityKindSpec<From> || QuantityKindSpec<To>) {
     // The kind rules with a `kind_of<>` on at least one side. A kind root `K` is a named quantity or a
     // derived specification of kind roots. When either side is derived the equation rule runs on `K`
-    // itself, told that the source is a kind, so that each downcast step from it ranks `implicit` (see
-    // the kind rules in `quantity_spec_hierarchy_conversion.h`). They are inlined here rather than
-    // a function of their own, which would be one more instantiation per conversion.
+    // itself, told that the source is a kind, so that each downcast step from it within its kind ranks
+    // `implicit` (see the kind rules in `quantity_spec_hierarchy_conversion.h`). A target whose own
+    // factors name a declared kind the source lacks is of another kind, which only the kind of a unit
+    // reaches implicitly. They are inlined here rather than a function of their own, which would be
+    // one more instantiation per conversion.
     using from_root = decltype(detail::remove_kind(From{}));
     using to_root = decltype(detail::remove_kind(To{}));
     if constexpr (NamedQuantitySpec<from_root> && NamedQuantitySpec<to_root>) {
       if constexpr (QuantityKindSpec<From>)
-        return detail::with_kind_boundary<from_root, to_root, detail::convertible_from_kind<from_root, to_root>(),
-                                          true>();
+        return detail::with_kind_boundary<from_root, to_root,
+                                          detail::convertible_from_kind<from_root, to_root, Source>(), Source>();
       else
         return detail::with_kind_boundary<from_root, to_root, detail::convertible_to_kind<from_root, to_root>()>();
-    } else
-      return detail::convertible_by_equations<from_root, to_root, QuantityKindSpec<From>, QuantityKindSpec<To>>();
+    } else {
+      constexpr conversion_rank rank =
+        detail::convertible_by_equations<from_root, to_root, QuantityKindSpec<From> ? Source : not_a_kind,
+                                         QuantityKindSpec<To>>();
+      // nested, so that the written kinds are looked at only for an implicit conversion from a kind
+      if constexpr (QuantityKindSpec<From> && Source == quantity_kind && rank == implicit) {
+        if constexpr (detail::gains_written_kind_v<from_root, to_root>)
+          return explicit_only;
+        else
+          return rank;
+      } else
+        return rank;
+    }
   } else if constexpr (NamedQuantitySpec<From> && NamedQuantitySpec<To>)
     return detail::with_kind_boundary<From, To, detail::convertible_named<From, To>()>();
   else

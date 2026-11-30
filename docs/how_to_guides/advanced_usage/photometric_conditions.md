@@ -49,10 +49,14 @@ void take_maximum_efficacy(QuantityOf<isq::maximum_luminous_efficacy> auto);
 
 quantity k_m = isq::maximum_luminous_efficacy(683. * si::lumen / si::watt);
 quantity k_lambda = isq::spectral_luminous_efficacy(500. * si::lumen / si::watt);
-take_maximum_efficacy(k_m);                          // OK
-// take_maximum_efficacy(k_lambda);                  // ❌
-take_maximum_efficacy(683. * si::lumen / si::watt);  // OK, a simple quantity fits any quantity of its kind
+take_maximum_efficacy(k_m);                             // OK
+// take_maximum_efficacy(k_lambda);                     // ❌
+// take_maximum_efficacy(683. * si::lumen / si::watt);  // ❌ a simple quantity doesn't fill a quantity declared with `subkind`
 ```
+
+A bare `683. * si::lumen / si::watt` is a quantity of the kind of _luminous efficacy_.
+_Luminous efficacy of radiation_, the parent of _maximum luminous efficacy_, is declared
+with `subkind`, so the bare value converts to it only explicitly.
 
 Derived quantities work within each condition as usual:
 
