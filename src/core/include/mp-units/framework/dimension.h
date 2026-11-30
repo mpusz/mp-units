@@ -67,7 +67,20 @@ namespace detail {
 template<typename... Expr>
 struct derived_dimension_impl : expr_fractions<dimension_one, Expr...> {};
 
+#if MP_UNITS_HOSTED
+template<typename CharT, typename Traits, Dimension D>
+std::basic_ostream<CharT, Traits>& dimension_to_stream(std::basic_ostream<CharT, Traits>& os, D d);
+#endif
+
 struct dimension_interface {
+#if MP_UNITS_HOSTED
+  template<typename CharT, typename Traits, Dimension D>
+  friend std::basic_ostream<CharT, Traits>& operator<<(std::basic_ostream<CharT, Traits>& os, D d)
+  {
+    return detail::dimension_to_stream(os, d);
+  }
+#endif
+
   template<Dimension Lhs, Dimension Rhs>
   [[nodiscard]] friend consteval Dimension auto operator*(Lhs, Rhs)
   {
@@ -325,11 +338,11 @@ MP_UNITS_EXPORT template<dimension_symbol_formatting fmt = dimension_symbol_form
 
 #if MP_UNITS_HOSTED
 
-MP_UNITS_EXPORT template<typename CharT, typename Traits, Dimension D>
-std::basic_ostream<CharT, Traits>& operator<<(std::basic_ostream<CharT, Traits>& os, D d)
+template<typename CharT, typename Traits, Dimension D>
+std::basic_ostream<CharT, Traits>& detail::dimension_to_stream(std::basic_ostream<CharT, Traits>& os, D d)
 {
   return detail::to_stream(os, [&](std::basic_ostream<CharT, Traits>& oss) {
-    dimension_symbol_to<CharT>(std::ostream_iterator<CharT>(oss), d);
+    mp_units::dimension_symbol_to<CharT>(std::ostream_iterator<CharT>(oss), d);
   });
 }
 

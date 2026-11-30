@@ -34,6 +34,7 @@
 #include <mp-units/framework/quantity_point_concepts.h>
 #include <mp-units/framework/quantity_spec_concepts.h>
 #include <mp-units/framework/quantity_spec_definitions.h>
+#include <mp-units/framework/reference_operators.h>
 #include <mp-units/framework/symbol_text.h>
 #include <mp-units/framework/symbolic_expression.h>
 #include <mp-units/framework/unit_concepts.h>
@@ -44,6 +45,9 @@ import std;
 #else
 #include <cstdint>
 #include <type_traits>
+#if MP_UNITS_HOSTED
+#include <iosfwd>
+#endif
 #endif
 #endif
 
@@ -229,7 +233,20 @@ MP_UNITS_EXPORT struct one;
 
 namespace detail {
 
-struct unit_interface {
+#if MP_UNITS_HOSTED
+template<typename CharT, typename Traits, Unit U>
+std::basic_ostream<CharT, Traits>& unit_to_stream(std::basic_ostream<CharT, Traits>& os, U u);
+#endif
+
+struct unit_interface : reference_operators {
+#if MP_UNITS_HOSTED
+  template<typename CharT, typename Traits, Unit U>
+  friend std::basic_ostream<CharT, Traits>& operator<<(std::basic_ostream<CharT, Traits>& os, U u)
+  {
+    return detail::unit_to_stream(os, u);
+  }
+#endif
+
   /**
    * Multiplication by `1` returns the same unit, otherwise `scaled_unit` is being returned.
    */
