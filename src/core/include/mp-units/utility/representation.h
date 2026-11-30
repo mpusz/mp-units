@@ -41,8 +41,13 @@
  * @ref uncertain.
  *
  * @code{.cpp}
- * static_assert(utility::castable(isq::height, isq::width));
- * static_assert(!utility::explicitly_convertible(isq::height, isq::width));
+ * // snippet-template: utility
+ * // a median filter of a user's own needs ordered values, so it rejects a complex or a vector representation
+ * template<utility::RealScalar Rep>
+ * quantity<si::metre, Rep> median(std::span<const quantity<si::metre, Rep>> samples);
+ *
+ * // a wind velocity stored in a vector type the namespace provides
+ * quantity wind = isq::velocity(utility::cartesian_vector{3., -4., 0.} * (m / s));
  * @endcode
  */
 namespace mp_units::utility {

@@ -227,7 +227,24 @@ public:
    * case `σ = 0`, so the same function checks a measurement against a reference value. The two
    * values are taken as independent. Unlike `==`, the relation is not transitive.
    *
-   * @param coverage_factor The coverage factor, `2` (about 95 %) by default
+   * @code{.cpp}
+   * // snippet-template: codata
+   * // two laboratories measure the same acceleration of free fall
+   * utility::uncertain lab_a{9.81, 0.02};
+   * utility::uncertain lab_b{9.86, 0.02};
+   * bool agree = metrologically_compatible(lab_a, lab_b);                   // true
+   * bool agree_at_one_sigma = metrologically_compatible(lab_a, lab_b, 1.);  // false
+   * @endcode
+   *
+   * @param lhs the first value
+   * @param rhs the second value
+   * @param coverage_factor the coverage factor `k`, `2` (about 95 % for a normal distribution) by
+   *        default, which must not be negative
+   * @return `true` if the central values differ by at most `k` times the standard uncertainty of
+   *         their difference
+   *
+   * @see @ref certainly_within for comparing a measured value with the limits of a specification
+   * @see [Measurement Uncertainty](docs:how_to_guides/advanced_usage/working_with_measurement_uncertainty)
    */
   [[nodiscard]] friend constexpr bool metrologically_compatible(const uncertain& lhs, const uncertain& rhs,
                                                                 value_type coverage_factor = static_cast<value_type>(2))
@@ -245,7 +262,24 @@ public:
    * Conformity with a specification (JCGM 106): the value is accepted only if
    * `[value - U, value + U]`, with `U = k·σ`, fits inside the limits.
    *
-   * @param coverage_factor The coverage factor, `2` (about 95 %) by default
+   * @code{.cpp}
+   * // snippet-template: codata
+   * // a shaft specified as 10 ± 0.05 mm, read by a gauge with a standard uncertainty of 0.01 mm
+   * utility::uncertain diameter{10.04, 0.01};
+   * bool accepted = certainly_within(diameter, 9.95, 10.05);  // false, 10.04 + 2 × 0.01 > 10.05
+   * @endcode
+   *
+   * @param val the measured value
+   * @param lower_limit the lowest value the specification accepts
+   * @param upper_limit the highest value the specification accepts, which must not be below
+   *        `lower_limit`
+   * @param coverage_factor the coverage factor `k`, `2` (about 95 % for a normal distribution) by
+   *        default, which must not be negative
+   * @return `true` if `[value - U, value + U]` lies within `[lower_limit, upper_limit]`
+   *
+   * @see @ref possibly_within for the interval that only has to overlap the limits
+   * @see @ref metrologically_compatible for comparing two measured values
+   * @see [Measurement Uncertainty](docs:how_to_guides/advanced_usage/working_with_measurement_uncertainty)
    */
   [[nodiscard]] friend constexpr bool certainly_within(const uncertain& val, const value_type& lower_limit,
                                                        const value_type& upper_limit,
@@ -262,10 +296,27 @@ public:
   /**
    * Checks whether the expanded uncertainty interval overlaps the limits
    *
-   * The value can't be rejected as outside the limits: `[value - U, value + U]`, with
-   * `U = k·σ`, has at least one point in common with them.
+   * It returns `true` when the interval `[value - U, value + U]`, with `U = k·σ`, has at least
+   * one point in common with the limits, so the value can't be rejected as outside them.
    *
-   * @param coverage_factor The coverage factor, `2` (about 95 %) by default
+   * @code{.cpp}
+   * // snippet-template: codata
+   * // a shaft specified as 10 ± 0.05 mm, read by a gauge with a standard uncertainty of 0.01 mm
+   * utility::uncertain diameter{10.04, 0.01};
+   * bool not_rejected = possibly_within(diameter, 9.95, 10.05);  // true, although 10.04 + 2 × 0.01 > 10.05
+   * @endcode
+   *
+   * @param val the measured value
+   * @param lower_limit the lowest value the specification accepts
+   * @param upper_limit the highest value the specification accepts, which must not be below
+   *        `lower_limit`
+   * @param coverage_factor the coverage factor `k`, `2` (about 95 % for a normal distribution) by
+   *        default, which must not be negative
+   * @return `true` if `[value - U, value + U]` overlaps `[lower_limit, upper_limit]`
+   *
+   * @see @ref certainly_within for the interval that has to lie within the limits
+   * @see @ref metrologically_compatible for comparing two measured values
+   * @see [Measurement Uncertainty](docs:how_to_guides/advanced_usage/working_with_measurement_uncertainty)
    */
   [[nodiscard]] friend constexpr bool possibly_within(const uncertain& val, const value_type& lower_limit,
                                                       const value_type& upper_limit,
@@ -281,13 +332,30 @@ public:
 
   /**
    * Checks whether two measured quantities, or two measured points, agree within their
-   *        uncertainties
+   * uncertainties for a given coverage factor
    *
    * The quantity form of `metrologically_compatible`. Both operands are converted to their
    * common unit by `lhs - rhs`, including the uncertainty of a conversion factor built from a
    * measured constant. An operand may be exact, with `value_type` as its representation.
    *
-   * @param coverage_factor The coverage factor, `2` (about 95 %) by default
+   * @code{.cpp}
+   * // snippet-template: codata
+   * quantity measured = utility::uncertain{9.812, 0.002} * (m / s2);
+   * quantity standard = 9.80665 * (m / s2);
+   * bool agree = metrologically_compatible(measured, standard, 3.);  // true, 0.00535 ≤ 3 × 0.002
+   * @endcode
+   *
+   * @param lhs the first quantity or point
+   * @param rhs the second quantity or point
+   * @param coverage_factor the coverage factor `k`, which must not be negative
+   * @return `true` if the central values differ by at most `k` times the standard uncertainty of
+   *         their difference
+   *
+   * @tparam Lhs the type of the first quantity or point
+   * @tparam Rhs the type of the second quantity or point
+   *
+   * @see @ref certainly_within for comparing a measured value with the limits of a specification
+   * @see [Measurement Uncertainty](docs:how_to_guides/advanced_usage/working_with_measurement_uncertainty)
    */
   template<typename Lhs, typename Rhs>
     requires((mp_units::Quantity<Lhs> && mp_units::Quantity<Rhs>) ||
@@ -307,7 +375,30 @@ public:
   // The coverage factor of the quantity forms defaults through an overload: MSVC 19.51 rejects
   // a default argument of a template hidden friend that names a type (C2061).
 
-  /// `metrologically_compatible(lhs, rhs, 2)`
+  /**
+   * Checks whether two measured quantities, or two measured points, agree within their
+   * uncertainties
+   *
+   * The coverage factor is `2`, about 95 % for a normal distribution. Points with different
+   * origins can be compared when the origins share an absolute origin, as those of °C and K do:
+   *
+   * @code{.cpp}
+   * // snippet-template: codata
+   * quantity_point room = point<deg_C>(utility::uncertain{20.0, 0.1});
+   * bool agree = metrologically_compatible(room, point<K>(293.3));  // true, 0.15 K ≤ 2 × 0.1 K
+   * @endcode
+   *
+   * @param lhs the first quantity or point
+   * @param rhs the second quantity or point
+   * @return `true` if the central values differ by at most twice the standard uncertainty of
+   *         their difference
+   *
+   * @tparam Lhs the type of the first quantity or point
+   * @tparam Rhs the type of the second quantity or point
+   *
+   * @see @ref certainly_within for comparing a measured value with the limits of a specification
+   * @see [Measurement Uncertainty](docs:how_to_guides/advanced_usage/working_with_measurement_uncertainty)
+   */
   template<typename Lhs, typename Rhs>
     requires((mp_units::Quantity<Lhs> && mp_units::Quantity<Rhs>) ||
              (mp_units::QuantityPoint<Lhs> && mp_units::QuantityPoint<Rhs>)) &&
@@ -319,13 +410,32 @@ public:
   }
 
   /**
-   * Checks whether the whole expanded uncertainty interval of a measured quantity, or of
-   *        a measured point, lies within the limits
+   * Checks whether the whole expanded uncertainty interval of a measured quantity, or of a
+   * measured point, lies within the limits for a given coverage factor
    *
-   * The quantity form of `certainly_within`. The limits are exact, and are compared in their
-   * common unit with the value.
+   * The quantity form of `certainly_within`. The limits are taken as exact (only the central
+   * value of an uncertain limit is used), and are compared with the value in their common unit.
    *
-   * @param coverage_factor The coverage factor, `2` (about 95 %) by default
+   * @code{.cpp}
+   * // snippet-template: codata
+   * quantity diameter = utility::uncertain{10.035, 0.01} * mm;
+   * bool accepted = certainly_within(diameter, 9.95 * mm, 10.05 * mm, 1.);  // true, 10.035 + 0.01 < 10.05
+   * @endcode
+   *
+   * @param val the measured quantity or point
+   * @param lower_limit the lowest value the specification accepts
+   * @param upper_limit the highest value the specification accepts, which must not be below
+   *        `lower_limit`
+   * @param coverage_factor the coverage factor `k`, which must not be negative
+   * @return `true` if `val ± k·σ` lies within `[lower_limit, upper_limit]`
+   *
+   * @tparam Val the type of the measured quantity or point
+   * @tparam Lower the type of the lower limit
+   * @tparam Upper the type of the upper limit
+   *
+   * @see @ref possibly_within for the interval that only has to overlap the limits
+   * @see @ref metrologically_compatible for comparing two measured values
+   * @see [Measurement Uncertainty](docs:how_to_guides/advanced_usage/working_with_measurement_uncertainty)
    */
   template<typename Val, typename Lower, typename Upper>
     requires detail::BoundedBy<Val, Lower, Upper, uncertain>
@@ -340,7 +450,35 @@ public:
     return lower_limit <= val - expanded && val + expanded <= upper_limit;
   }
 
-  /// `certainly_within(val, lower_limit, upper_limit, 2)`
+  /**
+   * Checks whether the whole expanded uncertainty interval of a measured quantity, or of a
+   * measured point, lies within the limits
+   *
+   * The coverage factor is `2`, about 95 % for a normal distribution. The limits are taken as
+   * exact (only the central value of an uncertain limit is used), and are compared with the value
+   * in their common unit:
+   *
+   * @code{.cpp}
+   * // snippet-template: codata
+   * // a shaft specified as 10 ± 0.05 mm, read by a gauge with a standard uncertainty of 0.01 mm
+   * quantity diameter = utility::uncertain{10.04, 0.01} * mm;
+   * bool accepted = certainly_within(diameter, 9.95 * mm, 10.05 * mm);  // false, 10.04 + 2 × 0.01 > 10.05
+   * @endcode
+   *
+   * @param val the measured quantity or point
+   * @param lower_limit the lowest value the specification accepts
+   * @param upper_limit the highest value the specification accepts, which must not be below
+   *        `lower_limit`
+   * @return `true` if `val ± 2σ` lies within `[lower_limit, upper_limit]`
+   *
+   * @tparam Val the type of the measured quantity or point
+   * @tparam Lower the type of the lower limit
+   * @tparam Upper the type of the upper limit
+   *
+   * @see @ref possibly_within for the interval that only has to overlap the limits
+   * @see @ref metrologically_compatible for comparing two measured values
+   * @see [Measurement Uncertainty](docs:how_to_guides/advanced_usage/working_with_measurement_uncertainty)
+   */
   template<typename Val, typename Lower, typename Upper>
     requires detail::BoundedBy<Val, Lower, Upper, uncertain>
   [[nodiscard]] friend constexpr bool certainly_within(const Val& val, const Lower& lower_limit,
@@ -350,13 +488,32 @@ public:
   }
 
   /**
-   * Checks whether the expanded uncertainty interval of a measured quantity, or of a
-   *        measured point, overlaps the limits
+   * Checks whether the expanded uncertainty interval of a measured quantity, or of a measured
+   * point, overlaps the limits for a given coverage factor
    *
-   * The quantity form of `possibly_within`. The limits are exact, and are compared in their
-   * common unit with the value.
+   * The quantity form of `possibly_within`. The limits are taken as exact (only the central
+   * value of an uncertain limit is used), and are compared with the value in their common unit.
    *
-   * @param coverage_factor The coverage factor, `2` (about 95 %) by default
+   * @code{.cpp}
+   * // snippet-template: codata
+   * quantity diameter = utility::uncertain{10.04, 0.01} * mm;
+   * bool not_rejected = possibly_within(diameter, 9.95 * mm, 10.05 * mm, 3.);  // true
+   * @endcode
+   *
+   * @param val the measured quantity or point
+   * @param lower_limit the lowest value the specification accepts
+   * @param upper_limit the highest value the specification accepts, which must not be below
+   *        `lower_limit`
+   * @param coverage_factor the coverage factor `k`, which must not be negative
+   * @return `true` if `val ± k·σ` overlaps `[lower_limit, upper_limit]`
+   *
+   * @tparam Val the type of the measured quantity or point
+   * @tparam Lower the type of the lower limit
+   * @tparam Upper the type of the upper limit
+   *
+   * @see @ref certainly_within for the interval that has to lie within the limits
+   * @see @ref metrologically_compatible for comparing two measured values
+   * @see [Measurement Uncertainty](docs:how_to_guides/advanced_usage/working_with_measurement_uncertainty)
    */
   template<typename Val, typename Lower, typename Upper>
     requires detail::BoundedBy<Val, Lower, Upper, uncertain>
@@ -371,7 +528,35 @@ public:
     return val - expanded <= upper_limit && lower_limit <= val + expanded;
   }
 
-  /// `possibly_within(val, lower_limit, upper_limit, 2)`
+  /**
+   * Checks whether the expanded uncertainty interval of a measured quantity, or of a measured
+   * point, overlaps the limits
+   *
+   * The coverage factor is `2`, about 95 % for a normal distribution. The limits are taken as
+   * exact (only the central value of an uncertain limit is used), and are compared with the value
+   * in their common unit:
+   *
+   * @code{.cpp}
+   * // snippet-template: codata
+   * // a shaft specified as 10 ± 0.05 mm, read by a gauge with a standard uncertainty of 0.01 mm
+   * quantity diameter = utility::uncertain{10.04, 0.01} * mm;
+   * bool not_rejected = possibly_within(diameter, 9.95 * mm, 10.05 * mm);  // true, although 10.04 + 2 × 0.01 > 10.05
+   * @endcode
+   *
+   * @param val the measured quantity or point
+   * @param lower_limit the lowest value the specification accepts
+   * @param upper_limit the highest value the specification accepts, which must not be below
+   *        `lower_limit`
+   * @return `true` if `val ± 2σ` overlaps `[lower_limit, upper_limit]`
+   *
+   * @tparam Val the type of the measured quantity or point
+   * @tparam Lower the type of the lower limit
+   * @tparam Upper the type of the upper limit
+   *
+   * @see @ref certainly_within for the interval that has to lie within the limits
+   * @see @ref metrologically_compatible for comparing two measured values
+   * @see [Measurement Uncertainty](docs:how_to_guides/advanced_usage/working_with_measurement_uncertainty)
+   */
   template<typename Val, typename Lower, typename Upper>
     requires detail::BoundedBy<Val, Lower, Upper, uncertain>
   [[nodiscard]] friend constexpr bool possibly_within(const Val& val, const Lower& lower_limit,
@@ -478,10 +663,28 @@ public:
   }
 
   /**
-   * Adds the uncertainty of a unit conversion factor to the value
+   * Combines the uncertainty of a unit conversion factor with the value
    *
-   * Implements the `fold_conversion_uncertainty` customization point. The two are taken as
-   * independent, so they combine in quadrature: σ' = √(σ² + (x·u_r)²).
+   * Implements the `fold_conversion_uncertainty` customization point, which a unit conversion
+   * calls when its factor is built from measured constants. The two uncertainties are taken as
+   * independent, so they combine in quadrature: `σ' = √(σ² + (x·u_r)²)`. Because of that,
+   * converting back into the constant's own unit adds the uncertainty again instead of removing
+   * it. User code doesn't call this function. A unit conversion calls it:
+   *
+   * @code{.cpp}
+   * // snippet-template: codata
+   * // the gravitational parameter of a 1000 kg body
+   * quantity mass = 1000. * kg;
+   * quantity parameter = utility::measurement_of(codata::newtonian_constant_of_gravitation) * mass;
+   * quantity in_si = parameter.in(m3 / s2);  // 6.6743e-08 ± 1.5e-12 m³/s²
+   * @endcode
+   *
+   * @param val the result of the conversion, already scaled by the factor
+   * @param relative_uncertainty the relative standard uncertainty of the conversion factor
+   * @return `val` with the uncertainty of the factor combined with its own
+   *
+   * @see @ref measurement_of for a measured constant as a quantity
+   * @see [Measurement Uncertainty](docs:how_to_guides/advanced_usage/working_with_measurement_uncertainty)
    */
   [[nodiscard]] friend constexpr uncertain fold_conversion_uncertainty(const uncertain& val,
                                                                        long double relative_uncertainty)
@@ -523,8 +726,19 @@ public:
   }
 
   /**
-   * Absolute value of an uncertain value
-   * @note Uncertainty is preserved unchanged.
+   * Computes the absolute value of an uncertain value
+   *
+   * The uncertainty is unchanged. @ref mp_units::abs calls it for a quantity with an `uncertain`
+   * representation:
+   *
+   * @code{.cpp}
+   * // snippet-template: codata
+   * quantity offset = utility::uncertain{-0.3, 0.05} * mm;
+   * quantity misalignment = abs(offset);  // 0.3 ± 0.05 mm
+   * @endcode
+   *
+   * @param arg the value to take the absolute value of
+   * @return The absolute value of `arg`, with the uncertainty of `arg`
    */
   [[nodiscard]] friend constexpr uncertain abs(const uncertain& arg)
     requires requires { abs(arg.value()); } || requires { std::abs(arg.value()); }
@@ -534,14 +748,21 @@ public:
   }
 
   /**
-   * Power function with runtime exponent
+   * Raises an uncertain value to an exact power
    *
-   * @param base The uncertain value to raise to a power
-   * @param exponent The exponent (exact value, no uncertainty)
-   * @return uncertain Result with propagated uncertainty
+   * The uncertainty propagates as `σ_f = |n·f/x·σ_x|`, so for a non-zero `x` the relative
+   * uncertainty is multiplied by `|n|`. @ref mp_units::pow calls it for a quantity with an `uncertain` representation:
    *
-   * @note Formula: if f = x^n, then σ_f = |n × x^(n-1) × σ_x| = |n × f/x × σ_x|
-   * @note This is a first-order approximation valid for small relative uncertainties.
+   * @code{.cpp}
+   * // snippet-template: codata
+   * // radiated power grows with the fourth power of the temperature
+   * quantity temperature = delta<K>(utility::uncertain{300., 3.});
+   * quantity fourth_power = pow<4>(temperature);  // 8.1e+09 ± 3.24e+08 K⁴
+   * @endcode
+   *
+   * @param base the base
+   * @param exponent the exponent, which carries no uncertainty
+   * @return `base` raised to the power `exponent`
    */
   [[nodiscard]] friend constexpr uncertain pow(const uncertain& base, const value_type& exponent)
     requires requires { pow(base.value(), exponent); } || requires { std::pow(base.value(), exponent); }
@@ -553,10 +774,19 @@ public:
   }
 
   /**
-   * Square root of an uncertain value
+   * Computes the square root of an uncertain value
    *
-   * @note Formula: σ_f = σ_x / (2√x)
-   * @note This is equivalent to pow(arg, 0.5) but more efficient.
+   * The uncertainty propagates as `σ_f = σ_x / (2√x)`, so the relative uncertainty is halved.
+   * @ref mp_units::sqrt calls it for a quantity with an `uncertain` representation:
+   *
+   * @code{.cpp}
+   * // snippet-template: codata
+   * quantity area = isq::area(utility::uncertain{16., 0.4} * m2);
+   * quantity side = sqrt(area);  // 4 ± 0.05 m
+   * @endcode
+   *
+   * @param arg the radicand
+   * @return The square root of `arg`
    */
   [[nodiscard]] friend constexpr uncertain sqrt(const uncertain& arg)
     requires requires { sqrt(arg.value()); } || requires { std::sqrt(arg.value()); }
@@ -567,11 +797,23 @@ public:
   }
 
   /**
-   * Exponential function of an uncertain value
+   * Computes e raised to the power of an uncertain value
    *
-   * @note Formula: if f = exp(x), then σ_f = |exp(x) × σ_x| = |f × σ_x|
-   * @warning Uncertainty grows exponentially with the value. For large x, this can lead
-   *          to very large relative uncertainties where first-order approximation breaks down.
+   * The uncertainty propagates as `σ_f = |f·σ_x|`, so the relative uncertainty of the result is
+   * the absolute uncertainty of the exponent. The first-order approximation therefore needs a
+   * small `σ_x`, whatever the value of `x`. Argument-dependent lookup finds it for the number of
+   * a quantity with an `uncertain` representation:
+   *
+   * @code{.cpp}
+   * // snippet-template: codata
+   * // the voltage left on a capacitor 3 ms into a discharge with a measured time constant
+   * quantity elapsed = 3. * ms;
+   * quantity time_constant = utility::uncertain{2., 0.1} * ms;
+   * quantity voltage = 12. * V * exp((-elapsed / time_constant).numerical_value_in(one));  // ≈ 2.68 ± 0.2 V
+   * @endcode
+   *
+   * @param arg the exponent
+   * @return The number e raised to the power of `arg`
    */
   [[nodiscard]] friend constexpr uncertain exp(const uncertain& arg)
     requires requires { exp(arg.value()); } || requires { std::exp(arg.value()); }
@@ -583,10 +825,24 @@ public:
   }
 
   /**
-   * Natural logarithm of an uncertain value
+   * Computes the natural logarithm of an uncertain value
    *
-   * @note Formula: if f = ln(x), then σ_f = |σ_x / x| = σ_x / x (for positive x)
-   * @note Relative uncertainty in x becomes absolute uncertainty in ln(x).
+   * The uncertainty propagates as `σ_f = |σ_x / x|`, so the relative uncertainty of the argument
+   * becomes the absolute uncertainty of the result:
+   *
+   * @code{.cpp}
+   * // snippet-template: codata
+   * // the decay constant of a source whose count rate fell to a quarter in 10 s
+   * utility::uncertain count_ratio{4., 0.1};
+   * quantity elapsed = 10. * s;
+   * quantity decay_constant = log(count_ratio) / elapsed;  // 0.138629 ± 0.0025 1/s
+   * @endcode
+   *
+   * @param arg the argument
+   * @return The natural logarithm of `arg`
+   *
+   * @see @ref log10 for the common logarithm
+   * @see @ref log2 for the binary logarithm
    */
   [[nodiscard]] friend constexpr uncertain log(const uncertain& arg)
     requires requires { log(arg.value()); } || requires { std::log(arg.value()); }
@@ -597,8 +853,22 @@ public:
   }
 
   /**
-   * Common (base-10) logarithm of an uncertain value
-   * @note Formula: σ_f = |σ_x / (x × ln(10))|
+   * Computes the common (base-10) logarithm of an uncertain value
+   *
+   * The uncertainty propagates as `σ_f = |σ_x / (x·ln 10)|`:
+   *
+   * @code{.cpp}
+   * // snippet-template: codata
+   * // the gain of an amplifier from a measured power ratio
+   * utility::uncertain power_ratio{100., 5.};
+   * auto gain_in_db = 10. * log10(power_ratio);  // 20 ± 0.217147
+   * @endcode
+   *
+   * @param arg the argument
+   * @return The common logarithm of `arg`
+   *
+   * @see @ref log for the natural logarithm
+   * @see @ref log2 for the binary logarithm
    */
   [[nodiscard]] friend constexpr uncertain log10(const uncertain& arg)
     requires requires { log10(arg.value()); } || requires { std::log10(arg.value()); }
@@ -610,8 +880,22 @@ public:
   }
 
   /**
-   * Binary (base-2) logarithm of an uncertain value
-   * @note Formula: σ_f = |σ_x / (x × ln(2))|
+   * Computes the binary (base-2) logarithm of an uncertain value
+   *
+   * The uncertainty propagates as `σ_f = |σ_x / (x·ln 2)|`:
+   *
+   * @code{.cpp}
+   * // snippet-template: codata
+   * // the number of doublings of a culture that grew eightfold
+   * utility::uncertain growth{8., 0.4};
+   * auto doublings = log2(growth);  // 3 ± 0.0721348
+   * @endcode
+   *
+   * @param arg the argument
+   * @return The binary logarithm of `arg`
+   *
+   * @see @ref log for the natural logarithm
+   * @see @ref log10 for the common logarithm
    */
   [[nodiscard]] friend constexpr uncertain log2(const uncertain& arg)
     requires requires { log2(arg.value()); } || requires { std::log2(arg.value()); }
@@ -623,8 +907,19 @@ public:
   }
 
   /**
-   * Cube root of an uncertain value
-   * @note Formula: if f = ∛x, then σ_f = σ_x / (3 × f²)
+   * Computes the cube root of an uncertain value
+   *
+   * The uncertainty propagates as `σ_f = σ_x / (3·f²)`, so the relative uncertainty is divided
+   * by three. @ref mp_units::cbrt calls it for a quantity with an `uncertain` representation:
+   *
+   * @code{.cpp}
+   * // snippet-template: codata
+   * quantity capacity = isq::volume(utility::uncertain{27., 0.27} * m3);
+   * quantity edge = cbrt(capacity);  // 3 ± 0.01 m
+   * @endcode
+   *
+   * @param arg the radicand
+   * @return The cube root of `arg`
    */
   [[nodiscard]] friend constexpr uncertain cbrt(const uncertain& arg)
     requires requires { cbrt(arg.value()); } || requires { std::cbrt(arg.value()); }
@@ -636,8 +931,21 @@ public:
   }
 
   /**
-   * Sine of an uncertain value (argument in radians)
-   * @note Formula: σ_f = |cos(x)| × σ_x
+   * Computes the sine of an uncertain angle in radians
+   *
+   * The uncertainty propagates as `σ_f = |cos(x)|·σ_x`. @ref si::sin calls it for an angle with
+   * an `uncertain` representation:
+   *
+   * @code{.cpp}
+   * // snippet-template: codata
+   * // the height of a point sighted at a measured distance and elevation
+   * quantity distance = utility::uncertain{100., 0.5} * m;
+   * quantity elevation = utility::uncertain{0.3, 0.002} * rad;
+   * quantity height = distance * si::sin(elevation);  // 29.552 ± 0.241536 m
+   * @endcode
+   *
+   * @param arg the angle in radians
+   * @return The sine of `arg`
    */
   [[nodiscard]] friend constexpr uncertain sin(const uncertain& arg)
     requires requires { sin(arg.value()); } || requires { std::sin(arg.value()); }
@@ -649,8 +957,21 @@ public:
   }
 
   /**
-   * Cosine of an uncertain value (argument in radians)
-   * @note Formula: σ_f = |sin(x)| × σ_x
+   * Computes the cosine of an uncertain angle in radians
+   *
+   * The uncertainty propagates as `σ_f = |sin(x)|·σ_x`. @ref si::cos calls it for an angle with
+   * an `uncertain` representation:
+   *
+   * @code{.cpp}
+   * // snippet-template: codata
+   * // the horizontal distance to a point sighted at a measured distance and elevation
+   * quantity distance = utility::uncertain{100., 0.5} * m;
+   * quantity elevation = utility::uncertain{0.3, 0.002} * rad;
+   * quantity horizontal = distance * si::cos(elevation);  // 95.5336 ± 0.481311 m
+   * @endcode
+   *
+   * @param arg the angle in radians
+   * @return The cosine of `arg`
    */
   [[nodiscard]] friend constexpr uncertain cos(const uncertain& arg)
     requires requires { cos(arg.value()); } || requires { std::cos(arg.value()); }
@@ -662,8 +983,21 @@ public:
   }
 
   /**
-   * Tangent of an uncertain value (argument in radians)
-   * @note Formula: σ_f = σ_x / cos²(x)
+   * Computes the tangent of an uncertain angle in radians
+   *
+   * The uncertainty propagates as `σ_f = σ_x / cos²(x)`. @ref si::tan calls it for an angle with
+   * an `uncertain` representation:
+   *
+   * @code{.cpp}
+   * // snippet-template: codata
+   * // the height of a tower sighted from 50 m away
+   * quantity baseline = 50. * m;
+   * quantity elevation = utility::uncertain{0.6, 0.005} * rad;
+   * quantity height = baseline * si::tan(elevation);  // 34.2068 ± 0.367011 m
+   * @endcode
+   *
+   * @param arg the angle in radians
+   * @return The tangent of `arg`
    */
   [[nodiscard]] friend constexpr uncertain tan(const uncertain& arg)
     requires requires { tan(arg.value()); } || requires { std::tan(arg.value()); }
@@ -676,8 +1010,21 @@ public:
   }
 
   /**
-   * Arc sine of an uncertain value (result in radians)
-   * @note Formula: σ_f = σ_x / √(1 - x²)
+   * Computes the arc sine of an uncertain value, in radians
+   *
+   * The uncertainty propagates as `σ_f = σ_x / √(1 - x²)`. @ref si::asin calls it for a
+   * _dimensionless_ quantity with an `uncertain` representation:
+   *
+   * @code{.cpp}
+   * // snippet-template: codata
+   * // the incline of a 5 m ladder whose top is measured at a height of 3 m
+   * quantity height = utility::uncertain{3., 0.1} * m;
+   * quantity ladder = 5. * m;
+   * quantity incline = si::asin(height / ladder);  // 0.643501 ± 0.025 rad
+   * @endcode
+   *
+   * @param arg the sine, in `[-1, 1]`
+   * @return The arc sine of `arg`, in radians
    */
   [[nodiscard]] friend constexpr uncertain asin(const uncertain& arg)
     requires requires { asin(arg.value()); } || requires { std::asin(arg.value()); }
@@ -689,8 +1036,21 @@ public:
   }
 
   /**
-   * Arc cosine of an uncertain value (result in radians)
-   * @note Formula: σ_f = σ_x / √(1 - x²), the same magnitude as for `asin`
+   * Computes the arc cosine of an uncertain value, in radians
+   *
+   * The uncertainty propagates as `σ_f = σ_x / √(1 - x²)`, the same as for @ref asin.
+   * @ref si::acos calls it for a _dimensionless_ quantity with an `uncertain` representation:
+   *
+   * @code{.cpp}
+   * // snippet-template: codata
+   * // the incline of a 5 m ladder whose foot is measured 4 m from the wall
+   * quantity foot = utility::uncertain{4., 0.1} * m;
+   * quantity ladder = 5. * m;
+   * quantity incline = si::acos(foot / ladder);  // 0.643501 ± 0.0333333 rad
+   * @endcode
+   *
+   * @param arg the cosine, in `[-1, 1]`
+   * @return The arc cosine of `arg`, in radians
    */
   [[nodiscard]] friend constexpr uncertain acos(const uncertain& arg)
     requires requires { acos(arg.value()); } || requires { std::acos(arg.value()); }
@@ -702,8 +1062,23 @@ public:
   }
 
   /**
-   * Arc tangent of an uncertain value (result in radians)
-   * @note Formula: σ_f = σ_x / (1 + x²)
+   * Computes the arc tangent of an uncertain value, in radians
+   *
+   * The uncertainty propagates as `σ_f = σ_x / (1 + x²)`. @ref si::atan calls it for a
+   * _dimensionless_ quantity with an `uncertain` representation:
+   *
+   * @code{.cpp}
+   * // snippet-template: codata
+   * // the pitch of a roof with a measured rise over a 4 m run
+   * quantity rise = utility::uncertain{3., 0.1} * m;
+   * quantity run = 4. * m;
+   * quantity pitch = si::atan(rise / run);  // 0.643501 ± 0.016 rad
+   * @endcode
+   *
+   * @param arg the tangent
+   * @return The arc tangent of `arg`, in radians
+   *
+   * @see @ref atan2 for two measured legs
    */
   [[nodiscard]] friend constexpr uncertain atan(const uncertain& arg)
     requires requires { atan(arg.value()); } || requires { std::atan(arg.value()); }
@@ -714,9 +1089,25 @@ public:
   }
 
   /**
-   * Two-argument arc tangent (result in radians)
+   * Computes the arc tangent of `y/x` from two uncertain values, in radians
    *
-   * @note Assumes independent values. Formula: σ_f² = ((x·σ_y)² + (y·σ_x)²) / (x² + y²)²
+   * The signs of both arguments select the quadrant, as for `std::atan2`. The two are taken as
+   * independent, and the uncertainty propagates as `σ_f² = ((x·σ_y)² + (y·σ_x)²) / (x² + y²)²`.
+   * @ref si::atan2 calls it for two quantities with an `uncertain` representation:
+   *
+   * @code{.cpp}
+   * // snippet-template: codata
+   * // the pitch of a roof with a measured rise and run
+   * quantity rise = utility::uncertain{3., 0.1} * m;
+   * quantity run = utility::uncertain{4., 0.1} * m;
+   * quantity pitch = si::atan2(rise, run);  // 0.643501 ± 0.02 rad
+   * @endcode
+   *
+   * @param lhs the `y` coordinate
+   * @param rhs the `x` coordinate
+   * @return The angle of the point `(x, y)` from the positive `x` axis, in radians
+   *
+   * @see @ref atan for a ratio
    */
   [[nodiscard]] friend constexpr uncertain atan2(const uncertain& lhs, const uncertain& rhs)
     requires requires { atan2(lhs.value(), rhs.value()); } || requires { std::atan2(lhs.value(), rhs.value()); }
@@ -756,17 +1147,19 @@ private:
  * such a conversion, because the value's uncertainty and the factor's are the same, fully
  * correlated one.
  *
- * @code
+ * @code{.cpp}
  * // snippet-template: codata
- * // uncertain<double>{1} * G, exactly 1 G
- * quantity G1 = utility::measurement_of(iau::newtonian_constant_of_gravitation);
- * // 6.6743e-11 ± 1.46835e-15, u_r materialized
- * quantity G2 = G1.in(m3 / kg / s2);
- * // uncertain<float>
- * quantity G3 = utility::measurement_of<float>(iau::newtonian_constant_of_gravitation);
+ * quantity gravitation = utility::measurement_of(codata::newtonian_constant_of_gravitation);    // 1 ± 0 G
+ * quantity single = utility::measurement_of<float>(codata::newtonian_constant_of_gravitation);  // uncertain<float>
+ *
+ * quantity in_si = gravitation.in(m3 / kg / s2);  // 6.6743e-11 ± 1.5e-15 m³ kg⁻¹ s⁻²
  * @endcode
  *
  * @tparam Rep the underlying numeric type of the resulting `uncertain` representation
+ * @tparam C the type of the measured constant
+ *
+ * @see @ref fold_conversion_uncertainty for how a conversion adds the uncertainty
+ * @see [Measurement Uncertainty](docs:how_to_guides/advanced_usage/working_with_measurement_uncertainty)
  */
 MP_UNITS_EXPORT template<typename Rep = double, MeasuredConstant C>
 [[nodiscard]] constexpr Quantity auto measurement_of(C)

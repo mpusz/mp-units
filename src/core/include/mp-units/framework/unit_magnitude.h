@@ -105,7 +105,7 @@ constexpr UnitMagnitude auto mag = detail::make_magnitude<V>();
  * @endcode
  *
  * @tparam N the numerator, nonzero
- * @tparam D the denominator
+ * @tparam D the denominator, nonzero
  *
  * @see [Systems of Units](docs:users_guide/framework_basics/systems_of_units#scaled-units) in the User's Guide
  */
@@ -135,7 +135,7 @@ constexpr UnitMagnitude auto mag_ratio = []() consteval {
  * @endcode
  *
  * @tparam N the numerator, nonzero
- * @tparam D the denominator
+ * @tparam D the denominator, nonzero
  *
  * @see [Systems of Units](docs:users_guide/framework_basics/systems_of_units#scaled-units) in the User's Guide
  */
@@ -160,7 +160,7 @@ constexpr UnitMagnitude auto mag_ratio = detail::make_magnitude<detail::ratio{N,
  *
  * @tparam Base the base, a positive integer or a @ref mag_constant
  * @tparam Num the numerator of the exponent
- * @tparam Den the denominator of the exponent
+ * @tparam Den the denominator of the exponent, nonzero
  *
  * @see [Systems of Units](docs:users_guide/framework_basics/systems_of_units#prefixed-units) in the User's Guide
  */

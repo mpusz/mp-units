@@ -74,8 +74,7 @@ constexpr bool is_dimension<T, true> =
  * template<QuantityPoint... QPs>
  *   requires are_time_derivatives<QPs::dimension...>
  * class system_state;
- * // doesn't compile: not dimensions
- * // auto bad = are_time_derivatives<isq::length, isq::speed>;
+ * // auto bad = are_time_derivatives<isq::length, isq::speed>;  // ❌ not dimensions
  * @endcode
  *
  * @code{.cpp}

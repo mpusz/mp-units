@@ -148,9 +148,12 @@ struct relative_point_origin;
  *
  * constexpr runway_survey<mean_sea_level> runway{mean_sea_level + isq::altitude(110. * m),
  *                                                mean_sea_level + isq::altitude(116. * m)};
- * // doesn't compile: not an origin of altitude
- * // runway_survey<si::absolute_zero> bad;
+ * // runway_survey<si::absolute_zero> bad;  // ❌ not an origin of altitude
  * @endcode
+ *
+ * @tparam T the type being checked
+ * @tparam QS the quantity specification that converts implicitly to the quantity specification of
+ * the origin
  *
  * @see [Concepts](docs:users_guide/advanced_topics/concepts#PointOriginFor) in the User's Guide
  */
@@ -230,9 +233,12 @@ concept SameAbsolutePointOriginAs =
  * constexpr quantity volume = 1. * L;
  * constexpr quantity pressure = gas_pressure(particles, point<K>(300.), volume);   // ≈ 103.5 kPa
  * constexpr quantity same = gas_pressure(particles, point<deg_C>(26.85), volume);  // in Celsius
- * // doesn't compile: a temperature difference isn't a temperature
+ * // ❌ a temperature difference isn't a temperature
  * // auto bad = gas_pressure(particles, delta<deg_C>(26.85), volume);
  * @endcode
+ *
+ * @tparam QP the type being checked
+ * @tparam V a quantity specification, a point origin, or a character
  *
  * @see [Concepts](docs:users_guide/advanced_topics/concepts#QuantityPointOf) in the User's Guide
  */

@@ -143,6 +143,31 @@ struct cartesian_vector_iface {
     }(std::make_index_sequence<N>{});
   }
 
+  /**
+   * Computes the scalar (dot) product of two vectors
+   *
+   * Vector quantities have no such function. Call it on their numerical values and multiply what it
+   * returns by the reference of the result, here `isq::work[J]`:
+   *
+   * @code{.cpp}
+   * // snippet-template: utility
+   * quantity force = isq::force(utility::cartesian_vector{30., 40., 0.} * N);
+   * quantity displacement = isq::displacement(utility::cartesian_vector{2., 0., 0.} * m);
+   * quantity work =
+   *   scalar_product(force.numerical_value_in(N), displacement.numerical_value_in(m)) * isq::work[J];  // 60 J
+   * @endcode
+   *
+   * For complex coordinates, the coordinates of `lhs` are conjugated, which makes the product of a
+   * vector with itself the square of its length.
+   *
+   * @param lhs the first factor
+   * @param rhs the second factor
+   * @return The sum of the products of the corresponding coordinates, with the coordinates of
+   *         `lhs` conjugated
+   *
+   * @see @ref vector_product for the vector (cross) product
+   * @see @ref tensor_product for the tensor (dyadic) product
+   */
   template<typename T, std::size_t N, typename U>
     requires requires(const T& t, const U& u, decltype(t * u) v) {
       t * u;
@@ -159,6 +184,27 @@ struct cartesian_vector_iface {
     }(std::make_index_sequence<N>{});
   }
 
+  /**
+   * Computes the vector (cross) product of two 3D vectors
+   *
+   * Vector quantities have no such function. Call it on their numerical values and multiply what it
+   * returns by the reference of the result, here `isq::moment_of_force[N * m]`:
+   *
+   * @code{.cpp}
+   * // snippet-template: utility
+   * quantity lever_arm = isq::position_vector(utility::cartesian_vector{0.5, 0., 0.} * m);
+   * quantity force = isq::force(utility::cartesian_vector{0., 20., 0.} * N);
+   * quantity moment = vector_product(lever_arm.numerical_value_in(m), force.numerical_value_in(N)) *
+   *                   isq::moment_of_force[N * m];  // [0, 0, 10] m N
+   * @endcode
+   *
+   * @param lhs the first factor
+   * @param rhs the second factor
+   * @return The vector perpendicular to both factors, `lhs × rhs`
+   *
+   * @see @ref scalar_product for the scalar (dot) product
+   * @see @ref embed for taking a 2D vector into 3D space first
+   */
   // The cross product yields an (axial) vector only in three dimensions (ISO 80000-2:2019, 2-18.11).
   template<typename T, std::size_t N, typename U>
     requires(N == 3) && requires(const T& t, const U& u, decltype(t * u) v) {
@@ -172,6 +218,27 @@ struct cartesian_vector_iface {
                                                  lhs[0] * rhs[1] - lhs[1] * rhs[0]};
   }
 
+  /**
+   * Computes the cross product of two 2D vectors as a scalar
+   *
+   * The result is the z coordinate of the cross product of the two vectors taken into 3D space,
+   * whose other two coordinates are zero. For a lever arm and a force in a plane, it is the
+   * torque about the axis perpendicular to that plane:
+   *
+   * @code{.cpp}
+   * // snippet-template: utility
+   * quantity lever_arm = isq::position_vector(utility::cartesian_vector{0.5, 0.} * m);
+   * quantity force = isq::force(utility::cartesian_vector{0., 20.} * N);
+   * quantity torque =
+   *   vector_product(lever_arm.numerical_value_in(m), force.numerical_value_in(N)) * isq::torque[N * m];  // 10 m N
+   * @endcode
+   *
+   * @param lhs the first factor
+   * @param rhs the second factor
+   * @return `lhs[0] * rhs[1] - lhs[1] * rhs[0]`, positive when `rhs` points counterclockwise of `lhs`
+   *
+   * @see @ref scalar_product for the scalar (dot) product
+   */
   // In two dimensions the cross product degenerates to the perp-dot product: the (pseudo)scalar
   // z-component of the cross of the vectors embedded in 3D space (the signed parallelogram area).
   template<typename T, std::size_t N, typename U>
@@ -189,12 +256,46 @@ struct cartesian_vector_iface {
   // canonical inclusion of the plane into space, zero-filling the new coordinate; `project` is the
   // canonical projection onto the plane, dropping the last coordinate. The zero is the additive
   // identity derived from a component (`x - x`), so no value-initialization of `T` is required.
+
+  /**
+   * Returns a 3D vector with the coordinates of a 2D one and a zero z coordinate
+   *
+   * There is no implicit conversion from a 2D vector to a 3D one. Use this function, for example,
+   * to take a velocity in the plane into a cross product with a magnetic field along
+   * the z axis:
+   *
+   * @code{.cpp}
+   * // snippet-template: utility
+   * utility::cartesian_vector velocity{3., 4.};                                           // m/s
+   * utility::cartesian_vector field{0., 0., 2.};                                          // T
+   * utility::cartesian_vector force_per_charge = vector_product(embed(velocity), field);  // [8, -6, 0] N/C
+   * @endcode
+   *
+   * @param v the vector in the plane
+   *
+   * @see @ref project for the opposite step
+   */
   template<typename T>
   [[nodiscard]] friend constexpr ::mp_units::utility::cartesian_vector<T, 3> embed(const cartesian_vector<T, 2>& v)
   {
     return ::mp_units::utility::cartesian_vector<T, 3>{v[0], v[1], v[0] - v[0]};
   }
 
+  /**
+   * Returns the x and y coordinates of a 3D vector as a 2D vector
+   *
+   * The z coordinate is dropped. There is no implicit conversion from a 3D vector to a 2D one:
+   *
+   * @code{.cpp}
+   * // snippet-template: utility
+   * utility::cartesian_vector position{120., 50., 30.};    // east, north and up, in m
+   * utility::cartesian_vector on_map = project(position);  // [120, 50]
+   * @endcode
+   *
+   * @param v the vector in space
+   *
+   * @see @ref embed for the opposite step
+   */
   template<typename T>
   [[nodiscard]] friend constexpr ::mp_units::utility::cartesian_vector<T, 2> project(const cartesian_vector<T, 3>& v)
   {
@@ -340,24 +441,65 @@ public:
   }
 
   // tuple-like element access (enables structured bindings and vector quantity decomposition)
+
+  /**
+   * Returns a reference to the coordinate of a vector at a compile-time index
+   *
+   * Together with `std::tuple_size` and `std::tuple_element`, the `get` overloads make the vector
+   * tuple-like. A structured binding calls them, and so does @ref mp_units::get, which splits a
+   * vector quantity into its components.
+   *
+   * @code{.cpp}
+   * // snippet-template: utility
+   * utility::cartesian_vector wind{3., -4., 0.5};  // east, north and up, in m/s
+   * auto [east, north, vertical] = wind;           // 3, -4, 0.5
+   * get<2>(wind) = 0.;                             // [3, -4, 0], the horizontal wind only
+   * @endcode
+   *
+   * @param v the vector
+   *
+   * @tparam Idx the index of the coordinate, `0` for x
+   */
   template<std::size_t Idx>
   [[nodiscard]] friend constexpr T& get(cartesian_vector& v) noexcept
   {
     return v._coordinates_[Idx];
   }
 
+  /**
+   * Returns a reference to the coordinate of a constant vector at a compile-time index
+   *
+   * @param v the vector
+   *
+   * @tparam Idx the index of the coordinate, `0` for x
+   */
   template<std::size_t Idx>
   [[nodiscard]] friend constexpr const T& get(const cartesian_vector& v) noexcept
   {
     return v._coordinates_[Idx];
   }
 
+  /**
+   * Returns an rvalue reference to the coordinate of an expiring vector at a compile-time index
+   *
+   * @param v the vector
+   *
+   * @tparam Idx the index of the coordinate, `0` for x
+   */
   template<std::size_t Idx>
   [[nodiscard]] friend constexpr T&& get(cartesian_vector&& v) noexcept
   {
     return std::move(v._coordinates_[Idx]);
   }
 
+  /**
+   * Returns a constant rvalue reference to the coordinate of an expiring constant vector at a
+   * compile-time index
+   *
+   * @param v the vector
+   *
+   * @tparam Idx the index of the coordinate, `0` for x
+   */
   template<std::size_t Idx>
   [[nodiscard]] friend constexpr const T&& get(const cartesian_vector&& v) noexcept
   {
@@ -411,18 +553,66 @@ public:
     return *this;
   }
 
+  /**
+   * Returns the Euclidean length of a vector
+   *
+   * It is the square root of the sum of the squared coordinates, or of their squared moduli for
+   * complex ones:
+   *
+   * @code{.cpp}
+   * // snippet-template: utility
+   * utility::cartesian_vector velocity{3., 4., 0.};  // m/s
+   * double speed = norm(velocity);                   // 5
+   * @endcode
+   *
+   * @param vec the vector
+   *
+   * @see @ref magnitude for the same value under the library's name
+   */
   [[nodiscard]] friend constexpr auto norm(const cartesian_vector& vec)
     requires requires { vec.norm(); }
   {
     return vec.norm();
   }
 
+  /**
+   * Returns the Euclidean length of a vector
+   *
+   * It is the square root of the sum of the squared coordinates, or of their squared moduli for
+   * complex ones:
+   *
+   * @code{.cpp}
+   * // snippet-template: utility
+   * utility::cartesian_vector velocity{3., 4., 0.};  // m/s
+   * double speed = magnitude(velocity);              // 5
+   * @endcode
+   *
+   * @param vec the vector
+   *
+   * @see @ref norm for the same value under the name linear algebra libraries use
+   * @see @ref unit_vector for the direction of the vector
+   */
   [[nodiscard]] friend constexpr auto magnitude(const cartesian_vector& vec)
     requires requires { vec.norm(); }
   {
     return vec.norm();
   }
 
+  /**
+   * Returns the vector of length one in the direction of a vector
+   *
+   * Only a vector with floating-point coordinates is accepted, and its length must not be zero.
+   *
+   * @code{.cpp}
+   * // snippet-template: utility
+   * utility::cartesian_vector displacement{3., 4., 0.};               // m
+   * utility::cartesian_vector direction = unit_vector(displacement);  // [0.6, 0.8, 0]
+   * @endcode
+   *
+   * @param vec the vector to normalize
+   *
+   * @see @ref magnitude for the length of the vector
+   */
   [[nodiscard]] friend constexpr cartesian_vector unit_vector(const cartesian_vector& vec)
     requires treat_as_floating_point<T>
   {

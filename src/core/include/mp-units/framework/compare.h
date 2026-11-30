@@ -36,6 +36,9 @@ import std;
 MP_UNITS_EXPORT
 namespace mp_units {
 
+/**
+ * Tests whether `v` compares equal to `T::zero()`
+ */
 template<typename T>
   requires requires {
     { T::zero() } -> std::equality_comparable_with<T>;
@@ -45,6 +48,9 @@ template<typename T>
   return v == T::zero();
 }
 
+/**
+ * Tests whether `v` compares not equal to `T::zero()`
+ */
 template<typename T>
   requires requires {
     { T::zero() } -> std::equality_comparable_with<T>;
@@ -54,6 +60,9 @@ template<typename T>
   return v != T::zero();
 }
 
+/**
+ * Tests whether `v` compares less than `T::zero()`
+ */
 template<typename T>
   requires requires {
     { T::zero() } -> std::three_way_comparable_with<T>;
@@ -63,6 +72,9 @@ template<typename T>
   return v < T::zero();
 }
 
+/**
+ * Tests whether `v` compares greater than `T::zero()`
+ */
 template<typename T>
   requires requires {
     { T::zero() } -> std::three_way_comparable_with<T>;
@@ -72,6 +84,9 @@ template<typename T>
   return v > T::zero();
 }
 
+/**
+ * Tests whether `v` compares less than or equal to `T::zero()`
+ */
 template<typename T>
   requires requires {
     { T::zero() } -> std::three_way_comparable_with<T>;
@@ -81,6 +96,9 @@ template<typename T>
   return v <= T::zero();
 }
 
+/**
+ * Tests whether `v` compares greater than or equal to `T::zero()`
+ */
 template<typename T>
   requires requires {
     { T::zero() } -> std::three_way_comparable_with<T>;

@@ -36,24 +36,132 @@ namespace utility {
 // meant for `std`, but they let users check how their own quantity hierarchies convert, hence they
 // live in the `mp_units::utility` namespace.
 
+/**
+ * Tests whether a quantity of one specification converts implicitly to another
+ *
+ * A named quantity converts implicitly to a more general one, such as its parent, and to the
+ * equation that defines it, unless the conversion drops or gains a declared kind (a quantity
+ * declared with `subkind`, carried through parents and equations). So `isq::angular_measure`
+ * converts to `dimensionless` only explicitly. `kind_of<Q>` converts implicitly to most quantities
+ * of that kind. The complete rules are on the page linked below. An implicit conversion happens on
+ * copy-initialization and when passing an argument. A project checks its own quantities with it
+ * where it defines them:
+ *
+ * @code{.cpp}
+ * inline constexpr struct horizontal_length final : quantity_spec<isq::length> {} horizontal_length;
+ *
+ * static_assert(utility::implicitly_convertible(horizontal_length, isq::length));
+ * static_assert(!utility::implicitly_convertible(isq::length, horizontal_length));
+ * @endcode
+ *
+ * @param from the source quantity specification
+ * @param to the target quantity specification
+ * @return `true` if a quantity of `from` converts implicitly to a quantity of `to`
+ *
+ * @tparam From the type of the source quantity specification
+ * @tparam To the type of the target quantity specification
+ *
+ * @see @ref utility::explicitly_convertible for a conversion that has to be written explicitly
+ * @see @ref utility::castable for a conversion that needs @ref quantity_cast
+ * @see [Quantity Specification Conversions](docs:users_guide/advanced_topics/quantity_spec_conversions)
+ */
 MP_UNITS_EXPORT template<QuantitySpec From, QuantitySpec To>
 [[nodiscard]] consteval bool implicitly_convertible(From from, To to)
 {
   return mp_units::detail::convertible(from, to) == mp_units::detail::conversion_rank::implicit;
 }
 
+/**
+ * Tests whether a quantity of one specification converts to another when the conversion is
+ * written explicitly
+ *
+ * This covers every implicit conversion and others, such as the one from a quantity to a more
+ * specific one, such as a child. The conversion to a more specific quantity is written by calling
+ * the target quantity specification, as in `isq::width(length)`, or by direct-initialization. A
+ * project checks its own quantities with it where it defines them:
+ *
+ * @code{.cpp}
+ * inline constexpr struct horizontal_length final : quantity_spec<isq::length> {} horizontal_length;
+ *
+ * static_assert(utility::explicitly_convertible(isq::length, horizontal_length));
+ * static_assert(!utility::explicitly_convertible(isq::width, horizontal_length));  // siblings need a cast
+ * @endcode
+ *
+ * @param from the source quantity specification
+ * @param to the target quantity specification
+ * @return `true` if a quantity of `from` converts to a quantity of `to`, implicitly or
+ *         explicitly
+ *
+ * @tparam From the type of the source quantity specification
+ * @tparam To the type of the target quantity specification
+ *
+ * @see @ref utility::implicitly_convertible for a conversion that happens implicitly
+ * @see @ref utility::castable for a conversion that needs @ref quantity_cast
+ * @see [Quantity Specification Conversions](docs:users_guide/advanced_topics/quantity_spec_conversions)
+ */
 MP_UNITS_EXPORT template<QuantitySpec From, QuantitySpec To>
 [[nodiscard]] consteval bool explicitly_convertible(From from, To to)
 {
   return mp_units::detail::convertible(from, to) >= mp_units::detail::conversion_rank::explicit_only;
 }
 
+/**
+ * Tests whether a quantity of one specification can be cast to another
+ *
+ * This covers every explicit conversion and, in addition, the one between two quantities of
+ * the same kind that are not each other's ancestors, such as siblings. Such a conversion needs
+ * @ref quantity_cast. A project checks its own quantities with it where it defines them:
+ *
+ * @code{.cpp}
+ * inline constexpr struct horizontal_length final : quantity_spec<isq::length> {} horizontal_length;
+ *
+ * static_assert(utility::castable(isq::width, horizontal_length));
+ * static_assert(!utility::castable(isq::duration, horizontal_length));
+ * @endcode
+ *
+ * @param from the source quantity specification
+ * @param to the target quantity specification
+ * @return `true` if a quantity of `from` converts to a quantity of `to` implicitly, explicitly,
+ *         or with a cast
+ *
+ * @tparam From the type of the source quantity specification
+ * @tparam To the type of the target quantity specification
+ *
+ * @see @ref utility::implicitly_convertible for a conversion that happens implicitly
+ * @see @ref utility::explicitly_convertible for a conversion written without a cast
+ * @see [Quantity Specification Conversions](docs:users_guide/advanced_topics/quantity_spec_conversions)
+ */
 MP_UNITS_EXPORT template<QuantitySpec From, QuantitySpec To>
 [[nodiscard]] consteval bool castable(From from, To to)
 {
   return mp_units::detail::convertible(from, to) >= mp_units::detail::conversion_rank::cast;
 }
 
+/**
+ * Tests whether two quantity specifications convert implicitly to each other
+ *
+ * This holds for two spellings of the same quantity, such as a named quantity and the equation
+ * that defines it. A quantity and its parent convert in one direction only. A project checks its
+ * own quantities with it where it defines them:
+ *
+ * @code{.cpp}
+ * inline constexpr struct horizontal_length final : quantity_spec<isq::length> {} horizontal_length;
+ * inline constexpr struct horizontal_area final :
+ *   quantity_spec<isq::area, horizontal_length * isq::width> {} horizontal_area;
+ *
+ * static_assert(utility::interconvertible(horizontal_area, horizontal_length * isq::width));
+ * static_assert(!utility::interconvertible(horizontal_area, isq::area));
+ * @endcode
+ *
+ * @param qs1 the first quantity specification
+ * @param qs2 the second quantity specification
+ * @return `true` if each of the two converts implicitly to the other
+ *
+ * @tparam QS1 the type of the first quantity specification
+ * @tparam QS2 the type of the second quantity specification
+ *
+ * @see @ref utility::implicitly_convertible for the test in one direction
+ */
 MP_UNITS_EXPORT template<QuantitySpec QS1, QuantitySpec QS2>
 [[nodiscard]] consteval bool interconvertible(QS1 qs1, QS2 qs2)
 {
@@ -83,6 +191,9 @@ template<QuantitySpec From, QuantitySpec To>
 
 MP_UNITS_EXPORT_BEGIN
 
+/**
+ * The former name of @ref utility::implicitly_convertible
+ */
 template<QuantitySpec From, QuantitySpec To>
 [[deprecated("2.6.0: Use `utility::implicitly_convertible` instead")]] [[nodiscard]] consteval bool
 implicitly_convertible(From from, To to)
@@ -90,6 +201,9 @@ implicitly_convertible(From from, To to)
   return mp_units::utility::implicitly_convertible(from, to);
 }
 
+/**
+ * The former name of @ref utility::explicitly_convertible
+ */
 template<QuantitySpec From, QuantitySpec To>
 [[deprecated("2.6.0: Use `utility::explicitly_convertible` instead")]] [[nodiscard]] consteval bool
 explicitly_convertible(From from, To to)
@@ -97,12 +211,18 @@ explicitly_convertible(From from, To to)
   return mp_units::utility::explicitly_convertible(from, to);
 }
 
+/**
+ * The former name of @ref utility::castable
+ */
 template<QuantitySpec From, QuantitySpec To>
 [[deprecated("2.6.0: Use `utility::castable` instead")]] [[nodiscard]] consteval bool castable(From from, To to)
 {
   return mp_units::utility::castable(from, to);
 }
 
+/**
+ * The former name of @ref utility::interconvertible
+ */
 template<QuantitySpec QS1, QuantitySpec QS2>
 [[deprecated("2.6.0: Use `utility::interconvertible` instead")]] [[nodiscard]] consteval bool interconvertible(QS1 qs1,
                                                                                                                QS2 qs2)
@@ -110,12 +230,81 @@ template<QuantitySpec QS1, QuantitySpec QS2>
   return mp_units::utility::interconvertible(qs1, qs2);
 }
 
+/**
+ * Returns the kind of a quantity specification
+ *
+ * The result is @ref kind_of the quantity at the root of the kind that `Q` belongs to.
+ * Quantities of the same dimension can't always be added or compared because they may be of
+ * different kinds:
+ *
+ * @code{.cpp}
+ * constexpr bool for_lengths = get_kind(isq::height) == get_kind(isq::width);      // true
+ * constexpr bool for_rates = get_kind(isq::frequency) == get_kind(isq::activity);  // false, although both are T⁻¹
+ * @endcode
+ *
+ * Code that keeps a setting per kind looks it up with the kind of the quantity it gets:
+ *
+ * @code{.cpp}
+ * // snippet-setup: void draw_axis(std::string_view title);
+ * // a plot puts heights and widths on one axis, because they are of one kind
+ * template<QuantitySpec auto Kind>
+ * inline constexpr std::string_view axis_title = "";
+ *
+ * template<>
+ * inline constexpr std::string_view axis_title<get_kind(isq::length)> = "length";
+ *
+ * template<Quantity Q>
+ * void plot(std::span<const Q> samples)
+ * {
+ *   draw_axis(axis_title<get_kind(Q::quantity_spec)>);
+ *   // ...
+ * }
+ * @endcode
+ *
+ * @tparam Q the type of the quantity specification
+ *
+ * @see @ref kind_of for a quantity specification that stands for a whole kind
+ * @see [Systems of Quantities](docs:users_guide/framework_basics/systems_of_quantities#quantities-of-the-same-kind)
+ * in the User's Guide
+ */
 template<QuantitySpec Q>
 [[nodiscard]] consteval detail::QuantityKindSpec auto get_kind(Q)
 {
   return kind_of<detail::get_kind_tree_root(Q{})>;
 }
 
+/**
+ * Tests whether the values of a quantity can't be negative
+ *
+ * It is `true` for a quantity defined with @ref non_negative, and for a child that inherits
+ * the property from such a parent:
+ *
+ * @code{.cpp}
+ * constexpr bool for_mass = is_non_negative(isq::mass);                  // true
+ * constexpr bool for_displacement = is_non_negative(isq::displacement);  // false, a vector
+ * @endcode
+ *
+ * Generic code asks it to choose a representation type that can't hold a negative value:
+ *
+ * @code{.cpp}
+ * // a binary telemetry frame stores every field in 16 bits, and a field that can't be
+ * // negative doubles its range by dropping the sign
+ * template<Reference auto R>
+ * using frame_field =
+ *   quantity<R, std::conditional_t<is_non_negative(get_quantity_spec(R)), std::uint16_t, std::int16_t>>;
+ *
+ * frame_field<isq::mass[g]> payload{};         // up to 65535 g
+ * frame_field<isq::voltage[mV]> bus_offset{};  // from -32768 mV to 32767 mV
+ * @endcode
+ *
+ * @return `true` if the quantity is non-negative
+ *
+ * @tparam Q the type of the quantity specification
+ *
+ * @see @ref non_negative for defining such a quantity
+ * @see [Systems of Quantities](docs:users_guide/framework_basics/systems_of_quantities#non-negative-quantities) in
+ * the User's Guide
+ */
 template<QuantitySpec Q>
 [[nodiscard]] consteval bool is_non_negative(Q)
 {

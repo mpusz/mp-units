@@ -248,7 +248,22 @@ struct unit_interface : reference_operators {
 #endif
 
   /**
-   * Multiplication by `1` returns the same unit, otherwise `scaled_unit` is being returned.
+   * Scales a unit by a magnitude
+   *
+   * The result is a `scaled_unit`, or the unscaled unit when the magnitudes multiply to 1.
+   *
+   * @code{.cpp}
+   * // fuel consumption, as car makers state it in Europe
+   * quantity consumption = 5.5 * l / (mag<100> * km);  // 5.5 L/(100 km)
+   * @endcode
+   *
+   * @param u the unit to scale
+   * @return The unit `u` scaled by the magnitude
+   *
+   * @tparam M the type of the magnitude
+   * @tparam U the type of the unit
+   *
+   * @see @ref mag for creating a magnitude
    */
   template<UnitMagnitude M, Unit U>
   [[nodiscard]] friend MP_UNITS_CONSTEVAL_HACK Unit auto operator*(M, U u)
@@ -272,7 +287,16 @@ struct unit_interface : reference_operators {
 #endif
 
   /**
-   * Returns the result of multiplication with an inverse unit.
+   * Divides a magnitude by a unit
+   *
+   * The result is `mag * inverse(u)`.
+   *
+   * @param mag the magnitude
+   * @param u the unit
+   * @return `mag * inverse(u)`
+   *
+   * @tparam M the type of the magnitude
+   * @tparam U the type of the unit
    */
   template<UnitMagnitude M, Unit U>
   [[nodiscard]] friend MP_UNITS_CONSTEVAL_HACK Unit auto operator/(M mag, U u)
@@ -281,9 +305,21 @@ struct unit_interface : reference_operators {
   }
 
   /**
-   * `scaled_unit` specializations have priority in this operation. This means that the library framework
-   * prevents passing it as an element to the `derived_unit`. In such case only the reference unit is passed
-   * to the derived unit and the magnitude remains outside forming another scaled unit as a result of the operation.
+   * Multiplies two units
+   *
+   * The result is a `derived_unit`, unless it simplifies to a single unit.
+   *
+   * @code{.cpp}
+   * // the capacity of a battery
+   * quantity capacity = 2.5 * (A * h);  // 2.5 ampere hours
+   * @endcode
+   *
+   * @param lhs the first unit
+   * @param rhs the second unit
+   * @return The product of the two units
+   *
+   * @tparam Lhs the type of the first unit
+   * @tparam Rhs the type of the second unit
    */
   template<Unit Lhs, Unit Rhs>
   [[nodiscard]] friend MP_UNITS_CONSTEVAL_HACK Unit auto operator*(Lhs lhs, Rhs rhs)
@@ -292,9 +328,20 @@ struct unit_interface : reference_operators {
   }
 
   /**
-   * `scaled_unit` specializations have priority in this operation. This means that the library framework
-   * prevents passing it as an element to the `derived_unit`. In such case only the reference unit is passed
-   * to the derived unit and the magnitude remains outside forming another scaled unit as a result of the operation.
+   * Divides two units
+   *
+   * The result is a `derived_unit`, unless it simplifies to a single unit.
+   *
+   * @code{.cpp}
+   * quantity speed_limit = 50 * (km / h);  // 50 km/h
+   * @endcode
+   *
+   * @param lhs the dividend
+   * @param rhs the divisor
+   * @return The quotient of the two units
+   *
+   * @tparam Lhs the type of the first unit
+   * @tparam Rhs the type of the second unit
    */
   template<Unit Lhs, Unit Rhs>
   [[nodiscard]] friend MP_UNITS_CONSTEVAL_HACK Unit auto operator/(Lhs lhs, Rhs rhs)
@@ -318,18 +365,89 @@ struct unit_interface : reference_operators {
     return mp_units::utility::equivalent(lhs, rhs);
   }
 
+  /**
+   * Returns the unit of a unit, which is the unit itself
+   *
+   * A unit is a reference as well, so generic code reads the unit of both in the same way:
+   *
+   * @code{.cpp}
+   * constexpr bool of_unit = get_unit(km) == km;                      // true
+   * constexpr bool of_reference = get_unit(isq::distance[km]) == km;  // true
+   * @endcode
+   *
+   * A function template that takes either one as its argument needs it wherever the library
+   * expects a unit:
+   *
+   * @code{.cpp}
+   * // snippet-setup: void transmit(double value);
+   * // the radio driver's C API takes a `double`, so the number is sent in the unit that the
+   * // reference names
+   * template<Reference auto R>
+   * void send(QuantityOf<get_quantity_spec(R)> auto reading)
+   * {
+   *   transmit(reading.numerical_value_in(get_unit(R)));
+   * }
+   *
+   * void report(quantity<isq::speed[m / s]> wind)
+   * {
+   *   send<km / h>(wind);
+   *   send<isq::speed[km / h]>(wind);
+   * }
+   * @endcode
+   *
+   * @param self the unit
+   *
+   * @tparam Self the type of the unit
+   *
+   * @see @ref get_quantity_spec for the quantity specification of a reference
+   */
   template<Unit Self>
   [[nodiscard]] friend consteval Self get_unit(Self self)
   {
     return self;
   }
 
+  /**
+   * Returns the kind of quantity that a unit measures
+   *
+   * A unit doesn't know which quantity of a kind it measures, so the result is always
+   * a @ref kind_of :
+   *
+   * @code{.cpp}
+   * constexpr bool of_metre = get_quantity_spec(m) == kind_of<isq::length>;                     // true
+   * constexpr bool of_derived = get_quantity_spec(km / h) == kind_of<isq::length / isq::time>;  // true
+   * @endcode
+   *
+   * Code parameterized by a unit uses it to accept every quantity that the unit measures:
+   *
+   * @code{.cpp}
+   * // a gauge calibrated in one unit shows any quantity that this unit measures
+   * template<Unit auto U>
+   * struct gauge {
+   *   quantity<U> full_scale;
+   *   constexpr quantity<percent> needle(QuantityOf<get_quantity_spec(U)> auto reading) const
+   *   {
+   *     return (reading / full_scale).in(percent);
+   *   }
+   * };
+   *
+   * constexpr gauge<kPa> tyre_gauge{400. * kPa};
+   * constexpr quantity needle = tyre_gauge.needle(isq::pressure(0.22 * MPa));  // 55 %
+   * @endcode
+   *
+   * @tparam U the type of the unit
+   *
+   * @see @ref get_unit for the unit of a reference
+   */
   template<Unit U>
   [[nodiscard]] friend consteval QuantitySpec auto get_quantity_spec(U)
   {
     return kind_of<detail::get_associated_quantity(U{})>;
   }
 
+  /**
+   * Returns the kind of quantity that a unit measures, for a quantity specification marked `final`
+   */
   template<Unit U>
     requires std::is_final_v<decltype(detail::get_associated_quantity(U{}))>
   [[deprecated(
@@ -349,6 +467,27 @@ struct unit_interface : reference_operators {
   //   {
   //     return detail::expr_pow<Num, Den, derived_unit, struct one>(u);
   //   }
+  /**
+   * Raises a unit to the `Num/Den` power
+   *
+   * @code{.cpp}
+   * // the fracture toughness of a structural steel
+   * quantity toughness = 50. * (MPa * pow<1, 2>(m));  // 50 MPa m^(1/2)
+   * @endcode
+   *
+   * @param u the base
+   * @return `u` raised to the `Num/Den` power
+   *
+   * @tparam Num the numerator of the exponent
+   * @tparam Den the denominator of the exponent, which can't be zero
+   * @tparam U the type of the unit
+   *
+   * @see @ref square for the second power
+   * @see @ref cubic for the third power
+   * @see @ref sqrt for the square root
+   * @see @ref cbrt for the cube root
+   * @see @ref inverse for the power of -1
+   */
   template<std::intmax_t Num, std::intmax_t Den, Unit U>
     requires(Den != 0)
   [[nodiscard]] friend consteval Unit auto pow(U u)
@@ -356,17 +495,88 @@ struct unit_interface : reference_operators {
     return detail::expr_pow<Num, Den, derived_unit, struct one>(u);
   }
 
+  /**
+   * Raises a unit to the integral power `Num`
+   *
+   * @param u the base
+   * @return `u` raised to the power `Num`
+   *
+   * @tparam Num the exponent
+   * @tparam U the type of the unit
+   */
   template<std::intmax_t Num, Unit U>
   [[nodiscard]] friend consteval Unit auto pow(U u)
   {
     return detail::expr_pow<Num, 1, derived_unit, struct one>(u);
   }
 
+  /**
+   * Computes the square root of a unit
+   *
+   * @code{.cpp}
+   * // the input noise density of an amplifier
+   * quantity noise_density = 4. * (nV / sqrt(Hz));  // 4 nV/Hz^(1/2)
+   * @endcode
+   *
+   * @param u the radicand
+   * @return The square root of `u`
+   *
+   * @see @ref pow for any rational power
+   */
   [[nodiscard]] friend consteval Unit auto sqrt(Unit auto u) { return pow<1, 2>(u); }
+  /**
+   * Computes the cube root of a unit
+   *
+   * It is the unit of the cube root of a quantity, `m` for a quantity in `m³`.
+   *
+   * @param u the radicand
+   * @return The cube root of `u`
+   *
+   * @see @ref pow for any rational power
+   */
   [[nodiscard]] friend consteval Unit auto cbrt(Unit auto u) { return pow<1, 3>(u); }
+  /**
+   * Raises a unit to the second power
+   *
+   * @code{.cpp}
+   * quantity gravity = 9.81 * (m / square(s));  // 9.81 m/s²
+   * @endcode
+   *
+   * @param u the unit to square
+   * @return The square of `u`
+   *
+   * @see @ref cubic for the third power
+   * @see @ref pow for any rational power
+   */
   [[nodiscard]] friend consteval Unit auto square(Unit auto u) { return pow<2>(u); }
+  /**
+   * Raises a unit to the third power
+   *
+   * @code{.cpp}
+   * quantity flow = 2.5 * (cubic(m) / h);  // 2.5 m³/h
+   * @endcode
+   *
+   * @param u the unit to cube
+   * @return The cube of `u`
+   *
+   * @see @ref square for the second power
+   * @see @ref pow for any rational power
+   */
   [[nodiscard]] friend consteval Unit auto cubic(Unit auto u) { return pow<3>(u); }
   // `one` is defined after this interface, so the identity is passed as a type
+  /**
+   * Computes the inverse of a unit
+   *
+   * @code{.cpp}
+   * // the sampling rate of an audio stream
+   * quantity sampling_rate = 48'000 * inverse(s);  // 48000 1/s
+   * @endcode
+   *
+   * @param u the unit to invert
+   * @return The inverse of `u`
+   *
+   * @see @ref pow for any rational power
+   */
   [[nodiscard]] friend MP_UNITS_CONSTEVAL_HACK Unit auto inverse(Unit auto u)
   {
     return detail::expr_invert<derived_unit, struct one>(u);
@@ -758,13 +968,28 @@ struct named_constant<Symbol, U, SU> : decltype(U)::_base_type_ {
 /**
  * Returns the relative standard uncertainty of a measured constant
  *
- * For a constant declared with `standard_uncertainty`, the result is derived as the exact ratio
- * of the uncertainty's canonical magnitude to the constant's one (`u_r = u(x)/|x|`, so the
- * result never carries a sign even for a negative-valued constant).
+ * The result is a magnitude, the ratio of the standard uncertainty to the absolute value of
+ * the constant. For a constant defined with `standard_uncertainty` it is computed from the
+ * two as an exact ratio.
  *
- * There is no valid result for constants that are exact by definition. Asking for one would
- * conflate "exact by definition" with "measured infinitely precisely", so it is a compile-time
- * error rather than a zero magnitude.
+ * An uncertainty budget combines the relative uncertainties of its inputs:
+ *
+ * @code{.cpp}
+ * // snippet-template: codata
+ * // weighing the Earth with a pendulum, where G enters the budget next to the measured length
+ * double from_pendulum_length = 1.5e-5;
+ * double from_G = get_value<double>(get_relative_standard_uncertainty(codata::newtonian_constant_of_gravitation));
+ * double combined = std::hypot(from_pendulum_length, from_G);  // ≈ 2.7e-5
+ * @endcode
+ *
+ * The call doesn't compile for a constant that is exact by definition.
+ *
+ * @param u the measured constant
+ *
+ * @tparam U the type of the constant
+ *
+ * @see @ref get_standard_uncertainty for the uncertainty in the unit of the constant
+ * @see [Working with Measurement Uncertainty](docs:how_to_guides/advanced_usage/working_with_measurement_uncertainty)
  */
 MP_UNITS_EXPORT template<MeasuredConstant U>
 [[nodiscard]] consteval UnitMagnitude auto get_relative_standard_uncertainty(U u)
@@ -780,13 +1005,29 @@ MP_UNITS_EXPORT template<MeasuredConstant U>
 /**
  * Returns the standard uncertainty of a measured constant
  *
- * The result is a unit expression of the constant's own dimension (constants are units in this
- * library, and so are their uncertainties). For a constant declared with
- * `relative_standard_uncertainty`, the result is derived by scaling the constant itself
- * (`u(x) = u_r * |x|`, so the result is positive even for a negative-valued constant).
+ * A constant is a unit in this library, and so is its uncertainty. The result is a unit of
+ * the dimension of the constant, positive also for a constant of a negative value. For
+ * a constant defined with `relative_standard_uncertainty` it is the constant scaled by that
+ * magnitude.
  *
- * As for `get_relative_standard_uncertainty`, there is no valid result for constants that are
- * exact by definition.
+ * @code{.cpp}
+ * // snippet-template: codata
+ * // how far a laboratory's measurement of G lies from the CODATA value, in standard uncertainties
+ * constexpr Unit auto gravitational_constant = codata::newtonian_constant_of_gravitation;
+ * quantity measured = 6.67545e-11 * (m3 / kg / s2);
+ * quantity difference = measured - 1. * gravitational_constant;
+ * quantity deviation = (difference / (1. * get_standard_uncertainty(gravitational_constant))).in(one);  // ≈ 7.7
+ * @endcode
+ *
+ * A constant that is exact by definition has no uncertainty to return. It doesn't satisfy
+ * @ref MeasuredConstant, so the call doesn't compile for it.
+ *
+ * @param u the measured constant
+ *
+ * @tparam U the type of the constant
+ *
+ * @see @ref get_relative_standard_uncertainty for the uncertainty as a fraction of the constant
+ * @see [Working with Measurement Uncertainty](docs:how_to_guides/advanced_usage/working_with_measurement_uncertainty)
  */
 MP_UNITS_EXPORT template<MeasuredConstant U>
 [[nodiscard]] consteval Unit auto get_standard_uncertainty(U u)

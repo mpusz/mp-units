@@ -595,6 +595,36 @@ struct quantity_iface {
   // tuple-like decomposition of a vector quantity into 1D-vector components (see
   // framework/vector_components.h). A component carries its declared axis spec when the whole
   // declares its axes, and the whole's kind otherwise.
+  /**
+   * Returns the component of a vector quantity at the index `Idx`
+   *
+   * When the axes of the vector quantity are declared with @ref component_vectors, the component
+   * is a quantity of the axis at that index. Otherwise it is of the kind of the whole. An index
+   * beyond the number of components doesn't compile.
+   *
+   * @code{.cpp}
+   * // snippet-template: utility
+   * inline constexpr struct flight_velocity : quantity_spec<isq::velocity> {} flight_velocity;
+   * inline constexpr struct forward_velocity : quantity_spec<isq::velocity, subkind> {} forward_velocity;
+   * inline constexpr struct lateral_velocity : quantity_spec<isq::velocity, subkind> {} lateral_velocity;
+   * inline constexpr struct vertical_velocity : quantity_spec<isq::velocity, subkind> {} vertical_velocity;
+   *
+   * template<>
+   * struct mp_units::component_vectors<flight_velocity> :
+   *     mp_units::vector_axes<forward_velocity, lateral_velocity, vertical_velocity> {};
+   *
+   * quantity drone = flight_velocity(utility::cartesian_vector{60., 5., -2.} * (km / h));
+   * quantity forward = get<0>(drone);                // 60 km/h of forward_velocity
+   * quantity climb = get<vertical_velocity>(drone);  // -2 km/h of vertical_velocity
+   * @endcode
+   *
+   * @param q the vector quantity
+   *
+   * @tparam Idx the index of the component
+   *
+   * @see @ref component_vectors for declaring the axes
+   * @see [Decompose a Vector Quantity into Components](docs:how_to_guides/advanced_usage/decompose_vector_quantity)
+   */
   template<std::size_t Idx, auto R1, typename Rep1>
     requires DecomposableIndex<get_quantity_spec(R1), Rep1, Idx>
   [[nodiscard]] friend constexpr Quantity auto get(const quantity<R1, Rep1>& q)
@@ -603,6 +633,19 @@ struct quantity_iface {
     return component_access<Idx>(q.numerical_value_in(get_unit(R1))) * comp[get_unit(R1)];
   }
 
+  /**
+   * Returns the component of a vector quantity along the axis `QS`
+   *
+   * The axis is named instead of counted, so the call doesn't depend on the order in which
+   * @ref component_vectors lists the axes. A quantity specification that isn't one of them
+   * doesn't compile. The overload that takes an index has an example of both.
+   *
+   * @param q the vector quantity
+   *
+   * @tparam QS the quantity specification of the axis
+   *
+   * @see @ref component_vectors for declaring the axes
+   */
   template<QuantitySpec auto QS, auto R1, typename Rep1>
     requires DecomposableAxis<get_quantity_spec(R1), Rep1, QS>
   [[nodiscard]] friend constexpr Quantity auto get(const quantity<R1, Rep1>& q)

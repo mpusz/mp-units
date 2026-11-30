@@ -466,6 +466,18 @@ inline namespace cpo {
  * double from_complex = mp_units::magnitude(std::complex{3., 4.});                  // 5
  * @endcode
  *
+ * Generic code calls it to handle whichever vector type its caller uses, as
+ * @ref utility::spherical_vector does when it is built from a Cartesian vector:
+ *
+ * @code{.cpp}
+ * // the unit vector of a direction of travel, for a vector type from any library
+ * template<typename Vector>
+ * Vector direction(const Vector& travel)
+ * {
+ *   return travel / mp_units::magnitude(travel);
+ * }
+ * @endcode
+ *
  * The `magnitude()` member function of a vector quantity calls it on the quantity's value.
  *
  * @param vec a vector, a tensor, or a scalar
@@ -730,9 +742,11 @@ MP_UNITS_DIAGNOSTIC_POP
  *
  * weather_record<float> compact;
  * weather_record<double> precise;
- * // doesn't compile: the fields are real quantities
- * // weather_record<std::complex<double>> bad;
+ * // weather_record<std::complex<double>> bad;  // ❌ the fields are real quantities
  * @endcode
+ *
+ * @tparam T the type being checked
+ * @tparam V a character that `T` admits, or a quantity specification whose character `T` admits
  *
  * @see [Concepts](docs:users_guide/advanced_topics/concepts#RepresentationOf) in the User's Guide
  * @see [Representation Types](docs:users_guide/advanced_topics/representation_types) for the requirements and

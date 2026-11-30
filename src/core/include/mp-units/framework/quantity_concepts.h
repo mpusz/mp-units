@@ -128,9 +128,12 @@ concept QuantityLikeImpl = requires(const T& qty, const Traits<T>::rep& num) {
  * }
  *
  * constexpr quantity speed = avg_speed(220. * km, 2. * h);  // 110 km/h
- * // doesn't compile: the arguments are swapped
- * // auto bad = avg_speed(2. * h, 220. * km);
+ * // auto bad = avg_speed(2. * h, 220. * km);               // ❌ the arguments are swapped
  * @endcode
+ *
+ * @tparam Q the type being checked
+ * @tparam V a quantity specification that the reference of `Q` satisfies @ref ReferenceOf with,
+ * or a character that `Q` has
  *
  * @see [Concepts](docs:users_guide/advanced_topics/concepts#QuantityOf) in the User's Guide
  */

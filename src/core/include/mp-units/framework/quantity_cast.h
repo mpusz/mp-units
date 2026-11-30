@@ -42,21 +42,34 @@ MP_UNITS_EXPORT
 namespace mp_units {
 
 /**
- * Explicit cast of a quantity type
+ * Forces a quantity to another quantity type of the same hierarchy
  *
- * This cast converts only a quantity type. It might be used to force some quantity type
- * conversions that are not implicitly allowed but are allowed explicitly.
- *
- * For example:
+ * The cast doesn't change the value (the unit, the representation type, and the numerical
+ * value of `q` stay the same), only the quantity specification becomes `ToQS`. The cast exists
+ * for two quantities of the same kind on different branches of a hierarchy, such as _distance_
+ * and _height_, which neither an implicit nor an explicit conversion connects:
  *
  * @code{.cpp}
- * auto length = isq::length(42 * m);
- * auto distance = quantity_cast<isq::distance>(length);
+ * // the height a glider with a glide ratio of 40 loses over the distance left to the finish
+ * quantity distance_left = isq::distance(60. * km);
+ * quantity glide_ratio = 40. * one;
+ * // auto lost = isq::height(distance_left / glide_ratio);                  // ❌ a distance isn't a height
+ * quantity lost = quantity_cast<isq::height>(distance_left / glide_ratio);  // 1.5 km
  * @endcode
  *
- * @note This cast does not affect the underlying value of a number stored in a quantity.
+ * The cast also performs every conversion that an explicit conversion does. Where the explicit
+ * conversion compiles, as `isq::width(isq::length(42 * m))` does, prefer it because it is
+ * stricter. Two quantities that share only a dimension, such as _frequency_ and _activity_,
+ * can't be cast.
  *
- * @tparam ToQS a quantity specification to use for a target quantity
+ * @param q the quantity to cast
+ * @return `q` as a quantity of `ToQS`
+ *
+ * @tparam ToQS the quantity specification of the result
+ *
+ * @see @ref utility::castable for testing whether the quantity specifications allow the cast
+ * @see [Quantity Specification Conversions](docs:users_guide/advanced_topics/quantity_spec_conversions#outcomes) for
+ * the rules
  */
 template<QuantitySpec auto ToQS, typename FwdQ, Quantity Q = std::remove_cvref_t<FwdQ>>
   requires(mp_units::utility::castable(Q::quantity_spec, ToQS) ||
@@ -69,21 +82,20 @@ template<QuantitySpec auto ToQS, typename FwdQ, Quantity Q = std::remove_cvref_t
 }
 
 /**
- * Explicit cast of a quantity point type
+ * Forces a quantity point to another quantity type of the same hierarchy
  *
- * This cast converts only a quantity point type. It might be used to force some quantity point type
- * conversions that are not implicitly allowed but are allowed explicitly.
+ * The cast doesn't change the point (the point origin, the unit, the representation type, and
+ * the numerical value of `qp` stay the same), only the quantity specification becomes `ToQS`.
+ * The origin has to suit `ToQS` as well (see @ref PointOriginFor), so a point measured from an
+ * origin of _length_ can be cast to _width_, while one measured from an origin of _height_
+ * can't.
  *
- * For example:
+ * @param qp the point to cast
+ * @return The point `qp` as a point of `ToQS`
  *
- * @code{.cpp}
- * auto length = isq::length(quantity_point{42 * m});
- * auto altitude = quantity_cast<isq::altitude>(length);
- * @endcode
+ * @tparam ToQS the quantity specification of the result
  *
- * @note This cast does not affect the underlying value of a number stored in a quantity point.
- *
- * @tparam ToQS a quantity specification to use for a target quantity point
+ * @see @ref utility::castable for testing whether the quantity specifications allow the cast
  */
 template<QuantitySpec auto ToQS, typename FwdQP, QuantityPoint QP = std::remove_cvref_t<FwdQP>>
   requires(mp_units::utility::castable(QP::quantity_spec, ToQS) ||

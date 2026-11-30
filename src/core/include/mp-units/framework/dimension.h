@@ -109,6 +109,33 @@ struct dimension_interface {
   //   {
   //     return detail::expr_pow<Num, Den, derived_dimension, struct dimension_one>(d);
   //   }
+  /**
+   * Raises a dimension to the `Num/Den` power
+   *
+   * Code rarely computes a dimension because every quantity specification has one already.
+   * A generic function may still compare the dimension it gets with the one it expects:
+   *
+   * @code{.cpp}
+   * // a variance is in the square of the dimension of the value it describes, whatever its kind
+   * template<QuantityPoint QP, Quantity Var>
+   *   requires(Var::dimension == pow<2>(QP::dimension))
+   * void print_estimate(QP value, Var variance)
+   * {
+   *   std::cout << value << " ± " << sqrt(variance) << "\n";
+   * }
+   * @endcode
+   *
+   * @param d the base
+   * @return `d` raised to the `Num/Den` power
+   *
+   * @tparam Num the numerator of the exponent
+   * @tparam Den the denominator of the exponent, which can't be zero
+   * @tparam D the type of the dimension
+   *
+   * @see @ref sqrt for the square root
+   * @see @ref cbrt for the cube root
+   * @see @ref inverse for the power of -1
+   */
   template<std::intmax_t Num, std::intmax_t Den, Dimension D>
     requires(Den != 0)
   [[nodiscard]] friend consteval Dimension auto pow(D d)
@@ -116,15 +143,94 @@ struct dimension_interface {
     return detail::expr_pow<Num, Den, derived_dimension, struct dimension_one>(d);
   }
 
+  /**
+   * Raises a dimension to the integral power `Num`
+   *
+   * @param d the base
+   * @return `d` raised to the power `Num`
+   *
+   * @tparam Num the exponent
+   * @tparam D the type of the dimension
+   *
+   * @see @ref sqrt for the square root
+   * @see @ref cbrt for the cube root
+   * @see @ref inverse for the power of -1
+   */
   template<std::intmax_t Num, Dimension D>
   [[nodiscard]] friend consteval Dimension auto pow(D d)
   {
     return detail::expr_pow<Num, 1, derived_dimension, struct dimension_one>(d);
   }
 
+  /**
+   * Computes the square root of a dimension
+   *
+   * A generic function uses it to compare the dimension it gets with the one it expects:
+   *
+   * @code{.cpp}
+   * // an outlier lies more than three standard deviations from the prediction
+   * template<Quantity Residual, Quantity Var>
+   *   requires(sqrt(Var::dimension) == Residual::dimension)
+   * bool is_outlier(Residual residual, Var variance)
+   * {
+   *   return abs(residual) > 3 * sqrt(variance);
+   * }
+   * @endcode
+   *
+   * @param d the radicand
+   * @return The square root of `d`
+   *
+   * @see @ref cbrt for the cube root
+   * @see @ref pow for any rational power
+   */
   [[nodiscard]] friend consteval Dimension auto sqrt(Dimension auto d) { return pow<1, 2>(d); }
+  /**
+   * Computes the cube root of a dimension
+   *
+   * A type that tracks only the dimension of a value, as in pure dimensional analysis, uses it to
+   * give the dimension of a cube root:
+   *
+   * @code{.cpp}
+   * // a symbolic expression that tracks the dimension of what it computes
+   * template<Dimension auto D>
+   * struct dim_expr {
+   *   std::string text;
+   * };
+   *
+   * template<Dimension auto D>
+   * dim_expr<cbrt(D)> cube_root(const dim_expr<D>& arg) { return {"cbrt(" + arg.text + ")"}; }
+   * @endcode
+   *
+   * @param d the radicand
+   * @return The cube root of `d`
+   *
+   * @see @ref sqrt for the square root
+   * @see @ref pow for any rational power
+   */
   [[nodiscard]] friend consteval Dimension auto cbrt(Dimension auto d) { return pow<1, 3>(d); }
   // `dimension_one` is defined after this interface, so the identity is passed as a type
+  /**
+   * Computes the inverse of a dimension
+   *
+   * A type that tracks only the dimension of a value, as in pure dimensional analysis, uses it to
+   * give the dimension of a reciprocal:
+   *
+   * @code{.cpp}
+   * // a symbolic expression that tracks the dimension of what it computes
+   * template<Dimension auto D>
+   * struct dim_expr {
+   *   std::string text;
+   * };
+   *
+   * template<Dimension auto D>
+   * dim_expr<inverse(D)> reciprocal(const dim_expr<D>& arg) { return {"1 / " + arg.text}; }
+   * @endcode
+   *
+   * @param d the dimension to invert
+   * @return The inverse of `d`
+   *
+   * @see @ref pow for any rational power
+   */
   [[nodiscard]] friend consteval Dimension auto inverse(Dimension auto d)
   {
     return detail::expr_invert<derived_dimension, struct dimension_one>(d);
@@ -173,7 +279,7 @@ struct base_dimension : detail::dimension_interface {
  * as a product of powers of factors corresponding to the base quantities, omitting any numerical factors.
  *
  * Instead of using a raw list of exponents this library decided to use symbolic expression syntax to make types
- * more digestable for the user. The positive exponents are ordered first and all negative exponents are put as a list
+ * more digestible for the user. The positive exponents are ordered first and all negative exponents are put as a list
  * into the `per<...>` class template. If a power of exponent is different than `1` the dimension type is enclosed in
  * `power<Dim, Num, Den>` class template. Otherwise, it is just put directly in the list without any wrapper. There
  * is also one special case. In case all of the exponents are negative than the `dimension_one` being a dimension of
@@ -303,6 +409,31 @@ template<typename CharT, std::output_iterator<CharT> Out, typename... Expr>
 
 }  // namespace detail
 
+/**
+ * Writes the symbol of a dimension to an output iterator
+ *
+ * Use it to append the symbol to text that is being built, or when the formatting is known
+ * only at run time:
+ *
+ * @code{.cpp}
+ * std::string label = "power: ";
+ * dimension_symbol_to(std::back_inserter(label), get_dimension(isq::power), {.char_set = character_set::basic});
+ * // label == "power: L^2MT^-3"
+ * @endcode
+ *
+ * @param out the iterator to write to
+ * @param d the dimension
+ * @param fmt the formatting options
+ * @return The iterator past the last character written
+ *
+ * @tparam CharT the character type of the output
+ * @tparam Out the type of the output iterator
+ * @tparam D the type of the dimension
+ *
+ * @see @ref dimension_symbol for the symbol as a compile-time constant
+ * @see @ref dimension_symbol_formatting for the formatting options
+ * @see [Text Output](docs:users_guide/framework_basics/text_output#dimension_symbol_to) in the User's Guide
+ */
 MP_UNITS_EXPORT template<typename CharT = char, std::output_iterator<CharT> Out, Dimension D>
 constexpr Out dimension_symbol_to(Out out, D d, const dimension_symbol_formatting& fmt = dimension_symbol_formatting{})
 {
@@ -329,6 +460,37 @@ constexpr auto dimension_symbol_result = dimension_symbol_impl<fmt, CharT>(D{});
 }  // namespace detail
 
 // TODO Refactor to `dimension_symbol(D, fmt)` when P1045: constexpr Function Parameters is available
+/**
+ * Returns the symbol of a dimension, generated at compile time
+ *
+ * The formatting is a template argument because the text is generated during compilation.
+ * The view refers to text with static storage duration, so it never dangles.
+ *
+ * @code{.cpp}
+ * constexpr Dimension auto dim_power = get_dimension(isq::power);
+ * constexpr std::string_view symbol = dimension_symbol(dim_power);                                        // L²MT⁻³
+ * constexpr std::string_view portable = dimension_symbol<{.char_set = character_set::basic}>(dim_power);  // L^2MT^-3
+ * @endcode
+ *
+ * It needs no formatting library, so generic code can write the symbol to any stream:
+ *
+ * @code{.cpp}
+ * // a data file records the dimension of each channel, so that a reader can check it before use
+ * template<Quantity Q>
+ * void write_channel_header(std::ostream& os, std::string_view name)
+ * {
+ *   os << name << ' ' << dimension_symbol<{.char_set = character_set::basic}>(Q::dimension) << '\n';
+ * }
+ * @endcode
+ *
+ * @tparam fmt the formatting options
+ * @tparam CharT the character type of the result
+ * @tparam D the type of the dimension
+ *
+ * @see @ref dimension_symbol_to for writing the symbol to an output iterator
+ * @see @ref dimension_symbol_formatting for the formatting options
+ * @see [Text Output](docs:users_guide/framework_basics/text_output#dimension_symbol) in the User's Guide
+ */
 MP_UNITS_EXPORT template<dimension_symbol_formatting fmt = dimension_symbol_formatting{}, typename CharT = char,
                          Dimension D>
 [[nodiscard]] consteval std::basic_string_view<CharT> dimension_symbol(D)

@@ -53,7 +53,7 @@ MP_UNITS_EXPORT_BEGIN
  *
  * auto print = [](auto q) { std::cout << q << '\n'; };
  * si::invoke_with_prefixed(print, 0.05 * m, m);                           // 50 mm
- * si::invoke_with_prefixed(print, 0.05 * m, m, si::prefix_range::full);  // 5 cm
+ * si::invoke_with_prefixed(print, 0.05 * m, m, si::prefix_range::full);   // 5 cm
  * @endcode
  */
 enum class prefix_range {
@@ -66,28 +66,37 @@ enum class prefix_range {
 /**
  * Calls an invocable with a quantity scaled to an automatically selected SI prefix
  *
- * Selects an SI prefix such that the integral part of the quantity's numerical value
- * has at least @c min_integral_digits digits.
+ * We want to print a value that may span many orders of magnitude, such as the voltage of a
+ * discharging capacitor, without a long row of zeros. This function picks the prefix of `u`
+ * from the order of magnitude of `q`, converts `q` to the prefixed unit, and passes the result
+ * to `func`:
  *
- * @tparam Q Quantity type
- * @tparam Func Invocable type that accepts a quantity
- * @tparam U PrefixableUnit type
+ * @code{.cpp}
+ * auto print = [](auto q) { std::cout << q << '\n'; };
+ * si::invoke_with_prefixed(print, 0.001234 * V, V);                                   // 1.234 mV
+ * si::invoke_with_prefixed(print, 1234. * Hz, Hz);                                    // 1.234 kHz
+ * si::invoke_with_prefixed(print, 1234. * Hz, Hz, si::prefix_range::engineering, 2);  // 1234 Hz
+ * @endcode
  *
- * @param func Invocable to call with the scaled quantity
- * @param q Quantity to scale
- * @param u Unit to use as the base for prefix selection
- * @param range Prefix selection mode:
- *              - @c prefix_range::engineering selects only powers of 1000 (kilo, mega, milli, etc.),
- *                resulting in values in range [1.0, 1000)
- *              - @c prefix_range::full selects all SI prefixes including deca, hecto, deci, centi,
- *                resulting in values values in [1.0, 10) within the milli–kilo range, [1.0, 1000) elsewhere
- * @param min_integral_digits Minimum number of digits in the integral part (default: 1)
+ * With @ref prefix_range::engineering, only the prefixes of powers of 1000 are used, and the
+ * numerical value falls in `[1, 1000)`. With @ref prefix_range::full, `c`, `d`, `da`, and `h`
+ * are used too, so a value from `0.001` to below `1000` of `u` gets a single integral digit,
+ * while a larger or a smaller one still falls in `[1, 1000)`. Raising `min_integral_digits`
+ * shifts these ranges up by a power of ten per digit. A zero, a NaN, or an infinity is passed
+ * in `u` without a prefix.
  *
- * @return The result of calling @c func with the scaled quantity
+ * @param func the invocable to call with the scaled quantity
+ * @param q the quantity to scale, with a floating-point representation
+ * @param u the unit to prefix
+ * @param range which prefixes may be chosen
+ * @param min_integral_digits the minimum number of digits of the integral part, at least `1`
+ * @return The result of calling `func` with the scaled quantity
  *
- * @note For @c min_integral_digits=1:
- *       - engineering mode: values displayed in range [1.0, 999.999...]
- *       - full mode: values displayed in range [1.0, 9.999...]
+ * @tparam Q the type of the quantity
+ * @tparam Func the type of the invocable
+ * @tparam U the type of the unit
+ *
+ * @see [Capacitor Time Curve](docs:examples/capacitor_time_curve) for printing a decaying voltage
  */
 template<Quantity Q, std::invocable<Q> Func, PrefixableUnit U, auto Character = quantity_character{}>
   requires RepresentationOf<typename Q::rep, Character> && treat_as_floating_point<typename Q::rep> &&

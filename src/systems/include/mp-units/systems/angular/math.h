@@ -44,6 +44,29 @@ import std;
 MP_UNITS_EXPORT
 namespace mp_units::angular {
 
+/**
+ * Computes the sine of an angle
+ *
+ * The angle may be in any unit of _angle_, which in this system has a dimension of its own, unlike
+ * in the SI. The result is a _dimensionless_ quantity in @ref one:
+ *
+ * @code{.cpp}
+ * // snippet-template: angular
+ * // the eastward part of a velocity on a heading of 30°
+ * quantity heading = 30. * deg;
+ * quantity speed = 12. * (si::metre / si::second);
+ * quantity east = speed * angular::sin(heading);  // 6 m/s
+ * @endcode
+ *
+ * An integral representation is converted to floating point before the angle is converted to
+ * radians, so `angular::sin(90 * deg)` is `1`.
+ *
+ * @param q the angle
+ * @return The sine of `q`
+ *
+ * @see @ref angular::asin for the inverse
+ * @see @ref si::sin for the SI version
+ */
 template<ReferenceOf<angle> auto R, typename Rep>
   requires requires(Rep v) { sin(v); } || requires(Rep v) { std::sin(v); }
 [[nodiscard]] inline QuantityOf<dimensionless> auto sin(const quantity<R, Rep>& q) noexcept
@@ -58,6 +81,29 @@ template<ReferenceOf<angle> auto R, typename Rep>
     return quantity{sin(q.numerical_value_in(radian)), one};
 }
 
+/**
+ * Computes the cosine of an angle
+ *
+ * The angle may be in any unit of _angle_, which in this system has a dimension of its own, unlike
+ * in the SI. The result is a _dimensionless_ quantity in @ref one:
+ *
+ * @code{.cpp}
+ * // snippet-template: angular
+ * // the northward part of a velocity on a heading of 30°
+ * quantity heading = 30. * deg;
+ * quantity speed = 12. * (si::metre / si::second);
+ * quantity north = speed * angular::cos(heading);  // 10.3923 m/s
+ * @endcode
+ *
+ * An integral representation is converted to floating point before the angle is converted to
+ * radians, so `angular::cos(180 * deg)` is `-1`.
+ *
+ * @param q the angle
+ * @return The cosine of `q`
+ *
+ * @see @ref angular::acos for the inverse
+ * @see @ref si::cos for the SI version
+ */
 template<ReferenceOf<angle> auto R, typename Rep>
   requires requires(Rep v) { cos(v); } || requires(Rep v) { std::cos(v); }
 [[nodiscard]] inline QuantityOf<dimensionless> auto cos(const quantity<R, Rep>& q) noexcept
@@ -72,6 +118,28 @@ template<ReferenceOf<angle> auto R, typename Rep>
     return quantity{cos(q.numerical_value_in(radian)), one};
 }
 
+/**
+ * Computes the tangent of an angle
+ *
+ * The angle may be in any unit of _angle_, which in this system has a dimension of its own, unlike
+ * in the SI. The result is a _dimensionless_ quantity in @ref one:
+ *
+ * @code{.cpp}
+ * // snippet-template: angular
+ * // the rise of a road with a slope of 5° over a horizontal distance of 200 m
+ * quantity slope = 5. * deg;
+ * quantity rise = 200. * si::metre * angular::tan(slope);  // 17.4977 m
+ * @endcode
+ *
+ * An integral representation is converted to floating point before the angle is converted to
+ * radians, so `angular::tan(45 * deg)` is close to `1` instead of `0` (the tangent of 45° truncated to 0 rad).
+ *
+ * @param q the angle
+ * @return The tangent of `q`
+ *
+ * @see @ref angular::atan for the inverse
+ * @see @ref si::tan for the SI version
+ */
 template<ReferenceOf<angle> auto R, typename Rep>
   requires requires(Rep v) { tan(v); } || requires(Rep v) { std::tan(v); }
 [[nodiscard]] inline QuantityOf<dimensionless> auto tan(const quantity<R, Rep>& q) noexcept
@@ -86,6 +154,29 @@ template<ReferenceOf<angle> auto R, typename Rep>
     return quantity{tan(q.numerical_value_in(radian)), one};
 }
 
+/**
+ * Computes the arc sine of a dimensionless quantity
+ *
+ * The argument may be in any unit of a _dimensionless_ quantity, such as the ratio of two
+ * lengths, and the result is an angle in @ref angular::radian. In this system an angle has a
+ * dimension of its own, unlike in the SI:
+ *
+ * @code{.cpp}
+ * // snippet-template: angular
+ * // the incline of a 3 m ramp that rises 1.5 m
+ * quantity rise = 1.5 * si::metre;
+ * quantity ramp = 3. * si::metre;
+ * quantity incline = angular::asin(rise / ramp).in(deg);  // 30°
+ * @endcode
+ *
+ * An integral representation is converted to floating point before the call.
+ *
+ * @param q the sine, in `[-1, 1]`
+ * @return The arc sine of `q`, in radians
+ *
+ * @see @ref angular::sin for the inverse
+ * @see @ref si::asin for the SI version
+ */
 template<ReferenceOf<dimensionless> auto R, typename Rep>
   requires requires(Rep v) { asin(v); } || requires(Rep v) { std::asin(v); }
 [[nodiscard]] inline QuantityOf<angle> auto asin(const quantity<R, Rep>& q) noexcept
@@ -100,6 +191,29 @@ template<ReferenceOf<dimensionless> auto R, typename Rep>
     return quantity{asin(q.numerical_value_in(one)), radian};
 }
 
+/**
+ * Computes the arc cosine of a dimensionless quantity
+ *
+ * The argument may be in any unit of a _dimensionless_ quantity, such as the ratio of two
+ * lengths, and the result is an angle in @ref angular::radian. In this system an angle has a
+ * dimension of its own, unlike in the SI:
+ *
+ * @code{.cpp}
+ * // snippet-template: angular
+ * // the angle between the floor and a 5 m ladder whose foot is 2.5 m from the wall
+ * quantity foot = 2.5 * si::metre;
+ * quantity ladder = 5. * si::metre;
+ * quantity incline = angular::acos(foot / ladder).in(deg);  // 60°
+ * @endcode
+ *
+ * An integral representation is converted to floating point before the call.
+ *
+ * @param q the cosine, in `[-1, 1]`
+ * @return The arc cosine of `q`, in radians
+ *
+ * @see @ref angular::cos for the inverse
+ * @see @ref si::acos for the SI version
+ */
 template<ReferenceOf<dimensionless> auto R, typename Rep>
   requires requires(Rep v) { acos(v); } || requires(Rep v) { std::acos(v); }
 [[nodiscard]] inline QuantityOf<angle> auto acos(const quantity<R, Rep>& q) noexcept
@@ -114,6 +228,29 @@ template<ReferenceOf<dimensionless> auto R, typename Rep>
     return quantity{acos(q.numerical_value_in(one)), radian};
 }
 
+/**
+ * Computes the arc tangent of a dimensionless quantity
+ *
+ * The argument may be in any unit of a _dimensionless_ quantity, such as the ratio of two
+ * lengths, and the result is an angle in @ref angular::radian. In this system an angle has a
+ * dimension of its own, unlike in the SI:
+ *
+ * @code{.cpp}
+ * // snippet-template: angular
+ * // the pitch of a roof that rises 3 m over a horizontal run of 4 m
+ * quantity rise = 3. * si::metre;
+ * quantity run = 4. * si::metre;
+ * quantity pitch = angular::atan(rise / run).in(deg);  // 36.8699°
+ * @endcode
+ *
+ * An integral representation is converted to floating point before the call.
+ *
+ * @param q the tangent
+ * @return The arc tangent of `q`, in radians
+ *
+ * @see @ref angular::tan for the inverse
+ * @see @ref si::atan for the SI version
+ */
 template<ReferenceOf<dimensionless> auto R, typename Rep>
   requires requires(Rep v) { atan(v); } || requires(Rep v) { std::atan(v); }
 [[nodiscard]] inline QuantityOf<angle> auto atan(const quantity<R, Rep>& q) noexcept
@@ -128,6 +265,31 @@ template<ReferenceOf<dimensionless> auto R, typename Rep>
     return quantity{atan(q.numerical_value_in(one)), radian};
 }
 
+/**
+ * Computes the arc tangent of `y/x` from two quantities
+ *
+ * The two arguments may be in different units, and are converted to their common unit first.
+ * Their signs select the quadrant, which @ref angular::atan of their ratio can't tell apart. The
+ * result is an angle in @ref angular::radian. In this system an angle has a dimension of its own,
+ * unlike in the SI:
+ *
+ * @code{.cpp}
+ * // snippet-template: angular
+ * // the bearing of a course, measured clockwise from north
+ * quantity east = 10.8 * (si::kilo<si::metre> / non_si::hour);
+ * quantity north = 4. * (si::metre / si::second);
+ * quantity bearing = angular::atan2(east, north).in(deg);  // 36.8699°
+ * @endcode
+ *
+ * An integral representation is converted to floating point before the call.
+ *
+ * @param y the `y` coordinate
+ * @param x the `x` coordinate
+ * @return The angle of the point `(x, y)` from the positive `x` axis, in radians
+ *
+ * @see @ref angular::atan for a ratio
+ * @see @ref si::atan2 for the SI version
+ */
 template<auto R1, typename Rep1, auto R2, typename Rep2>
   requires requires(Rep1 v1, Rep2 v2) {
     typename std::common_type_t<quantity<R1, Rep1>, quantity<R2, Rep2>>;

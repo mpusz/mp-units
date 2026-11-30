@@ -151,6 +151,32 @@ namespace detail {
 
 }  // namespace detail
 
+/**
+ * Converts a quantity of _duration_ to the `std::chrono::duration` of the same representation and unit
+ *
+ * Where the code names a `std::chrono::duration` type, a quantity converts to it implicitly,
+ * as long as the value isn't truncated, e.g., `std::chrono::milliseconds d = 250 * ms;`.
+ * The standard names only a few such types, and all of them count in integers, while most
+ * quantities hold a `double`. For those, the user would have to spell the type out, with the
+ * period worked out from the unit, e.g., `std::chrono::duration<double, std::ratio<3600>>` for
+ * hours. Code that names no type at all, such as `auto` or a function template like
+ * `std::this_thread::sleep_for`, has nothing to convert to. This function returns the
+ * `std::chrono::duration` that matches the quantity: the same representation type, and the
+ * unit as the period.
+ *
+ * @code{.cpp}
+ * constexpr quantity exposure = 2.5 * ms;
+ * std::this_thread::sleep_for(to_chrono_duration(exposure));  // passes a std::chrono::duration<double, std::milli>
+ * @endcode
+ *
+ * @param q the quantity to convert
+ * @return The `std::chrono::duration` holding the value of `q`
+ *
+ * @tparam Q the type of the quantity
+ *
+ * @see @ref to_chrono_time_point for a quantity point
+ * @see [Converting External Quantity Types](docs:how_to_guides/integration/converting_external_quantity_types)
+ */
 template<QuantityOf<isq::duration> Q>
 [[nodiscard]] constexpr auto to_chrono_duration(const Q& q)
 {
@@ -158,6 +184,36 @@ template<QuantityOf<isq::duration> Q>
                                decltype(detail::as_ratio(mp_units::detail::get_canonical_unit(Q::unit).mag))>{q};
 }
 
+/**
+ * Converts a quantity point to the `std::chrono::time_point` of the same clock, representation, and unit
+ *
+ * The point has to be measured from @ref chrono_point_origin of a clock, or from an origin
+ * defined relative to it. Where the code names a `std::chrono::time_point` type, a point
+ * measured from @ref chrono_point_origin converts to it implicitly, as long as the value isn't
+ * truncated, e.g., a point of `int` seconds to `std::chrono::sys_seconds`.
+ * As with @ref to_chrono_duration, the ready-made types such as `std::chrono::sys_seconds`
+ * count in integers, so a point that holds a `double` needs its type spelled out, e.g.,
+ * `std::chrono::time_point<std::chrono::system_clock, std::chrono::duration<double>>`. Code
+ * that names no type, such as `auto` or a function template like
+ * `std::this_thread::sleep_until`, has nothing to convert to, and a point measured from an
+ * origin defined relative to the clock's one has no implicit conversion at all. This function
+ * returns the `std::chrono::time_point` that matches the point: the clock of its origin, the
+ * same representation type, and the unit as the period.
+ *
+ * @code{.cpp}
+ * quantity_point deadline = chrono_point_origin<std::chrono::system_clock> + 1.7e9 * s;
+ * std::this_thread::sleep_until(to_chrono_time_point(deadline));  // passes a time_point of duration<double>
+ * @endcode
+ *
+ * @param qp the point to convert
+ * @return The `std::chrono::time_point` of the same instant
+ *
+ * @tparam QP the type of the quantity point
+ *
+ * @see @ref to_chrono_duration for a quantity
+ * @see @ref chrono_point_origin for the origin of such a point
+ * @see [Converting External Quantity Types](docs:how_to_guides/integration/converting_external_quantity_types)
+ */
 template<QuantityPointOf<isq::time> QP>
   requires is_specialization_of<MP_UNITS_NONCONST_TYPE(QP::absolute_point_origin), chrono_point_origin_>
 [[nodiscard]] constexpr auto to_chrono_time_point(const QP& qp)

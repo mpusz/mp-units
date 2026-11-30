@@ -128,6 +128,27 @@ struct cartesian_tensor_iface {
     return true;
   }
 
+  /**
+   * Computes the inner product of two second-order tensors
+   *
+   * Element `(i, k)` of the result is the sum over `j` of `lhs(i, j) * rhs(j, k)`, the matrix
+   * product. Applying `rhs` and then `lhs` to a vector is the same as applying the result:
+   *
+   * @code{.cpp}
+   * // snippet-template: utility
+   * // two rotations by 90° about the z axis make one by 180°
+   * utility::cartesian_tensor turn_90{0., -1., 0.,
+   *                                   1., 0., 0.,
+   *                                   0., 0., 1.};
+   * utility::cartesian_tensor turn_180 = inner_product(turn_90, turn_90);  // [[-1, 0, 0], [0, -1, 0], [0, 0, 1]]
+   * @endcode
+   *
+   * @param lhs the first factor
+   * @param rhs the second factor
+   * @return The tensor `lhs ⋅ rhs`
+   *
+   * @see @ref scalar_product for the double-dot product, which is a scalar
+   */
   // inner product of two second-order tensors (ISO 80000-2:2019, 2-18.23): (T ⋅ S)_ik = sum_j T_ij S_jk
   template<typename T, std::size_t N, typename U>
     requires requires(const T& t, const U& u, decltype(t * u) v) {
@@ -145,6 +166,28 @@ struct cartesian_tensor_iface {
     });
   }
 
+  /**
+   * Computes the inner product of a second-order tensor and a vector
+   *
+   * Coordinate `i` of the result is the sum over `j` of `lhs(i, j) * rhs[j]`, the product of a
+   * matrix and a column vector. For a stress tensor and the unit normal of a surface, it is the
+   * traction on that surface:
+   *
+   * @code{.cpp}
+   * // snippet-template: utility
+   * utility::cartesian_tensor stress{50., 20., 0.,
+   *                                  20., -10., 0.,
+   *                                  0., 0., 0.};                        // MPa
+   * utility::cartesian_vector normal{1., 0., 0.};
+   * utility::cartesian_vector traction = inner_product(stress, normal);  // [50, 20, 0] MPa
+   * @endcode
+   *
+   * @param lhs the tensor
+   * @param rhs the vector it is applied to
+   * @return The vector `lhs ⋅ rhs`
+   *
+   * @see @ref tensor_product for building a tensor from two vectors
+   */
   // inner product of a second-order tensor and a vector (ISO 80000-2:2019, 2-18.24): (T ⋅ a)_i = sum_j T_ij a_j
   template<typename T, std::size_t N, typename U>
     requires requires(const T& t, const U& u, decltype(t * u) v) {
@@ -161,6 +204,36 @@ struct cartesian_tensor_iface {
     });
   }
 
+  /**
+   * Computes the scalar (double-dot) product of two second-order tensors
+   *
+   * The result is the sum of the products of the corresponding elements, `T : S`. Tensor
+   * quantities have no such function. Call it on their numerical values and multiply what it
+   * returns by the reference of the result, here `isq::energy_density[MJ / m3]`:
+   *
+   * @code{.cpp}
+   * // snippet-template: utility
+   * // the elastic energy stored in a steel rod under uniaxial tension, per unit volume
+   * quantity stress = isq::stress(utility::cartesian_tensor{100., 0., 0.,
+   *                                                         0., 0., 0.,
+   *                                                         0., 0., 0.} * MPa);
+   * quantity strain = isq::strain(utility::cartesian_tensor{5e-4, 0., 0.,
+   *                                                         0., -1.5e-4, 0.,
+   *                                                         0., 0., -1.5e-4} * one);
+   * quantity energy_density = 0.5 * scalar_product(stress.numerical_value_in(MPa), strain.numerical_value_in(one)) *
+   *                           isq::energy_density[MJ / m3];  // 0.025 MJ/m³
+   * @endcode
+   *
+   * For complex elements, the elements of `lhs` are conjugated.
+   *
+   * @param lhs the first factor
+   * @param rhs the second factor
+   * @return The sum of the products of the corresponding elements, with the elements of `lhs`
+   *         conjugated
+   *
+   * @see @ref inner_product for the inner product, which is a tensor
+   * @see @ref magnitude for the Frobenius norm, the square root of `t : t`
+   */
   // scalar (double-dot) product of two second-order tensors (ISO 80000-2:2019, 2-18.25):
   // T : S = sum_i sum_j T_ij S_ij  -> scalar
   template<typename T, std::size_t N, typename U>
@@ -182,6 +255,25 @@ struct cartesian_tensor_iface {
   // the 2×2 tensor in the top-left block of a 3×3, zero-filling the new row and column; `project`
   // keeps that top-left 2×2 block. The zero is the additive identity from a component (`x - x`), so
   // no value-initialization of `T` is required.
+
+  /**
+   * Returns a 3×3 tensor with a 2×2 one in its top-left block and zeros elsewhere
+   *
+   * There is no implicit conversion from a 2D tensor to a 3D one. Use this function, for example,
+   * to take the plane stress in a thin plate, where every element involving z is zero,
+   * into 3D space:
+   *
+   * @code{.cpp}
+   * // snippet-template: utility
+   * utility::cartesian_tensor plate{50., 20.,
+   *                                 20., -10.};       // MPa
+   * utility::cartesian_tensor stress = embed(plate);  // [[50, 20, 0], [20, -10, 0], [0, 0, 0]]
+   * @endcode
+   *
+   * @param t the tensor in the plane
+   *
+   * @see @ref project for the opposite step
+   */
   template<typename T>
   [[nodiscard]] friend constexpr ::mp_units::utility::cartesian_tensor<T, 3> embed(const cartesian_tensor<T, 2>& t)
   {
@@ -189,6 +281,24 @@ struct cartesian_tensor_iface {
     return ::mp_units::utility::cartesian_tensor<T, 3>{t(0, 0), t(0, 1), z, t(1, 0), t(1, 1), z, z, z, z};
   }
 
+  /**
+   * Returns the top-left 2×2 block of a 3×3 tensor
+   *
+   * Every element in the third row or column is dropped. There is no implicit conversion from a
+   * 3D tensor to a 2D one:
+   *
+   * @code{.cpp}
+   * // snippet-template: utility
+   * utility::cartesian_tensor stress{50., 20., 5.,
+   *                                  20., -10., 3.,
+   *                                  5., 3., 8.};          // MPa
+   * utility::cartesian_tensor in_plane = project(stress);  // [[50, 20], [20, -10]]
+   * @endcode
+   *
+   * @param t the tensor in space
+   *
+   * @see @ref embed for the opposite step
+   */
   template<typename T>
   [[nodiscard]] friend constexpr ::mp_units::utility::cartesian_tensor<T, 2> project(const cartesian_tensor<T, 3>& t)
   {
@@ -359,12 +469,56 @@ public:
     return *this;
   }
 
+  /**
+   * Returns the Frobenius norm of a tensor
+   *
+   * It is the square root of the sum of the squared elements, or of their squared moduli for
+   * complex ones. For a stress tensor without a hydrostatic part, `√(3/2)` times the norm is the
+   * von Mises equivalent stress, which a yield criterion compares with the yield strength:
+   *
+   * @code{.cpp}
+   * // snippet-template: utility
+   * // a shaft in pure torsion
+   * utility::cartesian_tensor shear{0., 100., 0.,
+   *                                 100., 0., 0.,
+   *                                 0., 0., 0.};      // MPa
+   * double von_mises = std::sqrt(1.5) * norm(shear);  // 173.205
+   * @endcode
+   *
+   * @param t the tensor
+   *
+   * @see @ref magnitude for the same value under the library's name
+   */
   [[nodiscard]] friend constexpr auto norm(const cartesian_tensor& t)
     requires requires { t.norm(); }
   {
     return t.norm();
   }
 
+  /**
+   * Returns the Frobenius norm of a tensor
+   *
+   * It is the square root of the sum of the squared elements, or of their squared moduli for
+   * complex ones, and so the square root of the double-dot product of the tensor with itself. It
+   * measures how far apart two tensors are:
+   *
+   * @code{.cpp}
+   * // snippet-template: utility
+   * // an iterative solver stops once the stress changes by less than 1 kPa between two steps
+   * utility::cartesian_tensor previous{50., 20., 0.,
+   *                                    20., -10., 0.,
+   *                                    0., 0., 0.};        // MPa
+   * utility::cartesian_tensor current{50.0004, 20.0003, 0.,
+   *                                   20.0003, -10.0002, 0.,
+   *                                   0., 0., 0.};          // MPa
+   * bool converged = magnitude(current - previous) < 1e-3;  // true
+   * @endcode
+   *
+   * @param t the tensor
+   *
+   * @see @ref norm for the same value under the name linear algebra libraries use
+   * @see @ref scalar_product for the double-dot product
+   */
   [[nodiscard]] friend constexpr auto magnitude(const cartesian_tensor& t)
     requires requires { t.norm(); }
   {
@@ -391,6 +545,27 @@ template<typename Arg, typename... Args>
 cartesian_tensor(Arg, Args...)
   -> cartesian_tensor<std::common_type_t<Arg, Args...>, (1 + sizeof...(Args) == 4 ? 2 : 3)>;
 
+/**
+ * Computes the tensor (dyadic) product of two vectors
+ *
+ * Element `(i, j)` of the result is `lhs[i] * rhs[j]`. The tensor product of a real unit vector
+ * with itself projects any vector onto that direction:
+ *
+ * @code{.cpp}
+ * // snippet-template: utility
+ * utility::cartesian_vector normal{0., 0., 1.};
+ * utility::cartesian_tensor projector = tensor_product(normal, normal);         // [[0, 0, 0], [0, 0, 0], [0, 0, 1]]
+ * utility::cartesian_vector velocity{3., 4., 2.};
+ * utility::cartesian_vector along_normal = inner_product(projector, velocity);  // [0, 0, 2]
+ * @endcode
+ *
+ * @param lhs the first factor, which gives the rows
+ * @param rhs the second factor, which gives the columns
+ * @return The second-order tensor `lhs ⊗ rhs`
+ *
+ * @see @ref scalar_product for the scalar (dot) product of two vectors
+ * @see @ref inner_product for applying the result to a vector
+ */
 // tensor (dyadic) product of two vectors (ISO 80000-2:2019, 2-18.21): (a (x) b)_ij = a_i b_j
 // Defined as a free function because both operands are vectors (it is found by ADL on
 // `cartesian_vector`); the result is a second-order tensor of the same dimension.

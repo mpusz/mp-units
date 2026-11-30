@@ -93,6 +93,10 @@ concept Reference = Unit<T> || is_specialization_of<std::remove_const_t<T>, refe
  * constexpr ReferenceOf<isq::power> auto power_reference = power_spec[power_unit];
  * @endcode
  *
+ * @tparam T the type being checked
+ * @tparam QS a quantity specification or a character that the quantity specification of `T`
+ * satisfies @ref QuantitySpecOf with
+ *
  * @see [Concepts](docs:users_guide/advanced_topics/concepts#ReferenceOf) in the User's Guide
  */
 template<typename T, auto QS>

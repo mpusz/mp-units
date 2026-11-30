@@ -219,6 +219,31 @@ template<typename CharT, std::output_iterator<CharT> Out, typename... Expr>
 
 }  // namespace detail
 
+/**
+ * Writes the symbol of a unit to an output iterator
+ *
+ * Use it to append the symbol to text that is being built, or when the formatting is known
+ * only at run time:
+ *
+ * @code{.cpp}
+ * std::string header = "speed [";
+ * unit_symbol_to(std::back_inserter(header), km / h);
+ * header += ']';  // "speed [km/h]"
+ * @endcode
+ *
+ * @param out the iterator to write to
+ * @param u the unit
+ * @param fmt the formatting options
+ * @return The iterator past the last character written
+ *
+ * @tparam CharT the character type of the output
+ * @tparam Out the type of the output iterator
+ * @tparam U the type of the unit
+ *
+ * @see @ref unit_symbol for the symbol as a compile-time constant
+ * @see @ref unit_symbol_formatting for the formatting options
+ * @see [Text Output](docs:users_guide/framework_basics/text_output#unit_symbol_to) in the User's Guide
+ */
 MP_UNITS_EXPORT template<typename CharT = char, std::output_iterator<CharT> Out, Unit U>
 constexpr Out unit_symbol_to(Out out, U u, const unit_symbol_formatting& fmt = unit_symbol_formatting{})
 {
@@ -245,6 +270,36 @@ constexpr auto unit_symbol_result = unit_symbol_impl<fmt, CharT>(U{});
 }  // namespace detail
 
 // TODO Refactor to `unit_symbol(U, fmt)` when P1045: constexpr Function Parameters is available
+/**
+ * Returns the symbol of a unit, generated at compile time
+ *
+ * The formatting is a template argument because the text is generated during compilation.
+ * The view refers to text with static storage duration, so it never dangles.
+ *
+ * @code{.cpp}
+ * constexpr std::string_view symbol = unit_symbol(kg * m / s2);                                        // kg m/s²
+ * constexpr std::string_view portable = unit_symbol<{.char_set = character_set::basic}>(kg * m / s2);  // kg m/s^2
+ * @endcode
+ *
+ * Because the view never dangles, it can serve as a lookup key:
+ *
+ * @code{.cpp}
+ * // exchange rates looked up by the symbols of two currency units
+ * template<Unit auto From, Unit auto To>
+ * double exchange_rate(const std::map<std::pair<std::string_view, std::string_view>, double>& rates)
+ * {
+ *   return rates.at({unit_symbol(From), unit_symbol(To)});
+ * }
+ * @endcode
+ *
+ * @tparam fmt the formatting options
+ * @tparam CharT the character type of the result
+ * @tparam U the type of the unit
+ *
+ * @see @ref unit_symbol_to for writing the symbol to an output iterator
+ * @see @ref unit_symbol_formatting for the formatting options
+ * @see [Text Output](docs:users_guide/framework_basics/text_output#unit_symbol) in the User's Guide
+ */
 MP_UNITS_EXPORT template<unit_symbol_formatting fmt = unit_symbol_formatting{}, typename CharT = char, Unit U>
 [[nodiscard]] consteval std::basic_string_view<CharT> unit_symbol(U)
 {

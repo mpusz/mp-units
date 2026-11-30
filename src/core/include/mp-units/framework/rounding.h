@@ -75,8 +75,9 @@ struct rounded_up_t {
  * integral type accepts only this policy.
  *
  * @code{.cpp}
- * quantity q1 = (1234 * m).in(km, truncated);   // 1 km
- * quantity q2 = (-1234 * m).in(km, truncated);  // -1 km
+ * // code ported from `std::chrono::duration_cast` keeps its rounding towards zero
+ * quantity elapsed = (1'999 * ms).in(s, truncated);  // 1 s
+ * quantity drift = (-1'999 * ms).in(s, truncated);   // -1 s
  * @endcode
  *
  * @see @ref rounded for rounding to the nearest value
@@ -94,8 +95,10 @@ inline constexpr truncated_t truncated{};
  * representation type doesn't accept it.
  *
  * @code{.cpp}
- * quantity q1 = (1567 * m).in(km, rounded);  // 2 km
- * quantity q2 = (2500 * m).in(km, rounded);  // 2 km
+ * // a route length reported to the nearest kilometre
+ * quantity route = 1'567 * m;
+ * quantity reported = route.in(km, rounded);       // 2 km
+ * quantity halfway = (2'500 * m).in(km, rounded);  // 2 km, the even one of 2 km and 3 km
  * @endcode
  *
  * @see @ref truncated for the semantics of `static_cast`
@@ -113,7 +116,9 @@ inline constexpr rounded_t rounded{};
  * representation type doesn't accept it.
  *
  * @code{.cpp}
- * quantity distance = (-1234 * m).in(km, rounded_down);  // -2 km
+ * // the whole second in which an event logged 1234 ms before the trigger falls
+ * quantity offset = -1'234 * ms;
+ * quantity bucket = offset.in(s, rounded_down);  // -2 s
  * @endcode
  *
  * @see @ref truncated for the semantics of `static_cast`
@@ -131,7 +136,9 @@ inline constexpr rounded_down_t rounded_down{};
  * representation type doesn't accept it.
  *
  * @code{.cpp}
- * quantity duration = (1.2345 * s).in<int>(ms, rounded_up);  // 1235 ms
+ * // a timer with millisecond ticks must not fire before the requested timeout
+ * quantity timeout = 1.2345 * s;
+ * quantity ticks = timeout.in<int>(ms, rounded_up);  // 1235 ms
  * @endcode
  *
  * @see @ref truncated for the semantics of `static_cast`
