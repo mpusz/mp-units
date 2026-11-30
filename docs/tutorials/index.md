@@ -56,11 +56,17 @@ Understand points vs quantities:
 - [Bounded Quantity Points](affine_space/bounded_quantity_points.md) (~15 min) - Attaching domain constraints to origins
 - [Custom Contract Handlers](affine_space/custom_contract_handlers.md) (~20 min) - Exception handling for production systems
 - [Frame Projections](affine_space/frame_projections.md) (~20 min) - Converting between independent reference frames
+
+### 5. Measurement Uncertainty (~25 minutes)
+
+Carry measurement uncertainty through a calculation:
+
+- [Uncertainty Propagation](measurement_uncertainty/uncertainty_propagation.md) (~25 min) - Propagate uncertainties and track correlated measurements
 <!-- markdownlint-enable MD013 -->
 
 !!! success "Total time"
 
-    ~255 minutes to complete all tutorials.
+    ~280 minutes to complete all tutorials.
 
 ## What's Next?
 

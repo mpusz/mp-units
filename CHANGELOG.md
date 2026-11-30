@@ -36,6 +36,8 @@ This page documents the version history and changes for the **mp-units** library
 - feat: `hep::lorentz_factor` is defined as `hep::coordinate_time / hep::proper_time`, so
   the ratio of the two times converts to it explicitly
 - feat: `uncertain<T>` representation type added (#464)
+- feat: `uncertain<T, Model>` takes a correlation model, `independent` by default or
+  `tracked<N>`, which follows each measurement through a calculation as a source
 - feat: measured constants declare their standard uncertainty, propagated through unit
   conversions (#464, #820)
 - feat: range-validated quantity points added (bounds policies of point origins)

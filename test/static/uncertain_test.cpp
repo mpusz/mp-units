@@ -30,6 +30,7 @@
 #ifdef MP_UNITS_IMPORT_STD
 import std;
 #else
+#include <array>
 #include <compare>
 #include <complex>
 #include <concepts>
@@ -65,7 +66,7 @@ static_assert(!(uncertain{10., 0.5} < uncertain{10., 0.1}));
 static_assert(!(uncertain{10., 0.1} < uncertain{10., 0.5}));
 static_assert(uncertain{9.9, 5.} < uncertain{10., 0.});
 static_assert(uncertain{10., 0.5} <= 10. && uncertain{10., 0.5} >= 10.);
-static_assert(uncertain{10., 0.5}.uncertainty() != uncertain{10., 0.1}.uncertainty());
+static_assert(uncertain{10., 0.5}.standard_uncertainty() != uncertain{10., 0.1}.standard_uncertainty());
 
 // values with the same central value are equivalent but not interchangeable, so the order is weak
 static_assert(std::same_as<decltype(uncertain<int>{} <=> uncertain<int>{}), std::weak_ordering>);
@@ -154,8 +155,8 @@ static_assert(get_standard_uncertainty(iau::newtonian_constant_of_gravitation) =
 constexpr quantity G_measured = measurement_of(iau::newtonian_constant_of_gravitation);
 static_assert(std::is_same_v<MP_UNITS_NONCONST_TYPE(G_measured),
                              quantity<iau::newtonian_constant_of_gravitation, uncertain<double>>>);
-static_assert(G_measured.numerical_value_ref_in(G_measured.unit).value() == 1.0);
-static_assert(G_measured.numerical_value_ref_in(G_measured.unit).uncertainty() == 0.0);
+static_assert(G_measured.numerical_value_ref_in(G_measured.unit).central_value() == 1.0);
+static_assert(G_measured.numerical_value_ref_in(G_measured.unit).standard_uncertainty() == 0.0);
 
 constexpr quantity G_measured_float = measurement_of<float>(iau::newtonian_constant_of_gravitation);
 static_assert(std::is_same_v<MP_UNITS_NONCONST_TYPE(G_measured_float)::rep, uncertain<float>>);
@@ -391,5 +392,154 @@ static_assert(!reading::is_within_bounds(uncertain{-0.2, 0.5} * kg, scale_zero))
 static_assert(!reading::is_within_bounds(uncertain{1000.1, 0.5} * kg, scale_zero));
 
 }  // namespace bounded_measurements
+
+// The correlation models. `independent` is the default and is what `uncertain<T>` has always been;
+// `tracked` records the sources each value depends on.
+namespace correlation_models {
+
+using mp_units::utility::independent;
+using mp_units::utility::measure;
+using mp_units::utility::measure_correlated;
+using mp_units::utility::source_id;
+using mp_units::utility::source_overflow;
+using mp_units::utility::tracked;
+
+static_assert(std::same_as<uncertain<double>, uncertain<double, independent>>);
+static_assert(sizeof(uncertain<double>) == 2 * sizeof(double));
+// `standard_uncertainty()` keeps returning a reference for the default model, and computes it for `tracked`
+static_assert(std::same_as<decltype(std::declval<const uncertain<double>&>().standard_uncertainty()), const double&>);
+static_assert(
+  std::same_as<decltype(std::declval<const uncertain<double, tracked<>>&>().standard_uncertainty()), double>);
+
+static_assert(RepresentationOf<uncertain<double, tracked<>>, quantity_tensor_order::scalar>);
+static_assert(RepresentationOf<uncertain<float, tracked<4>>, quantity_tensor_order::scalar>);
+
+// `tracked` components are sensitivities, so the element type has to be floating-point
+template<typename T, typename Model>
+concept valid_uncertain = requires { typename uncertain<T, Model>; };
+static_assert(valid_uncertain<int, independent>);
+static_assert(!valid_uncertain<int, tracked<>>);
+template<std::size_t N>
+concept valid_capacity = requires { typename tracked<N>; };
+static_assert(valid_capacity<1> && valid_capacity<255>);
+static_assert(!valid_capacity<0> && !valid_capacity<256>);
+
+// a tracked measurement needs an identity, so it is created by `measure()`, with an explicit
+// `source_id` in constant evaluation
+static_assert(!std::constructible_from<uncertain<double, tracked<>>, double, double>);
+static_assert(!std::constructible_from<uncertain<double, tracked<>>, double, double, source_id>);
+static_assert(std::convertible_to<double, uncertain<double, tracked<>>>);
+template<typename Model, typename Id>
+concept measurable_with_id = requires(Id id) { measure<Model>(1., 0.1, id); };
+static_assert(measurable_with_id<tracked<>, source_id>);
+static_assert(!measurable_with_id<tracked<>, double>);
+static_assert(!measurable_with_id<tracked<>, int>);
+static_assert(!measurable_with_id<independent, source_id>);
+
+// the two models never meet implicitly: an independent value has no identity to be tracked by
+// (`as_measurement` gives it one), and a tracked one would lose its record silently
+static_assert(!std::convertible_to<uncertain<double>, uncertain<double, tracked<>>>);
+static_assert(!std::constructible_from<uncertain<double, tracked<>>, uncertain<double>>);
+static_assert(!std::convertible_to<uncertain<double, tracked<>>, uncertain<double>>);
+static_assert(std::constructible_from<uncertain<double>, uncertain<double, tracked<>>>);
+
+template<typename Lhs, typename Rhs>
+concept addable = requires(const Lhs& lhs, const Rhs& rhs) { lhs + rhs; };
+static_assert(!addable<uncertain<double>, uncertain<double, tracked<>>>);
+static_assert(!addable<uncertain<double, tracked<>>, uncertain<double>>);
+static_assert(!addable<quantity<si::metre, uncertain<double>>, quantity<si::metre, uncertain<double, tracked<>>>>);
+
+// capacities widen implicitly; narrowing or changing the overflow policy is explicit
+static_assert(std::convertible_to<uncertain<double, tracked<4>>, uncertain<double, tracked<8>>>);
+static_assert(!std::convertible_to<uncertain<double, tracked<8>>, uncertain<double, tracked<4>>>);
+static_assert(std::constructible_from<uncertain<double, tracked<4>>, uncertain<double, tracked<8>>>);
+static_assert(
+  !std::convertible_to<uncertain<double, tracked<8>>, uncertain<double, tracked<8, source_overflow::fold>>>);
+static_assert(
+  !std::convertible_to<uncertain<double, tracked<8, source_overflow::fold>>, uncertain<double, tracked<8>>>);
+static_assert(
+  std::same_as<decltype(std::declval<uncertain<double, tracked<4>>>() + std::declval<uncertain<double, tracked<8>>>()),
+               uncertain<double, tracked<8>>>);
+static_assert(std::same_as<std::common_type_t<uncertain<double, tracked<4>>, uncertain<double, tracked<8>>>,
+                           uncertain<double, tracked<8>>>);
+static_assert(std::same_as<std::common_type_t<uncertain<double, tracked<>>, double>, uncertain<double, tracked<>>>);
+static_assert(std::same_as<std::common_type_t<uncertain<float, tracked<>>, uncertain<double, tracked<>>>,
+                           uncertain<double, tracked<>>>);
+
+// a measurement entering a calculation several times is counted once
+static_assert([] {
+  const auto reading = measure(10., 1., source_id{1});
+  return (reading - reading).standard_uncertainty() == 0. && (reading * reading).standard_uncertainty() == 20. &&
+         (reading / reading).standard_uncertainty() == 0. && (reading + reading).standard_uncertainty() == 2.;
+}());
+
+// a copy is the same measurement, not a new one
+static_assert([] {
+  const auto reading = measure(10., 1., source_id{1});
+  const auto copy = reading;
+  return (reading - copy).standard_uncertainty() == 0.;
+}());
+
+// an exact value carries no source
+static_assert([] {
+  const auto reading = measure(10., 1., source_id{1});
+  return (reading + 5.).standard_uncertainty() == 1. && (reading * 3.).standard_uncertainty() == 3. &&
+         (reading + 5.).components().size() == 1;
+}());
+
+// a value that overflowed its capacity still cancels against itself
+static_assert([] {
+  using folding = tracked<2, source_overflow::fold>;
+  const auto first_part = measure<folding>(1., 0.1, source_id{1});
+  const auto second_part = measure<folding>(2., 0.2, source_id{2});
+  const auto third_part = measure<folding>(3., 0.3, source_id{3});
+  const auto sum = first_part + second_part + third_part;
+  return sum.components().size() == 2 && (sum - sum).standard_uncertainty() == 0.;
+}());
+
+// the covariance of a value with itself is its variance
+static_assert([] {
+  const auto reading = measure(10., 2., source_id{1});
+  return covariance(reading, reading) == 4. && covariance(reading, -reading) == -4. &&
+         covariance(reading, measure(1., 1., source_id{2})) == 0.;
+}());
+
+// the component of one measurement, and zero for a measurement the value doesn't depend on
+static_assert([] {
+  const auto base = measure(10., 0.1, source_id{1});
+  const auto height = measure(5., 0.2, source_id{2});
+  const auto area = base * height;
+  return uncertainty_component(area, base) == 0.5 && uncertainty_component(area, height) == 2. &&
+         uncertainty_component(area, measure(1., 1., source_id{3})) == 0. &&
+         uncertainty_component(area, uncertain<double, tracked<>>(4.)) == 0.;
+}());
+
+// correlated inputs in constant evaluation: the covariance of the matrix is reproduced
+static_assert([] {
+  const auto inputs = measure_correlated(std::array{1., 2.}, std::array{std::array{4., 2.}, std::array{2., 10.}},
+                                         std::array{source_id{2}, source_id{1}});
+  return covariance(inputs[0], inputs[1]) == 2. && covariance(inputs[1], inputs[1]) == 10. &&
+         inputs[0].standard_uncertainty() == 2.;
+}());
+
+// correlated inputs cannot hold more sources than a value has room for
+template<typename Model, std::size_t K>
+concept measurable_correlated =
+  requires(const std::array<double, K>& values, const std::array<std::array<double, K>, K>& cov,
+           const std::array<source_id, K>& ids) { measure_correlated<Model>(values, cov, ids); };
+static_assert(measurable_correlated<tracked<2>, 2>);
+static_assert(!measurable_correlated<tracked<1>, 2>);
+static_assert(!measurable_correlated<independent, 2>);
+
+// a value that exceeds its capacity is a contract violation unless folding is asked for
+static_assert(std::same_as<tracked<>, tracked<8, source_overflow::contract>>);
+
+// the measured-constant overload of the customization point is the one `tracked` provides
+static_assert(detail::FoldsMeasuredConstantTerms<uncertain<double, tracked<>>>);
+static_assert(!detail::FoldsConversionUncertainty<uncertain<double, tracked<>>>);
+static_assert(detail::FoldsConversionUncertainty<uncertain<double>>);
+static_assert(!detail::FoldsMeasuredConstantTerms<uncertain<double>>);
+
+}  // namespace correlation_models
 
 }  // namespace

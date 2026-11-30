@@ -221,6 +221,8 @@ nav:
           - "Bounded Quantity Points": tutorials/affine_space/bounded_quantity_points.md
           - "Custom Contract Handlers": tutorials/affine_space/custom_contract_handlers.md
           - "Frame Projections": tutorials/affine_space/frame_projections.md
+      - "Measurement Uncertainty":
+          - "Uncertainty Propagation": tutorials/measurement_uncertainty/uncertainty_propagation.md
   - User's Guide:
       - User's Guide: users_guide/index.md
       - Terms and Definitions: users_guide/terms_and_definitions.md
@@ -309,6 +311,7 @@ nav:
           - capacitor_time_curve: examples/capacitor_time_curve.md
           - hw_voltage: examples/hw_voltage.md
           - weighing_the_earth: examples/weighing_the_earth.md
+          - final_glide_uncertainty: examples/final_glide_uncertainty.md
           - currency: examples/currency.md
           - trade_execution: examples/trade_execution.md
           - strong_angular_quantities: examples/strong_angular_quantities.md

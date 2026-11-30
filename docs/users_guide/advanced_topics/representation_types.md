@@ -849,9 +849,9 @@ does:
                                                                      long double relative_uncertainty)
 {
   using std::hypot;
-  return uncertain(val.value(),
-                   static_cast<value_type>(hypot(static_cast<long double>(val.uncertainty()),
-                                                 static_cast<long double>(val.value()) * relative_uncertainty)));
+  return uncertain(val.central_value(),
+                   static_cast<value_type>(hypot(static_cast<long double>(val.standard_uncertainty()),
+                                                 static_cast<long double>(val.central_value()) * relative_uncertainty)));
 }
 ```
 
