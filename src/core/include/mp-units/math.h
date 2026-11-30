@@ -700,8 +700,12 @@ template<Unit auto To, auto R, auto PO, typename Rep>
 #if MP_UNITS_HOSTED
     using std::floor;
 #endif
+    // `res` may be measured from another origin than `qp`: a point in `deg_C` converted to `K` is
+    // measured from absolute zero
     return ReturnType{
-      quantity{static_cast<Rep>(floor(res.delta_from_zero().numerical_value_ref_in(res.unit))), res.reference}, PO};
+      quantity{static_cast<Rep>(floor(res.quantity_ref_from(res.point_origin).numerical_value_ref_in(res.unit))),
+               res.reference},
+      res.point_origin};
   } else {
     if (res > qp) return res - quantity{representation_values<Rep>::one(), res.reference};
     return res;
@@ -796,8 +800,12 @@ template<Unit auto To, auto R, auto PO, typename Rep>
 #if MP_UNITS_HOSTED
     using std::ceil;
 #endif
+    // `res` may be measured from another origin than `qp`: a point in `deg_C` converted to `K` is
+    // measured from absolute zero
     return ReturnType{
-      quantity{static_cast<Rep>(ceil(res.delta_from_zero().numerical_value_ref_in(res.unit))), res.reference}, PO};
+      quantity{static_cast<Rep>(ceil(res.quantity_ref_from(res.point_origin).numerical_value_ref_in(res.unit))),
+               res.reference},
+      res.point_origin};
   } else {
     if (res < qp) return res + quantity{representation_values<Rep>::one(), res.reference};
     return res;
@@ -897,9 +905,10 @@ template<Unit auto To, auto R, auto PO, typename Rep>
     // reports a tie that is not one: `round<si::metre>(1e300 * m)` arrives here and casts 1e300 to
     // an integer. Such a value is its own rounding, so return it instead of asking which of two
     // equal answers is even.
-    if (!detail::value_fits_in<std::int64_t>(res_low.delta_from_zero().numerical_value_ref_in(To))) return res_low;
+    const auto& low_value = res_low.quantity_ref_from(res_low.point_origin).numerical_value_ref_in(To);
+    if (!detail::value_fits_in<std::int64_t>(low_value)) return res_low;
     // TODO How to extend this to custom representation types?
-    if (static_cast<std::int64_t>(res_low.delta_from_zero().numerical_value_ref_in(To)) & 1) return res_high;
+    if (static_cast<std::int64_t>(low_value) & 1) return res_high;
     return res_low;
   } else if (diff0 < diff1)
     return res_low;

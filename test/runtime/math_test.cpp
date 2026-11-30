@@ -763,6 +763,47 @@ TEST_CASE("math operations", "[math]")
 // `quantity` it is worse than it looks - `>=` rewrites to `(lhs <=> rhs) >= 0` and
 // `partial_ordering::unordered >= 0` is false too. These sections fail loudly when a predicate is
 // flipped.
+TEST_CASE("rounding a quantity point to a unit with another origin", "[math][round]")
+{
+  // 21.7 °C is 294.85 K, and the result is measured from the origin of the target unit
+  SECTION("a floating-point representation")
+  {
+    REQUIRE(floor<si::kelvin>(point<deg_C>(21.7)) == point<K>(294.));
+    REQUIRE(ceil<si::kelvin>(point<deg_C>(21.7)) == point<K>(295.));
+    REQUIRE(round<si::kelvin>(point<deg_C>(21.7)) == point<K>(295.));
+  }
+
+  SECTION("an integral representation")
+  {
+    REQUIRE(floor<si::kelvin>(point<deg_C>(21)) == point<K>(294));
+    REQUIRE(ceil<si::kelvin>(point<deg_C>(21)) == point<K>(295));
+  }
+}
+
+TEST_CASE("rounding a quantity point measured from a user-defined origin", "[math][round]")
+{
+  SECTION("a floating-point representation")
+  {
+    const quantity_point altitude = mean_sea_level + isq::altitude(1500.7 * m);
+    REQUIRE(floor<si::kilo<si::metre>>(altitude) == mean_sea_level + isq::altitude(1. * km));
+    REQUIRE(ceil<si::kilo<si::metre>>(altitude) == mean_sea_level + isq::altitude(2. * km));
+    REQUIRE(round<si::kilo<si::metre>>(altitude) == mean_sea_level + isq::altitude(2. * km));
+    // a tie goes to the even value
+    REQUIRE(round<si::kilo<si::metre>>(mean_sea_level + isq::altitude(2500. * m)) ==
+            mean_sea_level + isq::altitude(2. * km));
+  }
+
+  SECTION("an integral representation")
+  {
+    const quantity_point altitude = mean_sea_level + isq::altitude(1501 * m);
+    REQUIRE(floor<si::kilo<si::metre>>(altitude) == mean_sea_level + isq::altitude(1 * km));
+    REQUIRE(ceil<si::kilo<si::metre>>(altitude) == mean_sea_level + isq::altitude(2 * km));
+    REQUIRE(round<si::kilo<si::metre>>(altitude) == mean_sea_level + isq::altitude(2 * km));
+    REQUIRE(round<si::kilo<si::metre>>(mean_sea_level + isq::altitude(2500 * m)) ==
+            mean_sea_level + isq::altitude(2 * km));
+  }
+}
+
 TEST_CASE("'abs()' and 'sqrt()' postconditions accept what they must", "[math][nan]")
 {
   const auto nan = std::numeric_limits<double>::quiet_NaN();
