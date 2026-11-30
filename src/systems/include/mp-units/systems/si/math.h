@@ -45,7 +45,10 @@ import std;
 MP_UNITS_EXPORT
 namespace mp_units::si {
 template<ReferenceOf<isq::angular_measure> auto R, typename Rep>
-  requires requires(Rep v) { sin(v); } || requires(Rep v) { std::sin(v); }
+  requires requires(const quantity<R, Rep>& q, Rep v) {
+    q.numerical_value_in(radian, truncated);
+    requires requires { sin(v); } || requires { std::sin(v); };
+  }
 [[nodiscard]] inline QuantityOf<dimensionless> auto sin(const quantity<R, Rep>& q) noexcept
 {
   using std::sin;
@@ -59,7 +62,10 @@ template<ReferenceOf<isq::angular_measure> auto R, typename Rep>
 }
 
 template<ReferenceOf<isq::angular_measure> auto R, typename Rep>
-  requires requires(Rep v) { cos(v); } || requires(Rep v) { std::cos(v); }
+  requires requires(const quantity<R, Rep>& q, Rep v) {
+    q.numerical_value_in(radian, truncated);
+    requires requires { cos(v); } || requires { std::cos(v); };
+  }
 [[nodiscard]] inline QuantityOf<dimensionless> auto cos(const quantity<R, Rep>& q) noexcept
 {
   using std::cos;
@@ -73,7 +79,10 @@ template<ReferenceOf<isq::angular_measure> auto R, typename Rep>
 }
 
 template<ReferenceOf<isq::angular_measure> auto R, typename Rep>
-  requires requires(Rep v) { tan(v); } || requires(Rep v) { std::tan(v); }
+  requires requires(const quantity<R, Rep>& q, Rep v) {
+    q.numerical_value_in(radian, truncated);
+    requires requires { tan(v); } || requires { std::tan(v); };
+  }
 [[nodiscard]] inline QuantityOf<dimensionless> auto tan(const quantity<R, Rep>& q) noexcept
 {
   using std::tan;

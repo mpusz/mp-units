@@ -23,12 +23,12 @@
 #ifdef MP_UNITS_IMPORT_STD
 import std;
 #else
+#include <cmath>
 #include <iostream>
 #endif
 #ifdef MP_UNITS_MODULES
 import mp_units;
 #else
-#include <mp-units/math.h>
 #include <mp-units/systems/isq/electromagnetism.h>
 #include <mp-units/systems/si.h>
 #endif
@@ -52,7 +52,7 @@ int main()
 
   std::cout << "Time curve:\n";
   for (auto tt = 0 * ms; tt <= 50 * ms; ++tt) {
-    const QuantityOf<isq::voltage> auto Vt = V0 * exp(-tt / (RR * CC));
+    const QuantityOf<isq::voltage> auto Vt = V0 * std::exp((-tt / (RR * CC)).numerical_value_in(one));
     std::cout << "- at " << tt << " voltage is ";
     si::invoke_with_prefixed([](auto q) { std::cout << q; }, Vt, V);
     std::cout << "\n";

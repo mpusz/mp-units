@@ -142,7 +142,8 @@ $$V(t) = V_0 \cdot e^{-\frac{t}{RC}}$$
 
 ### Dimensional Analysis in Exponential Functions
 
-The library provides `exp()` that works with _dimensionless_ quantities:
+The exponential function takes a number, and `numerical_value_in(one)` gives the number of
+a _dimensionless_ quantity:
 
 ```cpp title="capacitor_time_curve.cpp"hl_lines="18"
 --8<-- "example/capacitor_time_curve.cpp:38:61"
@@ -152,7 +153,9 @@ The library provides `exp()` that works with _dimensionless_ quantities:
 
 1. **RC time constant**: `RR * CC` results in a _time_ quantity (Ω·F = s)
 2. **Dimensionless ratio**: `tt / (RR * CC)` divides _time_ by _time_ → _dimensionless_
-3. **Exponential function**: `exp()` accepts the _dimensionless_ quantity directly
+3. **Exponential function**: `numerical_value_in(one)` gives the number of the
+   _dimensionless_ ratio, and `std::exp` is computed on it. It doesn't compile for a
+   quantity that has a dimension
 4. **Dimension restoration**: Multiplying by `V0` gives the result being a _voltage_ quantity
 
 The library automatically verifies dimensional correctness at compile time, preventing
@@ -222,8 +225,8 @@ The library ensures dimensional correctness at compile time:
 // ✓ Correct: time/time is dimensionless
 QuantityOf<dimensionless> auto dimensionless_arg = -tt / (RR * CC);
 
-// ✗ Won't compile: can't take exp of a dimensional quantity
-// auto wrong = exp(-tt);  // ❌ exp requires dimensionless!
+// ✗ Won't compile: a time has no number in the unit `one`
+// auto wrong = std::exp((-tt).numerical_value_in(one));  // ❌ a duration has no value in one
 ```
 
 This prevents common physics/engineering errors where equations are dimensionally invalid.
