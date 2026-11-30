@@ -103,6 +103,7 @@ quantity distance2 = length.in(km, truncated);            // ✅ 1 km (towards z
 quantity distance3 = length.in(km, rounded);              // ✅ 2 km (nearest, ties to even)
 quantity distance4 = length.in(km, rounded_down);         // ✅ 1 km (towards -infinity)
 quantity distance5 = length.in(km, rounded_up);           // ✅ 2 km (towards +infinity)
+quantity distance6 = floor<km>(1'500. * m);               // ✅ 1 km (a double rounds with floor)
 auto km_count = length.numerical_value_in(km, truncated); // ✅ raw int: 1
 quantity<mm, int> length_mm = length;                     // ✅ OK: 1'500'000 mm (no truncation)
 

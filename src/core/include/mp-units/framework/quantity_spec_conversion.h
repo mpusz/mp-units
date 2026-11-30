@@ -54,6 +54,12 @@ MP_UNITS_EXPORT template<QuantitySpec From, QuantitySpec To>
   return mp_units::detail::convertible(from, to) >= mp_units::detail::conversion_rank::cast;
 }
 
+MP_UNITS_EXPORT template<QuantitySpec QS1, QuantitySpec QS2>
+[[nodiscard]] consteval bool interconvertible(QS1 qs1, QS2 qs2)
+{
+  return mp_units::utility::implicitly_convertible(qs1, qs2) && mp_units::utility::implicitly_convertible(qs2, qs1);
+}
+
 }  // namespace utility
 
 namespace detail {
@@ -94,9 +100,10 @@ template<QuantitySpec From, QuantitySpec To>
 }
 
 template<QuantitySpec QS1, QuantitySpec QS2>
-[[nodiscard]] consteval bool interconvertible(QS1 qs1, QS2 qs2)
+[[deprecated("2.6.0: Use `utility::interconvertible` instead")]] [[nodiscard]] consteval bool interconvertible(QS1 qs1,
+                                                                                                               QS2 qs2)
 {
-  return mp_units::utility::implicitly_convertible(qs1, qs2) && mp_units::utility::implicitly_convertible(qs2, qs1);
+  return mp_units::utility::interconvertible(qs1, qs2);
 }
 
 template<QuantitySpec Q>

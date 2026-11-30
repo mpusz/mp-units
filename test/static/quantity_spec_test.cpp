@@ -559,6 +559,14 @@ static_assert(speed == speed);
 // comparisons of equivalent dimensions (named vs unnamed/derived)
 static_assert(length / length == dimensionless);
 
+// two spellings of the same quantity convert both ways, a child and its parent only one way
+static_assert(utility::interconvertible(speed, length / time));
+static_assert(utility::interconvertible(length / time, speed));
+static_assert(utility::interconvertible(kind_of<length>, length));
+static_assert(!utility::interconvertible(width, length));
+static_assert(!utility::interconvertible(length, width));
+static_assert(!utility::interconvertible(speed, special_speed));
+
 using namespace detail;
 
 using enum conversion_rank;

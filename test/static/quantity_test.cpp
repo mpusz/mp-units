@@ -427,10 +427,11 @@ static_assert((2999 * m).numerical_value_in<long>(km, rounded_down) == 2);
 
 template<typename Integral = quantity<si::metre, int>, typename Floating = quantity<si::metre>>
 concept invalid_numerical_value_in = requires(Integral integral, Floating floating) {
-  requires !requires { integral.template numerical_value_in<int>(km); };  // scaling down truncates
-  requires !requires { floating.template numerical_value_in<int>(mm); };  // a floating-point value narrows
-  requires !requires { integral.template numerical_value_in<int>(s); };   // not a unit of length
-  requires !requires { floating.template numerical_value_in<double>(km, rounded_down); };  // undeliverable
+  requires !requires { integral.template numerical_value_in<int>(km); };              // scaling down truncates
+  requires !requires { floating.template numerical_value_in<int>(mm); };              // a floating-point value narrows
+  requires !requires { integral.template numerical_value_in<int>(s); };               // not a unit of length
+  requires !requires { floating.template numerical_value_in<double>(km, rounded); };  // nothing to round
+  requires !requires { floating.template numerical_value_in<double>(km, rounded_down); };  // nothing to round
 };
 static_assert(invalid_numerical_value_in<>);
 
@@ -636,9 +637,8 @@ static_assert((1.1 * s).in<int>(rounded_up).numerical_value_in(s) == 2);
 // rounding policies for unit and representation type conversions in one step
 static_assert((1.23 * s).in<int>(ms, rounded).numerical_value_in(ms) == 1230);
 
-// a floating-point destination accepts `truncated` (static_cast semantics) and `rounded`
+// a floating-point destination accepts only `truncated` (static_cast semantics)
 static_assert((1.5 * km).in(m, truncated).numerical_value_in(m) == 1500.);
-static_assert((1.5 * km).in(m, rounded).numerical_value_in(m) == 1500.);
 
 // Values at or above 2^52 are already integral, so rounding must return them untouched
 // rather than round-trip them through a narrower integer type.
@@ -651,22 +651,24 @@ static_assert((1567 * m).numerical_value_in(km, rounded) == 2);
 
 template<template<auto, typename> typename Q>
 concept invalid_rounding_policy = requires {
-  // a floating-point destination cannot deliver the directed rounding modes
+  // a floating-point destination keeps the fractional part, so there is nothing to round
+  requires !requires { Q<isq::length[m], double>(2500. * m).in(km, rounded); };
   requires !requires { Q<isq::length[km], double>(2. * km).in(m, rounded_down); };
   requires !requires { Q<isq::length[km], double>(2. * km).in(m, rounded_up); };
   requires !requires { Q<isq::length[m], double>(2. * m).template in<float>(rounded_down); };
+  requires !requires { Q<isq::length[m], int>(2500 * m).template in<double>(km, rounded); };
 };
 static_assert(invalid_rounding_policy<quantity>);
 
 #if MP_UNITS_HOSTED
 // A complex representation has no single value to compare against a rounding boundary, so an
 // adjusting policy is unavailable where rounding would actually happen (an integral destination).
-// Its floating-point conversions round nothing, so `rounded` remains accepted for those.
+// Its floating-point conversions round nothing, so they accept only `truncated`.
 template<typename Policy>
 concept phasor_conversion_valid =
   requires(quantity<isq::voltage_phasor[V], std::complex<double>> q, Policy p) { q.in(mV, p); };
 static_assert(phasor_conversion_valid<truncated_t>);
-static_assert(phasor_conversion_valid<rounded_t>);
+static_assert(!phasor_conversion_valid<rounded_t>);
 static_assert(!phasor_conversion_valid<rounded_down_t>);
 static_assert(!phasor_conversion_valid<rounded_up_t>);
 #endif

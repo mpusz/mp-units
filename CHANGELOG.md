@@ -205,9 +205,10 @@ This page documents the version history and changes for the **mp-units** library
       deprecated
 - refactor: `scale<To>(M, value)` is renamed to `scale_by_magnitude<To>(M, value)`, which
       says what the value is scaled by. The former name is deprecated
-- fix: the displacement between two point origins keeps a named unit that already is the
-      coarsest exact one, so a `-27 cm` origin offset and the point differences across it
-      print in `cm` rather than in `(1/100 m)`
+- feat: cross-origin point differences, and a point minus an origin, re-express an integral
+      origin offset in a coarser exact unit when one is available (#714)
+- fix: a point converts to another origin of its absolute point origin only when its delta
+      from that origin converts
 - refactor: `quantity_from()` and `quantity_from_zero()` of a quantity point are renamed to
       `delta_from()` and `delta_from_zero()`. They return a delta, and once a point is a
       `quantity` too, "quantity from" no longer says which one. The former names are
@@ -692,11 +693,11 @@ This page documents the version history and changes for the **mp-units** library
       or `codata::codata2014::magnetic_constant` for the exact pre-2019 one. These are NOT
       interchangeable with the `hep` constants of the same name, which belong to a
       different system of quantities
-- deprecated: `implicitly_convertible`, `explicitly_convertible` and `castable` in
-      `mp_units`. They are not proposed for standardization and have moved to
-      `mp_units::utility`. ADL doesn't find them there, so qualify the call:
-      `utility::implicitly_convertible(isq::width, isq::length)`. A generic interface
-      should constrain with `QuantityOf` or `QuantityPointOf` instead
+- deprecated: `implicitly_convertible`, `explicitly_convertible`, `castable` and
+      `interconvertible` in `mp_units`. They are not proposed for standardization and
+      have moved to `mp_units::utility`. ADL doesn't find them there, so qualify the
+      call: `utility::implicitly_convertible(isq::width, isq::length)`. A generic
+      interface should constrain with `QuantityOf` or `QuantityPointOf` instead
 - deprecated: `equivalent` in `mp_units`. It is not proposed for standardization and has
       moved to `mp_units::utility`, so qualify the call: `utility::equivalent(N * m, J)`
 - (!) refactor: `get_canonical_unit` moved to `mp_units::detail`. It returned an
@@ -824,7 +825,7 @@ This page documents the version history and changes for the **mp-units** library
         inverse of `point<Unit>(value)`) (#813)
 - (!) feat: rounding policies (`truncated`, `rounded`, `rounded_down`, `rounded_up`) added
         for truncating conversions; passed as the last argument of `in()`, `numerical_value_in()`,
-        and `value_cast()` (#534)
+        and `value_cast()`; a floating-point destination accepts only `truncated` (#534)
 - (!) refactor: `force_in()` and `force_numerical_value_in()` deprecated (use `in()` and
         `numerical_value_in()` with a rounding policy, e.g. `truncated`) (#534)
 - (!) fix: truncating conversions by an irrational factor (e.g. `rad` -> `deg`) now round

@@ -90,7 +90,8 @@ inline constexpr truncated_t truncated{};
 /**
  * Rounding policy that rounds to the nearest value, and to even in halfway cases
  *
- * It has the semantics of `std::chrono::round`.
+ * It has the semantics of `std::chrono::round`. A conversion to a floating-point
+ * representation type doesn't accept it.
  *
  * @code{.cpp}
  * quantity q1 = (1567 * m).in(km, rounded);  // 2 km

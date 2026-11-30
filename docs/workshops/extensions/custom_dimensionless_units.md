@@ -243,9 +243,10 @@ int main()
         `floor<Unit>(q)` and `ceil<Unit>(q)` round to a whole number of the target unit and
         keep the representation type, so they also work on floating-point quantities. The
         `rounded_down` and `rounded_up` policies round the result of a *conversion* to a
-        value the destination type can represent, so they change nothing when that value is
-        already exact. For an integer quantity converted to a coarser unit the two
-        coincide, and `partial.in(carton, rounded_up)` is the cheaper spelling.
+        value the destination type can represent, so a floating-point destination, which
+        already holds the exact value, rejects them. For an integer quantity converted to a
+        coarser unit the two coincide, and `partial.in(carton, rounded_up)` is the cheaper
+        spelling.
 
     ### Beyond physics: Business and logistics applications
 

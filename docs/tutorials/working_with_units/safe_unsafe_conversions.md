@@ -129,7 +129,9 @@ int main()
 ```
 
 **Key insight**: The policy is not paperwork. It is the answer to "which of the two
-neighboring values do I want", and the compiler makes you give it.
+neighboring values do I want", and the compiler makes you give it. A `double` destination
+keeps the fractional part, so it accepts only `truncated`. To round it to whole kilometers,
+use `floor<km>`, `ceil<km>`, or `round<km>`.
 
 ## Challenges
 

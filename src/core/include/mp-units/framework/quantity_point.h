@@ -87,10 +87,12 @@ template<typename FwdQ, detail::PointOrigin PO, Quantity Q = std::remove_cvref_t
 // exactly. Feeding this into the common-unit machinery instead of the unit an origin happens to be
 // stored in produces the most efficient common unit for point differences (e.g. the offset of the
 // Celsius origin stored as `273150 mK` is re-expressed as `5463 (1/20 K)`, so that a temperature
-// point difference is no longer forced down to millikelvins). Displacements that are already an
-// integer number of the coherent unit are left untouched (e.g. a `42 m` origin offset stays `42 m`),
-// and so are those whose unit already is the coarsest one: a named unit reads better than the scaled
-// unit of the same magnitude (e.g. a `-27 cm` origin offset stays in `cm` rather than `(1/100 m)`).
+// point difference is no longer forced down to millikelvins). The displacement is re-expressed only when
+// that unit is an integer multiple greater than one of the unit it is stored in, so it is never finer than the
+// stored unit: a `3 km` origin offset stays `3 km`, a `-27 cm` one stays in `cm` rather than `(1/100 m)`
+// (a named unit reads better than the scaled unit of the same magnitude), and a `5 in` one stays in `in`
+// rather than becoming `127 mm`, which would make a difference of two inch points finer than an inch. An
+// irrational displacement has no such unit and is kept as stored.
 // The displacement between two origins is a compile-time constant, so it is passed as an NTTP.
 template<Quantity auto Q>
 [[nodiscard]] consteval Quantity auto coarsen_origin_displacement()
@@ -103,12 +105,57 @@ template<Quantity auto Q>
   else {
     constexpr auto canonical = mp_units::detail::get_canonical_unit(Q.unit);
     constexpr auto value_in_coherent_unit = mag<detail::abs(v)> * canonical.mag;
-    constexpr Unit auto coarsest = pow<-1>(denominator(value_in_coherent_unit)) * canonical.reference_unit;
-    if constexpr (mp_units::utility::equivalent(coarsest, Q.unit))
+    // The coarsest unit computed below is used only when it is an integer multiple greater than one of the unit
+    // of `Q`: `(1/20 K)` is 50 `mK`, while `m` is no multiple of `km`, nor `mm` of `in`. For an irrational value
+    // (an origin stored in a unit scaled by pi) the product below is irrational, so neither it nor its inverse is
+    // an integer and the value is kept as stored.
+    if constexpr (is_integral(canonical.mag * denominator(value_in_coherent_unit)) ||
+                  !is_integral(pow<-1>(canonical.mag * denominator(value_in_coherent_unit))))
       return Q;
-    else
+    else {
+      constexpr Unit auto coarsest = pow<-1>(denominator(value_in_coherent_unit)) * canonical.reference_unit;
       return Q.in(coarsest, truncated);
+    }
   }
+}
+
+// `true` if `Anc` is `PO` or an origin that `PO` is defined relative to, directly or through others
+template<typename Anc, PointOrigin PO>
+[[nodiscard]] consteval bool is_origin_or_ancestor_of(PO)
+{
+  if constexpr (std::is_same_v<PO, Anc>)
+    return true;
+  else if constexpr (is_derived_from_specialization_of_v<PO, relative_point_origin>)
+    return is_origin_or_ancestor_of<Anc>(PO::_quantity_point_.point_origin);
+  else
+    return false;
+}
+
+// The nearest origin that `PO1` and `PO2` are, or are defined relative to, found by type. `void` when there
+// is none, as for two natural origins that only compare equal.
+template<PointOrigin PO1, PointOrigin PO2>
+[[nodiscard]] consteval auto nearest_common_origin(PO1, PO2)
+{
+  if constexpr (is_origin_or_ancestor_of<PO2>(PO1{}))
+    return std::type_identity<PO2>{};
+  else if constexpr (is_derived_from_specialization_of_v<PO2, relative_point_origin>)
+    return nearest_common_origin(PO1{}, PO2::_quantity_point_.point_origin);
+  else
+    return std::type_identity<void>{};
+}
+
+// The sum of the deltas that define `PO` relative to its ancestor `Anc`. Each is re-expressed in its origin
+// displacement unit before it is added, so that the sum is not computed in the finest unit on the path, where
+// a large integral offset could overflow.
+template<typename Anc, PointOrigin PO>
+[[nodiscard]] consteval Quantity auto offset_from_ancestor(PO)
+{
+  constexpr auto parent = PO::_quantity_point_.point_origin;
+  constexpr auto own = coarsen_origin_displacement<PO::_quantity_point_.delta_from(parent)>();
+  if constexpr (std::is_same_v<MP_UNITS_NONCONST_TYPE(parent), Anc>)
+    return own;
+  else
+    return own + offset_from_ancestor<Anc>(parent);
 }
 
 struct point_origin_interface {
@@ -146,8 +193,22 @@ struct point_origin_interface {
              is_derived_from_specialization_of_v<PO2, relative_point_origin>)
   [[nodiscard]] friend constexpr Quantity auto operator-(PO1, PO2)
   {
+    // Two relative origins are measured along their definitions, from the nearest origin they share, so that
+    // only the units the offsets on that path are stored in take part (`ice_point + 1 deg_F` is `1 deg_F` from
+    // `ice_point`, not a value in the `mK` that `ice_point` is stored in). An absolute operand is that origin.
     constexpr auto raw = [] {
-      if constexpr (is_derived_from_specialization_of_v<PO1, absolute_point_origin>)
+      if constexpr (is_derived_from_specialization_of_v<PO1, relative_point_origin> &&
+                    is_derived_from_specialization_of_v<PO2, relative_point_origin> && !std::is_same_v<PO1, PO2>) {
+        using common = decltype(detail::nearest_common_origin(PO1{}, PO2{}))::type;
+        if constexpr (std::is_void_v<common>)
+          return PO1::_quantity_point_ - PO2::_quantity_point_;
+        else if constexpr (std::is_same_v<PO1, common>)
+          return -detail::offset_from_ancestor<common>(PO2{});
+        else if constexpr (std::is_same_v<PO2, common>)
+          return detail::offset_from_ancestor<common>(PO1{});
+        else
+          return detail::offset_from_ancestor<common>(PO1{}) - detail::offset_from_ancestor<common>(PO2{});
+      } else if constexpr (is_derived_from_specialization_of_v<PO1, absolute_point_origin>)
         return PO1{} - PO2::_quantity_point_;
       else if constexpr (is_derived_from_specialization_of_v<PO2, absolute_point_origin>)
         return PO1::_quantity_point_ - PO2{};
@@ -164,7 +225,7 @@ struct point_origin_interface {
                   is_derived_from_specialization_of_v<PO2, absolute_point_origin>)
       return std::is_same_v<PO1, PO2> ||
              (detail::is_natural_point_origin(po1) && detail::is_natural_point_origin(po2) &&
-              mp_units::interconvertible(get_quantity_spec(po1), get_quantity_spec(po2)));
+              mp_units::utility::interconvertible(get_quantity_spec(po1), get_quantity_spec(po2)));
     else if constexpr (is_derived_from_specialization_of_v<PO1, relative_point_origin> &&
                        is_derived_from_specialization_of_v<PO2, relative_point_origin>)
       return PO1::_quantity_point_ == PO2::_quantity_point_;
@@ -856,13 +917,10 @@ struct quantity_point_iface {
         return qp.quantity_ref_from(PO1);
       else
         return qp.quantity_ref_from(PO1) + (PO1 - quantity_point<R1, PO1, Rep1>::absolute_point_origin);
-    } else {
-      if constexpr (PO1 == po._quantity_point_.point_origin)
-        return qp.quantity_ref_from(PO1) - po._quantity_point_.quantity_ref_from(po._quantity_point_.point_origin);
-      else
-        return qp.quantity_ref_from(PO1) - po._quantity_point_.quantity_ref_from(po._quantity_point_.point_origin) +
-               (PO1 - po._quantity_point_.point_origin);
-    }
+    } else
+      // add the displacement as `PO1 - po` gives it, not as `po` is stored, so that `qp - po` is `qp` minus the
+      // point at zero from `po`: `0 deg_F - ice_point` is `-160 (1/9 K)`, not a value in `(1/9000 K)`
+      return qp.quantity_ref_from(PO1) + (PO1 - po);
   }
 
   // operator- (po - qp)
@@ -1047,6 +1105,42 @@ template<detail::PointOrigin auto PO, Quantity Q, bool Lower>
   }
   return limit;
 }
+
+// `type` is the delta of the point `QP` from the point origin `PO`, before it is converted to the
+// `quantity_type` of a point measured from `PO`. Measured from another origin, its unit, representation
+// type, and quantity specification are the common ones of `QP` and of the displacement of the origins.
+// `own_spec_type` is that delta as a quantity of the specification of `QP`: whether a point converts
+// implicitly depends on its own specification, not on the one the displacement brings in (a height measured
+// from an origin displaced by an altitude stays a height). Both are `void` when there is no such delta, as
+// some compilers (e.g. Clang 16) evaluate the `explicit` specifier of a converting constructor, which names
+// them, before its constraint.
+template<auto PO, typename QP>
+struct delta_from_origin_type {
+  using type = void;
+  using own_spec_type = void;
+};
+
+// The origins are compared only when they share an absolute point origin: comparing two relative origins
+// of different frames compares their points, which is ill-formed.
+template<auto PO, typename QP>
+concept PointOfTheSameFrameAs = QuantityPoint<QP> && (detail::same_absolute_point_origins(PO, QP::point_origin));
+
+template<auto PO, typename QP>
+  requires PointOfTheSameFrameAs<PO, QP> && (PO == QP::point_origin)
+struct delta_from_origin_type<PO, QP> {
+  using type = QP::quantity_type;
+  using own_spec_type = type;
+};
+
+template<auto PO, typename QP>
+  requires PointOfTheSameFrameAs<PO, QP> && (!(PO == QP::point_origin)) && requires(const QP& qp) { qp - PO; }
+struct delta_from_origin_type<PO, QP> {
+  using type = decltype(std::declval<const QP&>() - PO);
+  using own_spec_type = quantity<QP::quantity_spec[type::unit], typename type::rep>;
+};
+
+template<auto PO, typename QP>
+using delta_from_origin_t = delta_from_origin_type<PO, QP>::type;
 
 }  // namespace detail
 
@@ -1304,9 +1398,10 @@ public:
   }
 
   template<QuantityPointOf<absolute_point_origin> QP>
-    requires std::constructible_from<quantity_type, typename QP::quantity_type>
+    requires std::constructible_from<quantity_type, detail::delta_from_origin_t<point_origin, QP>>
   // NOLINTNEXTLINE(google-explicit-constructor, hicpp-explicit-conversions)
-  [[nodiscard]] constexpr explicit(!std::convertible_to<typename QP::quantity_type, quantity_type>)
+  [[nodiscard]] constexpr explicit(
+    !std::convertible_to<typename detail::delta_from_origin_type<point_origin, QP>::own_spec_type, quantity_type>)
     quantity_point(const QP& qp)
       MP_UNITS_PRE_CONSTEVAL_HACK(detail::bounds_precondition<point_origin>(quantity_from_point(qp))) :
       quantity_from_origin_is_an_implementation_detail_(detail::enforce_bounds<point_origin>(quantity_from_point(qp)))
