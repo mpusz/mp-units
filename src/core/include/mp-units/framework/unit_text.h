@@ -253,11 +253,12 @@ MP_UNITS_EXPORT template<unit_symbol_formatting fmt = unit_symbol_formatting{}, 
 
 #if MP_UNITS_HOSTED
 
-MP_UNITS_EXPORT template<typename CharT, typename Traits, Unit U>
-std::basic_ostream<CharT, Traits>& operator<<(std::basic_ostream<CharT, Traits>& os, U u)
+template<typename CharT, typename Traits, Unit U>
+std::basic_ostream<CharT, Traits>& detail::unit_to_stream(std::basic_ostream<CharT, Traits>& os, U u)
 {
-  return detail::to_stream(
-    os, [&](std::basic_ostream<CharT, Traits>& oss) { unit_symbol_to<CharT>(std::ostream_iterator<CharT>(oss), u); });
+  return detail::to_stream(os, [&](std::basic_ostream<CharT, Traits>& oss) {
+    mp_units::unit_symbol_to<CharT>(std::ostream_iterator<CharT>(oss), u);
+  });
 }
 
 #endif  // MP_UNITS_HOSTED

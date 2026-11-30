@@ -640,6 +640,10 @@ This page documents the version history and changes for the **mp-units** library
       moved to `mp_units::utility`, so qualify the call: `utility::equivalent(N * m, J)`
 - (!) refactor: `get_canonical_unit` moved to `mp_units::detail`. It returned an
       implementation detail, and the canonical form of a unit is the library's own choice
+- (!) refactor: the operators that combine a number or a quantity with a reference, such
+      as `42 * m` and `q / s`, and `operator<<` of a dimension and of a unit are hidden
+      friends now, so only argument-dependent lookup finds them. A qualified call such as
+      `mp_units::operator*(42, m)` doesn't compile
 - (!) refactor: `pi_c`, the magnitude constant behind the `pi` unit, is an implementation
       detail now. Use the `pi` unit instead, e.g., `pi * metre` rather than
       `mag<pi_c> * metre`
