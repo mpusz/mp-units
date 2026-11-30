@@ -405,6 +405,17 @@ template<typename LostNum, typename LostDen, typename GainedNum, typename Gained
     return conversion_rank::none;
 }
 
+// How a trade unrelated through the hierarchy relates through the equations; instantiated only for
+// such a trade.
+template<bool Unrelated, typename LostNum, typename LostDen, typename GainedNum, typename GainedDen>
+[[nodiscard]] consteval conversion_rank equation_trade_rank()
+{
+  if constexpr (Unrelated)
+    return detail::single_trade_relation<LostNum, LostDen, GainedNum, GainedDen>();
+  else
+    return conversion_rank::none;
+}
+
 // `lost` holds the declared kinds that From carries in excess of To, and `gained` those that To
 // carries in excess of From. The positive and the negative parts are compared separately, so an
 // angle in a denominator that the target lacks counts as lost. A source `kind_of<K>` is exempt from
@@ -445,14 +456,11 @@ template<typename FromNum, typename FromDen, typename ToNum, typename ToDen, kin
     else
       return false;
   }();
-  // nested so that the equations are compared only for a trade unrelated through the hierarchy
-  constexpr conversion_rank by_equations = [] {
-    if constexpr (unrelated_trade)
-      return detail::single_trade_relation<typename num_diff::num, typename den_diff::num, typename num_diff::den,
-                                           typename den_diff::den>();
-    else
-      return none;
-  }();
+  // a function rather than a second lambda: MSVC 14.5 gives two lambdas in one function template the
+  // same closure type (C2011)
+  constexpr conversion_rank by_equations =
+    detail::equation_trade_rank<unrelated_trade, typename num_diff::num, typename den_diff::num, typename num_diff::den,
+                                typename den_diff::den>();
   if constexpr (unrelated_trade && by_equations == none)
     // one declared kind traded for an unrelated one, like
     // `isq::angular_measure * isq::length -> isq::solid_angular_measure * isq::length`
@@ -815,6 +823,16 @@ template<typename... Ts>
                   detail::defines_equation<kind_root<open_base<expr_type<Ts>>>>()));
 }
 
+// Whether a pairing that ranked `none` is left to the equations; computed only for such a pairing.
+template<bool PairedNone, typename FromFactors, typename ToFactors>
+[[nodiscard]] consteval bool left_to_definitions()
+{
+  if constexpr (PairedNone)
+    return detail::all_defining_kinds(FromFactors{}) && detail::all_defining_kinds(ToFactors{});
+  else
+    return false;
+}
+
 template<typename From, typename To, typename All, kind_source SourceIsKind>
 [[nodiscard]] consteval auto pair_lists()
 {
@@ -831,13 +849,9 @@ template<typename From, typename To, typename All, kind_source SourceIsKind>
         decltype(detail::pair_tree_factors<typename from_split::factors, typename to_split::factors, SourceIsKind>());
       using tail =
         decltype(detail::pair_lists<typename from_split::rest, typename to_split::rest, All, SourceIsKind>());
-      constexpr bool by_definition = [] {
-        if constexpr (matched::rank == none)
-          return detail::all_defining_kinds(typename from_split::factors{}) &&
-                 detail::all_defining_kinds(typename to_split::factors{});
-        else
-          return false;
-      }();
+      // a function rather than a second lambda beside `defers` (MSVC 14.5, C2011)
+      constexpr bool by_definition =
+        detail::left_to_definitions<matched::rank == none, typename from_split::factors, typename to_split::factors>();
       constexpr bool deferrable = matched::rank == cast || matched::rank == none;
       using paired = pairing_result<detail::weaker(matched::rank, tail::rank),
                                     type_list_join<typename matched::from_rest, typename tail::from_rest>,
