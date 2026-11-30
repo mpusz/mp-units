@@ -890,6 +890,37 @@ def fingerprint(files):
     return digest.hexdigest()
 
 
+# The tokens that `code_only` has to recognize to tell a comment from the inside of a literal, and
+# the gaps between them. A number is matched whole, so that a digit separator in `1'000` doesn't
+# start a character literal.
+CODE_TOKEN = re.compile(
+    r"""(?P<keep>(?:u8|[uUL])?R"(?P<delim>[^()\\\s]{0,16})\(.*?\)(?P=delim)"
+              |(?:u8|[uUL])?"(?:[^"\\\n]|\\.)*"
+              |(?:u8|[uUL])?'(?:[^'\\\n]|\\.)*'
+              |\.?\d(?:[eEpP][+-]|'\w|[\w.])*
+              |\w+)
+       |(?P<gap>(?:[ \t\f\v\r]+|//[^\n]*|/\*.*?\*/)+)""",
+    re.VERBOSE | re.DOTALL,
+)
+
+
+def code_only(text):
+    """`text` without its comments and without the whitespace that doesn't separate tokens.
+
+    Two headers that differ only in a comment or in indentation compile to the same thing, so
+    a compile result that depends on one is still valid for the other. A comment counts as a
+    space, as it does for the compiler, so `a/**/b` stays two tokens. Lines are spliced first,
+    as in translation phase 2, so a line comment ending in `\\` takes the next line with it.
+    """
+    text = text.replace("\\\r\n", "").replace("\\\n", "")
+
+    def token(m):
+        return m.group(0) if m.group("keep") is not None else " "
+
+    lines = CODE_TOKEN.sub(token, text).split("\n")
+    return "\n".join(s for line in lines if (s := line.strip()))
+
+
 def pch_cache():
     """Where the precompiled headers are kept between runs."""
     root = (
@@ -997,12 +1028,25 @@ class ResultCache:
         return text.replace(self.ROOT, str(ROOT))
 
     def digest(self, name):
-        """One file's contents, read once per run. `name` is a portable path."""
+        """One file's contents, read once per run. `name` is a portable path.
+
+        A file of this repository counts without its comments, so editing a doc comment in a
+        header everything includes doesn't recompile every sample. A sample inside that
+        comment is in the key of its own compile already. Files outside the repository
+        are hashed as they are, since stripping them would only cost time. A precompiled
+        header still counts every byte (see `fingerprint`).
+        """
         if name not in self.digests:
             path = Path(self.local(name))
-            self.digests[name] = hashlib.sha256(
-                path.read_bytes() if path.exists() else b"<missing>"
-            ).hexdigest()
+            if not path.exists():
+                data = b"<missing>"
+            elif name.startswith(self.ROOT):
+                data = code_only(
+                    path.read_text(encoding="utf-8", errors="surrogateescape")
+                ).encode(errors="surrogateescape")
+            else:
+                data = path.read_bytes()
+            self.digests[name] = hashlib.sha256(data).hexdigest()
         return self.digests[name]
 
     def fingerprint(self, files):
