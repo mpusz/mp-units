@@ -173,7 +173,7 @@ If the arrival height is normally distributed, its standard uncertainty gives th
 probability of arriving with less than 150 m to spare:
 
 ```cpp title="final_glide_uncertainty.cpp"
---8<-- "example/final_glide_uncertainty.cpp:231:236"
+--8<-- "example/final_glide_uncertainty.cpp:198:204"
 ```
 
 ```text
@@ -194,7 +194,7 @@ $\partial h_\text{arrival}/\partial x_i \cdot u(x_i)$, and `uncertainty_componen
 the one that comes from a given measurement, in the unit of the result:
 
 ```cpp title="final_glide_uncertainty.cpp"
---8<-- "example/final_glide_uncertainty.cpp:198:218"
+--8<-- "example/final_glide_uncertainty.cpp:206:225"
 ```
 
 ```text
@@ -236,7 +236,7 @@ time 2.8 m, and the tanks 1.2 m. The same glide with the water known exactly sho
 perfect estimate would buy:
 
 ```cpp title="final_glide_uncertainty.cpp"
---8<-- "example/final_glide_uncertainty.cpp:220:229"
+--8<-- "example/final_glide_uncertainty.cpp:227:236"
 ```
 
 ```text

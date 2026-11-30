@@ -195,8 +195,15 @@ int main()
   std::cout << MP_UNITS_STD_FMT::format("  polar (a·V + b)·V + c  : {::N[.1f]}\n",
                                         arrival_height(glide, polar, sink_rate_horner<measured>));
 
-  // The uncertainty budget: what each measurement contributes, and its share of the variance
+  // With a normal distribution of the result, the chance of arriving lower than a safety margin
   const quantity sigma = standard_uncertainty(arrival);
+  const quantity margin = 150. * m;
+  const quantity expected = central_value(arrival);
+  const quantity z_score = (expected - margin) / sigma;
+  std::cout << MP_UNITS_STD_FMT::format("\nP(arrival < {}) = {:.0f} %\n", margin,
+                                        100. * 0.5 * std::erfc(z_score.numerical_value_in(one) / std::sqrt(2.)));
+
+  // The uncertainty budget: what each measurement contributes, and its share of the variance
   std::cout << "\nuncertainty budget of the arrival height\n";
   const auto show = [&](std::string_view name, const auto& input) {
     const quantity part = uncertainty_component(arrival, input);
@@ -219,21 +226,14 @@ int main()
 
   // How much the rough estimate of the water costs: the same glide with the water known exactly
   const quantity water = dump.water_left();
-  const quantity exact_water = arrival_height(
-    measure_inputs<glide_model>(water.numerical_value_in(L).central_value() * L), polar, sink_rate_horner<measured>);
+  const quantity exact_water =
+    arrival_height(measure_inputs<glide_model>(central_value(water)), polar, sink_rate_horner<measured>);
   std::cout << "\nwhat the water estimate costs\n";
   const auto row = [](const auto& label, const auto& result) {
     std::cout << MP_UNITS_STD_FMT::format("  {:<16} : {::N[.1f]}\n", label, result);
   };
   row(MP_UNITS_STD_FMT::format("{::N[.1f]}", water), arrival);
-  row(MP_UNITS_STD_FMT::format("exactly {::N[.1f]}", water.numerical_value_in(L).central_value() * L), exact_water);
-
-  // With a normal distribution of the result, the chance of arriving lower than a safety margin
-  const quantity margin = 150. * m;
-  const quantity expected = central_value(arrival);
-  const quantity z_score = (expected - margin) / sigma;
-  std::cout << MP_UNITS_STD_FMT::format("\nP(arrival < {}) = {:.0f} %\n", margin,
-                                        100. * 0.5 * std::erfc(z_score.numerical_value_in(one) / std::sqrt(2.)));
+  row(MP_UNITS_STD_FMT::format("exactly {::N[.1f]}", central_value(water)), exact_water);
 
   // Dry tanks and full tanks are both known well: nothing more drips out, or the water reaches the
   // filler cap.
