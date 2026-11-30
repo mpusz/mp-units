@@ -42,14 +42,16 @@ template<Unit U>
 // else the member whose quantity the other member's kind measures. A number and an angle have no
 // common one, but `one` measures an angle, so the common unit of `percent` and `degree` measures
 // `isq::angular_measure`.
+// The conditions name `Q1{}` and `Q2{}`, not the parameters: MSVC 14.52 refuses a parameter in a
+// constant expression even when its type is empty.
 template<QuantitySpec Q1, QuantitySpec Q2>
 [[nodiscard]] consteval QuantitySpec auto common_unit_quantity(Q1 lhs, Q2 rhs)
 {
-  if constexpr (mp_units::detail::have_common_quantity_spec(lhs, rhs))
+  if constexpr (mp_units::detail::have_common_quantity_spec(Q1{}, Q2{}))
     return mp_units::detail::find_common_quantity_spec(lhs, rhs);
-  else if constexpr (mp_units::detail::unit_kind_convertible(mp_units::get_kind(rhs), lhs))
+  else if constexpr (mp_units::detail::unit_kind_convertible(mp_units::get_kind(Q2{}), Q1{}))
     return lhs;
-  else if constexpr (mp_units::detail::unit_kind_convertible(mp_units::get_kind(lhs), rhs))
+  else if constexpr (mp_units::detail::unit_kind_convertible(mp_units::get_kind(Q1{}), Q2{}))
     return rhs;
   else
     return mp_units::detail::find_common_quantity_spec(lhs, rhs);
