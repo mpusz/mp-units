@@ -883,8 +883,8 @@ namespace detail {
 void fold_conversion_uncertainty() = delete;
 
 template<typename T>
-concept FoldsConversionUncertainty = requires(const T& value, long double relative_uncertainty) {
-  { fold_conversion_uncertainty(value, relative_uncertainty) } -> std::convertible_to<T>;
+concept FoldsConversionUncertainty = requires(const T& value, long double factor_uncertainty) {
+  { fold_conversion_uncertainty(value, factor_uncertainty) } -> std::convertible_to<T>;
 };
 
 }  // namespace detail

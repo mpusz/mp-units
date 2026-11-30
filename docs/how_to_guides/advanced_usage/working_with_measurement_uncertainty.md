@@ -194,7 +194,7 @@ Physical constants in **mp-units** are units with exact symbolic magnitudes (see
 For constants that are exact by definition (the SI defining constants, the IAU nominal
 values), that is the whole story. Constants that are *measured* additionally declare their
 uncertainty in one of two forms, whichever their source publishes: the absolute
-`standard_uncertainty` or the unit-invariant `relative_standard_uncertainty`. The absolute
+`uncertainty` or the unit-invariant `relative_uncertainty`. The absolute
 form is the common one, transcribed from the source metrology table:
 
 ```cpp
@@ -203,12 +203,12 @@ form is the common one, transcribed from the source metrology table:
 //   standard uncertainty:  0.000 15 × 10⁻¹¹   -> the metadata below
 inline constexpr struct newtonian_constant_of_gravitation final :
     named_constant<"G", mag_ratio<667'430, 100'000> * mag_power<10, -11> * cubic(si::metre) / si::kilogram / square(si::second),
-                   standard_uncertainty{mag_ratio<15, 10> * mag_power<10, -15> * cubic(si::metre) / si::kilogram / square(si::second)}> {}
+                   uncertainty{mag_ratio<15, 10> * mag_power<10, -15> * cubic(si::metre) / si::kilogram / square(si::second)}> {}
 newtonian_constant_of_gravitation;
 ```
 
 The `(15)` in the concise ISO 80000-6 notation is the *absolute* standard uncertainty
-(`0.000 15 × 10⁻¹¹ m³ kg⁻¹ s⁻²`), and `standard_uncertainty` stores exactly that, spelled
+(`0.000 15 × 10⁻¹¹ m³ kg⁻¹ s⁻²`), and `uncertainty` stores exactly that, spelled
 as a magnitude times a unit of the constant's own dimension. Transcribing the published
 pair verbatim matters: NIST rounds the value and its uncertainty consistently, both to two
 significant digits of the uncertainty, so a definition that stored only the *relative*
@@ -216,7 +216,7 @@ form could not reproduce the published absolute one (deriving it can be off by s
 percent in the last digit, 6.1% for the fine-structure constant). The absolute form is
 what `uncertain<T>` carries, prints, and propagates, so it is the number to get right.
 
-A second wrapper, `relative_standard_uncertainty{mag_ratio<22, 10> * mag_power<10, -5>}`,
+A second wrapper, `relative_uncertainty{mag_ratio<22, 10> * mag_power<10, -5>}`,
 remains available for the cases where the source publishes only the relative form, or
 where the constant's defining unit has no tabulated absolute uncertainty. A measured
 constant declares exactly one of the two. Declaring both is not allowed, because the

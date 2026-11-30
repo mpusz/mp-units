@@ -131,8 +131,8 @@ static_assert(std::is_same_v<decltype(std::declval<uncertain_length>() * std::de
 static_assert(std::is_same_v<decltype(std::declval<uncertain_length>() + std::declval<exact_length>()),
                              quantity<si::metre, uncertain<double>>>);
 
-// only constants defined with an uncertainty wrapper (`relative_standard_uncertainty` or
-// `standard_uncertainty`) are measured constants
+// only constants defined with an uncertainty wrapper (`relative_uncertainty` or
+// `uncertainty`) are measured constants
 static_assert(MeasuredConstant<MP_UNITS_NONCONST_TYPE(iau::newtonian_constant_of_gravitation)>);
 static_assert(!MeasuredConstant<MP_UNITS_NONCONST_TYPE(si::si2019::speed_of_light_in_vacuum)>);
 static_assert(!MeasuredConstant<MP_UNITS_NONCONST_TYPE(iau::nominal_solar_mass_parameter)>);
@@ -275,7 +275,7 @@ static_assert(approx_equal(detail::conversion_relative_uncertainty(sqrt(iau::new
 
 // local constants exercising the tree-walk rules directly
 inline constexpr struct measured_base final :
-    named_constant<"tmb", mag<2> * si::metre, relative_standard_uncertainty{mag_ratio<1, 1> * mag_power<10, -3>}> {
+    named_constant<"tmb", mag<2> * si::metre, relative_uncertainty{mag_ratio<1, 1> * mag_power<10, -3>}> {
 } measured_base;
 
 // an unannotated constant defined in terms of a measured one inherits its uncertainty by recursion
@@ -287,14 +287,14 @@ static_assert(approx_equal(detail::conversion_relative_uncertainty(unannotated_w
 // an annotated constant is NOT recursed: its published uncertainty covers the whole value, so the
 // nested measured constant must not be double-counted (5e-3, not hypot(5e-3, 1e-3))
 inline constexpr struct annotated_wrapper final :
-    named_constant<"taw", mag<3> * measured_base, relative_standard_uncertainty{mag_ratio<5, 1> * mag_power<10, -3>}> {
+    named_constant<"taw", mag<3> * measured_base, relative_uncertainty{mag_ratio<5, 1> * mag_power<10, -3>}> {
 } annotated_wrapper;
 static_assert(approx_equal(detail::conversion_relative_uncertainty(annotated_wrapper, si::metre) * one, 5e-3L * one,
                            1e-6));
 
 // independent measured constants combine in quadrature: u_r = √((1e-3)² + (5e-3)²) ≈ 5.0990e-3
 inline constexpr struct another_measured final :
-    named_constant<"tam", mag<7> * si::second, relative_standard_uncertainty{mag_ratio<5, 1> * mag_power<10, -3>}> {
+    named_constant<"tam", mag<7> * si::second, relative_uncertainty{mag_ratio<5, 1> * mag_power<10, -3>}> {
 } another_measured;
 static_assert(
   approx_equal(detail::conversion_relative_uncertainty(measured_base * another_measured, si::metre* si::second) * one,
@@ -319,7 +319,7 @@ static_assert(utility::equivalent(get_standard_uncertainty(conversion_uncertaint
 inline constexpr struct electron_magnetic_moment final :
     named_constant<symbol_text{u8"μ_e", "mu_e"},
                    -mag_ratio<92'847'646'917, 10'000'000'000> * mag_power<10, -24> * si::joule / si::tesla,
-                   standard_uncertainty{mag_ratio<29, 10> * mag_power<10, -33> * si::joule / si::tesla}> {
+                   uncertainty{mag_ratio<29, 10> * mag_power<10, -33> * si::joule / si::tesla}> {
 } electron_magnetic_moment;
 
 static_assert(MeasuredConstant<MP_UNITS_NONCONST_TYPE(electron_magnetic_moment)>);
@@ -336,7 +336,7 @@ static_assert(detail::magnitude_is_positive<get_relative_standard_uncertainty(el
 // a negative-valued constant declared with the relative form derives a positive absolute one:
 // u(x) = u_r · |x| = 1e-3 · 2 m = 2e-3 m
 inline constexpr struct negative_measured final :
-    named_constant<"tnm", -mag<2> * si::metre, relative_standard_uncertainty{mag_ratio<1, 1> * mag_power<10, -3>}> {
+    named_constant<"tnm", -mag<2> * si::metre, relative_uncertainty{mag_ratio<1, 1> * mag_power<10, -3>}> {
 } negative_measured;
 static_assert(utility::equivalent(get_standard_uncertainty(negative_measured), mag_ratio<2, 1000>* si::metre));
 static_assert(detail::magnitude_is_positive<get_relative_standard_uncertainty(negative_measured)>);
@@ -350,7 +350,7 @@ static_assert(approx_equal(detail::conversion_relative_uncertainty(electron_magn
 // an uncertainty of a different dimension than the constant, or a non-positive one, is not a
 // valid definition
 template<auto U, auto SU>
-concept valid_measured_constant = requires { named_constant<"test", U, standard_uncertainty{SU}>{}; };
+concept valid_measured_constant = requires { named_constant<"test", U, uncertainty{SU}>{}; };
 static_assert(valid_measured_constant<mag<2> * si::metre, mag_ratio<1, 1000> * si::metre>);
 static_assert(!valid_measured_constant<mag<2> * si::metre, mag_ratio<1, 1000> * si::second>);
 static_assert(!valid_measured_constant<mag<2> * si::metre, -mag_ratio<1, 1000> * si::metre>);

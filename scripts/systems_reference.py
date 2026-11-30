@@ -168,7 +168,7 @@ class Constant:
     # "mag_ratio<22, 10> * mag_power<10, -5>"); empty for constants that are exact by definition
     relative_standard_uncertainty: str = ""
     # Absolute standard uncertainty expression for a measured constant declared with the
-    # `standard_uncertainty` wrapper (e.g., "mag_ratio<15, 10> * mag_power<10, -15> * m3 / kg /
+    # `uncertainty` wrapper (e.g., "mag_ratio<15, 10> * mag_power<10, -15> * m3 / kg /
     # s2"); empty when the constant is exact or declares the relative form instead
     standard_uncertainty: str = ""
     namespace: str = ""
@@ -1235,8 +1235,8 @@ class SystemsParser:
                 result.append(char)
         return "".join(result).strip()
 
-    _RSU_MARKER = ", relative_standard_uncertainty{"
-    _SU_MARKER = ", standard_uncertainty{"
+    _RSU_MARKER = ", relative_uncertainty{"
+    _SU_MARKER = ", uncertainty{"
 
     def _metadata_marker_index(self, definition: str) -> int:
         """Index of the first uncertainty-wrapper argument, or -1 when there is none."""
@@ -1253,7 +1253,7 @@ class SystemsParser:
     def _strip_constant_metadata(self, definition: str) -> str:
         """Drop trailing `named_constant` metadata arguments from a definition.
 
-        Metadata such as `relative_standard_uncertainty{...}` or `standard_uncertainty{...}`
+        Metadata such as `relative_uncertainty{...}` or `uncertainty{...}`
         describes the constant, not how its value is defined, so it gets its own column rather
         than sharing "Definition".
         """

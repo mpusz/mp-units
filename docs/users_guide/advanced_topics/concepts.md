@@ -115,8 +115,8 @@ Such units can be passed as an argument to a `prefixed_unit` class template.
 ### `MeasuredConstant<T>` { #MeasuredConstant }
 
 `MeasuredConstant` concept is satisfied by the physical constants that are measured rather
-than exact by definition, which are the ones defined with a `standard_uncertainty` or a
-`relative_standard_uncertainty` argument to the `named_constant` class template. A constant
+than exact by definition, which are the ones defined with a `uncertainty` or a
+`relative_uncertainty` argument to the `named_constant` class template. A constant
 declares exactly one of the two, whichever form its source publishes. For such constants
 `get_standard_uncertainty(constant)` and `get_relative_standard_uncertainty(constant)`
 each return the declared form or derive the other one from it, and

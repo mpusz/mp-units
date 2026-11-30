@@ -687,12 +687,12 @@ public:
    * @see [Measurement Uncertainty](docs:how_to_guides/advanced_usage/working_with_measurement_uncertainty)
    */
   [[nodiscard]] friend constexpr uncertain fold_conversion_uncertainty(const uncertain& val,
-                                                                       long double relative_uncertainty)
+                                                                       long double factor_uncertainty)
   {
     using std::hypot;
     return uncertain(val.value(),
                      static_cast<value_type>(hypot(static_cast<long double>(val.uncertainty()),
-                                                   static_cast<long double>(val.value()) * relative_uncertainty)));
+                                                   static_cast<long double>(val.value()) * factor_uncertainty)));
   }
 
   /**
@@ -1295,7 +1295,7 @@ template<std::floating_point T>
  *        `L` options reach the underlying formatter of `T`
  */
 template<std::floating_point T, typename ValueFormatter>
-[[nodiscard]] std::string format_concise(T value, T uncertainty, int sig_digits, char type, char sign,
+[[nodiscard]] std::string format_concise(T value, T uncertainty_value, int sig_digits, char type, char sign,
                                          const ValueFormatter& format_value)
 {
   using std::isfinite;
@@ -1313,18 +1313,18 @@ template<std::floating_point T, typename ValueFormatter>
   };
 
   // Neither component can be quoted to a common decimal place, so fall back to the `±` form.
-  if (!isfinite(value) || !isfinite(uncertainty))
-    return with_sign(MP_UNITS_STD_FMT::format("{} ± {}", value, uncertainty));
+  if (!isfinite(value) || !isfinite(uncertainty_value))
+    return with_sign(MP_UNITS_STD_FMT::format("{} ± {}", value, uncertainty_value));
 
   // Without an uncertainty there is no rounding rule; keep every digit the value shows.
-  if (uncertainty == representation_values<T>::zero()) {
+  if (uncertainty_value == representation_values<T>::zero()) {
     std::string text = MP_UNITS_STD_FMT::format("{}", value);
     const auto exp_pos = text.find_first_of("eE");
     text.insert(exp_pos == std::string::npos ? text.size() : exp_pos, "(0)");
     return with_sign(std::move(text));
   }
 
-  const scientific_parts unc = round_significant(shortest_decimal(uncertainty), sig_digits);
+  const scientific_parts unc = round_significant(shortest_decimal(uncertainty_value), sig_digits);
   const int place = unc.exponent - (sig_digits - 1);
   const int value_exponent = split_scientific(fmt_sci(value, 6)).exponent;
 
