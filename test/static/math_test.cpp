@@ -60,6 +60,16 @@ concept invalid_math_arguments = requires {
 };
 static_assert(invalid_math_arguments<2. * m, 2. * s>);
 
+// a number converts to an angle only explicitly, so a trigonometric function doesn't take one
+template<auto Number, auto Length>
+concept invalid_trig_arguments = requires {
+  requires !requires { si::sin(Number); };
+  requires !requires { si::cos(Number); };
+  requires !requires { si::tan(Number); };
+  requires !requires { si::sin(Length); };  // not an angle
+};
+static_assert(invalid_trig_arguments<0.5 * one, 2. * m>);
+
 #if __cpp_lib_constexpr_cmath || MP_UNITS_COMP_GCC
 
 template<auto One>
