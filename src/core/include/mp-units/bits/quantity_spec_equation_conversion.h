@@ -684,7 +684,7 @@ template<typename F, typename FromRest, typename ToPre, typename ToPost, kind_so
     constexpr conversion_rank pair = [] {
       if constexpr (OpenFactor<from_base> || OpenFactor<to_base>)
         return detail::convertible_named<
-          conditional<OpenFactor<from_base>, kind_root<open_base<from_base>>, open_base<from_base>>, open_base<to_base>,
+          conditional<OpenFactor<from_base>, kind_root<from_base>, from_base>, open_base<to_base>,
           OpenFactor<from_base> && SourceIsKind == not_a_kind ? quantity_kind : SourceIsKind>();
       else if constexpr (SourceIsKind != not_a_kind && !std::is_same_v<kind_root<from_base>, struct dimensionless>)
         return detail::convertible_named<kind_root<from_base>, to_base, SourceIsKind>();
@@ -837,22 +837,20 @@ template<typename Root, typename Factors, typename... Ts>
 // (`angular_measure`, so also `phase_angle`, against `solid_angular_measure`) are not decided by their
 // positions when those rank `none`. They are left unpaired, so that their equations are expanded,
 // and the kind boundary relates the two kinds through those equations.
+template<typename List>
+constexpr bool all_defining_kinds = false;
+
 template<typename... Ts>
-[[nodiscard]] consteval bool all_defining_kinds(type_list<Ts...>)
-{
-  return (... && (DeclaredKind<kind_root<open_base<expr_type<Ts>>>> &&
-                  detail::defines_equation<kind_root<open_base<expr_type<Ts>>>>()));
-}
+constexpr bool all_defining_kinds<type_list<Ts...>> =
+  (... && (DeclaredKind<kind_root<expr_type<Ts>>> && detail::defines_equation<kind_root<expr_type<Ts>>>()));
 
 // Whether a pairing that ranked `none` is left to the equations; computed only for such a pairing.
 template<bool PairedNone, typename FromFactors, typename ToFactors>
-[[nodiscard]] consteval bool left_to_definitions()
-{
-  if constexpr (PairedNone)
-    return detail::all_defining_kinds(FromFactors{}) && detail::all_defining_kinds(ToFactors{});
-  else
-    return false;
-}
+constexpr bool left_to_definitions = false;
+
+template<typename FromFactors, typename ToFactors>
+constexpr bool left_to_definitions<true, FromFactors, ToFactors> =
+  all_defining_kinds<FromFactors> && all_defining_kinds<ToFactors>;
 
 template<typename From, typename To, typename All, kind_source SourceIsKind>
 [[nodiscard]] consteval auto pair_lists()
@@ -870,9 +868,9 @@ template<typename From, typename To, typename All, kind_source SourceIsKind>
         decltype(detail::pair_tree_factors<typename from_split::factors, typename to_split::factors, SourceIsKind>());
       using tail =
         decltype(detail::pair_lists<typename from_split::rest, typename to_split::rest, All, SourceIsKind>());
-      // a function rather than a second lambda beside `defers` (MSVC 14.5, C2011)
+      // a variable template rather than a second lambda beside `defers` (MSVC 14.5, C2011)
       constexpr bool by_definition =
-        detail::left_to_definitions<matched::rank == none, typename from_split::factors, typename to_split::factors>();
+        detail::left_to_definitions<matched::rank == none, typename from_split::factors, typename to_split::factors>;
       constexpr bool deferrable = matched::rank == cast || matched::rank == none;
       using paired = pairing_result<detail::weaker(matched::rank, tail::rank),
                                     type_list_join<typename matched::from_rest, typename tail::from_rest>,
@@ -1049,19 +1047,25 @@ template<typename To, typename FromNum, typename FromDen, typename ToNum, typena
 // Whether `Q` is a twin of some quantity: its equation has, in the numerator and to the first power, a
 // factor of another tree of the same dimension. Computed once per quantity, so that sides without a
 // twin, nearly all of them, skip the check.
+template<typename Base, typename Num>
+constexpr bool has_twin_factor = false;
+
+template<typename Base, typename... Ts>
+constexpr bool has_twin_factor<Base, type_list<Ts...>> =
+  (... ||
+   (!is_specialization_of_power<Ts> && !std::is_same_v<hierarchy_root<expr_type<Ts>>, hierarchy_root<Base>> &&
+    std::is_same_v<MP_UNITS_NONCONST_TYPE(dimension_of<expr_type<Ts>>), MP_UNITS_NONCONST_TYPE(dimension_of<Base>)>));
+
 template<typename Q>
-constexpr bool is_twin_quantity = [] {
-  using base = open_base<Q>;
-  if constexpr (!HasEquation<base>)
-    return false;
-  else
-    return []<typename... Ts>(type_list<Ts...>) {
-      return (... || (!is_specialization_of_power<Ts> &&
-                      !std::is_same_v<hierarchy_root<expr_type<Ts>>, hierarchy_root<base>> &&
-                      std::is_same_v<MP_UNITS_NONCONST_TYPE(dimension_of<expr_type<Ts>>),
-                                     MP_UNITS_NONCONST_TYPE(dimension_of<base>)>));
-    }(typename equation_of<base>::_num_{});
-}();
+constexpr bool is_twin_quantity = false;
+
+template<HasEquation Q>
+  requires(!OpenFactor<Q>)
+constexpr bool is_twin_quantity<Q> = has_twin_factor<Q, typename equation_of<Q>::_num_>;
+
+// an open factor is a twin when the quantity it wraps is
+template<typename N>
+constexpr bool is_twin_quantity<open_factor<N>> = is_twin_quantity<N>;
 
 template<typename List>
 constexpr bool any_twin_quantity = false;
