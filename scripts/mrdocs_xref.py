@@ -73,6 +73,9 @@ _REF = re.compile(r"\]\[([A-Za-z_]\w*(?:::[\w~+\-*/%^&|!=<>\[\]()]+)+)\]")
 # generator emits ProperDocs directory URLs, relative to where the page is *served*.
 _HEADING = re.compile(r"^## (.+)$", re.MULTILINE)
 _MEMBER_LINK = re.compile(r'href="([^":#?]+/)"')
+# An overload set's page, and the "more" link it gives each of its overloads.
+_SYNOPSES = "\n## Synopses\n"
+_OVERLOAD_LINK = re.compile(r'<span class="small"><a href="([^":#?]+/)">')
 
 # An example from a doc comment. MrDocs emits it as raw HTML, which Pygments
 # never sees: highlighting happens while the Markdown is rendered, and by then
@@ -131,6 +134,8 @@ class _Corpus:
     categories: dict[str, list[tuple[str, str]]] = field(default_factory=dict)
     #: symbol page uri -> the category heading it is listed under
     category_of: dict[str, str] = field(default_factory=dict)
+    #: overload page uri -> the page of the overload set it belongs to
+    set_of: dict[str, str] = field(default_factory=dict)
     #: namespace page uri -> the nav section that holds it
     sections: dict[str, Any] = field(default_factory=dict)
 
@@ -140,6 +145,7 @@ class _Corpus:
         self.namespaces.clear()
         self.categories.clear()
         self.category_of.clear()
+        self.set_of.clear()
         self.sections.clear()
 
     def page_uri(self, base: str) -> str:
@@ -248,6 +254,29 @@ def _load_categories(corpus: _Corpus) -> None:
                 corpus.category_of.setdefault(
                     corpus.page_uri(served), heading.group(1).strip()
                 )
+    _load_overload_sets(corpus)
+
+
+def _load_overload_sets(corpus: _Corpus) -> None:
+    """The overload set each overload's own page belongs to.
+
+    A namespace page lists an overload set once, linking to the set's page, so
+    the pages of the individual overloads appear in no category. Each set page
+    links to its overloads, and that is where the hook learns which set an
+    overload page belongs to.
+    """
+    for uri in list(corpus.category_of):
+        path = corpus.docs_dir / uri
+        if not path.is_file():
+            continue
+        text = path.read_text(encoding="utf-8")
+        if _SYNOPSES not in text:
+            continue
+        # `a/b/name.md` is served from `a/b/name/`.
+        here = uri[: -len(".md")]
+        for link in _OVERLOAD_LINK.finditer(text):
+            served = posixpath.normpath(posixpath.join(here, link.group(1)))
+            corpus.set_of.setdefault(corpus.page_uri(served), uri)
 
 
 # --------------------------------------------------------------------------
@@ -379,6 +408,79 @@ def _wrap_in_ancestors(corpus: _Corpus, page, chain: list[str], scope: str):
         touched.append(ancestor)
         node = wrapper
     return node, touched
+
+
+# What may follow the parameter list of a function declaration, which tells it
+# apart from a call of the same name inside the return type (`quantity<cbrt(R), Rep>`).
+_AFTER_PARAMS = re.compile(r"\s*(?:const\b|noexcept\b|requires\b|->|=|;|$)")
+
+
+def _short_signature(markdown: str, name: str) -> str:
+    """`name(type, ...)` for the first synopsis on an overload's page.
+
+    The overloads of one set share a name, so the sidebar tells them apart by
+    their parameters. Each parameter is shortened to the name of its type, as
+    `quantity_point` for `quantity_point<R, PO, Rep> const& qp`, which is enough
+    to choose by and keeps the entry on one line. Empty if nothing matches.
+    """
+    synopsis = _SYNOPSIS.search(markdown)
+    if not synopsis:
+        return ""
+    text = html.unescape(re.sub(r"<[^>]+>", "", synopsis.group(2)))
+    for match in re.finditer(rf"\b{re.escape(name)}\(", text):
+        # a call inside a requires-expression is not the declaration
+        if text.count("{", 0, match.start()) != text.count("}", 0, match.start()):
+            continue
+        depth, params, current = 1, [], ""
+        for end in range(match.end(), len(text)):
+            char = text[end]
+            depth += char in "<([{"
+            depth -= char in ">)]}"
+            if depth == 0:
+                break
+            if char == "," and depth == 1:
+                params.append(current)
+                current = ""
+            else:
+                current += char
+        else:
+            continue
+        if not _AFTER_PARAMS.match(text, end + 1):
+            continue
+        params.append(current)
+        types = []
+        for param in (p.split("=")[0].strip() for p in params):
+            if not param:
+                continue
+            words = [
+                w
+                for w in re.findall(r"[\w:.]+", re.sub(r"<.*>", "", param))
+                if w not in ("const", "volatile")
+            ]
+            # the last word names the parameter, unless the type is all there is
+            types.append(words[-2] if len(words) > 1 else words[0] if words else param)
+        return f"{name}({', '.join(types)})"
+    return ""
+
+
+def _nest_in_overload_set(page, set_uri: str):
+    """Nest an overload's page under a row for its set that links to the set's page.
+
+    The set's page is the row itself rather than a child of it, so the name is
+    not listed twice, and the overload's entry carries its parameters, because
+    the overloads of one set would otherwise read alike.
+    """
+    found = _corpus.files.get_file_from_path(set_uri) if _corpus.files else None
+    set_page = getattr(found, "page", None)
+    name = (page.title or "").rsplit("::", 1)[-1]
+    page.title = _short_signature(page.markdown or "", name) or page.title
+    title = (getattr(set_page, "title", None) or name).rsplit("::", 1)[-1]
+    index = Link(title=title, url=_page_url(set_uri))
+    index.is_index = True
+    wrapper = Section(title=title, children=[index, page])
+    index.parent = wrapper
+    page.parent = wrapper
+    return wrapper, [page]
 
 
 def _category_nodes(corpus: _Corpus, ns_uri: str, active: str, node) -> list:
@@ -839,7 +941,16 @@ def on_page_context(context, page, config, nav, **kwargs):
     page.title = _relative_to(page.title or "", scope) or page.title
 
     chain = _ancestor_chain(_corpus, src_uri, ns_uri) if ns_uri else []
-    node, touched = _wrap_in_ancestors(_corpus, page, chain, scope)
+    set_uri = (
+        _corpus.set_of.get(chain[0])
+        if chain and chain[0] not in _corpus.category_of
+        else None
+    )
+    if set_uri:
+        node, touched = _nest_in_overload_set(page, set_uri)
+        chain.insert(0, set_uri)
+    else:
+        node, touched = _wrap_in_ancestors(_corpus, page, chain, scope)
 
     category = _corpus.category_of.get(chain[0] if chain else src_uri)
     if category:

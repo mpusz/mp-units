@@ -1,0 +1,42 @@
+{{!--
+    Renders the documentation for a symbol.
+
+    Overrides the stock template only to reorder the sections that describe a call: template
+    parameters, then parameters, then the return value, the order in which a reader meets them in
+    the synopsis and the one cppreference uses. Stock MrDocs puts Return Value first.
+
+    An overload set's page leaves those sections out. MrDocs merges them across the overloads
+    without saying which overload each entry belongs to, and every overload's own page already
+    has them (proposed upstream as cppalliance/mrdocs#1387). Keep the rest in sync with the pinned
+    release when upgrading it.
+--}}
+{{#> markup/section name="symbol"}}
+{{> symbol/section/header}}
+{{> symbol/section/synopsis}}
+{{> symbol/section/attribute-admonitions ~}}
+{{> symbol/section/function-object-admonition}}
+{{> symbol/section/hidden-friend-admonition}}
+{{> symbol/section/description}}
+{{> symbol/section/base-classes}}
+{{> symbol/section/protected-base-classes}}
+{{> symbol/section/members}}
+{{> symbol/section/specializations}}
+{{> symbol/section/deduction-guides}}
+{{> symbol/section/friends}}
+{{> symbol/section/using-directives}}
+{{> symbol/section/non-member-functions}}
+{{> symbol/section/derived-classes}}
+{{> symbol/section/introduced-symbols}}
+{{#unless (eq symbol.kind "overloads")}}
+{{> symbol/section/noexcept-specification}}
+{{> symbol/section/exceptions}}
+{{> symbol/section/template-parameters}}
+{{> symbol/section/parameters}}
+{{> symbol/section/return-value}}
+{{> symbol/section/preconditions}}
+{{> symbol/section/postconditions}}
+{{/unless}}
+{{> symbol/section/see-also}}
+{{> symbol/section/recursive-index}}
+{{> symbol/section/footnotes}}
+{{/markup/section}}

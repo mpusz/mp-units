@@ -1,0 +1,15 @@
+{{! Synopsis: where the symbol is declared plus its signature(s).
+
+    Overrides the stock template, which prints one "Declared in" above an overload set: the header
+    of its first overload, which is wrong for the others (`cbrt` of a quantity is in math.h, not
+    dimension.h). An overload set names the header beside each overload instead, in
+    `symbol/signatures`. }}
+{{#unless (eq symbol.kind "namespace")}}
+{{#> markup/section name="synopsis"}}
+{{#> markup/dynamic-level-h }}{{#if (ne symbol.kind "overloads")}}Synopsis{{else}}Synopses{{/if}}{{/markup/dynamic-level-h~}}
+{{#if (ne symbol.kind "overloads")}}
+{{#> markup/p}}{{>location/source dcl=(primary_location symbol)}}{{/markup/p}}
+{{/if}}
+{{> symbol/signatures symbol }}
+{{/markup/section}}
+{{/unless}}
