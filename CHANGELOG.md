@@ -230,6 +230,11 @@ This page documents the version history and changes for the **mp-units** library
   the quantity
 - fix: `kind_of<isq::acceleration * isq::time>` converts implicitly to a child of
   `isq::speed`
+- fix: a plain number that the equation of a kind factor brings in pairs as itself, so
+  a factor common to both sides no longer changes a conversion of
+  `kind_of<isq::dose_equivalent>`
+- fix: two different kinds of one tree also wait for the equation of a kind factor that
+  names one of them, as `hep::coordinate_time / kind_of<hep::lorentz_factor>` shows
 - fix: a product converts through an equation that names a factor's own parent
 - fix: the common unit of an angle unit and a unit of a number measures an angle
 - test: multiply syntax unit tests added
