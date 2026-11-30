@@ -266,24 +266,39 @@ template<typename OpenBases, typename... Gs>
   return (... && detail::gained_below_open<expr_type<Gs>>(OpenBases{}));
 }
 
+// Whether the equation of `Q` mentions the tree `Root`, also through the equations of the factors it
+// mentions: `angular_acceleration` mentions `angular_velocity`, which mentions the dimensionless tree
+// through `angular_displacement`. Variable templates, here and below, so that the answer is computed
+// once per arguments and no function is instantiated for it.
+template<typename Root, typename List>
+constexpr bool list_mentions_transitively = false;
+
 template<typename Root, typename Q>
-[[nodiscard]] consteval bool equation_mentions_transitively();
+constexpr bool mentions_transitively = false;
+
+template<typename Root, HasEquation Q>
+constexpr bool mentions_transitively<Root, Q> =
+  list_mentions_transitively<Root, type_list_join<typename equation_of<Q>::_num_, typename equation_of<Q>::_den_>>;
+
+template<typename Root, typename... Ts>
+constexpr bool list_mentions_transitively<Root, type_list<Ts...>> =
+  (... || (std::is_same_v<hierarchy_root<expr_type<Ts>>, Root> || mentions_transitively<Root, expr_type<Ts>>));
 
 // Whether a factor of `List` is of the tree `Root`, or has an equation that reaches it.
-template<typename Root, typename... Ts>
-[[nodiscard]] consteval bool tree_reached(type_list<Ts...>)
-{
-  return (... || (std::is_same_v<hierarchy_root<expr_type<Ts>>, Root> ||
-                  detail::equation_mentions_transitively<Root, expr_type<Ts>>()));
-}
+template<typename Root, typename List>
+constexpr bool tree_reached = false;
 
-// Whether the tree of a factor of the source is out of reach of the target, as the tree of
-// `frequency` is for `angular_measure / time`.
+template<typename Root, typename... Ts>
+constexpr bool tree_reached<Root, type_list<Ts...>> =
+  (... || (std::is_same_v<hierarchy_root<expr_type<Ts>>, Root> || mentions_transitively<Root, expr_type<Ts>>));
+
+// Whether the tree of a factor of `List`, the source, is out of reach of `Other`, the target, as the
+// tree of `frequency` is for `angular_measure / time`.
+template<typename Other, typename List>
+constexpr bool any_tree_lost = false;
+
 template<typename Other, typename... Ts>
-[[nodiscard]] consteval bool any_tree_lost(type_list<Ts...>)
-{
-  return (... || !detail::tree_reached<hierarchy_root<expr_type<Ts>>>(Other{}));
-}
+constexpr bool any_tree_lost<Other, type_list<Ts...>> = (... || !tree_reached<hierarchy_root<expr_type<Ts>>, Other>);
 
 // Whether a declared kind is among the kinds of `List`.
 template<typename Kind, typename... Ts>
@@ -465,13 +480,12 @@ template<typename FromNum, typename FromDen, typename ToNum, typename ToDen, kin
     // one declared kind traded for an unrelated one, like
     // `isq::angular_measure * isq::length -> isq::solid_angular_measure * isq::length`
     return none;
-  else if constexpr (SourceIsKind != not_a_kind && created && detail::any_tree_lost<ToFactors>(FromFactors{}))
+  else if constexpr (SourceIsKind != not_a_kind && created && any_tree_lost<ToFactors, FromFactors>)
     return none;
   else if constexpr (SourceIsKind == not_a_kind && created && type_list_size<OpenBases> > 0 &&
-                     detail::any_tree_lost<ToFactors>(OpenBases{}))
+                     any_tree_lost<ToFactors, OpenBases>)
     return none;
-  else if constexpr (SourceIsKind != not_a_kind && TargetIsKind && dissolved &&
-                     detail::any_tree_lost<FromFactors>(ToFactors{}))
+  else if constexpr (SourceIsKind != not_a_kind && TargetIsKind && dissolved && any_tree_lost<FromFactors, ToFactors>)
     return none;
   else if constexpr (dissolved)
     // a kind traded for one its definition reaches stays explicit as well, except that the kind of a
@@ -594,6 +608,27 @@ template<typename K, typename To>
   using den_diff = simplify_quantity_spec_factors<typename from::den, written_den>;
   return type_list_size<typename num_diff::den> + type_list_size<typename den_diff::den> > 0;
 }
+
+// The same, asked only when some factor of `To` has a declared kind as its kind root: otherwise the
+// target writes no declared kind and gains none this way. Variable templates, so that the common
+// case, a target without one, instantiates no function.
+template<typename List>
+constexpr bool any_factor_of_declared_kind = false;
+
+template<typename... Ts>
+constexpr bool any_factor_of_declared_kind<type_list<Ts...>> = (... || DeclaredKind<kind_root<expr_type<Ts>>>);
+
+template<typename K, typename To, bool ToWritesKind>
+constexpr bool gains_written_kind_when = false;
+
+template<typename K, typename To>
+constexpr bool gains_written_kind_when<K, To, true> = detail::gains_written_kind<K, To>();
+
+template<typename K, typename To>
+constexpr bool gains_written_kind_v =
+  gains_written_kind_when<K, To,
+                          any_factor_of_declared_kind<typename quantity_spec_factors<To>::num> ||
+                            any_factor_of_declared_kind<typename quantity_spec_factors<To>::den>>;
 
 // operation ranks
 
@@ -740,20 +775,6 @@ template<typename Root, typename Q>
     }(type_list_join<typename equation_of<Q>::_num_, typename equation_of<Q>::_den_>{});
 }
 
-// ... and recursively through the equations of the factors it mentions: `angular_acceleration`
-// mentions `angular_velocity`, which mentions the dimensionless tree through `angular_displacement`.
-template<typename Root, typename Q>
-[[nodiscard]] consteval bool equation_mentions_transitively()
-{
-  if constexpr (!HasEquation<Q>)
-    return false;
-  else
-    return []<typename... Ts>(type_list<Ts...>) {
-      return (... || (std::is_same_v<hierarchy_root<expr_type<Ts>>, Root> ||
-                      detail::equation_mentions_transitively<Root, expr_type<Ts>>()));
-    }(type_list_join<typename equation_of<Q>::_num_, typename equation_of<Q>::_den_>{});
-}
-
 // Whether a factor outside the tree `Root` has an equation that mentions that tree. The factors of
 // the tree itself are the ones being paired, so they are not "remaining" and do not count. A pair
 // that would rank `none` is deferred on a mention anywhere down the equations, since for it the whole
@@ -764,8 +785,8 @@ template<typename Root, bool Transitive, typename... Ts>
 [[nodiscard]] consteval bool any_remaining_equation_mentions(type_list<Ts...>)
 {
   if constexpr (Transitive)
-    return (... || (!std::is_same_v<hierarchy_root<expr_type<Ts>>, Root> &&
-                    detail::equation_mentions_transitively<Root, expr_type<Ts>>()));
+    return (... ||
+            (!std::is_same_v<hierarchy_root<expr_type<Ts>>, Root> && mentions_transitively<Root, expr_type<Ts>>));
   else
     return (... ||
             (!std::is_same_v<hierarchy_root<expr_type<Ts>>, Root> && detail::equation_mentions<Root, expr_type<Ts>>()));
@@ -1055,13 +1076,23 @@ constexpr bool any_twin_quantity<type_list<Ts...>> = (... || is_twin_quantity<ex
 template<typename FromNum, typename FromDen, typename ToNum, typename ToDen>
 [[nodiscard]] consteval bool twin_blocks()
 {
-  if constexpr (any_twin_quantity<FromNum> || any_twin_quantity<FromDen> || any_twin_quantity<ToNum> ||
-                any_twin_quantity<ToDen>)
-    return detail::twin_blocks_list<ToNum, FromNum, FromDen, ToNum, ToDen>(FromNum{}) ||
-           detail::twin_blocks_list<ToDen, FromDen, FromNum, ToDen, ToNum>(FromDen{});
-  else
-    return false;
+  return detail::twin_blocks_list<ToNum, FromNum, FromDen, ToNum, ToDen>(FromNum{}) ||
+         detail::twin_blocks_list<ToDen, FromDen, FromNum, ToDen, ToNum>(FromDen{});
 }
+
+// The check above, asked only when some factor of either side is a twin. A variable template, so that
+// the sides without a twin, nearly all of them, instantiate no function for it.
+template<bool AnyTwin, typename FromNum, typename FromDen, typename ToNum, typename ToDen>
+constexpr bool twin_blocks_when = false;
+
+template<typename FromNum, typename FromDen, typename ToNum, typename ToDen>
+constexpr bool twin_blocks_when<true, FromNum, FromDen, ToNum, ToDen> =
+  detail::twin_blocks<FromNum, FromDen, ToNum, ToDen>();
+
+template<typename FromNum, typename FromDen, typename ToNum, typename ToDen>
+constexpr bool twin_blocks_v = twin_blocks_when<any_twin_quantity<FromNum> || any_twin_quantity<FromDen> ||
+                                                  any_twin_quantity<ToNum> || any_twin_quantity<ToDen>,
+                                                FromNum, FromDen, ToNum, ToDen>;
 
 template<typename Lhs, typename Rhs>
 [[nodiscard]] consteval bool is_blocking_pair()
@@ -1286,7 +1317,7 @@ template<conversion_rank Rank, typename FromNum, typename FromDen, typename ToNu
 [[nodiscard]] consteval conversion_rank expand_source()
 {
   using side = substituted<FromNum, FromDen, I, InNum>;
-  if constexpr (detail::twin_blocks<typename side::num, typename side::den, ToNum, ToDen>())
+  if constexpr (detail::twin_blocks_v<typename side::num, typename side::den, ToNum, ToDen>)
     return conversion_rank::none;
   else
     return detail::reduce<Rank, typename side::num, typename side::den, ToNum, ToDen, SourceIsKind>();
@@ -1307,7 +1338,7 @@ template<conversion_rank Rank, typename FromNum, typename FromDen, typename ToNu
                                                    SourceIsKind != not_a_kind, false>())
       return conversion_rank::none;
   }
-  if constexpr (detail::twin_blocks<FromNum, FromDen, typename side::num, typename side::den>())
+  if constexpr (detail::twin_blocks_v<FromNum, FromDen, typename side::num, typename side::den>)
     return conversion_rank::none;
   else
     return detail::reduce<detail::weaker(Rank, detail::target_expansion_rank<typename side::factor, SourceIsKind>()),
@@ -1570,7 +1601,7 @@ template<typename FromNum, typename FromDen, typename ToNum, typename ToDen, kin
       return detail::with_kind_boundary<from, to, detail::convertible_to_kind<from, to>()>();
     else
       return detail::with_kind_boundary<from, to, detail::convertible_named<from, to>()>();
-  } else if constexpr (detail::twin_blocks<FromNum, FromDen, ToNum, ToDen>())
+  } else if constexpr (detail::twin_blocks_v<FromNum, FromDen, ToNum, ToDen>)
     return conversion_rank::none;
   else if constexpr (constexpr conversion_rank rank =
                        detail::reduce<conversion_rank::implicit, FromNum, FromDen, ToNum, ToDen, SourceIsKind>();

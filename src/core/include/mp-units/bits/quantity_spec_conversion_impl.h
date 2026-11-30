@@ -71,10 +71,13 @@ template<kind_source Source = quantity_kind, QuantitySpec From, QuantitySpec To>
       constexpr conversion_rank rank =
         detail::convertible_by_equations<from_root, to_root, QuantityKindSpec<From> ? Source : not_a_kind,
                                          QuantityKindSpec<To>>();
-      if constexpr (QuantityKindSpec<From> && Source == quantity_kind && rank == implicit &&
-                    detail::gains_written_kind<from_root, to_root>())
-        return explicit_only;
-      else
+      // nested, so that the written kinds are looked at only for an implicit conversion from a kind
+      if constexpr (QuantityKindSpec<From> && Source == quantity_kind && rank == implicit) {
+        if constexpr (detail::gains_written_kind_v<from_root, to_root>)
+          return explicit_only;
+        else
+          return rank;
+      } else
         return rank;
     }
   } else if constexpr (NamedQuantitySpec<From> && NamedQuantitySpec<To>)

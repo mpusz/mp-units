@@ -104,14 +104,14 @@ concept RepAssignableFrom =
      type_name<std::remove_cvref_t<Arg>>(), type_name<T>()));
 
 template<auto FromUnit, auto ToUnit, typename Rep>
-concept ImplicitScaling = ExplicitlyCastable<FromUnit, ToUnit, Rep> &&
+concept ImplicitScaling = UnitChangeCastable<FromUnit, ToUnit, Rep> &&
                           (mp_units::implicitly_scalable<FromUnit, Rep, ToUnit, Rep> ||
                            unsatisfied<"Scaling from '{}' to '{}' is truncating for '{}' representation type">(
                              unit_symbol(FromUnit), unit_symbol(ToUnit), type_name<Rep>()));
 
 // A change of unit and representation that keeps the quantity specification.
 template<auto FromUnit, typename FromRep, auto ToUnit, typename ToRep>
-concept ImplicitUnitChange = ExplicitlyCastable<FromUnit, ToUnit, ToRep> &&
+concept ImplicitUnitChange = UnitChangeCastable<FromUnit, ToUnit, ToRep> &&
                              (mp_units::implicitly_scalable<FromUnit, FromRep, ToUnit, ToRep> ||
                               unsatisfied<"Conversion from '{}' as '{}' to '{}' as '{}' is truncating">(
                                 unit_symbol(FromUnit), type_name<FromRep>(), unit_symbol(ToUnit), type_name<ToRep>()));
@@ -119,8 +119,10 @@ concept ImplicitUnitChange = ExplicitlyCastable<FromUnit, ToUnit, ToRep> &&
 // A conversion that may change the quantity specification as well: the units' kinds have to relate
 // on their own, so that `rad/s` doesn't become `Hz` with the number kept.
 template<auto FromUnit, typename FromRep, auto ToUnit, typename ToRep>
-concept ImplicitConversion = UnitConvertibleTo<MP_UNITS_NTTP_HACK(decltype(FromUnit)), ToUnit> &&
-                             ImplicitUnitChange<FromUnit, FromRep, ToUnit, ToRep>;
+concept ImplicitConversion = ExplicitlyCastable<FromUnit, ToUnit, ToRep> &&
+                             (mp_units::implicitly_scalable<FromUnit, FromRep, ToUnit, ToRep> ||
+                              unsatisfied<"Conversion from '{}' as '{}' to '{}' as '{}' is truncating">(
+                                unit_symbol(FromUnit), type_name<FromRep>(), unit_symbol(ToUnit), type_name<ToRep>()));
 
 template<typename QTo, typename QFrom>
 concept QuantityConstructibleFrom =
@@ -945,7 +947,7 @@ public:
   }
 
   template<UnitOf<quantity_spec> ToU, detail::RoundingPolicy Policy>
-    requires detail::ExplicitlyCastable<unit, ToU{}, rep> && detail::ValidRoundingPolicyFor<Policy, rep, rep>
+    requires detail::UnitChangeCastable<unit, ToU{}, rep> && detail::ValidRoundingPolicyFor<Policy, rep, rep>
   [[nodiscard]] constexpr QuantityOf<quantity_spec> auto in(ToU, Policy policy) const
   {
     return value_cast<ToU{}>(*this, policy);
@@ -959,7 +961,7 @@ public:
   }
 
   template<RepresentationOf<quantity_spec> ToRep, UnitOf<quantity_spec> ToU, detail::RoundingPolicy Policy>
-    requires std::constructible_from<ToRep, rep> && detail::ExplicitlyCastable<unit, ToU{}, ToRep> &&
+    requires std::constructible_from<ToRep, rep> && detail::UnitChangeCastable<unit, ToU{}, ToRep> &&
              detail::ValidRoundingPolicyFor<Policy, rep, ToRep>
   [[nodiscard]] constexpr QuantityOf<quantity_spec> auto in(ToU, Policy policy) const
   {
@@ -967,7 +969,7 @@ public:
   }
 
   template<UnitOf<quantity_spec> ToU>
-    requires detail::ExplicitlyCastable<unit, ToU{}, rep>
+    requires detail::UnitChangeCastable<unit, ToU{}, rep>
   [[deprecated(
     "2.6.0: use `in(unit, policy)` with a rounding policy (e.g. `truncated`) "
     "instead")]] [[nodiscard]] constexpr QuantityOf<quantity_spec> auto force_in(ToU) const
@@ -984,7 +986,7 @@ public:
   }
 
   template<RepresentationOf<quantity_spec> ToRep, UnitOf<quantity_spec> ToU>
-    requires std::constructible_from<ToRep, rep> && detail::ExplicitlyCastable<unit, ToU{}, rep>
+    requires std::constructible_from<ToRep, rep> && detail::UnitChangeCastable<unit, ToU{}, rep>
   [[deprecated(
     "2.6.0: use `in<Rep>(unit, policy)` with a rounding policy (e.g. `truncated`) "
     "instead")]] [[nodiscard]] constexpr QuantityOf<quantity_spec> auto force_in(ToU) const
@@ -1044,7 +1046,7 @@ public:
   }
 
   template<UnitOf<quantity_spec> U, detail::RoundingPolicy Policy>
-    requires detail::ExplicitlyCastable<unit, U{}, rep> && detail::ValidRoundingPolicyFor<Policy, rep, rep>
+    requires detail::UnitChangeCastable<unit, U{}, rep> && detail::ValidRoundingPolicyFor<Policy, rep, rep>
   [[nodiscard]] constexpr RepresentationOf<quantity_spec> auto numerical_value_in(U, Policy policy) const noexcept
   {
     return in(U{}, policy).numerical_value_is_an_implementation_detail_;
@@ -1060,7 +1062,7 @@ public:
   }
 
   template<RepresentationOf<quantity_spec> ToRep, UnitOf<quantity_spec> U, detail::RoundingPolicy Policy>
-    requires std::constructible_from<ToRep, rep> && detail::ExplicitlyCastable<unit, U{}, ToRep> &&
+    requires std::constructible_from<ToRep, rep> && detail::UnitChangeCastable<unit, U{}, ToRep> &&
              detail::ValidRoundingPolicyFor<Policy, rep, ToRep>
   [[nodiscard]] constexpr RepresentationOf<quantity_spec> auto numerical_value_in(U, Policy policy) const
   {
@@ -1068,7 +1070,7 @@ public:
   }
 
   template<UnitOf<quantity_spec> U>
-    requires detail::ExplicitlyCastable<unit, U{}, rep>
+    requires detail::UnitChangeCastable<unit, U{}, rep>
   [[deprecated(
     "2.6.0: use `numerical_value_in(unit, policy)` with a rounding policy (e.g. `truncated`) "
     "instead")]] [[nodiscard]] constexpr RepresentationOf<quantity_spec> auto force_numerical_value_in(U) const noexcept
