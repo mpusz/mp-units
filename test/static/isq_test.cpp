@@ -894,6 +894,11 @@ static_assert(!utility::explicitly_convertible(inverse(isq::repetency), isq::hei
 static_assert(!utility::explicitly_convertible(kind_of<isq::dose_equivalent>,
                                                isq::absorbed_dose* isq::relative_linear_strain));
 static_assert(!UnitOf<decltype(Sv), isq::absorbed_dose * isq::relative_linear_strain>);
+// also as a kind factor beside a typed one, so that a common factor doesn't change the verdict
+static_assert(!utility::explicitly_convertible(kind_of<isq::dose_equivalent> * isq::mass,
+                                               isq::absorbed_dose* isq::relative_linear_strain* isq::mass));
+static_assert(utility::castable(kind_of<isq::dose_equivalent> * isq::mass,
+                                isq::absorbed_dose* isq::relative_linear_strain* isq::mass));
 
 // different roots of one dimension stay apart unless an equation of one mentions the other's tree
 static_assert(!utility::castable(isq::frequency * isq::width, isq::activity* isq::length));

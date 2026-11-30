@@ -684,8 +684,9 @@ template<typename F, typename FromRest, typename ToPre, typename ToPost, kind_so
     constexpr conversion_rank pair = [] {
       if constexpr (OpenFactor<from_base> || OpenFactor<to_base>)
         return detail::convertible_named<
-          conditional<OpenFactor<from_base>, kind_root<from_base>, from_base>, open_base<to_base>,
-          OpenFactor<from_base> && SourceIsKind == not_a_kind ? quantity_kind : SourceIsKind>();
+          conditional<OpenFactor<from_base> && !std::is_same_v<kind_root<from_base>, struct dimensionless>,
+                      kind_root<from_base>, open_base<from_base>>,
+          open_base<to_base>, OpenFactor<from_base> && SourceIsKind == not_a_kind ? quantity_kind : SourceIsKind>();
       else if constexpr (SourceIsKind != not_a_kind && !std::is_same_v<kind_root<from_base>, struct dimensionless>)
         return detail::convertible_named<kind_root<from_base>, to_base, SourceIsKind>();
       else
