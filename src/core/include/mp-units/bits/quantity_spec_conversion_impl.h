@@ -42,7 +42,7 @@ import std;
 // rules, or the equation rule, and the common quantity specification is derived from it.
 namespace mp_units::detail {
 
-template<kind_source Source = quantity_kind, QuantitySpec From, QuantitySpec To>
+template<QuantitySpec From, QuantitySpec To, kind_source Source = quantity_kind>
 [[nodiscard]] consteval conversion_rank convertible(From, To)
 {
   using enum conversion_rank;

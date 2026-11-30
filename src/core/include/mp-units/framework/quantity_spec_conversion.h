@@ -76,7 +76,7 @@ template<QuantitySpec From, QuantitySpec To>
   if constexpr (mp_units::detail::convertible(From{}, To{}) == conversion_rank::implicit)
     return true;
   else
-    return mp_units::detail::convertible<unit_kind>(From{}, To{}) == conversion_rank::implicit;
+    return mp_units::detail::convertible<From, To, unit_kind>(From{}, To{}) == conversion_rank::implicit;
 }
 
 }  // namespace detail
