@@ -26,6 +26,7 @@
 #include <mp-units/overflow_policies.h>
 #include <mp-units/systems/isq/space_and_time.h>
 #include <mp-units/systems/si.h>
+#include <mp-units/systems/yard_pound.h>
 #include <mp-units/utility/constrained.h>
 #ifdef MP_UNITS_IMPORT_STD
 import std;
@@ -38,6 +39,7 @@ namespace {
 using namespace mp_units;
 using namespace mp_units::utility;
 using namespace mp_units::si::unit_symbols;
+using mp_units::yard_pound::unit_symbols::mi;
 
 // ============================================================================
 // Test quantity specifications and origins with bounds
@@ -1296,6 +1298,26 @@ static_assert(quantity_point<bav_rail[km], bav_rail_depot, int>::is_within_bound
 static_assert(!quantity_point<bav_rail[km], bav_rail_depot, int>::is_within_bounds(9 * km, bav_rail_depot));
 static_assert(quantity_point<bav_rail[km], bav_rail_depot, int>{8 * km, bav_rail_depot}.delta_from(bav_rail_start) ==
               10'000 * m);
+
+// The offset into the frame of the bounds is computed exactly. Each delta on the way is exact in the type of
+// its own point, but their sum in the `64 mm` that `km` and `mi` share, `3'146'393'250`, is no `int`, so a
+// point measured from that origin offers no bounds queries.
+QUANTITY_SPEC(bav_road, isq::length);
+
+inline constexpr struct bav_road_start final :
+    absolute_point_origin<bav_road, check_in_range{-250'000 * mi, 250'000 * mi}> {
+} bav_road_start;
+inline constexpr struct bav_road_far final :
+    relative_point_origin<quantity_point<bav_road[km], bav_road_start, int>{201'168 * km, bav_road_start}> {
+} bav_road_far;
+inline constexpr struct bav_road_farther final :
+    relative_point_origin<quantity_point<bav_road[mi], bav_road_far, int>{125 * mi, bav_road_far}> {
+} bav_road_farther;
+
+static_assert(
+  !can_query_bounds<quantity_point<bav_road[m], bav_road_farther, int>, bav_road_farther, quantity<bav_road[m], int>>);
+static_assert(!can_query_bounds<quantity_point<bav_road[m], bav_road_farther, double>, bav_road_farther,
+                                quantity<bav_road[m], double>>);
 
 // A policy compares a value with a bound in the value's own type, so each bound has to be exact in
 // it. 16'777'217 m is not a `float`, and neither is 0.1 m: a `float` point needs `float` bounds.

@@ -89,6 +89,9 @@ This page documents the version history and changes for the **mp-units** library
 - fix: `point_for()` keeps a wrapper representation such as `constrained` when the offset
       of the origin is of its underlying type, so a violation is reported through the
       representation's handler. The result used to be a point of the underlying type
+- (!) fix: an origin offset whose deltas hold integers is computed exactly. An operation
+      on points or origins whose offset doesn't fit the unit and representation type of its
+      result no longer compiles
 - (!) fix: `uncertain<T>` compares central values only, in both `==` and `<=>`, and
       the uncertainty no longer takes part. A value whose central value equals the upper
       bound of a `check_in_range` origin, such as `1000 ± 0.5 kg` against
