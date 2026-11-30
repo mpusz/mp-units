@@ -388,7 +388,6 @@ math functions taking quantities or quantity points as arguments. Those can be f
 _mp-units/math.h_ header file. Among others, we can find there the following:
 
 - `pow()`, `sqrt()`, `cbrt()`,
-- `exp()`,
 - `abs()`,
 - `epsilon()`,
 - `fma()`, `fmod()`, `remainder()`,

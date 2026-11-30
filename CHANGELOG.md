@@ -77,6 +77,10 @@ This page documents the version history and changes for the **mp-units** library
       `percent`, measures an angle, so
       `isq::angular_measure(1. * percent) + isq::angular_measure(1. * deg)` compiles
       instead of failing inside the library
+- fix: `exp()` converts its argument to the unit `one` first, so `exp(50. * percent)` is
+      e^0.5, not e^50
+- refactor: `exp()` for a quantity is deprecated. Call `exp` on the number, as in
+      `using std::exp; exp(q.numerical_value_in(one))`
 - (!) fix: `RepresentationOf` rejects a cv-qualified type and a reference. A `const`
       type already failed it, but a `volatile` one was accepted, and every arithmetic
       operation of the quantity then accessed a volatile object. Read a hardware register

@@ -23,9 +23,11 @@
 #include "almost_equals.h"
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers.hpp>
+#include <mp-units/bits/diagnostics.h>
 #ifdef MP_UNITS_IMPORT_STD
 import std;
 #else
+#include <cmath>
 #include <complex>
 #include <limits>
 #endif
@@ -130,7 +132,16 @@ TEST_CASE("math operations", "[math]")
     REQUIRE(pow<1, 4>(16 * isq::area[m2]) == sqrt(4 * isq::length[m]));
   }
 
-  // TODO add tests for exp()
+  // `exp` is deprecated, and still has to compute the right value until it is removed
+  MP_UNITS_DIAGNOSTIC_PUSH
+  MP_UNITS_DIAGNOSTIC_IGNORE_DEPRECATED
+  SECTION("'exp()' raises e to the number in the unit `one`")
+  {
+    REQUIRE_THAT(exp(1. * one), AlmostEquals(std::exp(1.) * one));
+    REQUIRE_THAT(exp(50. * percent), AlmostEquals(std::exp(0.5) * one));
+    REQUIRE_THAT(exp(isq::length(3. * m) / isq::length(2. * km)), AlmostEquals(std::exp(0.0015) * one));
+  }
+  MP_UNITS_DIAGNOSTIC_POP
 
   SECTION("absolute functions on quantity returns the absolute value")
   {
@@ -803,9 +814,12 @@ TEST_CASE("'hypot()', 'pow()', and 'exp()' postconditions accept what they must"
     REQUIRE(isnan(pow<4, 2>(nan * isq::length[m])));
   }
 
+  MP_UNITS_DIAGNOSTIC_PUSH
+  MP_UNITS_DIAGNOSTIC_IGNORE_DEPRECATED
   SECTION("a NaN propagates through exp") { REQUIRE(isnan(exp(nan * one))); }
 
   SECTION("exp of minus infinity is zero") { REQUIRE(exp(-inf * one) == 0.0 * one); }
+  MP_UNITS_DIAGNOSTIC_POP
 }
 
 // `round` breaks a tie by testing the parity of the lower candidate, which casts it to

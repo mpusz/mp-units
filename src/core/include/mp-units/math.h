@@ -174,6 +174,11 @@ template<auto R, typename Rep>
  *
  * @note Such an operation has sense only for a dimensionless quantity.
  *
+ * @deprecated The exponential of a number is a number. Call `exp` on the number in the unit
+ *             `one`, as in `using std::exp; exp(q.numerical_value_in(one))`, which also refuses
+ *             a quantity that has a dimension. Unlike this function, it accepts a subkind of
+ *             `dimensionless`, such as an angle.
+ *
  * @param q Quantity being the base of the operation
  * @return Quantity The value of the same quantity type
  */
@@ -182,14 +187,14 @@ template<ReferenceOf<dimensionless> auto R, typename Rep>
 #if MP_UNITS_HOSTED
            || requires(Rep v) { std::exp(v); }
 #endif
-[[nodiscard]] constexpr quantity<R, Rep> exp(const quantity<R, Rep>& q)
-  MP_UNITS_POST(r : detail::value_is_non_negative(r.numerical_value_ref_in(r.unit)))
+[[deprecated("2.6.0: Call `exp` on `q.numerical_value_in(one)` instead")]] [[nodiscard]] constexpr quantity<R, Rep> exp(
+  const quantity<R, Rep>& q) MP_UNITS_POST(r : detail::value_is_non_negative(r.numerical_value_ref_in(r.unit)))
 {
 #if MP_UNITS_HOSTED
   using std::exp;
 #endif
   const quantity<R, Rep> result = value_cast<get_unit(R)>(
-    quantity{static_cast<Rep>(exp(q.numerical_value_in(q.unit))), detail::clone_reference_with<one>(R)});
+    quantity{static_cast<Rep>(exp(q.numerical_value_in(one))), detail::clone_reference_with<one>(R)});
   MP_UNITS_POST_COMPAT(detail::value_is_non_negative(result.numerical_value_ref_in(result.unit)));
   return result;
 }

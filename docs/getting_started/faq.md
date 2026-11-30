@@ -248,6 +248,35 @@ with the rest of the library.
     [the Dimensionless Quantities chapter](../users_guide/framework_basics/dimensionless_quantities.md).
 
 
+## Why doesn't the library provide `exp` and `log` for quantities?
+
+The exponential, the logarithm, and the other functions that take a number and return a
+number accept only a quantity of dimension one, and their result is a number as well.
+
+An overload for `quantity` would convert the argument to the unit `one` and refuse a
+quantity that has a dimension. `numerical_value_in(one)` does both too. `<cmath>` has many
+such functions, and overloading each of them for `quantity` would add little. `exp` for a
+quantity is deprecated for this reason, and the others aren't provided.
+
+Call the function on the number in the unit `one`:
+
+```cpp
+quantity p = 101'325. * Pa;
+double x = std::log((p / kPa).numerical_value_in(one));       // ln(101.325)
+double y = std::exp((50. * percent).numerical_value_in(one));  // e^0.5
+```
+
+Generic code calls the function unqualified, after `using std::exp;`. Argument-dependent
+lookup then also finds the `exp` of a representation type that provides its own, such as a
+type with an uncertainty.
+
+`numerical_value_in(one)` doesn't compile for an integral representation in a scaled unit,
+such as `5 * percent`, as the conversion would truncate. Such a quantity is converted to a
+floating-point representation first. `numerical_value_in(one)` accepts a quantity of a
+subkind of `dimensionless`, such as an angle or a storage capacity, and the function then
+treats its number as a plain number.
+
+
 ## Why Derived Units Order Is Not Preserved from the Multiplication
 
 It might be surprising, but the order of multiplication of quantities and units does not impact
