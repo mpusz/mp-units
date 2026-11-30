@@ -797,7 +797,8 @@ template<typename E, typename List>
 constexpr bool names_base = false;
 
 template<typename E, typename... Fs>
-constexpr bool names_base<E, type_list<Fs...>> = (... || std::is_same_v<expr_type<Fs>, expr_type<E>>);
+constexpr bool names_base<E, type_list<Fs...>> =
+  (... || std::is_same_v<open_base<expr_type<Fs>>, open_base<expr_type<E>>>);
 
 // Whether the equation of `Q` names one of `Factors` itself, not only a quantity of its tree.
 template<typename Factors, typename Q>

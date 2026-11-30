@@ -237,6 +237,15 @@ static_assert(utility::explicitly_convertible(hep::coordinate_time / hep::lorent
 static_assert(!utility::implicitly_convertible(hep::coordinate_time / hep::lorentz_factor, hep::proper_time));
 static_assert(utility::explicitly_convertible(hep::lorentz_factor * hep::proper_time, hep::coordinate_time));
 static_assert(!utility::implicitly_convertible(hep::lorentz_factor * hep::proper_time, hep::coordinate_time));
+// the two times alone are different kinds, which only the equation of lorentz_factor relates, also
+// when lorentz_factor is a kind factor
+static_assert(!utility::castable(hep::coordinate_time, hep::proper_time));
+static_assert(utility::explicitly_convertible(hep::coordinate_time / kind_of<hep::lorentz_factor>, hep::proper_time));
+static_assert(utility::explicitly_convertible(kind_of<hep::lorentz_factor> * hep::proper_time, hep::coordinate_time));
+static_assert(!utility::implicitly_convertible(hep::coordinate_time / kind_of<hep::lorentz_factor>, hep::proper_time));
+static_assert(!utility::implicitly_convertible(kind_of<hep::lorentz_factor> * hep::proper_time, hep::coordinate_time));
+static_assert(!utility::castable(hep::proper_time / kind_of<hep::lorentz_factor>, hep::coordinate_time));
+static_assert(!utility::castable(kind_of<hep::lorentz_factor> * hep::coordinate_time, hep::proper_time));
 // with the times swapped it is not time dilation
 static_assert(!utility::castable(hep::proper_time / hep::lorentz_factor, hep::coordinate_time));
 static_assert(!utility::castable(hep::lorentz_factor * hep::coordinate_time, hep::proper_time));
