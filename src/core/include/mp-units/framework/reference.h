@@ -304,13 +304,13 @@ template<Unit U1, Unit U2, Unit... Rest>
     mp_units::detail::find_common_unit(u1, u2, rest...);
   }
 {
-  constexpr auto qs = mp_units::detail::find_common_quantity_spec(get_quantity_spec(U1{}), get_quantity_spec(U2{}),
-                                                                  get_quantity_spec(Rest{})...);
+  constexpr auto common_spec = mp_units::detail::find_common_quantity_spec(
+    get_quantity_spec(U1{}), get_quantity_spec(U2{}), get_quantity_spec(Rest{})...);
   constexpr auto unit = mp_units::detail::find_common_unit(U1{}, U2{}, Rest{}...);
-  if constexpr (qs == get_quantity_spec(unit))
+  if constexpr (common_spec == get_quantity_spec(unit))
     return unit;
   else
-    return reference_t<qs, unit>{};
+    return reference_t<common_spec, unit>{};
 }
 
 template<Reference R1, Reference R2, Reference... Rest>
