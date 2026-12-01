@@ -715,6 +715,7 @@ concept self_scaling_rounding_rejected = requires(quantity<m, Rep> qty) {
 };
 static_assert(self_scaling_rounding_rejected<self_scaling_count>);
 
+#if MP_UNITS_HOSTED
 // An irrational factor scales a plain integer through a fixed-point approximation, so a vector of
 // integers, which has no single integer to scale, needs a floating-point element type for it
 inline constexpr struct pi_metre final : named_unit<"pi_m", pi * si::metre> {
@@ -724,6 +725,7 @@ template<typename Rep>
 concept irrationally_scalable = requires(quantity<isq::displacement[pi_metre], Rep> qty) { value_cast<m>(qty); };
 static_assert(irrationally_scalable<utility::cartesian_vector<double>>);
 static_assert(!irrationally_scalable<utility::cartesian_vector<int>>);
+#endif
 
 static_assert((15. * m).in(nm).numerical_value_in(m) == 15.);
 static_assert((15'000. * nm).in(m).numerical_value_in(nm) == 15'000.);

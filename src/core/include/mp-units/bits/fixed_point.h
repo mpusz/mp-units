@@ -199,8 +199,8 @@ template<rounding_mode Mode, std::uint64_t Mantissa, int Shift, std::integral T>
 {
   const bool negative = is_signed_v<T> && value < T{0};
   const std::uint64_t sign_mask = std::uint64_t{0} - static_cast<std::uint64_t>(negative);
-  const std::uint64_t magnitude = (static_cast<std::uint64_t>(value) ^ sign_mask) - sign_mask;
-  const uint128_t res = static_cast<uint128_t>(magnitude) * static_cast<uint128_t>(Mantissa);
+  const std::uint64_t abs_value = (static_cast<std::uint64_t>(value) ^ sign_mask) - sign_mask;
+  const uint128_t res = static_cast<uint128_t>(abs_value) * static_cast<uint128_t>(Mantissa);
   std::uint64_t quot = 0;
   if constexpr (Shift <= 0)
     quot = static_cast<std::uint64_t>(res << static_cast<unsigned>(-Shift));

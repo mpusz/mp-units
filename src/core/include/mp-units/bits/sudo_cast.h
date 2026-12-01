@@ -141,9 +141,11 @@ template<QuantityPoint FromQP, QuantityPoint ToQP>
     if constexpr (!is_integral(from_mag / common) || !is_integral(to_mag / common) || !is_integral(offset_mag / common))
       return {};
     else {
-      constexpr std::optional<std::uintmax_t> mul = try_get_value<std::uintmax_t>(from_mag / common);
-      constexpr std::optional<std::uintmax_t> div = try_get_value<std::uintmax_t>(to_mag / common);
-      constexpr std::optional<std::uintmax_t> offset_factor = try_get_value<std::uintmax_t>(offset_mag / common);
+      // `auto`: a named `std::optional<std::uintmax_t>` is a non-dependent type, which every translation unit
+      // would instantiate on reading this definition
+      constexpr auto mul = try_get_value<std::uintmax_t>(from_mag / common);
+      constexpr auto div = try_get_value<std::uintmax_t>(to_mag / common);
+      constexpr auto offset_factor = try_get_value<std::uintmax_t>(offset_mag / common);
       const auto offset_value = static_cast<std::intmax_t>(offset.numerical_value_in(offset.unit));
       if (!mul || !div || !offset_factor) return {};
       if (offset_value == 0) return {*mul, 0, *div, true};
