@@ -561,49 +561,50 @@ template<std::uintmax_t Mul, std::intmax_t Add, std::uintmax_t Div, rounding_mod
     return scale_wider_integer<Mul, Add, Div, Mode>(value);
 }
 
+// M has irrational factors (e.g. π): a fixed-point approximation of M scales a plain integer, in a type
+// wide enough for the result (`irrational_scaling_of_integer_wrapper` rejects a wrapper that does not
+// convert to its element type)
+template<auto M, rounding_mode Mode, typename To, typename T>
+[[nodiscard]] constexpr auto scale_int_irrationally(const T& v)
+{
+  using compute_t = integer_scaling_t<value_type_t<T>, value_type_t<To>>;
+  constexpr auto ratio = fixed_point<compute_t>(get_value<long double>(M));
+  return scale_by_fixed_point<Mode, ratio.mantissa(), ratio.shift()>(static_cast<compute_t>(as_element(v)));
+}
+
 template<auto M, rounding_mode Mode, typename To, typename T>
 [[nodiscard]] constexpr auto scale_int(const T& v)
 {
   using element_t = value_type_t<T>;
   static_assert(treat_as_integral<element_t>);
   using wider_t = wider_int_for<element_t>;
-  // The terms of the factor are read in `wider_t` as the value of M itself, of its inverse, or of its
-  // numerator and denominator, whichever is integral, so that only a ratio of two integers pays for
-  // splitting M. Terms that `std::uintmax_t` holds take `scale_affine_integer`. Larger ones, which only a
-  // 128-bit `wider_t` holds, are applied through it directly. The check is spelled out at each use rather
-  // than put in a function, which each `wider_t` would instantiate.
-  if constexpr (is_integral(M)) {
-    constexpr wider_t num = get_value<wider_t>(M);
-    if constexpr (sizeof(wider_t) <= sizeof(std::uintmax_t) ||
-                  !(num > static_cast<wider_t>(std::numeric_limits<std::uintmax_t>::max())))
-      return scale_affine_integer<static_cast<std::uintmax_t>(num), 0, 1, Mode, To>(v);
-    else
-      return v * num;
-  } else if constexpr (is_integral(pow<-1>(M))) {
-    constexpr wider_t den = get_value<wider_t>(pow<-1>(M));
-    if constexpr (sizeof(wider_t) <= sizeof(std::uintmax_t) ||
-                  !(den > static_cast<wider_t>(std::numeric_limits<std::uintmax_t>::max())))
-      return scale_affine_integer<1, 0, static_cast<std::uintmax_t>(den), Mode, To>(v);
-    else
-      return div_round<Mode>(v, den);
-  } else if constexpr (is_rational(M)) {
-    constexpr wider_t num = get_value<wider_t>(numerator(M));
-    constexpr wider_t den = get_value<wider_t>(denominator(M));
-    if constexpr ((sizeof(wider_t) <= sizeof(std::uintmax_t) ||
-                   !(num > static_cast<wider_t>(std::numeric_limits<std::uintmax_t>::max()))) &&
-                  (sizeof(wider_t) <= sizeof(std::uintmax_t) ||
-                   !(den > static_cast<wider_t>(std::numeric_limits<std::uintmax_t>::max()))))
-      return scale_affine_integer<static_cast<std::uintmax_t>(num), 0, static_cast<std::uintmax_t>(den), Mode, To>(v);
-    else
-      return div_round<Mode>(v * num, den);
-  } else {
-    // M has irrational factors (e.g. π): a fixed-point approximation of M scales a plain integer,
-    // in a type wide enough for the result (`irrational_scaling_of_integer_wrapper` rejects a wrapper
-    // that does not convert to its element type)
-    using compute_t = integer_scaling_t<element_t, value_type_t<To>>;
-    constexpr auto ratio = fixed_point<compute_t>(get_value<long double>(M));
-    return scale_by_fixed_point<Mode, ratio.mantissa(), ratio.shift()>(static_cast<compute_t>(as_element(v)));
+  if constexpr (sizeof(wider_t) > sizeof(std::uintmax_t)) {
+    // A 64-bit value: `wider_t` has 128 bits, and where `__int128` is missing (MSVC) it is a
+    // `double_width_int`, in which `get_value` fails for an unsigned element. The terms are read in
+    // `std::uintmax_t`, which holds them for any factor below 2^64, and only a larger one in `wider_t`.
+    if constexpr (!is_rational(M))
+      return scale_int_irrationally<M, Mode, To>(v);
+    else {
+      constexpr auto num = try_get_value<std::uintmax_t>(numerator(M));
+      constexpr auto den = try_get_value<std::uintmax_t>(denominator(M));
+      if constexpr (num.has_value() && den.has_value())
+        return scale_affine_integer<*num, 0, *den, Mode, To>(v);
+      else
+        return div_round<Mode>(v * get_value<wider_t>(numerator(M)), get_value<wider_t>(denominator(M)));
+    }
   }
+  // The terms of the factor are read in `wider_t`, here at most 64 bits, as the value of M itself, of
+  // its inverse, or of its numerator and denominator, whichever is integral, so that only a ratio of two
+  // integers pays for splitting M.
+  else if constexpr (is_integral(M))
+    return scale_affine_integer<static_cast<std::uintmax_t>(get_value<wider_t>(M)), 0, 1, Mode, To>(v);
+  else if constexpr (is_integral(pow<-1>(M)))
+    return scale_affine_integer<1, 0, static_cast<std::uintmax_t>(get_value<wider_t>(pow<-1>(M))), Mode, To>(v);
+  else if constexpr (is_rational(M))
+    return scale_affine_integer<static_cast<std::uintmax_t>(get_value<wider_t>(numerator(M))), 0,
+                                static_cast<std::uintmax_t>(get_value<wider_t>(denominator(M))), Mode, To>(v);
+  else
+    return scale_int_irrationally<M, Mode, To>(v);
 }
 
 // `true` if scaling a `From` into a `To` by an irrational M would reach the integer path with a
