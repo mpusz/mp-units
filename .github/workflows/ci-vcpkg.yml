@@ -81,6 +81,8 @@ jobs:
 
       - name: Install vcpkg prerequisites
         if: runner.os == 'Linux'
+        # a hung package mirror otherwise holds the runner until the job times out
+        timeout-minutes: 15
         run: |
           # `apt-get update` fails when any source does, and packages.microsoft.com has returned
           # 403. Nothing here needs that source.

@@ -55,6 +55,8 @@ jobs:
 
     steps:
       - name: Install the script's prerequisites
+        # a hung package mirror otherwise holds the runner until the job times out
+        timeout-minutes: 15
         # What a bare Ubuntu image lacks: curl to fetch the LLVM key and the clang-16 tarball,
         # binutils for `nm`, and xz-utils to unpack that tarball
         run: |

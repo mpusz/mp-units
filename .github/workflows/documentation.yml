@@ -108,6 +108,8 @@ jobs:
         run: |
           pip install properdocs mkdocs-material mkdocs-rss-plugin mkdocs-redirects clang-format==21.1.8
       - name: Install a newer libstdc++
+        # a hung package mirror otherwise holds the runner until the job times out
+        timeout-minutes: 15
         # MrDocs brings its own Clang and parses the headers against whichever
         # libstdc++ it finds. The runner's is old enough to make the `std::pair`
         # CTAD in quantity_spec_equation_conversion.h ambiguous, which GCC itself
@@ -155,6 +157,7 @@ jobs:
         with:
           python-version: 3.x
       - name: Install GCC 15
+        timeout-minutes: 15
         # Pinned, because the checker parses the compiler's diagnostics: the line it blames for
         # a marked line, and the wording of the message. The checker refuses any other one
         # (`REQUIRED_GCC` in the script). It is the same PPA the Conan workflow uses.
@@ -273,6 +276,7 @@ jobs:
           pip install conan properdocs mkdocs-material mkdocs-rss-plugin mkdocs-redirects mkdocs-material[imaging] mike \
                       clang-format==21.1.8
       - name: Install a newer libstdc++
+        timeout-minutes: 15
         # MrDocs brings its own Clang and parses the headers against whichever
         # libstdc++ it finds. The runner's is old enough to make the `std::pair`
         # CTAD in quantity_spec_equation_conversion.h ambiguous, which GCC itself
