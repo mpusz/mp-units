@@ -89,7 +89,7 @@ int main()
   std::cout << "\nDistance with quantity: " << distance.in(km) << "\n";
 
   // With raw number: you must handle units manually!
-  double time_seconds = time.numerical_value_in(s);  // Need to extract in compatible unit
+  double time_seconds = time.numerical_value_in(s);     // Need to extract in compatible unit
   double distance_meters = speed_value * time_seconds;  // Manual calculation
   std::cout << "Distance with raw numbers: " << distance_meters << " m\n";
   std::cout << "  (had to manually ensure compatible units and track result unit!)\n";

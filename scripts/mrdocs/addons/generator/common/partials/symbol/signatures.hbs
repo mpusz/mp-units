@@ -1,0 +1,31 @@
+{{!--
+    Renders code blocks with signatures related to a symbol
+
+    For most symbols, this will render a single code block with the symbol's signature.
+
+    For function overloads, this will render a code block for each overload.
+
+    Overrides the stock template to give each overload its own "Declared in" line, which the set
+    page otherwise prints once for the first overload only, and to separate the overloads with a
+    rule, without which one overload's link runs into the next one's brief.
+--}}
+{{#if (ne kind "overloads")}}
+{{#> markup/code-block~}}
+{{> symbol/signature }}
+{{/markup/code-block~}}
+{{else}}
+{{#each (transform members @root.mrdocs.corpus.get) as | member |}}
+{{#if member.doc.brief}}{{> doc/block/brief member.doc.brief }}{{/if}}
+{{#> markup/p}}{{>location/source dcl=(primary_location member)}}{{/markup/p}}
+{{#> markup/code-block~}}
+{{> symbol/signature/function member force-link=true }}
+{{/markup/code-block~}}
+{{#> markup/span class="small" }}{{#> markup/a href=(@root.mrdocs.corpus.getUrl member) }}{{#>markup/em }}» more{{ str "..." }}{{/markup/em}}{{/markup/a}}{{/markup/span}}
+
+{{! On one line with the opening tag, or Handlebars treats the partial as standalone and drops
+    the newline after it, and the next brief then falls inside the rule's HTML block. }}
+{{#unless @last}}{{> markup/hr }}
+
+{{/unless}}
+{{/each}}
+{{/if}}

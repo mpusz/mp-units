@@ -100,7 +100,7 @@ Check that the conversions exist in the directions the trait asks for:
 
 ```cpp
 // snippet-continues
-static_assert(std::convertible_to<Meter, quantity<si::metre, int>>);   // implicit import
+static_assert(std::convertible_to<Meter, quantity<si::metre, int>>);      // implicit import
 static_assert(std::constructible_from<Meter, quantity<si::metre, int>>);  // explicit export
 static_assert(!std::convertible_to<quantity<si::metre, int>, Meter>);
 ```
@@ -208,7 +208,7 @@ using rep = rep_for<std::chrono::nanoseconds>;                      // std::chro
 
 // Query mp-units types
 constexpr Unit auto u3 = unit_for<quantity<si::metre>>;   // si::metre
-using rep2 = rep_for<quantity<si::metre, int>>;      // int
+using rep2 = rep_for<quantity<si::metre, int>>;           // int
 ```
 
 ### Generic Code Example

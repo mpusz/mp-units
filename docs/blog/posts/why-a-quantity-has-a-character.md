@@ -70,8 +70,8 @@ is handed a _speed_ instead:
       return std::abs(v_a - v_b);
     }
 
-    car a = ...;     // car A reverses at 12
-    car b = ...;     // car B approaching at 30
+    car a = ...;                                      // car A reverses at 12
+    car b = ...;                                      // car B approaching at 30
     closing_speed(car_velocity(a), car_velocity(b));  // 42 m/s: correct, both are velocities
     closing_speed(car_speed(a),    car_velocity(b));  // 18 m/s: wrong, car A's reverse gear is gone
     closing_speed(car_speed(a),    car_speed(b));     // 18 m/s: wrong again, and nothing flags either slip
@@ -91,8 +91,8 @@ is handed a _speed_ instead:
       return magnitude(v_a - v_b);
     }
 
-    car a = ...;     // car A reverses at 12
-    car b = ...;     // car B approaching at 30
+    car a = ...;                                      // car A reverses at 12
+    car b = ...;                                      // car B approaching at 30
     closing_speed(car_velocity(a), car_velocity(b));  // ok: the magnitude of a velocity difference is a speed
     closing_speed(car_speed(a),    car_velocity(b));  // ❌ can't subtract different characters (V3)
     closing_speed(car_speed(a),    car_speed(b));     // ❌ can't take a magnitude of a scalar quantity
@@ -113,8 +113,8 @@ is handed a _speed_ instead:
       return magnitude(v_a - v_b);
     }
 
-    car a = ...;     // car A reverses at 12
-    car b = ...;     // car B approaching at 30
+    car a = ...;                                      // car A reverses at 12
+    car b = ...;                                      // car B approaching at 30
     closing_speed(car_velocity(a), car_velocity(b));  // ok: the magnitude of a velocity difference is a speed
     closing_speed(car_speed(a),    car_velocity(b));  // ❌ a speed is not a velocity
     closing_speed(car_speed(a),    car_speed(b));     // ❌ a speed is not a velocity

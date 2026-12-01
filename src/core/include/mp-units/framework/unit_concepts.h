@@ -271,6 +271,9 @@ concept PrefixableUnit = Unit<T> && is_derived_from_specialization_of_v<T, named
  * constexpr ReferenceOf<isq::power> auto power_reference = power_spec[power_unit];
  * @endcode
  *
+ * @tparam U the type being checked
+ * @tparam QS the quantity specification that the quantity of `U` converts to implicitly
+ *
  * @see [Concepts](docs:users_guide/advanced_topics/concepts#UnitOf) in the User's Guide
  */
 MP_UNITS_EXPORT template<typename U, auto QS>

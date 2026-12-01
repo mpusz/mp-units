@@ -53,11 +53,10 @@ namespace mp_units {
  * #include <mp-units/utility/cartesian_vector.h>
  *
  * // an arrow on a 2D plot can show any vector
- * void draw_arrow(QuantityOf<quantity_tensor_order::vector> auto v);
+ * void draw_arrow(QuantityOf<quantity_tensor_order::vector> auto arrow);
  *
  * draw_arrow(isq::velocity(utility::cartesian_vector{3., 4.} * (m / s)));
- * // doesn't compile: speed is a scalar
- * // draw_arrow(isq::speed(5. * m / s));
+ * // draw_arrow(isq::speed(5. * m / s));  // ❌ speed is a scalar
  * @endcode
  *
  * @see @ref quantity_field for whether a quantity is real or complex
@@ -84,11 +83,10 @@ MP_UNITS_EXPORT enum class quantity_tensor_order {
  * #include <complex>
  *
  * // a phasor diagram shows only complex quantities
- * void plot_phasor(QuantityOf<quantity_field::complex> auto z);
+ * void plot_phasor(QuantityOf<quantity_field::complex> auto phasor);
  *
  * plot_phasor(isq::impedance(std::complex{3., 4.} * si::ohm));
- * // doesn't compile: voltage is real
- * // plot_phasor(isq::voltage(230. * V));
+ * // plot_phasor(isq::voltage(230. * V));  // ❌ voltage is real
  * @endcode
  *
  * @see @ref quantity_tensor_order for whether a quantity is a scalar, a vector, or a tensor
@@ -260,6 +258,11 @@ MP_UNITS_EXPORT enum class MP_UNITS_QCL_DEPRECATED quantity_character_legacy : s
  *
  * The pre-2.6.0 flat spelling (`quantity_character::real_scalar`, `::complex_scalar`, `::vector`,
  * `::tensor`) remains available for backward compatibility and maps onto the two axes.
+ *
+ * @see @ref quantity_tensor_order for whether a quantity is a scalar, a vector, or a tensor
+ * @see @ref quantity_field for whether a quantity is real or complex
+ * @see [The Character of a Quantity](docs:users_guide/framework_basics/character_of_a_quantity) in the
+ * User's Guide
  */
 MP_UNITS_EXPORT struct quantity_character {
   MP_UNITS_DIAGNOSTIC_PUSH

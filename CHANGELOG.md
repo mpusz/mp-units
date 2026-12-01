@@ -8,940 +8,261 @@ This page documents the version history and changes for the **mp-units** library
 
 ### 2.6.0 <small>TBD</small> { id="2.6.0" }
 
-- (!) feat: `isq_angle` redefines every ISQ quantity that involves an angle, the radiometric
-      and photometric ones included, and keeps their ISQ subkinds. `isq_angle::rotation` and
-      `isq_angle::propagation_coefficient` are now the ISQ quantities, without an angle
-- feat: `hep::beta_from_gamma()` and `hep::gamma_from_beta()` convert between the Lorentz
-      factor and the relativistic β, a relation that no quantity equation can state
-- feat: `hep::lorentz_factor` is defined as `hep::coordinate_time / hep::proper_time`, so
-      the ratio of the two times converts to it explicitly
-- (!) fix: `1 * Hz` no longer converts to a `quantity<rad / s>`, not even explicitly.
-      50 Hz is about 314 rad/s (ω = 2π f), and the conversion would keep the number. A
-      kind has no conversion to a target that adds a declared kind, such as an angle, and
-      doesn't reach the tree of the kind's quantity, such as a frequency. Write
-      `2 * π * rad * f` instead. The reverse is closed the same way for a target that is
-      a kind: `quantity<Hz>(omega)` and `omega.in(Hz)` are ill-formed, and
-      `omega / (2 * π * rad)` gives the frequency. `quantity<isq::frequency[Hz]>(omega)`
-      stays ill-formed, as `rad / s` and `Hz` measure no common quantity. A typed target
-      in a unit of its own is still reached explicitly, as in
-      `quantity<isq::angular_momentum[kg * m2 / s]>(q)` with `q` in `kg m² rad / s`
-- (!) refactor: `isq::angular_frequency` and `isq_angle::angular_frequency` are defined
-      as `phase_angle * frequency` (ω = 2π f), so
-      `isq::phase_angle(2 * π * rad) * isq::frequency(f)` converts to it implicitly. A
-      typed `phase_angle / duration` converts to it only explicitly, as a duration isn't
-      necessarily a period duration
-- (!) refactor: `isq::phase_angle` is no longer declared with `subkind`, so a phase angle
-      adds to and compares with angles such as a rotational displacement. With the
-      `subkind` rule below, `quantity<isq::phase_angle[rad]> phase = 1 * rad;` and
-      `quantity<isq::angular_frequency[rad / s]> omega = 2 * rad / s;` would have been
-      ill-formed otherwise
-- (!) fix: a quantity of a kind converts implicitly only into quantities of that kind. A
-      quantity declared with `subkind` starts a kind of its own. A quantity of the
-      parent's kind now converts to it only explicitly, and the conversion back was
-      explicit already. `1 * rad + 1 * one`, `1 * rad == 1 * one`,
-      `quantity<isq::angular_measure[rad]> angle = 0.5 * one;`, and
-      `quantity<isq::loss_angle[rad]> delta = 0.1 * rad;` are ill-formed, and
-      `isq::angular_measure(0.5 * one)` and `isq::loss_angle(0.1 * rad)` say which
-      quantity is meant. The same holds for a declared kind written in the target, also as
-      one of its factors, so `1 / s` converts to a `quantity<rad / s>` and `1 * kg / m3`
-      to a _mass concentration of water_ only explicitly, and for the declared axes of a
-      vector decomposition, which a simple quantity such as `30 * km / h` no longer fills.
-      A unit of the parent's kind still measures the subkind, so
-      `isq::angular_measure[one]` is valid. `1 * deg + 1 * percent` used to be a hard
-      error inside the library, and the constraints of `operator+` now reject it
-- fix: a quantity declared with `subkind` under a parent that carries another declared
-      kind converts to that parent and from it explicitly also when squared, in a product
-      or in a quotient. Only the bare pair converted, and
-      `pow<2>(child)` to `pow<2>(parent)` was not even castable
-- (!) refactor: `isq::phase_speed` and `isq::group_speed` are children of `isq::speed`,
-      and `isq::phase_speed_of_electromagnetic_waves` of `isq::phase_speed`, so they
-      convert to `isq::speed` implicitly; a phase speed is non-negative, a group speed may
-      be negative
-- fix: `rad * rad` and `deg * deg` measure `isq::solid_angular_measure`, and
-      `pow<2>(isq::angular_measure)` converts to it explicitly. `rad` and `rad * rad * rad`
-      don't measure it
-- fix: a quantity declared with `subkind` under a parent that carries an angle doesn't
-      convert to a quantity with the angle on the other side of the fraction, such as
-      `inverse(isq::duration * isq::angular_measure)`
-- fix: `q.in(u)`, `value_cast` and `numerical_value_in` ask whether the new unit
-      measures the quantity, not whether the two units' kinds relate on their own, so a
-      sampling rate in hertz times a duration converts to a unit of samples. A conversion
-      that changes the quantity still asks both, so `quantity<isq::frequency[Hz]>(omega)`
-      stays ill-formed
-- fix: `kind_of<isq::acceleration * isq::time>` converts implicitly to a child of
-      `isq::speed`: the factors that the equations of a kind bring in pair as kinds too
-- fix: a product converts as the equations of its factors give also where an equation
-      names the factor's own parent, as in `isq::width * eff` to a length defined as
-      `isq::length * eff`
-- fix: the common unit of an angle unit and a unit of a number, such as `deg` and
-      `percent`, measures an angle, so
-      `isq::angular_measure(1. * percent) + isq::angular_measure(1. * deg)` compiles
-      instead of failing inside the library
-- fix: `exp()` converts its argument to the unit `one` first, so `exp(50. * percent)` is
-      e^0.5, not e^50
-- refactor: `exp()` for a quantity is deprecated. Call `exp` on the number, as in
-      `using std::exp; exp(q.numerical_value_in(one))`
-- fix: `si::sin()`, `si::cos()`, and `si::tan()` reject a number in their constraints, so
-      a check whether they accept one compiles and answers `false`
-- (!) fix: `RepresentationOf` rejects a cv-qualified type and a reference. A `const`
-      type already failed it, but a `volatile` one was accepted, and every arithmetic
-      operation of the quantity then accessed a volatile object. Read a hardware register
-      into a plain value and convert that value instead. Checking a reference used to be
-      a hard error, and it is now `false`
-- (!) fix: `quantity_spec` takes each property at most once. A second `subkind` or
-      `non_negative` used to compile, and so did two different `quantity_tensor_order` or
-      `quantity_field` values, of which only the first took effect
-- feat: `numerical_value_in<Rep>(unit)` and `numerical_value_in<Rep>(unit, policy)` return
-      the numerical value in another representation type, with the rules of
-      `in<Rep>(unit)` and `in<Rep>(unit, policy)`, for a quantity and for a point at its
-      default origin
-- refactor: a unit printed with no space before its symbol, such as `°`, passes the
-      `no_space_before_unit_symbol` tag to `named_unit`, before or after its point origin.
-      The `space_before_unit_symbol` variable template is deprecated. A specialization of
-      it still takes effect, but GCC and Clang don't warn about such a specialization, so
-      replace it with the tag
-- (!) refactor: `QuantityLike` and `QuantityPointLike` are implementation details, as in
-      P3045. A type that `quantity_like_traits` or `quantity_point_like_traits` describes
-      converts as before. Code that named a concept, such as a `static_assert` checking a
-      traits specialization, checks the conversion instead
-- refactor: `DimensionOf` and `PointOrigin` are deprecated, as P3045 no longer proposes
-      them. `PointOriginFor` stays as the way to constrain an origin. The deprecation warns
-      on GCC 13 and Clang 19 and later, the first compilers to accept `[[deprecated]]` on
-      a concept
-- refactor: `get_common_unit`, `get_common_reference`, and `get_common_quantity_spec` are
-      deprecated, as P3045 no longer proposes them. `std::common_type_t` of two
-      quantities names a type that can hold both
-- fix: `q += other` and `q -= other` compile when `other` scales to the unit of `q` only
-      in the representation of `q`, as in `q += 1 * m` for a `q` of `1. * km`. The
-      constraints accepted such operands and the body then failed to compile.
-- fix: `wrap_to_range` and `reflect_in_range` no longer overflow a standard integer
-      representation when the length of the range, or the period of the reflection (twice
-      that length), exceeds the representation's maximum
-- fix: the UAV example adds the geoid undulation to the MSL altitude (h = H + N) and
-      stores it as a signed `isq::altitude`, and the `north_ccw` origin of the `geographic`
-      example lies at +90° from `east`
-- (!) fix: a quantity point whose origin has bounds, its own or inherited, is
-      default-constructed at its origin. Default-initialization and value-initialization
-      both store a zero delta, so such a point is no longer trivially default-constructible.
-      Its default constructor is offered only where the origin lies within the range of the
-      policy, judged by the policy's `min` and `max`. Value-initialization used to store a
-      value outside the range without applying the policy, such as 0 m at an origin with
-      `check_in_range{10 * m, 20 * m}`. Default-initialization used to leave the delta
-      indeterminate
-- (!) refactor: an argument of `absolute_point_origin` or `relative_point_origin` after the
-      quantity specification or the origin point must be a bounds policy. Any other argument
-      used to be accepted and ignored
-- (!) fix: at an origin with bounds, its own or inherited, `std::numeric_limits` of a
-      quantity point provides `lowest()` from the lower bound where there is one, and each
-      of `epsilon()`, `round_error()`, `infinity()`, `quiet_NaN()`, `signaling_NaN()`, and
-      `denorm_min()` only where its value lies within the range that the policy's `min` and
-      `max` declare. So `infinity()` is provided on `[0, ∞)` and a NaN never is.
-      `has_infinity`, `has_quiet_NaN`, and `has_signaling_NaN` follow the members, and
-      `is_iec559` is `false` there. These members constructed a value of the
-      representation as a point, which the policy checked or changed: `quiet_NaN()`
-      violated the precondition at a `check_in_range` origin, and `clamp_to_range` turned
-      `infinity()` into its upper bound. For a point that inherits its bounds, `lowest()`
-      used to be the lowest value of the representation
-- feat: `is_within_bounds` and `try_make` of a quantity point also take a point of another
-      type or a point-like value, and test the value that the converting constructor
-      stores. For a point from another absolute origin, they are offered only when no
-      checking policy applies to the point that the frame projection returns, nor to the
-      point it is given unless the source is measured from its absolute origin
-- feat: `try_make` tests the value once, and stores a value that passes without the
-      constructor testing it again. For a point from another absolute origin, it calls
-      the frame projection once
-- fix: a conversion from a point of another absolute origin no longer constructs a point at
-      the target's relative origin before the constructor tests the value. That point could
-      have a representation other than the target's, so the violation handler of a
-      `constrained` target representation was bypassed and a precondition violated instead
-- fix: `point_for()` keeps a wrapper representation such as `constrained` when the offset
-      of the origin is of its underlying type, so a violation is reported through the
-      representation's handler. The result used to be a point of the underlying type
-- (!) fix: an origin offset whose deltas hold integers is computed exactly. An operation
-      on points or origins whose offset doesn't fit the unit and representation type of its
-      result no longer compiles
-- (!) fix: `uncertain<T>` compares central values only, in both `==` and `<=>`, and
-      the uncertainty no longer takes part. A value whose central value equals the upper
-      bound of a `check_in_range` origin, such as `1000 ± 0.5 kg` against
-      `[0 kg, 1000 kg]`, was rejected while one on the lower bound was accepted. Values
-      with equal central values are now equivalent, for example as `std::set` keys, and
-      the order is at most a weak one
-- feat: `uncertain<T>` checks agreement and limits with a coverage factor `k`, 2 by
-      default. `metrologically_compatible(x, y, k)` tells whether two values agree within
-      their combined uncertainty, and `certainly_within(x, lower, upper, k)` and
-      `possibly_within(...)` whether the interval `value ± k·uncertainty` lies within, or
-      overlaps, the limits. Each takes `uncertain<T>` values, or quantities and quantity
-      points with that representation, compared in their common unit.
-      `expanded_uncertainty(k)` returns `k·uncertainty()`
-- feat: `mp-units/systems/iupac.h` provides the non-SI units of the IUPAC Green Book that
-      no other system defines: `iupac::torr` (`Torr`, exactly 1/760 of the standard
-      atmosphere), `iupac::millimetre_of_mercury` (`mmHg`, the conventional 13 595.1 kg/m³
-      column under the standard gravity), `iupac::thermochemical_calorie` (`cal_th`), and
-      `iupac::international_table_calorie` (`cal_IT`). `iupac::unit_symbols::atm` names
-      `codata::standard_atmosphere` (#867)
-- feat: `si::bar` added to the non-SI units accepted for use with the SI, and
-      `yard_pound::british_thermal_unit` (`Btu`, the International Table BTU) and
-      `yard_pound::pound_mole` (`lb-mol`) added (#867)
-- (!) fix: `usc::inch_of_mercury` is exactly 25.4 conventional mmHg, 3386.388 640 341 Pa.
-      It was the rounded 3386.389 Pa, so converted values change in the seventh
-      significant digit (#867)
-- refactor: `quantity_tensor_order`, `quantity_field`, `character_set`,
-      `unit_symbol_solidus`, `unit_symbol_separator`, and `si::prefix_range` don't name an
-      underlying type, as P3045 specifies them. The standard makes `std::int8_t` and
-      `std::uint8_t` optional, so a standard enumeration can't be built on them. Each now
-      has the size of an `int`
-- perf: a measured constant defined with `standard_uncertainty` checks the unit of its
-      uncertainty without computing any canonical unit when the uncertainty is written in
-      the same unit as the value, as every constant in the CODATA headers is. `codata.h`
-      drops 17% of its template instantiations, `codata2022.h` 16%, and
-      `codata2022_essential.h` 10%
-- perf: `+`, `-`, `%`, and the comparisons read an operand that already has the common
-      representation type and an equivalent unit by reference rather than copying it. A
-      copy isn't free for a vector or a matrix representation (#837)
-- fix: `representation_canonical_type` forwards a reference to the unqualified type, as it
-      already did a `const`, so a specialization for an expression-template proxy applies
-      also when an operator returns a reference to the proxy (#837)
-- (!) refactor: the text symbols of `si::degree_Celsius` and `usc::degree_Fahrenheit` change
-      from `℃` and `℉` to `°C` and `°F`, following the Unicode Standard's recommendation
-      (chapter 22, Letterlike Symbols) to write them with U+00B0 DEGREE SIGN rather than with
-      the compatibility characters U+2103 and U+2109. The portable symbols are unchanged
-- feat: `isq::specific_energy_imparted` (ISO 80000-10 item 10-81.2) and `isq::kerma`
-      (item 10-86.1) are children of `isq::absorbed_dose`, so both take the gray. The SI
-      Brochure gives the gray for absorbed dose and kerma, and a CIPM note for specific
-      energy imparted. Like an absorbed dose, neither adds to an `isq::dose_equivalent`
-- (!) refactor: `is_kind` is renamed to `subkind`. It is a tag that makes a quantity a kind
-      of its own, not a predicate, and an `is_` prefix reads as one. The former name is
-      deprecated
-- refactor: `scale<To>(M, value)` is renamed to `scale_by_magnitude<To>(M, value)`, which
-      says what the value is scaled by. The former name is deprecated
-- feat: cross-origin point differences, and a point minus an origin, re-express an integral
-      origin offset in a coarser exact unit when one is available (#714)
-- fix: a point converts to another origin of its absolute point origin only when its delta
-      from that origin converts
-- refactor: `quantity_from()` and `quantity_from_zero()` of a quantity point are renamed to
-      `delta_from()` and `delta_from_zero()`. They return a delta, and once a point is a
-      `quantity` too, "quantity from" no longer says which one. The former names are
-      deprecated
-- fix: `magnitude` of an unsigned value returns the value, where it called `std::abs`,
-      which has no unsigned overload
-- (!) refactor: `char`, `wchar_t`, `char8_t`, `char16_t`, and `char32_t` are not
-      representation types, as `bool` isn't. A character type holds a character, not a
-      number, so `quantity<si::metre, char>` is ill-formed. `signed char` and `unsigned char`,
-      the types of `std::int8_t` and `std::uint8_t`, stay representation types
-- feat: a vector quantity composes from a single value holding its components, the
-      inverse of its tuple protocol: `quantity<flight_velocity[km / h], vec3> v =
-      std::tuple{fwd, lat, vert};`. Any type a structured binding decomposes through
-      `std::tuple_size` is accepted, its elements read as such a binding reads them,
-      through a member `get` or one found by argument-dependent lookup, so a third-party
-      vector works, which `std::make_from_tuple` cannot do. The rules are those of the
-      component-wise constructor, element by element, and the conversion is implicit like
-      it. A quantity, a point, a `QuantityLike` type, and a value convertible to the
-      representation are not composed this way, and the deleted truncating constructor of
-      a quantity of unit `one` no longer takes such a value for a number
-- refactor: the customization point that declares the axes of a vector quantity is
-      `component_vectors`, after the term ISO 80000-2 uses for the vectors a₁e₁, a₂e₂, and
-      a₃e₃ of a vector. The former name `vector_components` is deprecated. A specialization
-      of it still declares the axes
-- (!) refactor: the quantity specification conversion engine is reimplemented from a
-      written specification, the new chapter
-      [Quantity Specification Conversions](https://mpusz.github.io/mp-units/latest/users_guide/advanced_topics/quantity_spec_conversions/).
-      Conversions between two named quantities are unchanged, except where the definitions
-      listed below changed or the source carries, through its equation, a declared kind its
-      target doesn't: `isq::period_of_binary_digits` carries `storage_capacity` and converts
-      to `isq::duration` only explicitly, as an angle per length does to `1 / length`.
-      Where quantity equations or kinds take part, a few patterns
-      that used to compile now need an explicit conversion or are ill-formed. A declared
-      kind (`is_kind`) is a boundary in both directions:
-      `quantity<isq::angular_measure[rad]> a = isq::arc_length(arc) / isq::radius(r);`
-      needs `isq::angular_measure(...)`, `isq::arc_length` from `angle * r` needs
-      `quantity<isq::arc_length[m]>(angle * r)`, and a product of user-defined quantities
-      needs an explicit conversion to a user-defined `is_kind` quantity like `pixel_area`.
-      Under plain `isq` the rotational formulas P = τω and E = ½Iω² need the explicit
-      constructor with a unit, `quantity<isq::power[W]>(torque * omega)` and
-      `quantity<isq::kinetic_energy[J]>(...)`, because ISQ defines *torque* without an
-      angle and *angular velocity* with one, and the unit has to drop the angle as well.
-      `isq_angle` keeps both implicit
-      (see [Strong Angular System](https://mpusz.github.io/mp-units/latest/users_guide/systems/strong_angular_system/)).
-      Converting to a kind is no longer more permissive than converting to the quantity it
-      wraps: `quantity<si::hertz> f = 1 / isq::time(duration);` needs
-      `isq::frequency(...)`, while `1 / (2 * s)` is unaffected. A kind of a declared
-      sub-kind no longer converts to a sibling branch: `isq::mean_queue_length(2 * rad)`
-      is ill-formed, convert it with `quantity<dimensionless[one]>(...)` first. Distinct
-      roots of one dimension stay apart:
-      `quantity<Bq * kg> x = f_in_hertz * mass;` is ill-formed. A factor common to both
-      sides doesn't change how they relate, and paired factors keep their relation:
-      siblings still need `quantity_cast`, and
-      `isq::energy * isq::time / isq::period_duration` converts to `isq::kinetic_energy`
-      explicitly, as `isq::energy` does. Conversion-heavy translation units compile in
-      about 30 % less time (`isq_test` 17.8 s -> 12.5 s with GCC 15)
-- fix: the inverse of an angle no longer converts implicitly to a plain number.
-      `1 / isq::angular_measure` to `dimensionless` drops the angle, so it is explicit, and
-      an angle doesn't convert to its own inverse, even with `quantity_cast`
-- (!) refactor: `si::newton`, `si::pascal`, `si::joule`, `si::volt`, `si::farad`,
-      `si::ohm`, `si::siemens`, and `si::tesla` no longer carry a quantity kind. A named
-      unit carries one where the SI brochure keeps the name for one quantity, `Hz`, `Bq`,
-      `Gy`, `Sv` and `kat`, where the library needs it for its own distinctions, `rad`,
-      `sr`, the base units, the photometric units, and IEC's `var`, `bit`, `baud` and
-      `erlang`. So `quantity<isq::torque[J]>` is well-formed and `1 * J` converts to a
-      torque, as `1 * N * m` always converted to an energy, while `1 * Hz` still doesn't
-      convert to an activity, nor `Bq / m` to a frequency per length. ISO 80000-1:2009
-      notes that the joule is not written for a moment of force, and that convention is
-      left to the author
-- fix: a product of typed quantities converts to its own unit again. `omega * inertia`
-      with `omega` in `rad / s` has the unit `kg m² rad/s`, and a moment of inertia is
-      defined over an angular velocity, so its specification takes the angle away that the
-      velocity brings and the angle looked lost. For a kind source, what a factor's
-      definition takes away now stays apart from what the other factors carry. The angle
-      of `rad / s` also died against the `rotation` in `rotation * angular_velocity`
-      before the velocity was expanded. From a kind source, a pairing that would refuse
-      now waits for a factor that mentions the tree, however deep
-- fix: a product of three typed quantities converts to its own unit when one of them is a
-      dimensionless count. `omega * inertia * turns`, with `turns` an `isq::rotation`, can
-      be read in `kg m² rad/s` again. After a sibling pairing from a kind source is
-      deferred, the shallowest factor that has an equation is expanded first, so the angle
-      of the unit meets the `angular_velocity` and not the `rotation` beside it
-- fix: the kind boundary lowers every verdict between two named quantities, and between a
-      named quantity and a kind, where it used to lower only an `implicit` verdict, and
-      from a kind none at all. A `kind_of<isq::angular_velocity>` converts to a child
-      defined as `inverse(isq::duration)` only explicitly, and two siblings that each
-      carry a declared kind the other lacks don't convert, as their squares already didn't
-- fix: a quantity defined as a sibling times other factors, divided by those factors,
-      converts to the sibling. With `price` defined as
-      `currency / count`, and `notional`, another child of `currency`, defined as
-      `price * count`, `notional / count` converts to `price` implicitly, as `notional`
-      converts to `price * count`. The two used to pair as siblings and needed
-      `quantity_cast`
-- fix: `pow` of a single named dimension, quantity specification, or unit reduces the
-      exponent, so `pow<4, 2>(si::metre)` is `pow<2>(si::metre)` and `pow<4, 2>` of a
-      length quantity compares with an area. It used to give `power<metre, 4, 2>`, a
-      different type from `power<metre, 2>`
-- (!) fix: ISQ definitions corrected against ISO/IEC 80000. `isq::angular_repetency` is
-      `phase_angle / wavelength` (k = 2π/λ, like `angular_frequency`), so a phase speed
-      ω/k converts to `length / time` implicitly and `1 / wavelength` is an angular
-      repetency only explicitly. `isq::inductance`, `isq::mutual_inductance` and
-      `isq::reluctance` are defined over `total_magnetic_flux` (IEC 80000-6 items 6-41.1,
-      6-41.2 and 6-39) instead of `protoflux` and `magnetic_flux`. `isq::entropy` is
-      `heat / thermodynamic_temperature`, the thermodynamic definition dS = δQ/T, instead
-      of `kinetic_energy / ...`. `isq::magnetic_constant` and `isq::electric_constant` are
-      children of `permeability` and `permittivity` (IEC 80000-6 items 6-26.1 and 6-14.1),
-      so `relative_permeability` and `relative_permittivity` are ratios within one tree.
-      `isq::propagation_coefficient` is a complex quantity with `isq::attenuation` and
-      `isq::phase_coefficient` as its real children (ISO 80000-3 item 3-26). The phase
-      coefficient carries a phase angle that the propagation coefficient doesn't, so it
-      converts to its parent only explicitly. `isq::isothermal_compressibility` and
-      `isq::isentropic_compressibility` are no longer `is_kind`: ISO 80000-4 item 4-20 treats
-      them as compressibility under a stated condition, so both convert to
-      `isq::compressibility` implicitly and to each other with `quantity_cast`
-- fix: the converting constructor of `quantity` no longer asks the source for its value in
-      the source's own unit, so a product whose unit carries more angles than its quantity
-      specification (`moment_of_inertia * pow<2>(angular_velocity)` in `kg m² rad²/s²`)
-      converts to `quantity<isq::kinetic_energy[J]>`
-- fix: a ratio of two quantities of one dimension converts to `dimensionless` again
-      (`isq::width * isq::height / isq::area`)
-- fix: `kind_of<K>` relates to a target through `K` itself, with its downcasts promoted
-- (!) fix: `natural::speed` is no longer `is_kind`. It is the plain ratio v/c, so it
-      converts to `dimensionless` implicitly
-- refactor: `iau::parsec` is defined as exactly 648 000/π astronomical units instead of an
-      astronomical unit per arcsecond. The numeric value is unchanged
-- fix: the deprecated `encoding` member of `unit_symbol_formatting` and
-      `dimension_symbol_formatting` is available on Clang again. The library left it out
-      there to avoid a spurious deprecation warning from the implicit copy constructor,
-      so setting it did not compile on Clang and `char_set` did not take its value. Using
-      it now warns on every compiler
-- fix: Clang with libstdc++ 12, which has no `<format>`, now hits the "std::formatting
-      facility not supported" error when `std::format` is selected. The check used to
-      skip every Clang to accommodate libc++ before 20, which provides `<format>` without
-      defining `__cpp_lib_format`. It now skips only that library
-- fix: the deprecated `mp_units::cartesian_vector` and random-distribution aliases warn on
-      GCC 12 as well. They were plain using-declarations there
-- fix: Clang diagnostics print the representation type of a deduced `quantity` or
-      `quantity_point`, and of the `std::common_type` of two quantities, as the plain type
-      (`int`) instead of the library's internal spelling
-      (`representation_canonical_type_t<int>`, `typename Q::rep`, or
-      `std::common_type_t<short, unsigned char>`). A `quantity` deduced from a value alone,
-      such as `quantity{42}`, keeps the internal spelling: the plain one would cost two
-      constraint checks in every `quantity x = other_quantity;`. Multiplying or dividing a
-      unit by a `quantity` now states why it is ill-formed, as multiplying a unit by a
-      number already did.
-- fix: a rejected `+`, `-`, `%`, `==` or `<=>` on two quantities of different kinds, and a
-      rejected `hypot`, report that the quantities have no common quantity instead of an
-      invalid call to `get_common_reference`. Three more mistakes get a sentence: a raw
-      number in `+`, `-` or `%` with a dimensioned quantity, `quantity_from()` with an
-      unrelated origin, and `quantity_from_zero()` on a point whose origin is not the
-      natural one. A `QuantityOf`, `QuantitySpecOf` or `QuantityPointOf` asked with a quantity
-      specification no longer explains the rejected character branch through every
-      `std::is_same_v` under it, which cut Clang's notes for a mismatched `QuantityOf`
-      parameter from 149 lines to 31
-- fix: a quantity or a point that meets a representation constraint is rejected in one
-      note (`!disable_representation<…>`) instead of three layers of representation
-      concepts, a vector added to a scalar quantity of the same kind reports the
-      representations that have no sum instead of an ill-formed `std::invoke_result`, and
-      a representation whose character the quantity does not admit fails a named
-      `CharacterAdmitted` concept. Sentences now also name a quantity of another kind
-      added to or subtracted from a point, a difference or comparison of points with
-      unrelated origins, component-wise construction whose arguments do not fit the axes,
-      `fma`, `fmod` and `remainder` on quantities of different kinds, `floor`, `ceil`,
-      `round` and `inverse` to a unit of another kind, `quantity_cast` to a specification
-      it cannot reach, `value_cast` to a quantity type of another specification, and a
-      quantity specification called with a quantity it cannot convert or with a raw number
-      when it is not dimensionless
-- fix: a conversion whose scaling factor overflows the representation type, such as `1
-      * Zm + 1 * am` with `int`, is an unsatisfied constraint on Clang as it is on GCC. It
-      was a hard error there, since `try_get_value` returned its disengaged
-      `std::optional` by copy, which Clang rejects in constant evaluation with libstdc++
-- fix: a `named_unit` given a quantity specification where a quantity kind is
-      required, `named_unit<"x", isq::length>` instead of `named_unit<"x",
-      kind_of<isq::length>>`, fails the `NamedUnitArguments` constraint with a sentence
-      naming `kind_of` instead of as an incomplete type
-- feat: the concepts for symbolic types accept a const-qualified type, the way the
-      standard's type categories do. `Unit<decltype(si::metre)>` and
-      `QuantitySpec<decltype(isq::length)>` now hold, just as `Quantity<const Q>` always
-      did. Only a non-const type may enter a symbolic expression, so
-      `si::kilo_<const metre>` and `derived_unit<const metre, per<second>>` are still
-      rejected, and dividing a `const` second by a second still gives `one`
-- (!) refactor: `symbol_text::portable()` deprecated in favor of `basic()`
-- (!) refactor: `character_set` enumerators renamed back to `unicode` and `basic`,
-      following SG16 review of [P3045](https://wg21.link/p3045). The enumeration names a
-      *character set*, not an encoding, so `utf8` was the wrong name: UTF-8 is one
-      encoding of Unicode, and which encoding is used is decided by the output type rather
-      than by this selector. `utf8` and `portable` remain as deprecated aliases with
-      unchanged values, as does `ascii`
-- (!) refactor: every `default_*` enumerator is deprecated, again following SG16 review of
-      [P3045](https://wg21.link/p3045): `character_set::default_character_set`,
-      `unit_symbol_solidus::default_solidus` and
-      `unit_symbol_separator::default_separator` (and the older
-      `character_set::default_encoding`). A name that tracks the default silently changes
-      meaning whenever the default moves, so spell the value you want.
-      `unit_symbol_formatting` and `dimension_symbol_formatting` now initialize their
-      members with the concrete values those defaults pointed at, so behaviour is
-      unchanged
-- (!) feat: a quantity kind admits every character. A kind spans its whole quantity tree
-      (the kind of `isq::speed` holds the scalar `isq::speed` and the vector
-      `isq::velocity` alike), and a simple quantity is of a kind as well, since the
-      specification its unit yields is a `kind_of<…>`. Only the representation can
-      restrict a kind's character, so `cartesian_vector{3., 4., 0.} * m / s` is a vector
-      quantity of the kind of `m / s`, and a kind stored in `double` admits every order.
-      `magnitude()` exists when the quantity may be a vector or a tensor and its
-      representation can produce a norm, and never on a concrete scalar such as
-      `isq::speed`
-- (!) feat: `QuantityOf`, `QuantityPointOf`, `QuantitySpecOf`, and `ReferenceOf` take a
-      character in place of a quantity specification. `QuantityOf` and `QuantityPointOf`
-      hold when the specification admits the character *and* the representation can fill
-      the slot. `QuantitySpecOf` and `ReferenceOf` ask only the specification, which is
-      how `utility::polar_vector` requires a scalar radius. A specification argument keeps
-      its quantity-tree meaning
-- (!) refactor: `quantity_spec::character` is deprecated in favour of the character-taking
-      concepts above, since a kind admits every character and a single value can't
-      describe that. It reports the character of a concrete specification and is
-      ill-formed for a kind such as `kind_of<isq::speed>` or the specification of
-      `m / s`, where 2.5 reported the tree root's character. `quantity::character` and
-      `quantity_point::character` exist only as deprecated members with the same rule,
-      so they are ill-formed for every simple quantity such as `30.0 * km / h`. MSVC up
-      to 19.51 instantiates the initializer of every such member eagerly, so there none
-      of these `character` members exist
-- (!) refactor: `quantity_spec::dimension` is deprecated in favour of `get_dimension(qs)`.
-      A derived quantity spec such as `isq::length / isq::time` loses the member outright,
-      because declaring it computed a dimension for every intermediate result of a
-      quantity equation
-- feat: the GLM integration models the tuple protocol for `glm::vec`. GLM states a
-      vector's length only through its static `length()`, so the plugin maps that onto
-      `std::tuple_size` and adds the matching `std::tuple_element` and `get<I>`. A GLM
-      vector is now structured-bindings friendly, and the `polar_vector` /
-      `spherical_vector` facades accept one as a Cartesian source, which previously only
-      `cartesian_vector`, `blaze::StaticVector`, and the Eigen plugin could do
-- fix: classifying a container of quantities as a representation no longer risks a
-      constraint-satisfaction cycle. `HasMagnitude` rejects a magnitude that is itself a
-      quantity before probing scalability, which `quantity`'s own
-      `operator*(const Value&, const quantity&)` would otherwise turn into a recursive
-      question about the very property being classified
-- fix: the GLM integration header no longer breaks an `import std;` build. Its own GLM
-      includes now precede the standard-library import, since GLM pulls in `<cmath>`
-      textually and libstdc++ requires every such include to come first
-- (!) fix: `numerical_value_ref_in` now constrains its unit the way `in()` and
-      `numerical_value_in()` already did. It used to check only that the unit is
-      equivalent, so for `quantity f = 50. * Hz;` the call `f.numerical_value_ref_in(Bq)`
-      compiled and handed out the number of a frequency "in becquerel"
-- (!) refactor: throwing constraints are off unless `MP_UNITS_API_THROWING_CONSTRAINTS`
-      is enabled. The headers used to turn them on whenever `__cpp_constexpr_exceptions`
-      was at least `202411L`. Their message is formatted at compile time, which the
-      library does only through {fmt}, so enabling them together with `std::format` now
-      stops the CMake configure step, and an `#error` does the same for header-only use
-- fix: the library compiles in a hosted build with exceptions disabled
-      (`-fno-exceptions`). Text-formatting errors, `basic_fixed_string::at` and
-      `inplace_vector` go through `MP_UNITS_THROW`, which aborts without exceptions.
-      `throw_policy` and `safe_int_throw_policy` are provided only when exceptions are
-      enabled, so `constrained` and `safe_int` default to the terminating policies
-      otherwise. Throwing constraints fall back to plain constraint failures, without the
-      formatted message. A new `unit_tests_no_exceptions` target builds every public
-      header with `-fno-exceptions`
-- fix: on GCC, type names in constraint diagnostics no longer end in
-      `; std::string_view = std::basic_string_view<char>`. The same suffix could make GCC
-      order a type whose name is a prefix of another's differently from Clang when sorting
-      the terms of a symbolic expression
-- feat: vector quantity decomposition added. A vector quantity splits into 1D-vector
-      component quantities through `get<Idx>`, `std::tuple_size` / `std::tuple_element`, and
-      structured bindings, provided its representation offers element access (a member
-      `get<I>()`, a `get<I>` found by argument-dependent lookup, or `operator[]`, tried in
-      that order) and states its length through `std::tuple_size`. Declaring the component
-      axes, one per element of the representation, with the `component_vectors`
-      customization point and `vector_axes` makes every
-      component a distinct kind, reachable as `get<Axis>` and rejected in cross-axis
-      arithmetic. The inverse is a component-wise constructor
-      (`quantity<flight_velocity[km / h], vec3> v = {fwd, lat, vert}`), which checks each
-      argument against the axis declared for its position, so a swapped pair of axis-typed
-      arguments does not compile (a simple quantity fits every axis, as everywhere else in
-      the library, and forfeits that check). Without such a declaration both directions
-      remain available, with each component carrying the whole's *kind* and positions no
-      longer told apart. The kind is what an undeclared decomposition actually knows: a
-      component belongs to the whole's kind without being the whole, and since a kind now
-      admits every character, the component keeps its vector character all the same
-- (!) fix: `isq::wave_vector` now roots in `angular_repetency` instead of `repetency`.
-      ISO 80000-3 defines the wave vector both ways (item 3-21 against item 3-22), but
-      ISO 80000-12 item 12-9.1 and the relation `k = p/ħ` require `k = 2π/λ`, so the
-      library sides with item 3-22
-- (!) fix: `hep::decay_constant` is no longer a child of `hep::frequency`. A decay rate
-      describes a stochastic process in which nothing oscillates, mirroring how the ISQ
-      keeps `activity` out of the frequency family; `hep::hertz` no longer measures it
-- (!) fix: `isq::energy` and `isq::power` no longer carry `non_negative`. Thermodynamic
-      potentials, work done against a force, released heat, and exported electrical power
-      are all negative, so tagging the two roots was wrong and every energy and power
-      inherited the error. P4185 states this for `energy` explicitly. The genuinely
-      non-negative members now carry the tag individually: `isq::kinetic_energy`,
-      `isq::photon_energy`, `isq::radiant_energy`, `isq::radiant_flux`,
-      `isq::work_function`, `isq::ionization_energy`, `isq::gap_energy` (and through it
-      `isq::superconductor_energy_gap`), `isq::carrier_power`,
-      `isq::quantizing_distortion_power`, and `isq::signal_energy_per_binary_digit`.
-      `isq::latent_heat` is deliberately signed, since ISO 80000-5 item 5-6.2 defines it
-      as energy released *or* absorbed
-- feat: `possibly_negative` cancels the `non_negative` a real-scalar child would otherwise
-      inherit from its parent. It is needed where a quantity shares its parent's kind, and
-      therefore its units, but not its domain. ISO 80000-12 item 12-30 is the motivating
-      case: an effective mass is negative near a band maximum, yet it must be expressed in
-      kilograms, and only a quantity of the mass kind may be. Rooting it elsewhere loses
-      the kilogram, so the two properties could not be modeled together before.
-      `isq::effective_mass` now uses it. The tag and `non_negative` are mutually exclusive
-- feat: ISO 80000-12 (condensed matter physics) is modeled in the new
-      `mp-units/systems/isq/condensed_matter_physics.h`, covering 58 of the standard's 60
-      items: the crystal lattice, lattice dynamics, electron transport, electronic
-      structure, carrier dynamics, and the magnetic and superconducting transitions.
-      Item 12-2.1 (angular reciprocal lattice vector) is a `wave_vector`, so Bloch's
-      theorem adding it to a wave vector type-checks. The carrier densities of item
-      12-29 share one kind, because item 12-29.3 relates them across species as
-      `n * p == pow<2>(n_i)`. Item 12-31 (mobility ratio) and item 12-33 (diffusion
-      length) wait for ISO 80000-10 item 10-61 and ISO 80000-9 item 9-39, and item 12-14
-      (Grüneisen parameter) carries no defining equation until the logarithmic-quantities
-      framework lands. ISO permits negative values for items 12-25, 12-27.1, 12-30, and
-      12-34, but they still inherit `non_negative` from `energy` and `mass` until a
-      signed child of a non-negative parent can be expressed
-- (!) perf: the ISQ part headers no longer pull in whole neighbouring parts to reach a
-      handful of definitions. `isq::power`, `isq::energy_density`, `isq::mass_density`
-      (with its `density` alias), and `isq::speed_of_light_in_vacuum` (with its
-      `light_speed_in_vacuum` and `luminal_speed` aliases) moved to the new
-      `mp-units/systems/isq/shared_quantities.h`, which records the owning ISO 80000
-      part for each. `isq/light_and_radiation.h` consequently includes neither
-      `isq/electromagnetism.h` nor `isq/mechanics.h`, and
-      `isq/information_science_and_technology.h` includes neither `isq/mechanics.h` nor
-      `isq/space_and_time.h`. Parsing `isq/light_and_radiation.h` costs 51% less on
-      GCC 15 and 52% less on Clang 21, `isq/electromagnetism.h` 15% less, and
-      `isq/information_science_and_technology.h` 31% less; `isq.h` itself stays within
-      2% of its old cost, since it still defines everything. Every spelling is
-      unchanged and `isq.h` still
-      provides them all, but a translation unit that included one part header and
-      reached a neighbouring part's quantity transitively now has to include that part
-      itself. `isq::energy_density` is now defined over base quantities rather than as
-      `energy / volume`, because its children are reached by unrelated equations
-      (ISO 80000-8 item 8-7 gives sound energy density as ½ρu² + ½p²/(ρc²)); every
-      equation form still converts
-- feat: `isq::number_of_entities` (ISO 80000-9 item 9-1) is the shared root for every
-      count of discrete entities. A count is a kind of its own, so it does not mix with
-      plain dimensionless ratios. `isq::photon_number` is now an `is_kind` child of it:
-      counts of photons do not mix with counts of other entities, while every count
-      remains reachable from the shared root in generic code. The root opens the new
-      `mp-units/systems/isq/shared_quantities.h` header, which holds the parents shared
-      by quantities of more than one ISO 80000 part for the case when those parts must
-      not depend on each other
-- feat: `isq::energy_density` is the shared root for the energy densities of ISO 80000
-      parts 6, 7, and 8. `isq::electromagnetic_energy_density` and
-      `isq::radiant_energy_density` are now its children, so they compare and convert
-      through their common parent
-- fix: `get_dimension()` and `get_kind()` on a derived quantity spec were not normalized
-      when a base dimension was contributed by three or more factors, so
-      `get_dimension(isq::mass_density * isq::speed * isq::length / isq::dynamic_viscosity)`
-      did not equal `dimension_one`, making the canonical Reynolds equation impossible
-      to write
-- feat: `mp-units/systems/si/unit_symbols_essential.h` provides the SI unit symbols most
-      code actually writes: every unprefixed symbol (base units, named derived units, and
-      the non-SI units accepted for use with the SI) plus the prefixed spellings that are
-      standard practice in some domain — `fm` and `nm` in physics, `ns` in electronics,
-      `hPa` in meteorology, `MPa` in materials, `kHz`…`THz` in signals, the `pF`…`mF`
-      capacitor and `mΩ`…`GΩ` resistor decades, `µSv` in radiation protection, and so on.
-      The full `unit_symbols.h` includes it and adds the rest of the 24-prefix matrix, so
-      both spell the very same types and may be mixed freely. 218 of the 771 spellings
-      cost about a quarter of what all 771 do, because every prefixed symbol is a distinct
-      type instantiated at parse time. `si/core.h` now includes the essential header
-- perf: `prefixed_unit` derives from `detail::scaled_unit_impl` directly instead of
-      reaching it through `scaled_unit<M, U>::_base_type_`. The base class is unchanged —
-      it just no longer instantiates the `scaled_unit` specialization to name it, which is
-      a quarter of the cost of every prefixed symbol. A `si/unit_symbols.h` translation
-      unit drops 7.2% of its template instantiations, and `si.h` 6.5%
-- feat: unary minus on a unit magnitude (`-mag_ratio<N, D>`, `-mag<N>`), which reads the
-      way a published table prints a negative constant. It yields the same type as putting
-      the sign in the numerator, and a second negation cancels
-- fix: `uncertain<T>::relative_uncertainty()` now divides by the absolute value. GUM and
-      the VIM define the relative standard uncertainty as `u(x)/|x|`, so it is never
-      negative; it used to come out negative for a negative central value
-- feat: compile-time factorization now handles composites of large primes: `mul_mod`
-      uses a double-wide (128-bit) product where the compiler provides one, and
-      `find_first_factor` finds factors with a batched-Brent Pollard's rho instead of
-      unbounded trial division (which needed ~266k `constexpr` iterations for real CODATA
-      mantissas, over GCC's default loop limit). Mirrors the approach validated in Au
-      (aurora-opensource/au#686); trial division remains as the last-resort fallback
-- perf: the whole `unit_magnitude` interface (operators and all queries) moved to hidden
-      friends of a new non-template `unit_magnitude_interface` base, the same shape as
-      `unit_interface` and `quantity_spec_interface`. A hidden friend of a class template
-      is redeclared by every specialization, and magnitude-heavy code instantiates
-      thousands of specializations per translation unit, so those declarations dominated
-      compile times; in a non-template base they are declared once and cost nothing while
-      keeping all hidden-friend benefits. A TU including `si` units and constants dropped
-      from ~2.6 s to ~1.6 s, and the complete `codata2022.h` from ~40 s to ~4.1 s
-      (GCC 15; Clang 21 shows 44 s -> 6.8 s)
-- perf: the same interface-base treatment applied to the three remaining class templates
-      that host hidden friends and are instantiated many times per translation unit:
-      `basic_fixed_string` (10 friends, ~22 specializations in any TU that includes a
-      system header, 98 for the full CODATA set), `symbol_text` (3 friends), and the two
-      vector-component `get()` overloads on `quantity` (which cost 2 declarations per
-      `quantity` specialization — 476 in a unit-composition-heavy TU). Declarations drop
-      2.1–3.3% of all function declarations per TU. Template instantiations are unchanged
-      by construction: this is declaration cost, which no instantiation count can see
-- perf: three compile-time costs of this release's framework extensions trimmed where the
-      work was redundant. The sort predicates behind every quantity-spec and unit product
-      compare type names with `string_view::compare` instead of the comparison operators,
-      whose overload resolution probed the `std::error_code` converting constructors on
-      each call: an `isq.h` umbrella translation unit evaluates about 24 % fewer constant
-      expressions (Clang 23, C++26). The kinds-per-factor test of the spec operators is a
-      variable template rather than a concept, because at `-std=c++26` a concept's folds
-      are normalized per operand (P2963) and re-evaluated the `QuantitySpec` atoms of every
-      operand on every product. The component-wise `quantity` constructor orders its
-      constraint cheapest-first, so the `{value, reference}` construction behind
-      `42 * m` no longer runs the decomposition checks of every new quantity type
-- perf: four more cuts found by the same attribution. `Unit`, `QuantitySpec`, `Dimension`
-      and `PointOrigin` check their base with `is_base_of_v` (one atom instead of
-      `derived_from`'s two) and fold the `SymbolicConstant` traits into one atom: the
-      `isq.h` umbrella evaluates 12 % fewer constant expressions. `type_list_size` is a
-      variable template specialization, so no class is instantiated per list (698
-      fewer instantiations in that umbrella). The framework reads `_character_` and
-      `_dimension_` directly where it already holds the type instead of instantiating an
-      accessor per type (651 fewer). `prefixed_unit` carries the two members of
-      `scaled_unit_impl` itself instead of deriving from it, one class instantiation
-      fewer for each of the ~670 prefixed symbols of `si/unit_symbols.h`
-- perf: `type_list_element`, `type_list_split` and `type_list_extract` use the
-      `__type_pack_element` builtin where the compiler provides it (Clang, GCC 14 and
-      later), the C++20/23 counterpart of the C++26 pack-indexing path. The indexed
-      multiple-inheritance trick they used costs three class instantiations per list on
-      every spec or unit product; the `isq.h` umbrella drops 6.7 % of its instantiations and
-      14 % of its constant evaluations at C++23. GCC 12, GCC 13 and MSVC keep the trick. The
-      factor ordering predicate of quantity specs is an expression rather than a function,
-      one instantiation fewer per pair of factors compared
-- perf: the first 100 primes that magnitude factorization starts from are a literal table.
-      Computing them with a probable-prime test per candidate cost about 30 ms of constant
-      evaluation in every translation unit that includes a system header, which charged
-      even a TU that includes only the core and defines nothing
-- perf: `RepresentationOf` matches the character inside a requires-expression behind its two
-      guards, and `disable_representation` rejects a `quantity` or a `quantity_point` by a
-      pattern-matched specialization. Clang substitutes the template arguments of every atom
-      of a constraint whether it evaluates the atom or not, so a rejected type still had
-      `representable_character<T>` instantiated for it, which evaluates `Scalar`, `Vector`
-      and `Tensor` on the type: `RepresentationOf` on a point went from 2,707 constraint
-      checks to 262. Measured on the benchmark corpus with no loss on any workflow; a wider
-      rewrite of the operators' `Value` overloads around the same finding was measured as
-      mixed on the gate and not kept
-- fix: `basic_fixed_string::swap` never compiled — it called an undeclared `swap_ranges`
-      through `begin()`/`end()`, which yield `const_iterator` and cannot be written through.
-      Nothing called it, so it was never instantiated. It now exchanges the contents
-      element-wise, and both it and the free `swap` are covered by tests
-- (!) fix: the free `swap` for `basic_fixed_string` is now a hidden friend, so it is found
-      only by ADL. `mp_units::swap(a, b)` no longer compiles; that spelling defeated the
-      `using std::swap; swap(a, b);` customization mechanism and was never correct
-- fix: `symbol_text` comparison against a raw `char` or string literal (`sym == 'b'`,
-      `unit._symbol_ == "km"`) is preserved explicitly. It previously worked as a side
-      effect of the comparison operators being members of the class template, which let
-      the other operand reach them through `symbol_text`'s converting constructors
-- (!) feat: `pi` and `π` is now a unit constant
-- (!) feat: `iau::newtonian_constant_of_gravitation` is now imported from
-      `codata::newtonian_constant_of_gravitation` instead of being defined by the IAU system,
-      and the `iau::codata2018` inline namespace is gone. IAU 2015 Resolution B3 asks for
-      the current best estimate of G, so the value now follows whichever adjustment is
-      current. The value is unchanged today, since CODATA 2022 kept G at 6.674 30(15)e-11
-- feat: CODATA fundamental physical constants added as a separate system with one
-      namespace and one header per adjustment (`codata::codata2014`, `codata::codata2018`,
-      and the `inline` `codata::codata2022`), GENERATED from the NIST "allascii" tables by
-      `scripts/codata_constants.py` for complete coverage (~230 constants per adjustment):
-      measured constants transcribe the published value and absolute standard uncertainty
-      digit for digit, exact non-terminating values are defined by their exact symbolic
-      relations, and an independent verification step recomputes every emitted value
-      against its source row. Each adjustment ships in two tiers:
-      `mp-units/systems/codata/codataYYYY_essential.h` (the NIST "frequently used"
-      selection, cheap to compile) and `mp-units/systems/codata/codataYYYY.h` (the complete
-      table, including the essential tier), with `mp-units/systems/codata.h` as the
-      umbrella. Deliberately not part of `si`, so that `mp-units/systems/si.h` does not
-      carry constants most code never names (#820)
-- deprecated: `si::standard_gravity`. It is not an SI defining constant but a conventional
-      value adopted by CGPM 3 (1901), which is what NIST's "adopted values" CODATA category
-      holds; its home is now `codata::standard_gravity` from
-      `<mp-units/systems/codata/adopted_values.h>`, a single adjustment-invariant entity
-      shared by all CODATA namespaces (as are the standard atmosphere, the standard-state
-      pressure, and the conventional Josephson and von Klitzing values). `yard_pound`'s
-      `pound_force` is now defined through the codata entity
-- deprecated: `si::reduced_planck_constant`. ℏ is not an SI defining constant either; its
-      home is `codata::reduced_planck_constant`, defined as the exact `h / 2π` relation in
-      the post-2019 adjustments and as the measured "Planck constant over 2 pi" in
-      `codata2014`
-- deprecated: `si::magnetic_constant`. The pre-2019 SI defined the ampere through it,
-      which made it exactly 4*pi*1e-7 H/m; since the redefinition it is measured. Its
-      value is unchanged, but use `codata::magnetic_constant` for the current adjustment,
-      or `codata::codata2014::magnetic_constant` for the exact pre-2019 one. These are NOT
-      interchangeable with the `hep` constants of the same name, which belong to a
-      different system of quantities
-- deprecated: `implicitly_convertible`, `explicitly_convertible`, `castable` and
-      `interconvertible` in `mp_units`. They are not proposed for standardization and
-      have moved to `mp_units::utility`. ADL doesn't find them there, so qualify the
-      call: `utility::implicitly_convertible(isq::width, isq::length)`. A generic
-      interface should constrain with `QuantityOf` or `QuantityPointOf` instead
-- deprecated: `equivalent` in `mp_units`. It is not proposed for standardization and has
-      moved to `mp_units::utility`, so qualify the call: `utility::equivalent(N * m, J)`
-- (!) refactor: `get_canonical_unit` moved to `mp_units::detail`. It returned an
-      implementation detail, and the canonical form of a unit is the library's own choice
-- (!) refactor: the operators that combine a number or a quantity with a reference, such
-      as `42 * m` and `q / s`, and `operator<<` of a dimension and of a unit are hidden
-      friends now, so only argument-dependent lookup finds them. A qualified call such as
-      `mp_units::operator*(42, m)` doesn't compile
-- (!) refactor: `pi_c`, the magnitude constant behind the `pi` unit, is an implementation
-      detail now. Use the `pi` unit instead, e.g., `pi * metre` rather than
-      `mag<pi_c> * metre`
-- fix: `pow()` of a dimension, a quantity specification, or a unit with a negative exponent
-      (e.g., `pow<-1>(metre)`) failed to compile and now yields the inverted expression
-- (!) refactor: a quantity equation keeps a kind per factor. A kind operand becomes a kind
-      factor of the result and a typed operand stays typed.
-      `kind_of<isq::length> / isq::duration` is now
-      `derived_quantity_spec<kind_of_<isq::length>, per<isq::duration>>` rather than
-      `isq::length / isq::duration`, so `42 * m / isq::duration(2 * s)` converts implicitly
-      to a child of `isq::speed` defined over `isq::height`, which it couldn't before. A
-      result whose factors are all kinds is a kind as before. A kind factor and a typed
-      factor of one tree stay separate, so `isq::duration(2 * s) / (1 * s)` is a ratio of
-      two _durations_ rather than `dimensionless`, and still converts to it implicitly
-- (!) refactor: `inverse()` of a dimension, a quantity specification, or a unit is now a
-      hidden friend, like `pow()`, `sqrt()`, and `cbrt()`. An unqualified call works as
-      before, but `mp_units::inverse(m)` no longer compiles and needs the qualification
-      dropped
-- (!) refactor: the `std-format-spec` helpers that formatters are written against (`fmt_align`,
-      `fill_t`, `fmt_arg_ref`, `fill_align_width_format_specs`, `parse_align`,
-      `parse_dynamic_spec`, `parse_fill_align_width`, `parse_nonnegative_int`,
-      `handle_dynamic_spec`, `width_checker`, `write_padded`, `at_most_one_of`) moved from
-      `mp_units::detail` to the public `mp_units::utility` namespace and now ship from
-      `mp-units/utility/format.h`; `mp-units/bits/fmt.h` and `mp-units/bits/format.h`
-      are gone
-- feat: C++26 contracts support added (`contracts=std` Conan option / `MP_UNITS_API_CONTRACTS=STD`
-        CMake option); experimental, requires GCC 16 with `-fcontracts` (#682)
-- feat: `MP_UNITS_PRECONDITION`, `MP_UNITS_PRECONDITION_DEBUG`, `MP_UNITS_PRE`, `MP_UNITS_POST`,
-        `MP_UNITS_PRE_BODY`, and `MP_UNITS_PRE_BODY_DEBUG` compatibility macros added;
-        `MP_UNITS_EXPECTS*` are now GSL-backends-only (unchanged there, no-op under C++26
-        contracts) (#682)
-- feat: `contracts=std` may be combined with `import_std` (the GSL-era restriction applied
-        only to third-party library headers) (#682)
-- feat: `contracts=std` may be combined with `freestanding`; the application has to provide
-        a contract-violation handler or compile with an evaluation semantic that does not
-        call one (e.g. `quick_enforce`) (#682)
-- fix: `INTMAX_MAX` macro replaced with `std::numeric_limits<std::intmax_t>::max()` in
-        contract predicates (the macro is unavailable with `import std;`)
-- (!) feat: natural units reworked from scratch
-- (!) feat: IAU system definition improved
-- feat: `uncertain<T>` representation type added to `mp-units::utility` (first-order
-        uncertainty propagation for independent values) (#464)
-- feat: measured constants may now declare their standard uncertainty in the form their
-        source publishes it (exact metadata on `named_constant`): `standard_uncertainty`
-        (absolute, in the constant's own dimension, transcribing the CODATA table row
-        verbatim) or `relative_standard_uncertainty` (unit-invariant, for constants whose
-        defining unit is not tabulated); `MeasuredConstant` concept,
-        `get_standard_uncertainty`, `get_relative_standard_uncertainty`, and
-        `measurement_of` added, with each accessor deriving the undeclared form on demand;
-        declared for `iau::newtonian_constant_of_gravitation` and all measured constants in
-        the three `hep` CODATA namespaces (#464, #820)
-- feat: unit conversion factors built from measured constants carry their relative standard
-        uncertainty; the conversion engine folds it into representation types that opt in
-        via `fold_conversion_uncertainty` (e.g., `uncertain<T>`), with measured constants
-        shared by both units canceling symbolically; exact representation types are
-        unaffected (#464)
-- feat: `uncertain<T>` gained the concise output notation of ISO 80000-1:2022, 7.2.4,
-        selected by appending `~` to its `format-spec` (`23.4782(32)`); `precision` states
-        the number of significant digits of the uncertainty (two by default, as published
-        by CODATA), and the `value ± σ` form remains the default (#464)
-- feat: `zero` compares against quantities and `std::chrono::duration`, and initializes
-        them
-- (!) feat: `mp_units::zero` makes an unqualified `zero` of user code ambiguous under
-        `using namespace mp_units`, and a local `zero` triggers `-Wshadow`
-- feat: `hep` system refactored to be similar to leading projects in the HEP domain
-- feat: `hep` system extended with new constants and specialized quantities
-- feat: `unit_for`, `reference_for`, and `rep_for` added
-- feat: linear algebra integrations added (headers `mp-units/integrations/{eigen,glm,blaze}.h`
-        and modules `mp_units.integrations.{eigen,glm,blaze}`) so Eigen, GLM, and Blaze vectors
-        and matrices can be used directly as quantity representations
-- feat: `integration_{eigen,glm,blaze}` Conan options /
-        `MP_UNITS_BUILD_INTEGRATION_{EIGEN,GLM,BLAZE}` CMake options added to skip an
-        integration whose library is installed but does not build with the toolchain in use
-        (#843)
-- (!) refactor: the `real`, `imag`, and `modulus` CPOs constrain what a customization
-        returns. `real` and `imag` return a real value of the argument's tensor order and
-        `modulus` a real scalar. A customization returning anything else leaves the CPO
-        unsatisfied. `modulus` of a complex quantity doesn't compile any more, because `abs`
-        of such a quantity returns a complex quantity
-- feat: `representation_canonical_type` customization point added (materializes
-        expression-template representations before storing them in a `quantity`)
-- feat: quantity character split into two orthogonal axes, `quantity_tensor_order` (scalar,
-        vector, tensor) and `quantity_field` (real, complex), so complex vectors and tensors
-        are now expressible
-- feat: `cartesian_tensor` built-in representation type added (fixed 3×3 second-order
-        Cartesian tensor with the ISO 80000-2 second-order operations)
-- feat: `numeric_field` and `tensor_order` customization points added (adapter-overridable
-        traits that report a representation's field and order)
-- feat: type conversions improved to raise compile-time warnings on truncation
-- feat: `natural_point_origin<QuantitySpec>` added (replaces `zeroth_point_origin<QuantitySpec>`)
-- feat: `is_natural_point_origin<T>` added (replaces `is_zeroth_point_origin<T>`)
-- feat: range-validated quantity points added (the bounds policy of an origin, such as
-        `check_in_range` or `wrap_to_range`, is enforced on construction from a value, on
-        unit and origin conversion, and in arithmetic)
-- feat: the bounds of a relative origin are checked at compile time to nest within those
-        of its nearest bounded ancestor
-- feat: a bounds policy with `bool operator()(const V& v) const` is a checking policy and
-        one with `V operator()(V v) const` is an adjusting policy (a value a checking
-        policy rejects goes to `constraint_violation_handler<Rep>`, and without one it
-        violates the precondition of the operation storing it)
-- feat: `exclusive_bound{q}` added to exclude an end from the range of a bounds policy
-        (accepted by `check_in_range` at either end and by `wrap_to_range` at its max)
-- feat: each bound of a bounds policy must be exactly representable in the quantity type
-        of a point checked against it, and so must the offset to a bounded ancestor for a
-        point with a representation that is not floating-point
-- feat: a point that breaks that rule is not constructible from a quantity and offers no
-        `is_within_bounds` or `try_make` (a `float` point needs `float` bounds: the
-        `double` value of `0.1` isn't a `float` value)
-- feat: `min()` and `max()` of a point whose origin has no bounds of its own report the
-        bounds of its nearest bounded ancestor in the point's frame (with a floating-point
-        representation, the extreme values those bounds accept after rounding)
-- fix: `==` and `<=>` between points of different origins are offered only when the
-        translation their bodies perform compiles (a `constrained` representation has no
-        arithmetic with a plain origin offset)
-- feat: the static member functions `QP::is_within_bounds(q, origin)` and
-        `QP::try_make(q, origin)` added for points with a checking policy or without bounds
-        (`try_make` returns `std::expected<QP, bounds_violation>`)
-- feat: `quantity_from_unit_zero()` member function added (replaces `quantity_from_zero()`)
-- feat: `numerical_value_in(Unit)` and `force_numerical_value_in(Unit)` member functions
-        added to `quantity_point` (extract the raw value of a default-origin point; the
-        inverse of `point<Unit>(value)`) (#813)
 - (!) feat: rounding policies (`truncated`, `rounded`, `rounded_down`, `rounded_up`) added
-        for truncating conversions; passed as the last argument of `in()`, `numerical_value_in()`,
-        and `value_cast()`; a floating-point destination accepts only `truncated` (#534)
-- (!) refactor: `force_in()` and `force_numerical_value_in()` deprecated (use `in()` and
-        `numerical_value_in()` with a rounding policy, e.g. `truncated`) (#534)
-- (!) fix: truncating conversions by an irrational factor (e.g. `rad` -> `deg`) now round
-        negative values towards zero, consistently with the rational-factor conversions
-        (previously they rounded towards negative infinity)
-- (!) fix: `quantity_point::min()`/`max()` now report a range bound as the point's own quantity
-        type, so a bound declared in a different unit or representation is no longer truncated
-        (e.g. a `1500 * m` bound on a `km`-based point reported `1 km`, below the declared
-        minimum)
-- feat: `fahrenheit_zero` point origin added (replaces `zeroth_degree_Fahrenheit`)
-- feat: dimensionless quantities with unit one can now be created with `quantity_spec::op(Val)`
-        explicit conversions
-- feat: explicit construction from number enabled for `dimensionless` subkinds
-- feat: quantity hierarchies improved
-- feat: `dim_angle` text symbol changed to `α`
-- feat: missing unit symbols added for cases where the unit and symbol have the same identifier
-- feat: `league` symbol set to `lea`
-- feat: `si2019` namespace made inline
+  for truncating conversions; a floating-point destination accepts only `truncated` (#534)
+- (!) feat: quantity character split into `quantity_tensor_order` and `quantity_field` axes
+- (!) feat: a quantity kind admits every character
+- (!) feat: `QuantityOf`, `QuantityPointOf`, `QuantitySpecOf`, and `ReferenceOf` accept
+  a character
+- (!) feat: a quantity equation keeps a kind per factor
+- (!) feat: `pi` and `π` is now a unit constant
+- (!) feat: natural units reworked from scratch
+- (!) feat: `natural_units` Conan option, `MP_UNITS_API_NATURAL_UNITS`, `system_reference`,
+  and `AssociatedUnit` removed
+- (!) feat: IAU system limited to IAU standards; other astronomy units moved to `astronomy`
+- (!) feat: `hep` system refactored into an independent system of quantities
+- (!) feat: photometric conditions of ISO 80000-7 modeled
+- (!) feat: non-negative quantities support added (`non_negative` and `possibly_negative`)
+- (!) feat: `qp.in(unit)` of a point at its default origin moves to an offset unit's origin
+- (!) feat: `si::katal` has the kind of catalytic activity
+- (!) feat: `dim_angle` text symbol changed to `α`
+- (!) feat: `isq_angle` redefines every ISQ quantity that involves an angle
+- (!) feat: `league` symbol set to `lea`
+- (!) feat: `mp_units::zero` makes an unqualified `zero` of user code ambiguous under
+  `using namespace mp_units`, and a local `zero` triggers `-Wshadow`
+- feat: CODATA fundamental physical constants added as a separate system (#820)
+- feat: `hep::beta_from_gamma()` and `hep::gamma_from_beta()` convert between the Lorentz
+  factor and the relativistic β, a relation that no quantity equation can state
+- feat: `hep::lorentz_factor` is defined as `hep::coordinate_time / hep::proper_time`, so
+  the ratio of the two times converts to it explicitly
+- feat: `uncertain<T>` representation type added (#464)
+- feat: measured constants declare their standard uncertainty, propagated through unit
+  conversions (#464, #820)
+- feat: range-validated quantity points added (bounds policies of point origins)
+- feat: `is_within_bounds` and `try_make` added for bounded quantity points
+- feat: `zero` compares against quantities and `std::chrono::duration`, and initializes
+  them
+- feat: `safe_int` and `constrained` representation types added
+- feat: Eigen, GLM, and Blaze linear algebra integrations added
+- feat: `integration_{eigen,glm,blaze}` Conan options and
+  `MP_UNITS_BUILD_INTEGRATION_{EIGEN,GLM,BLAZE}` CMake options added (#843)
+- feat: `cartesian_tensor` representation type added
+- feat: `polar_vector` and `spherical_vector` conversion facades added
+- feat: complex vector and tensor quantities supported
+- feat: vector quantity decomposition and component-wise construction added
+- feat: `quantity::magnitude()` added for vector and tensor quantities
+- feat: `mp-units::utility` component added for non-standardizable add-ons
+- feat: C++26 contracts support added (`contracts=std`, experimental, GCC 16) (#682)
+- feat: `import std;` enabled for GCC and MSVC
+- feat: the library builds with `-fno-exceptions`
+- feat: frame projections between quantity points of different absolute origins added
+- feat: cross-origin point differences, and a point minus an origin, re-express an integral
+  origin offset in a coarser exact unit when one is available (#714)
+- feat: `floor()`, `ceil()`, and `round()` added for `quantity_point`
+- feat: `numerical_value_in()` added to `quantity_point` (#813)
+- feat: `numerical_value_in<Rep>()` added
+- feat: text output added for `quantity_point` at its default origin
+- feat: `quantity_point::zero()` added for points with a natural origin
+- feat: `unit_for`, `reference_for`, and `rep_for` added
+- feat: `representation_canonical_type` customization point added
+- feat: `numeric_field` and `tensor_order` customization points added
+- feat: formatter helpers available in `mp_units::utility` from `mp-units/utility/format.h`
+- feat: concepts for symbolic types accept const-qualified types
+- feat: dimensionless quantities of unit `one` can be created with `quantity_spec(value)`
+- feat: unary minus on unit magnitudes added
+- feat: compile-time factorization handles composites of large primes
+- feat: IUPAC system added (Torr, mmHg, calories) (#867)
+- feat: `non_si::angstrom`, `barn`, `gal`, `nautical_mile`, `knot`, and `var` added (SI
+  Brochure, Table 8)
+- feat: `codata::dalton` added for every CODATA adjustment
+- feat: `iec::robi` and `iec::quebi` binary prefixes added
+- feat: `si::bar`, `yard_pound::british_thermal_unit`, and `yard_pound::pound_mole` added
+  (#867)
+- feat: ISO 80000-12 (condensed matter physics) modeled
 - feat: typographic system extended
-- feat: astronomy system added
-- feat: explicit `quantity_spec` conversions added for `quantity_point`
-- (!) refactor: `pi` magnitude constant renamed to `pi_c`
+- feat: `isq::number_of_entities` and `isq::energy_density` shared roots added
+- feat: `isq::specific_energy_imparted` and `isq::kerma` added
+- feat: `si/unit_symbols_essential.h`, `si/core.h`, and `si/prefix_utils.h` headers added
+- feat: missing unit symbols added where a unit and its symbol share an identifier
+- feat: `si2019` namespace made inline
+- feat: GLM vectors model the tuple protocol
+- (!) refactor: quantity specification conversion engine reimplemented from a written spec
 - (!) refactor: `international` system renamed to `yard_pound`
-- (!) refactor: `zeroth_point_origin<QuantitySpec>` deprecated (use `natural_point_origin<QuantitySpec>`)
-- (!) refactor: `is_zeroth_point_origin<T>` deprecated (use `is_natural_point_origin<T>`)
-- (!) refactor: `quantity_from_zero()` deprecated (use `quantity_from_unit_zero()`)
-- (!) refactor: `zeroth_kelvin` deprecated (use `absolute_zero`)
-- (!) refactor: `zeroth_degree_Celsius` deprecated (use `ice_point`)
-- (!) refactor: `zeroth_degree_Fahrenheit` deprecated (use `fahrenheit_zero`)
-- (!) refactor: `zeroth_rankine` deprecated (use `si::absolute_zero`)
-- (!) refactor: `is_eq_zero()` and its family deprecated (compare against `zero`)
-- (!) fix: `representation_values` provides `zero()` and `one()` only for scalars; a vector
-        or tensor type specializes it, as `cartesian_vector`, `cartesian_tensor`, and the
-        fixed-size Eigen, GLM, and Blaze types do
-- fix: `quantity::zero()` returned an uninitialized fixed-size Eigen vector (an assertion
-        failure in a debug build) and an empty dynamic-size Eigen or Blaze vector, and didn't
-        compile for an Eigen matrix; a dynamic-size vector or matrix now has no `zero()`
+- (!) refactor: `force_in()` and `force_numerical_value_in()` deprecated in favor of a
+  rounding policy (#534)
+- (!) refactor: flat `quantity_character` enumerators deprecated
+- (!) refactor: `quantity_spec::dimension` deprecated (use `get_dimension()`) and removed
+  from derived quantity specs
+- (!) refactor: `character` members of `quantity_spec`, `quantity`, and `quantity_point`
+  deprecated
+- (!) refactor: `is_kind` renamed to `subkind`
+- (!) refactor: `quantity_from()` and `quantity_from_zero()` renamed to `delta_from()` and
+  `delta_from_zero()`
+- (!) refactor: `quantity_from_zero()` limited to points at the default origin
+- (!) refactor: `zeroth_point_origin` and `is_zeroth_point_origin` deprecated (use
+  `natural_point_origin` and `is_natural_point_origin`)
+- (!) refactor: `zeroth_kelvin`, `zeroth_degree_Celsius`, `zeroth_degree_Fahrenheit`, and
+  `zeroth_rankine` deprecated (use `absolute_zero`, `ice_point`, and `fahrenheit_zero`)
+- (!) refactor: `character_set` enumerators renamed back to `unicode` and `basic`
+- (!) refactor: `symbol_text::portable()` deprecated in favor of `basic()`
+- (!) refactor: `space_before_unit_symbol` deprecated in favor of the
+  `no_space_before_unit_symbol` tag of `named_unit`
+- (!) refactor: `default_*` enumerators deprecated
+- (!) refactor: text symbols of `degree_Celsius` and `degree_Fahrenheit` changed to `°C`
+  and `°F`
+- (!) refactor: `si::standard_gravity`, `si::reduced_planck_constant`, and
+  `si::magnetic_constant` deprecated in favor of their `codata` homes
+- (!) refactor: `non_si` units moved to `si/non_si.h`, and `si` re-exports the ones in
+  general use by name instead of the whole namespace
+- (!) refactor: `si::dalton` and `si::unit_symbols::Da` deprecated in favor of `non_si`
+- (!) refactor: `cgs::gal`, `yard_pound::nautical_mile`, `yard_pound::knot`, and
+  `iec::volt_ampere_reactive_power` are now aliases of the `non_si` units
+- (!) refactor: `implicitly_convertible`, `explicitly_convertible`, `castable`, and
+  `interconvertible` moved to `mp_units::utility`
+- (!) refactor: `equivalent` moved to `mp_units::utility`, and the old name is deprecated
+- (!) refactor: `get_canonical_unit` moved to `mp_units::detail`
+- (!) refactor: `cartesian_vector` and the random distributions moved to `mp_units::utility`
+- (!) refactor: `cartesian_vector.h` and `random.h` moved to the `mp-units::utility` target
+- (!) refactor: `is_eq_zero` and related functions deprecated (compare against `zero`)
+- (!) refactor: `DimensionOf` and `PointOrigin` concepts deprecated
+- (!) refactor: `get_common_unit`, `get_common_reference`, and `get_common_quantity_spec`
+  deprecated (use `std::common_type_t` on two quantities)
+- (!) refactor: `is_value_preserving` deprecated in favor of `implicitly_scalable`
+- (!) refactor: `final` deprecated for `quantity_spec` definitions
+- (!) refactor: `disable_real` replaced with `disable_representation`
+- (!) refactor: `QuantityLike`, `QuantityPointLike`, and `expr_type` are implementation
+  details
+- (!) refactor: `mp_units::is_same_v` removed
+- (!) refactor: `inverse()`, `pow()`, `sqrt()`, `cbrt()`, `square()`, `cubic()`, and `swap`
+  of a fixed string are hidden friends
+- (!) refactor: `number * reference`, `quantity * reference` (and `/`), and `operator<<` of
+  a dimension and a unit are hidden friends
+- (!) refactor: character types are not representation types
+- (!) refactor: `real`, `imag`, and `modulus` CPOs constrain their return types
+- (!) refactor: throwing constraints off unless `MP_UNITS_API_THROWING_CONSTRAINTS` enabled
+- (!) refactor: ISQ part headers no longer include neighboring parts
+- (!) refactor: `isq::time` is now an alias of `isq::duration`
+- (!) refactor: `Celsius_temperature` removed from ISQ
+- (!) refactor: `isq::depth` removed
+- (!) refactor: `isq::altitude` is a parent of `isq::height` instead of its alias
+- (!) refactor: `si::prefix_range` and `si::invoke_with_prefixed` moved to
+  `si/prefix_utils.h`
+- (!) refactor: `character_set`, `unit_symbol_solidus`, `unit_symbol_separator`, and
+  `si::prefix_range` no longer use 8-bit underlying types
+- (!) refactor: `angular_frequency` defined as `phase_angle * frequency` (ω = 2π f)
+- (!) refactor: `isq::phase_angle` no longer declared with `subkind`
+- (!) refactor: `isq::phase_speed` and `isq::group_speed` have `isq::speed` as a parent, and
+  `isq::phase_speed_of_electromagnetic_waves` has `isq::phase_speed`
 - refactor: CGS <-> SI interop improved with using declarations
-- refactor: `isq::time` swapped with `isq::duration`
-- refactor: deprecation warnings now include the release version
 - refactor: representation concepts cleanup
-- (!) refactor: the flat `quantity_character` enumeration (`real_scalar`, `complex_scalar`,
-  `vector`, `tensor`) deprecated; use the `quantity_tensor_order` and `quantity_field` axes
-- (!) refactor: representation character derived from intrinsic, adapter-overridable
-  `tensor_order` and `numeric_field` traits plus a single `disable_representation` opt-out
-  (replacing the previous `is_*` / `disable_*` flags and the `NotQuantity` concept)
-- refactor: `quantity_spec` call operator constraints improved
-- refactor: `quantity_cast` constraints improved
-- refactor: `[[nodiscard]]` applied to the constructors of all library value types (`quantity`,
-  `quantity_point`, `cartesian_vector`, `cartesian_tensor`, `polar_vector`, `spherical_vector`,
-  `safe_int`, `constrained`, `fixed_string`, and `symbol_text`) (#234)
+- refactor: `quantity_spec` call operator and `quantity_cast` constraints improved
+- refactor: `[[nodiscard]]` applied to the constructors of all value types (#234)
+- perf: quantity specification conversions compile about 30 % faster
+- perf: `unit_magnitude` interface moved to hidden friends of a non-template base
+- perf: hidden friends of `basic_fixed_string`, `symbol_text`, and `quantity` moved to
+  non-template bases
+- perf: `type_list` uses `__type_pack_element` and C++26 pack indexing
+- perf: constraint checks of `RepresentationOf` and the symbolic concepts reduced
+- perf: `prefixed_unit` no longer instantiates `scaled_unit`
+- perf: magnitude factorization starts from a literal table of primes
+- perf: a measured constant skips computing canonical units when its `standard_uncertainty`
+  is in the unit of its value, as in every CODATA header
+- perf: `+`, `-`, `%`, and comparisons read an operand by reference when no conversion is
+  needed (#837)
+- (!) fix: truncating conversions by an irrational factor round negative values toward zero
+- (!) fix: `non_si::dalton` uses the CODATA 2022 value, as the SI Brochure does
+- (!) fix: `exp()` of a dimensionless quantity uses its value in `one`
+- (!) fix: `si::sin`, `si::cos`, and `si::tan` reject a number in their constraints
+- (!) refactor: `exp()` of a quantity deprecated (call `exp` on `q.numerical_value_in(one)`)
+- (!) fix: `numerical_value_ref_in` constrains its unit like `in()`
+- (!) fix: `RepresentationOf` rejects `volatile` types
+- (!) fix: `quantity_spec` takes each property at most once
+- (!) fix: `usc::inch_of_mercury` is exactly 25.4 conventional mmHg (#867)
+- (!) fix: `fathom` defined as 6 ft in `yard_pound`
+- (!) fix: the inverse of an angle no longer converts implicitly to a plain number
+- (!) fix: ISQ definitions corrected against ISO/IEC 80000
+- (!) fix: `isq::wave_vector` roots in `angular_repetency`
+- (!) fix: `hep::decay_constant` is no longer a `hep::frequency`
+- (!) fix: `natural::speed` is no longer a kind of its own
+- (!) fix: `representation_values` provides `zero()` and `one()` only for scalars
+- (!) fix: `1 * Hz` no longer converts to a `quantity<rad / s>`, not even explicitly
+- (!) fix: a quantity of a kind converts implicitly only into quantities of that kind, and
+  a quantity declared with `subkind` starts a kind of its own
+- (!) fix: an origin offset that overflows its representation type no longer compiles
 - fix: fixed-point arithmetic for integer unit conversions
   (#764, based on original work by [@burnpanck](https://github.com/burnpanck) in #580)
 - fix: overflow-safe cross-unit integer comparisons using double-width arithmetic
   (#766, based on original work by [@burnpanck](https://github.com/burnpanck) in #580)
-- fix: dimensionless quantities truncation prevention fixed
-- fix: clang-18 workaround for pragmas not working in a C++ module build
-- fix: `normal_stress` and `shear_stress` fixed to have `stress` as a parent
-- fix: `mechanical_energy` requires a very generic equation that overrides the one from `mechanical_work`
-- fix: `fathom` definition fixed and moved to `yard_pound` system
+- fix: quantity specification conversions of products with typed and dimensionless factors
+- fix: `get_dimension()` and `get_kind()` normalized for three or more factors
+- fix: `pow()` reduces its exponent and accepts negative exponents
+- fix: the displacement between point origins keeps a named unit
+- fix: a point converts to another origin of its absolute point origin only when its delta
+  from that origin converts
+- fix: `magnitude()` of an unsigned value
+- fix: `+=` and `-=` compile when the operand scales only in the left representation
+- fix: `quantity::zero()` of Eigen and Blaze types; a dynamic-size vector or matrix has no
+  `zero()`
+- fix: `normal_stress` and `shear_stress` have `stress` as a parent
+- fix: `mechanical_energy` uses a generic equation
 - fix: `quantity_cast` support fixed for `quantity_point`
-- fix: `quantity::magnitude()` extended to tensor quantities and complex fields (Hermitian
-  and Frobenius norms); vector decomposition (`get`) now works for complex vectors
+- fix: dimensionless quantities truncation prevention fixed
+- fix: `basic_fixed_string::swap` compiles
+- fix: `symbol_text` comparison with a character or a string literal preserved
+- fix: deprecated `encoding` member available on Clang again
+- fix: Clang with libstdc++ 12 reports the missing `std::format` support
+- fix: constraint failures report the mistake in a sentence
+- fix: Clang diagnostics print plain representation types
+- fix: GCC type names in diagnostics no longer end in a `std::string_view` alias
+- fix: an overflowing scaling factor is an unsatisfied constraint on Clang too
+- fix: a container of quantities no longer risks a constraint-satisfaction cycle
+- fix: GLM integration header works with `import std;`
+- fix: `INTMAX_MAX` replaced in contract predicates
+- fix: clang-18 workaround for pragmas not working in a C++ module build
+- fix: MSVC 19.52 workarounds added
+- fix: UAV and geographic examples corrected
+- fix: a `subkind` under a parent that carries another declared kind converts to and from
+  it explicitly also when squared, in a product, or in a quotient
+- fix: `rad * rad` and `deg * deg` measure `isq::solid_angular_measure`
+- fix: a `subkind` under a parent that carries an angle no longer converts to a quantity
+  with the angle on the other side of a fraction
+- fix: `q.in(u)`, `value_cast`, and `numerical_value_in` ask whether the new unit measures
+  the quantity
+- fix: `kind_of<isq::acceleration * isq::time>` converts implicitly to a child of
+  `isq::speed`
+- fix: a product converts through an equation that names a factor's own parent
+- fix: the common unit of an angle unit and a unit of a number measures an angle
 - test: multiply syntax unit tests added
-- test: `gravitational_potential_energy` definition updated to match ISQ
-- test: `fathom` test moved to `yard_pound`
+- test: `unit_tests_no_exceptions` target added
+- (!) build: MSVC 19.50 or newer required
+- build: Clang 22 not supported
+- build: Apple Clang 21 supported
 - build: deprecation comments added to CMake file for `format.h` and `ostream.h`
-- ci: `build_policy` and CI detection support added to `check_all.sh`
-- ci: environment tests moved to `validate_environment.sh` script
 - ci: CI build matrix generated dynamically from a Python script
   (#767, based on original work by [@burnpanck](https://github.com/burnpanck) in #637)
-- ci: toolchain feature support thresholds derived from `conanfile.py` via AST to
-       eliminate duplication between the Python script and the Conan recipe
-- ci: `generate-matrix-summary.py` added to write a Markdown build matrix table
-       and per-value coverage statistics to `GITHUB_STEP_SUMMARY`
-- build: Apple Clang 21 supported
+- ci: toolchain feature thresholds derived from `conanfile.py`
+- ci: build matrix summary written to `GITHUB_STEP_SUMMARY`
+- ci: compile-time benchmarks gate pull requests
+- ci: `build_policy` and CI detection support added to `check_all.sh`
+- ci: environment tests moved to `validate_environment.sh`
 - ci: released GCC 15 and 16, and arm64 Linux tested
-- chore: `site/` subdirectory added to `.gitignore`
 - chore: persistency for conan and pipx packages added to devcontainer
+- docs: API reference generated with MrDocs
+- docs: script to compile the C++ samples in the documentation added
 - docs: systems reference documentation generator added
-- docs: HEP system description added
+- docs: "Quantity Specification Conversions" chapter added
 - docs: "Safety Features" chapter added
 - docs: "Yard-Pound Systems" chapter added
-- docs: IAU and astronomy systems documentation added
-- docs: ISQ, SI, and CGS systems documentation added
+- docs: ISQ, SI, CGS, CODATA, IAU, astronomy, and HEP systems documentation added
 - docs: "Using Custom Representation Types" chapter added
-- docs: "Character of a Quantity" chapter updated for the two-axis (order and field) model
+- docs: "Character of a Quantity" chapter updated for the two-axis model
 - docs: "Pure Dimensional Analysis" chapter added
-- docs: How-to Guides improved
-- docs: "Creating distinct quantity kinds with `is_kind`" chapter added
-- docs: "Strongly-Typed Counts" workshop added
-- docs: incremental migration workshop added
-- docs: workshops restructured into subdirectories
-- docs: "New Systems Documentation Generator" blog post added
-- docs: interactive learning blog post added
 - docs: quantity hierarchies added to User's Guide
-- docs: multiple new workshops added (tutorials 9–12)
-- docs: "Type Safety in Practice" chapter updated
-- docs: IEC 80000 renamed to IEC in documentation
+- docs: tutorials and workshops added and restructured
+- docs: How-to Guides improved
 - docs: "Use Cases" renamed to "How-to Guides"
 - docs: "Obtaining Metadata" renamed to "Type Introspection"
 - docs: documentation TOC restructured
-- docs: total_energy example added
 - docs: "AI-Generated Contributions" chapter added to CONTRIBUTING
 
 ### 2.5.0 <small>December 24, 2025</small> { id="2.5.0" }

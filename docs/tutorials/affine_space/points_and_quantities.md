@@ -111,13 +111,13 @@ Without affine space distinctions:
 
 ```cpp
 // Wrong: treating temperatures as simple numbers
-double temp1 = 20.0;  // 20 °C
-double temp2 = 30.0;  // 30 °C
+double temp1 = 20.0;                 // 20 °C
+double temp2 = 30.0;                 // 30 °C
 double wrong = (temp1 + temp2) / 2;  // 25 °C - correct average!
 
 // But what about Fahrenheit?
-double temp1_f = 68.0;   // 20 °C in °F
-double temp2_f = 86.0;   // 30 °C in °F
+double temp1_f = 68.0;                     // 20 °C in °F
+double temp2_f = 86.0;                     // 30 °C in °F
 double wrong_f = (temp1_f + temp2_f) / 2;  // 77 °F = 25 °C ✓
 
 // Wait, that's not right for absolute zero!
@@ -131,7 +131,7 @@ With affine space:
 // Points can't be averaged directly - must subtract first!
 quantity_point temp1 = ...;
 quantity_point temp2 = ...;
-quantity diff = temp2 - temp1;  // 10 °C difference (quantity)
+quantity diff = temp2 - temp1;                // 10 °C difference (quantity)
 quantity_point avg_point = temp1 + diff / 2;  // 20 °C + 5 °C = 25 °C ✓
 ```
 

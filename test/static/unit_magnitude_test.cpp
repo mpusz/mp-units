@@ -232,6 +232,22 @@ static_assert(UnitMagnitude<std::remove_cv_t<decltype(mag_ratio<-3, 4>)>>);
 static_assert(UnitMagnitude<std::remove_cv_t<decltype(mag_ratio<3, -4>)>>);
 static_assert(UnitMagnitude<std::remove_cv_t<decltype(mag_ratio<-3, -4>)>>);
 
+// A zero numerator or denominator is rejected by the constraint, not inside the initializer.
+template<std::intmax_t One, std::intmax_t Zero>
+concept invalid_mag_ratio = requires {
+  requires !requires { mag_ratio<Zero, One>; };   // zero numerator
+  requires !requires { mag_ratio<One, Zero>; };   // zero denominator
+  requires !requires { mag_ratio<Zero, Zero>; };  // both zero
+};
+static_assert(invalid_mag_ratio<1, 0>);
+
+template<int Ten, int Zero>
+concept invalid_mag_power = requires {
+  requires !requires { mag_power<Ten, 1, Zero>; };  // zero denominator of the exponent
+  requires !requires { mag_power<-Ten, 1>; };       // non-positive base
+};
+static_assert(invalid_mag_power<10, 0>);
+
 // Equivalent fractions are equal (ratio reduction in constructor)
 static_assert(mag_ratio<3, 4> == mag_ratio<9, 12>);
 static_assert(mag_ratio<-3, 4> == mag_ratio<-9, 12>);

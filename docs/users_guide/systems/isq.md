@@ -181,7 +181,7 @@ using namespace mp_units::si::unit_symbols;
 quantity<isq::height[m]> tower_height = 42 * m;
 quantity<isq::distance[m]> walking_distance = 500 * m;
 
-// quantity<isq::width[m]> w = tower_height;  // ❌
+// quantity<isq::width[m]> w = tower_height;          // ❌
 quantity<isq::length[m]> some_length = tower_height;  // OK: height is-a length
 ```
 
@@ -245,7 +245,7 @@ set_height(tower);       // OK: height matches exactly
 // set_height(river);    // ❌ width is not a height
 
 double time = unsafe_travel_time_in_s(road, 50. * km / h);  // OK
-// unsafe_travel_time_in_s(river, 50. * km / h);  // ❌ width is not a distance
+// unsafe_travel_time_in_s(river, 50. * km / h);            // ❌ width is not a distance
 ```
 
 This provides powerful compile-time checking that enforces the semantic meaning of quantities,

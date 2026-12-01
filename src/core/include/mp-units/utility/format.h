@@ -233,6 +233,27 @@ template<typename Context, typename ID>
 // TODO the below should be exposed by the C++ Standard Library (used in our examples)
 MP_UNITS_EXPORT_BEGIN
 
+/**
+ * Replaces a width with the format argument that a format specification refers to
+ *
+ * A specification such as `{:{}}` or `{:{1}}` takes its width from another argument.
+ * @ref parse_dynamic_spec can only record which argument that is, because the arguments are
+ * unknown while parsing. A formatter's `format` calls this function to read the argument.
+ * `format` is `const`, so the formatter calls it on a copy of the parsed specification. When
+ * `ref` refers to no argument, `value` is left as it is.
+ *
+ * It throws `format_error` if the argument doesn't exist or its value doesn't fit in an `int`.
+ * @ref width_checker also throws it for a negative argument and for one that isn't an integer,
+ * including `bool`, `char`, and `wchar_t`.
+ *
+ * @param value the width, overwritten with the value of the argument
+ * @param ref the reference to the argument, as @ref parse_dynamic_spec recorded it
+ * @param ctx the format context that holds the arguments
+ *
+ * @tparam Handler the checker that turns the argument into a number, @ref width_checker for a width
+ *
+ * @see @ref parse_fill_align_width for a complete formatter that calls it
+ */
 template<class Handler, typename Context>
 constexpr void handle_dynamic_spec(int& value, fmt_arg_ref<typename Context::char_type> ref, Context& ctx)
 {
@@ -266,8 +287,41 @@ struct width_checker {
 };
 MP_UNITS_DIAGNOSTIC_POP
 
-// Parses the range [begin, end) as an unsigned integer. This function assumes
-// that the range is non-empty and the first character is a digit.
+/**
+ * Parses the decimal digits at the start of a range as an `int`
+ *
+ * Parsing stops at the first character that is not a digit. A formatter calls it for a number
+ * of its own in the format specification, such as a precision:
+ *
+ * @code{.cpp}
+ * std::string_view precision = "3e";
+ * auto pos = precision.begin();
+ * int digits = utility::parse_nonnegative_int(pos, precision.end(), -1);  // 3, and `pos` points at 'e'
+ * @endcode
+ *
+ * A formatter of a user type whose precision counts significant digits, as the concise notation
+ * of @ref uncertain does, reads that number with it:
+ *
+ * @code{.cpp}
+ * // the `N` of `{:.N}`, or 2 when the specification gives none
+ * constexpr int significant_digits(std::string_view spec)
+ * {
+ *   if (spec.size() < 2 || spec[0] != '.' || spec[1] < '0' || '9' < spec[1]) return 2;
+ *   auto digits = spec.begin() + 1;
+ *   return utility::parse_nonnegative_int(digits, spec.end(), -1);
+ * }
+ * @endcode
+ *
+ * The first character must be a digit.
+ *
+ * @param begin the position of the first digit, advanced past the last one
+ * @param end the end of the range
+ * @param error_value the result for a number the function rejects
+ * @return The number, or `error_value` if it is larger than the largest `int` or has more digits
+ *         than it, leading zeros included
+ *
+ * @see @ref parse_dynamic_spec for a width that can also come from an argument
+ */
 template<std::forward_iterator It>
 [[nodiscard]] constexpr int parse_nonnegative_int(It& begin, It end, int error_value)
   MP_UNITS_PRE(begin != end && '0' <= *begin && *begin <= '9')
@@ -380,6 +434,30 @@ struct dynamic_spec_id_handler {
 
 }  // namespace detail
 
+/**
+ * Parses a width that is either a number or a reference to a format argument
+ *
+ * A number, as in `{:10}`, is stored in `value`. A reference in braces, as in `{:{}}` or
+ * `{:{1}}`, is stored in `ref`, and the formatter's `format` reads the argument later with
+ * @ref handle_dynamic_spec. Named references, as in `{:{width}}`, are supported with {fmt}
+ * only. If the range starts with neither a digit nor `{`, or with `{%`, nothing is parsed.
+ *
+ * @ref parse_fill_align_width calls it right after the alignment. A formatter whose own
+ * options sit between the alignment and the width, as the sign does in the standard grammar,
+ * calls @ref parse_align, parses those options, and then calls this function.
+ *
+ * It throws `format_error` for a number that doesn't fit in an `int` and for a malformed
+ * reference. The range must not be empty.
+ *
+ * @param begin the start of the width
+ * @param end the end of the format specification
+ * @param value the width, set if the range starts with a number
+ * @param ref the reference to the argument, set if the range starts with `{`
+ * @param ctx the parse context, which numbers and checks the argument
+ * @return The position after the width
+ *
+ * @see @ref parse_fill_align_width for a complete formatter
+ */
 MP_UNITS_EXPORT template<std::forward_iterator It, typename Char = std::iter_value_t<It>>
 [[nodiscard]] constexpr It parse_dynamic_spec(It begin, It end, int& value, fmt_arg_ref<Char>& ref,
                                               MP_UNITS_STD_FMT::basic_format_parse_context<Char>& ctx)
@@ -421,9 +499,35 @@ constexpr int code_point_length(It begin)
 
 }  // namespace detail
 
-// Returns the position of the single modifier from `modifiers` present in [begin, end), or
-// `end` when there is none. Throws when more than one is used, which is how a `format-spec`
-// states that a group of modifier letters is mutually exclusive.
+/**
+ * Returns the position of the one modifier of a mutually exclusive group in a format specification
+ *
+ * A format specification may offer a group of letters of which at most one may be given, such
+ * as the text encodings `U`, `A`, and `P` of the `unit` formatter:
+ *
+ * @code{.cpp}
+ * std::string_view spec = "Ad";
+ * auto encoding = utility::at_most_one_of(spec.begin(), spec.end(), "UAP");  // points at 'A'
+ * @endcode
+ *
+ * A formatter of a user type checks a group of its own the same way, for example a bearing
+ * printed in degrees with `{:d}` or as a compass point with `{:c}`:
+ *
+ * @code{.cpp}
+ * constexpr char bearing_style(std::string_view spec)
+ * {
+ *   auto style = utility::at_most_one_of(spec.begin(), spec.end(), "dc");
+ *   return style != spec.end() ? *style : 'd';
+ * }
+ * @endcode
+ *
+ * The result is `end` if no letter of the group is present. It throws `format_error` if two
+ * are, which includes the same letter given twice.
+ *
+ * @param begin the start of the format specification
+ * @param end the end of the format specification
+ * @param modifiers the letters of the group
+ */
 MP_UNITS_EXPORT template<std::forward_iterator It>
 [[nodiscard]] constexpr It at_most_one_of(It begin, It end, std::string_view modifiers)
 {
@@ -434,7 +538,51 @@ MP_UNITS_EXPORT template<std::forward_iterator It>
   return it;
 }
 
-// Parses fill and alignment.
+/**
+ * Parses the fill and the alignment at the start of a format specification
+ *
+ * The alignment is one of `<`, `>`, and `^`, and the character before it, if any, is the fill.
+ * A formatter calls it on its own when it has options between the alignment and the width,
+ * such as a sign:
+ *
+ * @code{.cpp}
+ * std::string_view spec = "*^+10";
+ * utility::fill_align_width_format_specs<char> specs;
+ * auto rest = utility::parse_align(spec.begin(), spec.end(), specs);  // fill '*', align center, `rest` points at '+'
+ * @endcode
+ *
+ * A formatter of a user type that takes a sign, as the concise notation of @ref uncertain does,
+ * parses its specification in three steps:
+ *
+ * @code{.cpp}
+ * struct gauge_format_specs : utility::fill_align_width_format_specs<char> {
+ *   char sign = '-';
+ * };
+ *
+ * // parses `[[fill]align][sign][width]`, as in "{:*^+10}"
+ * constexpr auto parse_gauge_specs(std::format_parse_context& ctx, gauge_format_specs& specs)
+ * {
+ *   auto it = utility::parse_align(ctx.begin(), ctx.end(), specs);
+ *   if (it != ctx.end() && (*it == '+' || *it == ' ')) specs.sign = *it++;
+ *   if (it != ctx.end()) it = utility::parse_dynamic_spec(it, ctx.end(), specs.width, specs.width_ref, ctx);
+ *   return it;
+ * }
+ * @endcode
+ *
+ * If the specification gives no alignment, nothing is parsed and `default_align` is stored. It
+ * throws `format_error` for `{` as the fill. The range must not be empty.
+ *
+ * @param begin the start of the format specification
+ * @param end the end of the format specification
+ * @param specs the specification whose `fill` and `align` are set
+ * @param default_align the alignment stored when the specification gives none
+ * @return The position after the alignment
+ *
+ * @tparam Specs a type with `fill` and `align` members, such as @ref fill_align_width_format_specs
+ *
+ * @see @ref parse_dynamic_spec for the width that may follow
+ * @see @ref parse_fill_align_width for the fill, the alignment, and the width in one call
+ */
 MP_UNITS_EXPORT template<std::forward_iterator It, typename Specs>
 [[nodiscard]] constexpr It parse_align(It begin, It end, Specs& specs, fmt_align default_align = fmt_align::none)
   MP_UNITS_PRE(begin != end)
@@ -550,6 +698,55 @@ struct fill_align_width_format_specs {
   fmt_arg_ref<Char> width_ref;
 };
 
+/**
+ * Parses the fill, the alignment, and the width at the start of a format specification
+ *
+ * Together with @ref handle_dynamic_spec and @ref write_padded, it lets a formatter of a user
+ * type accept the same `[[fill]align][width]` options as the formatters of the library:
+ *
+ * @code{.cpp}
+ * struct axis_label {
+ *   std::string_view name;
+ *   std::string_view symbol;
+ * };
+ *
+ * template<>
+ * struct std::formatter<axis_label> {
+ *   utility::fill_align_width_format_specs<char> specs_;
+ *
+ *   constexpr auto parse(std::format_parse_context& ctx)
+ *   {
+ *     return utility::parse_fill_align_width(ctx, ctx.begin(), ctx.end(), specs_);
+ *   }
+ *
+ *   auto format(const axis_label& label, std::format_context& ctx) const
+ *   {
+ *     auto specs = specs_;
+ *     utility::handle_dynamic_spec<utility::width_checker>(specs.width, specs.width_ref, ctx);
+ *     const std::string text = std::format("{} [{}]", label.name, label.symbol);
+ *     return utility::write_padded<char>(ctx.out(), text, specs.width, specs.align, specs.fill);
+ *   }
+ * };
+ *
+ * const axis_label time_column{"time", "s"};
+ * const axis_label speed_column{"speed", "km/h"};
+ * std::cout << std::format("|{:^12}|{:*>{}}|", time_column, speed_column, 16);  // |  time [s]  |****speed [km/h]|
+ * @endcode
+ *
+ * It parses nothing if the specification is empty or starts with `}`.
+ *
+ * @param ctx the parse context, which checks the index of a width argument
+ * @param begin the start of the format specification
+ * @param end the end of the format specification
+ * @param specs the specification whose `fill`, `align`, `width`, and `width_ref` are set
+ * @param default_align the alignment stored when the specification gives none
+ * @return The position after the width
+ *
+ * @tparam Specs a type with the members of @ref fill_align_width_format_specs
+ *
+ * @see @ref parse_align for a grammar with options between the alignment and the width
+ * @see @ref parse_dynamic_spec for the width after such options
+ */
 template<std::forward_iterator It, typename Specs>
 [[nodiscard]] constexpr It parse_fill_align_width(
   MP_UNITS_STD_FMT::basic_format_parse_context<std::iter_value_t<It>>& ctx, It begin, It end, Specs& specs,
@@ -565,10 +762,30 @@ template<std::forward_iterator It, typename Specs>
 }
 
 /**
- * Writes a string to an output iterator with fill/align/width padding.
+ * Writes a string padded to a width with a fill character
  *
- * Avoids instantiating format_to/vformat_to infrastructure for the common padding use-case
- * inside formatter<Unit>, formatter<Dimension>, and formatter<quantity> specializations.
+ * A formatter that has built its text writes it with this function to honor the fill, the
+ * alignment, and the width of the format specification. The width is counted in display
+ * columns, estimated as {fmt} does, not in bytes, so `µ`, two bytes in UTF-8, takes one column:
+ *
+ * @code{.cpp}
+ * std::string padded;
+ * utility::write_padded<char>(std::back_inserter(padded), "µm", 4, utility::fmt_align::right, {});  // "  µm"
+ * @endcode
+ *
+ * Text as wide as `width` or wider is written unpadded. @ref fmt_align::none and
+ * @ref fmt_align::numeric pad on the right, as @ref fmt_align::left does.
+ *
+ * @param out the output iterator
+ * @param s the text
+ * @param width the width to pad to, in columns
+ * @param align the side of the padding
+ * @param fill the character to pad with
+ * @return The output iterator past the written text
+ *
+ * @tparam Char the character type of the text
+ *
+ * @see @ref parse_fill_align_width for a complete formatter that calls it
  */
 template<typename Char, std::output_iterator<Char> Out>
 constexpr Out write_padded(Out out, std::basic_string_view<Char> s, int width, fmt_align align,

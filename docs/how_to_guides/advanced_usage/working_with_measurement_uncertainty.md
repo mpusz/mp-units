@@ -94,7 +94,7 @@ same function checks a measurement against a reference value:
 ```cpp
 // snippet-template: utility
 metrologically_compatible(utility::uncertain{10.0, 0.3}, utility::uncertain{10.9, 0.4});  // true: 0.9 ≤ 2 × 0.5
-metrologically_compatible(utility::uncertain{10.0, 0.1}, 10.3);                  // false: 0.3 > 2 × 0.1
+metrologically_compatible(utility::uncertain{10.0, 0.1}, 10.3);                           // false: 0.3 > 2 × 0.1
 ```
 
 Unlike equality, the relation is not transitive. `a` may agree with `b`, and `b` with `c`,
@@ -121,7 +121,7 @@ points across their origins. One operand of `metrologically_compatible` may be e
 // snippet-template: utility
 const quantity length = utility::uncertain{10.0, 0.3} * m;
 metrologically_compatible(length, utility::uncertain{1090.0, 40.0} * cm);  // true: 90 cm ≤ 2 × 50 cm
-certainly_within(length, 900.0 * cm, 11.0 * m);                   // true
+certainly_within(length, 900.0 * cm, 11.0 * m);                            // true
 
 const quantity_point temp = point<deg_C>(utility::uncertain{20.0, 0.1});
 metrologically_compatible(temp, point<K>(293.3));                 // true: 0.15 K ≤ 2 × 0.1 K

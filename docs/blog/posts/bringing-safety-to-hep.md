@@ -444,7 +444,7 @@ constexpr quantity energy_scale   = 45.0 * MeV / V;
 quantity voltage = raw_adc * adc_to_voltage;             // auto-upgrades to double
 quantity energy  = voltage * energy_scale;               // ~96 MeV
 
-// quantity<mV, std::uint16_t> v_int = voltage;          // ❌ narrowing
+// quantity<mV, std::uint16_t> v_int = voltage;                                // ❌ narrowing
 quantity<mV, std::uint16_t> v_int = voltage.in<std::uint16_t>(mV, truncated);  // ✅ explicit
 ```
 
@@ -721,9 +721,9 @@ signature and its type-safe counterpart:
     ```cpp
     // snippet-after: hep-calls
     // snippet-setup: double get_from_ROOT();
-    double root_width = get_from_ROOT();   // 0.004, bare double, no unit info
+    double root_width = get_from_ROOT();                                                  // 0.004, bare double, no unit info
     // setParticleProperties(higgs_mass / mp::c2, root_width, 0.0 * mp::eplus);           // ❌ cannot convert double to quantity, forces explicit unit attachment
-    setParticleProperties(higgs_mass / mp::c2, root_width * mp::GeV, 0.0 * mp::eplus);  // ✅  0.004 * GeV = 4 MeV, automatic conversion
+    setParticleProperties(higgs_mass / mp::c2, root_width * mp::GeV, 0.0 * mp::eplus);    // ✅  0.004 * GeV = 4 MeV, automatic conversion
     ```
 
 ### Wrong Quantity of the Same Kind
@@ -828,7 +828,7 @@ double val_in_gev = particle_energy / GeV;   // → 50.0
 double val_in_cm  = track_length / cm;       // → 250.0
 
 void processParticle(double energy_MeV, double length_mm);  // units in comments only!
-processParticle(particle_energy, track_length);  // passes 50000.0, 2500.0
+processParticle(particle_energy, track_length);             // passes 50000.0, 2500.0
 ```
 
 The pattern gives no dimensional safety, leaves the API ambiguous, invites

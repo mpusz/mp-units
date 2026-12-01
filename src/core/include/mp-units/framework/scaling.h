@@ -47,12 +47,6 @@ namespace mp_units {
 
 namespace detail {
 
-/**
- * Intentionally silent narrowing cast with compiler float-conversion diagnostics suppressed.
- *
- * @tparam To    target type
- * @tparam From  source type (deduced)
- */
 // Not `std::in_range`, which cannot express this: its *Mandates* require both types to be standard
 // or extended integer types, so a floating-point source is ill-formed (libstdc++ fires a static
 // assertion in `<bits/intcmp.h>`). It answers "does this integer value fit in that integer type";
@@ -86,13 +80,39 @@ template<typename To, typename From>
 // translation unit that opens both namespaces.
 namespace utility {
 
-/// Is `value` still representable in `To` after truncation?
-///
-/// Answers `true` for any pair the question does not apply to, which is every case except a
-/// floating-point source with an integral target. That case is the one where the conversion is
-/// undefined rather than merely lossy, and it is not what `std::in_range` answers: its *Mandates*
-/// require both types to be standard or extended integer types, so a floating-point source is
-/// ill-formed there.
+/**
+ * Tests whether a floating-point value, truncated, fits in an integral `To`
+ *
+ * Converting a floating-point value to an integral type truncates it, and the conversion is
+ * undefined when the truncated value is outside the range of the target, as for a NaN or an
+ * infinity. This function checks that before the cast. For any other pair of types it returns
+ * `true` without checking. `std::in_range` can't answer this, since it accepts integer types
+ * only:
+ *
+ * @code{.cpp}
+ * double samples = 3e9;
+ * bool fits_int = utility::value_fits_in<int>(samples);              // false
+ * bool fits_long_long = utility::value_fits_in<long long>(samples);  // true
+ * @endcode
+ *
+ * Code that picks a unit prefix casts a computed order of magnitude to `int`, which is undefined
+ * for a NaN or an infinity:
+ *
+ * @code{.cpp}
+ * std::optional<int> decimal_exponent(double value)
+ * {
+ *   const double order = std::floor(std::log10(std::abs(value)));
+ *   if (!utility::value_fits_in<int>(order)) return std::nullopt;
+ *   return static_cast<int>(order);
+ * }
+ * @endcode
+ *
+ * @param value the value to convert
+ * @return `false` if `value` is a floating-point value whose truncation `To` can't represent
+ *
+ * @tparam To the target type
+ * @tparam From the type of the value
+ */
 MP_UNITS_EXPORT template<typename To, typename From>
 [[nodiscard]] constexpr bool value_fits_in(const From& value)
 {
@@ -103,6 +123,12 @@ MP_UNITS_EXPORT template<typename To, typename From>
 
 namespace detail {
 
+/**
+ * Narrowing cast with the compiler's conversion warnings suppressed
+ *
+ * @tparam To    target type
+ * @tparam From  source type (deduced)
+ */
 MP_UNITS_EXPORT template<typename To, typename From>
 [[nodiscard]] constexpr To silent_cast(From value) noexcept
 {
@@ -349,15 +375,47 @@ template<typename To, rounding_mode Mode, UnitMagnitude M, typename From>
 }  // namespace detail
 
 /**
- * Scale @p value by the unit magnitude passed as @p m, converting to type @c To.
+ * Multiplies a value by a unit magnitude, for a result of type `To`
  *
- * When @p From provides a magnitude-aware @c operator*(From,M) customization point, it is
- * used first.  The return type may differ from @c To (e.g. a representation with scaled
- * bounds).  Otherwise, the built-in floating-point or integer path is
- * used and the result type is @c To.
+ * This is the scaling step of a unit conversion. A representation type that defines its own
+ * `operator*(T, UnitMagnitude)` can call it on its underlying value to reuse the library's
+ * arithmetic.
  *
- * Use this in custom `operator*(T, UnitMagnitude)` implementations to reuse the
- * library's built-in scaling logic instead of duplicating it.
+ * When `value * m` is well-formed, the result is that product, and its type may differ from
+ * `To`. A representation with bounds may return a type whose bounds are scaled too.
+ * Otherwise the library's own floating-point or integer arithmetic computes the product and
+ * returns a `To`, with an integral result truncated towards zero.
+ *
+ * @code{.cpp}
+ * int length_in_km = scale_by_magnitude<int>(mag_ratio<1, 1000>, 1999);  // 1
+ * @endcode
+ *
+ * A representation type that keeps a variance next to its value has to scale the variance by the
+ * square of the conversion factor:
+ *
+ * @code{.cpp}
+ * struct estimate {
+ *   double mean;
+ *   double variance;
+ *
+ *   // ... the arithmetic and comparison operators of a representation type ...
+ *
+ *   // called by the library during a unit conversion, with the conversion factor
+ *   template<UnitMagnitude M>
+ *   friend constexpr estimate operator*(const estimate& lhs, M factor)
+ *   {
+ *     return {scale_by_magnitude<double>(factor, lhs.mean),
+ *             scale_by_magnitude<double>(factor * factor, lhs.variance)};
+ *   }
+ * };
+ * @endcode
+ *
+ * @param m the magnitude
+ * @param value the value to scale
+ * @return `value * m`
+ *
+ * @see [Representation Types](docs:users_guide/advanced_topics/representation_types#unit-magnitude-aware-scaling)
+ * for a representation type that scales its own bounds
  */
 MP_UNITS_EXPORT template<typename To, UnitMagnitude M, typename From>
   requires detail::UnitMagnitudeScalable<From>
@@ -367,8 +425,42 @@ MP_UNITS_EXPORT template<typename To, UnitMagnitude M, typename From>
 }
 
 /**
- * Scale @p value by the unit magnitude passed as @p m, converting to type @c To,
- *        with the result rounded according to @p policy.
+ * Multiplies a value by a unit magnitude and rounds the result to `To` according to a policy
+ *
+ * It scales like the overload without a policy, and rounds an integral result as the policy
+ * states instead of truncating it. For a floating-point `To` the policy has no effect. For a
+ * representation type that defines its own `operator*(T, UnitMagnitude)`, any policy but
+ * @ref truncated is a compile error because that operator has no way to receive one.
+ *
+ * @code{.cpp}
+ * int length_in_km = scale_by_magnitude<int>(mag_ratio<1, 1000>, 1999, rounded);  // 2
+ * @endcode
+ *
+ * A representation type that always rounds in its own way keeps the policy in its type and
+ * passes it on when the library scales it:
+ *
+ * @code{.cpp}
+ * // a meter reading that a unit conversion rounds to the nearest whole unit, as billing requires
+ * template<typename Policy>
+ * struct rounding_count {
+ *   std::int64_t value;
+ *
+ *   // ... the arithmetic and comparison operators of a representation type ...
+ *
+ *   template<UnitMagnitude M>
+ *   friend constexpr rounding_count operator*(rounding_count count, M factor)
+ *   {
+ *     return {scale_by_magnitude<std::int64_t>(factor, count.value, Policy{})};
+ *   }
+ * };
+ * @endcode
+ *
+ * @param m the magnitude
+ * @param value the value to scale
+ * @return `value * m`, rounded as the policy states
+ *
+ * @see [Value Conversions](docs:users_guide/framework_basics/value_conversions#value-truncating-conversions) for what
+ * each policy does
  */
 MP_UNITS_EXPORT template<typename To, UnitMagnitude M, typename From, detail::RoundingPolicy Policy>
   requires detail::UnitMagnitudeScalable<From>

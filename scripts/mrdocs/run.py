@@ -253,6 +253,34 @@ def nest_namespace_pages(root: Path) -> int:
     return moved
 
 
+# A word of two or more letters, or the article "a", so that a sentence opening with a
+# single-letter name such as the number e is left alone.
+RETURN_VALUE = re.compile(
+    r"^(#+ Return Value\n\n(?:[-*] )?)([a-z])(?=[a-z]|(?<=a) )", re.MULTILINE
+)
+
+
+def capitalize_return_values(root: Path) -> int:
+    """Start each Return Value paragraph with a capital letter.
+
+    A comment without `@return` whose brief starts with "Returns" gets its
+    Return Value from MrDocs, which drops that word and keeps the rest as
+    written: "Returns the unit of a reference" renders as "the unit of a
+    reference" under its own heading. An explicit `@return` already starts
+    with a capital letter, and text that starts with code is left as is.
+    """
+    changed = 0
+    for page in root.rglob("*.md"):
+        text = page.read_text(encoding="utf-8")
+        fixed, count = RETURN_VALUE.subn(
+            lambda match: match.group(1) + match.group(2).upper(), text
+        )
+        if count:
+            page.write_text(fixed, encoding="utf-8")
+            changed += count
+    return changed
+
+
 # --------------------------------------------------------------------------
 # Deciding whether to regenerate
 #
@@ -519,6 +547,7 @@ def _generate(extra: list[str]) -> int:
             return result.returncode
 
         print(f"nested {nest_namespace_pages(staging)} namespace pages")
+        print(f"capitalized {capitalize_return_values(staging)} return values")
 
         formatter = clang_format_binary()
         if formatter is None:
@@ -627,6 +656,107 @@ def _strip_comments(stream: list[tuple[str, str]]) -> list[tuple[str, str]]:
     return out
 
 
+_TEMPLATE_HEAD = re.compile(r"\btemplate<")
+
+
+def _unwrap(text: str) -> str:
+    """Join each template parameter list onto one line.
+
+    MrDocs gives each template parameter a line, and clang-format keeps a line break that
+    precedes a block comment, so a head whose parameters render as `/* implementation-defined */`
+    stays one parameter per line however short it is. Joined, the head is laid out like any
+    other. The rest of the synopsis keeps its breaks: the style leaves some of them to the input,
+    such as the one after `[[deprecated(...)]]`, and clang-format does not reformat a declaration
+    that a preprocessor directive splits at all.
+    """
+    out: list[str] = []
+    position = 0
+    for match in _TEMPLATE_HEAD.finditer(text):
+        if match.start() < position:
+            continue
+        depth = 0
+        for end in range(match.end() - 1, len(text)):
+            if text[end] == "<":
+                depth += 1
+            elif text[end] == ">":
+                depth -= 1
+                if depth == 0:
+                    break
+        else:
+            break
+        out.append(text[position : match.end()])
+        out.append(" ".join(text[match.end() : end].split()))
+        position = end
+    out.append(text[position:])
+    return "".join(out).strip()
+
+
+# Stands in for a preprocessor directive while clang-format runs, followed by the directive's
+# index among those of the synopsis.
+DIRECTIVE_MARKER = "//@@MRDOCS-PP@@"
+_DIRECTIVE_PLACEHOLDER = re.compile(
+    r"[ \t]*" + re.escape(DIRECTIVE_MARKER) + r"([\d,]+)[ \t]*$", re.MULTILINE
+)
+
+
+def _hide_directives(text: str) -> str:
+    """Replace each preprocessor directive with a comment at the end of the line before it.
+
+    clang-format does not reformat a declaration that a directive splits, so the `#if
+    MP_UNITS_HOSTED` inside a requires-clause left those synopses as MrDocs laid them out. A line
+    comment still forces the break the directive needs, and the rest is laid out like any other
+    declaration. A synopsis that starts or ends with a directive is returned as it is: there is no
+    line before it to carry the comment, or the terminating `;` would land inside it.
+    """
+    lines = text.splitlines()
+    if not any(line.lstrip().startswith("#") for line in lines):
+        return text
+    if lines[0].lstrip().startswith("#") or lines[-1].lstrip().startswith("#"):
+        return text
+    out: list[str] = []
+    index = 0
+    for line in lines:
+        if line.lstrip().startswith("#"):
+            if DIRECTIVE_MARKER in out[-1]:
+                out[-1] += f",{index}"
+            else:
+                out[-1] += f" {DIRECTIVE_MARKER}{index}"
+            index += 1
+        else:
+            out.append(line)
+    return "\n".join(out)
+
+
+def _show_directives(formatted: str, original: str) -> str:
+    """Put back the directives `_hide_directives` replaced, each on a line of its own."""
+    directives = [
+        line.strip() for line in original.splitlines() if line.lstrip().startswith("#")
+    ]
+    if not directives:
+        return formatted
+    return _DIRECTIVE_PLACEHOLDER.sub(
+        lambda match: "\n"
+        + "\n".join(directives[int(index)] for index in match.group(1).split(",")),
+        formatted,
+    )
+
+
+_UNINDENTED_REQUIRES = re.compile(r"^requires ", re.MULTILINE)
+
+
+def _indent_requires(formatted: str) -> str:
+    """Indent a requires-clause that MrDocs started at column 0.
+
+    A declaration too complex for clang-format comes back unchanged: past an internal limit on the
+    layouts it tries, it leaves the line as it was (`floor` and `ceil` hit it). MrDocs copies the
+    clause as written in the header but drops the indentation of its first line, so the lines after
+    it stay aligned for an indented `requires`. Putting the indentation back restores the layout of
+    the header. The style never leaves `requires` at column 0 itself, so a formatted synopsis is
+    unaffected.
+    """
+    return _UNINDENTED_REQUIRES.sub("  requires ", formatted)
+
+
 def _reapply_markup(stream: list[tuple[str, str]], formatted: str) -> str:
     """Put the links back, following clang-format's whitespace.
 
@@ -728,7 +858,7 @@ def format_synopses(root: Path, binary: str) -> tuple[int, int]:
         for number, match in enumerate(matches):
             stream, _ = _split_markup(match.group(2))
             stream = _strip_comments(stream)
-            plain = "".join(char for kind, char in stream if kind == "char").strip()
+            plain = _unwrap("".join(char for kind, char in stream if kind == "char"))
             if not plain:
                 continue
             # A class synopsis is a fragment with no terminator. Left as-is it
@@ -741,7 +871,8 @@ def format_synopses(root: Path, binary: str) -> tuple[int, int]:
         return 0, 0
 
     blob = f"\n{MARKER}\n".join(
-        plain + (";" if terminate else "") for _, _, _, plain, terminate in jobs
+        _hide_directives(plain) + (";" if terminate else "")
+        for _, _, _, plain, terminate in jobs
     )
     with tempfile.TemporaryDirectory() as stash:
         style = _derived_style(binary, Path(stash))
@@ -773,7 +904,7 @@ def format_synopses(root: Path, binary: str) -> tuple[int, int]:
         done = kept = 0
         replacements: dict[Path, dict[int, str]] = {}
         for (page, number, stream, plain, terminate), chunk in zip(jobs, chunks):
-            formatted = chunk.strip()
+            formatted = _indent_requires(_show_directives(chunk.strip(), plain))
             if terminate and formatted.endswith(";"):
                 formatted = formatted[:-1].rstrip()
             # If anything but whitespace moved, the rebuild would misplace a link.
@@ -782,9 +913,11 @@ def format_synopses(root: Path, binary: str) -> tuple[int, int]:
                 # indentation left by the one before it, and a line that no longer
                 # fits gets its string literal split in two. Alone it is fine.
                 retry = _run_clang_format(
-                    binary, style, plain + (";" if terminate else "")
+                    binary, style, _hide_directives(plain) + (";" if terminate else "")
                 )
-                formatted = (retry or "").strip()
+                formatted = _indent_requires(
+                    _show_directives((retry or "").strip(), plain)
+                )
                 if terminate and formatted.endswith(";"):
                     formatted = formatted[:-1].rstrip()
                 if not formatted or "".join(formatted.split()) != "".join(

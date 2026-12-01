@@ -81,8 +81,9 @@ inline constexpr struct furlong final : named_unit<"fur", mag<10> * chain> {} fu
  * survey foot of 1200/3937 m, which the US deprecated as of January 1, 2023.
  *
  * @code{.cpp}
- * quantity difference = 1. * usc::survey1893::us_survey_foot - 1. * yard_pound::foot;
- * quantity in_micrometres = difference.in(um);  // 0.609601 µm
+ * // a boundary of 5280 ft on a land survey recorded before 2023, read as international feet by mistake
+ * quantity boundary = 5280. * usc::survey1893::us_survey_foot;
+ * quantity error = (boundary - 5280. * yard_pound::foot).in(mm);  // 3.21869 mm
  * @endcode
  */
 namespace survey1893 {

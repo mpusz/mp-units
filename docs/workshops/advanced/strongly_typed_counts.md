@@ -46,7 +46,7 @@ All are just integers, but mixing them causes subtle bugs:
     void render(PixelX x, PixelY y, SpriteCount count)
     {
       draw_at(y, x, count);  // Still compiles! Type aliases provide no safety
-      if (count > x) {  // Still compiles!
+      if (count > x) {       // Still compiles!
         // ...
       }
     }
@@ -179,8 +179,8 @@ int main()
   std::cout << "Render rate: " << rate.in(one / s) << "\n";
 
   // Try these intentional errors (uncomment to test):
-  // auto bad_sum = pos_x + pos_y;  // ❌ Cannot mix X and Y coordinates
-  // auto bad_cmp = (rendered < pos_x);  // ❌ Cannot compare count with coordinate
+  // auto bad_sum = pos_x + pos_y;                                                   // ❌ Cannot mix X and Y coordinates
+  // auto bad_cmp = (rendered < pos_x);                                              // ❌ Cannot compare count with coordinate
   // auto bad_bounds = is_within_bounds(pos_y, pos_x, screen_width, screen_height);  // ❌ Swapped X/Y
 }
 ```

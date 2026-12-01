@@ -118,8 +118,7 @@ constexpr bool is_quantity_spec<T, true> =
  * inline const symbolic_expression<isq::length> distance("d");
  * inline const symbolic_expression<isq::duration> duration("t");
  * inline const auto speed = distance / duration;  // a symbolic expression of length / duration
- * // doesn't compile; unconstrained, it would accept a unit
- * // symbolic_expression<si::metre> bad("d");
+ * // symbolic_expression<si::metre> bad("d");     // ❌ unconstrained, it would accept a unit
  * @endcode
  *
  * @code{.cpp}
@@ -188,7 +187,7 @@ MP_UNITS_EXPORT template<QuantitySpec From, QuantitySpec To>
  * };
  *
  * constexpr gauge_reading<isq::thickness> coating{isq::thickness(0.25 * mm)};
- * // doesn't compile; unconstrained, it would accept a vector quantity, as a scalar may store one
+ * // ❌ unconstrained, it would accept a vector quantity, as a scalar may store one
  * // gauge_reading<isq::displacement> bad;
  * @endcode
  *
@@ -199,6 +198,9 @@ MP_UNITS_EXPORT template<QuantitySpec From, QuantitySpec To>
  * constexpr UnitOf<isq::power> auto power_unit = si::joule / si::second;
  * constexpr ReferenceOf<isq::power> auto power_reference = power_spec[power_unit];
  * @endcode
+ *
+ * @tparam T the type being checked
+ * @tparam V a quantity specification that `T` converts to implicitly, or a character that `T` admits
  *
  * @see [Concepts](docs:users_guide/advanced_topics/concepts#QuantitySpecOf) in the User's Guide
  */

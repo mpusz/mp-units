@@ -297,6 +297,34 @@ constexpr auto dimension_of<derived_quantity_spec<Expr...>> =
     expr_fractions<struct dimensionless, Expr...>{});
 
 struct quantity_spec_interface_base {
+  /**
+   * Returns the dimension of a quantity specification
+   *
+   * Quantities of different kinds may have the same dimension:
+   *
+   * @code{.cpp}
+   * constexpr bool same_dimension = get_dimension(isq::energy) == get_dimension(isq::moment_of_force);  // true
+   * constexpr bool same_kind = get_kind(isq::energy) == get_kind(isq::moment_of_force);                 // false
+   * @endcode
+   *
+   * Generic code compares dimensions where it accepts quantities of several kinds:
+   *
+   * @code{.cpp}
+   * // a level sensor reports a height, or a head of fluid, which is a kind of its own
+   * template<QuantitySpec auto QS>
+   *   requires(get_dimension(QS) == isq::dim_length)
+   * struct level_sensor {
+   *   quantity<QS[mm]> reading;
+   * };
+   * @endcode
+   *
+   * @param qs the quantity specification
+   *
+   * @tparam QS the type of the quantity specification
+   *
+   * @see @ref get_kind for the kind of a quantity specification
+   * @see @ref dimension_symbol for the symbol of a dimension
+   */
   template<QuantitySpec QS>
   [[nodiscard]] friend consteval Dimension auto get_dimension(QS)
   {
@@ -347,6 +375,31 @@ struct quantity_spec_interface_base {
   //       detail::expr_pow<Num, Den, derived_quantity_spec, struct dimensionless,
   //                        detail::type_list_of_quantity_spec_less>(detail::remove_kind(q)));
   //   }
+  /**
+   * Raises a quantity specification to the `Num/Den` power
+   *
+   * The equation that defines a quantity is written with this function, as the ISQ defines _area_
+   * as `pow<2>(length)`. The result is a derived quantity specification, which converts
+   * implicitly to a quantity defined by the same equation. A project defines its own quantities
+   * the same way:
+   *
+   * @code{.cpp}
+   * // the power spectral density of a noise voltage, in V²/Hz
+   * inline constexpr struct power_spectral_density final :
+   *   quantity_spec<pow<2>(isq::voltage) / isq::frequency> {} power_spectral_density;
+   * @endcode
+   *
+   * @param q the base
+   * @return `q` raised to the `Num/Den` power
+   *
+   * @tparam Num the numerator of the exponent
+   * @tparam Den the denominator of the exponent, which can't be zero
+   * @tparam Q the type of the quantity specification
+   *
+   * @see @ref sqrt for the square root
+   * @see @ref cbrt for the cube root
+   * @see @ref inverse for the power of -1
+   */
   template<std::intmax_t Num, std::intmax_t Den, QuantitySpec Q>
     requires(Den != 0)
   [[nodiscard]] friend consteval QuantitySpec auto pow(Q q)
@@ -360,6 +413,15 @@ struct quantity_spec_interface_base {
                          detail::type_list_of_quantity_spec_less>(detail::remove_kind(q)));
   }
 
+  /**
+   * Raises a quantity specification to the integral power `Num`
+   *
+   * @param q the base
+   * @return `q` raised to the power `Num`
+   *
+   * @tparam Num the exponent
+   * @tparam Q the type of the quantity specification
+   */
   template<std::intmax_t Num, QuantitySpec Q>
   [[nodiscard]] friend consteval QuantitySpec auto pow(Q q)
   {
@@ -373,10 +435,67 @@ struct quantity_spec_interface_base {
           detail::remove_kind(q)));
   }
 
+  /**
+   * Computes the square root of a quantity specification
+   *
+   * It is the quantity specification of the square root of a quantity, and it defines a quantity
+   * whose equation has one:
+   *
+   * @code{.cpp}
+   * // the noise of an op-amp, as its datasheet gives it in nV/√Hz
+   * inline constexpr struct power_spectral_density final :
+   *   quantity_spec<pow<2>(isq::voltage) / isq::frequency> {} power_spectral_density;
+   * inline constexpr struct amplitude_spectral_density final :
+   *   quantity_spec<sqrt(power_spectral_density)> {} amplitude_spectral_density;
+   * @endcode
+   *
+   * @param q the radicand
+   * @return The square root of `q`
+   *
+   * @see @ref pow for any rational power
+   */
   [[nodiscard]] friend consteval QuantitySpec auto sqrt(QuantitySpec auto q) { return pow<1, 2>(q); }
+  /**
+   * Computes the cube root of a quantity specification
+   *
+   * It is the quantity specification of the cube root of a quantity, and it defines a quantity
+   * whose equation has one:
+   *
+   * @code{.cpp}
+   * // the diameter of the sphere with a particle's volume, which a particle-size analyser reports
+   * inline constexpr struct equivalent_spherical_diameter final :
+   *   quantity_spec<isq::diameter, cbrt(isq::volume)> {} equivalent_spherical_diameter;
+   * @endcode
+   *
+   * @param q the radicand
+   * @return The cube root of `q`
+   *
+   * @see @ref pow for any rational power
+   */
   [[nodiscard]] friend consteval QuantitySpec auto cbrt(QuantitySpec auto q) { return pow<1, 3>(q); }
   // `dimensionless` is still incomplete here, so the identity is passed as a type; the kinds are kept
   // per factor as `operator/` keeps them
+  /**
+   * Computes the inverse of a quantity specification
+   *
+   * A quantity defined as the inverse of another one is written with this function, as the ISQ
+   * defines _frequency_ as `inverse(period_duration)`. A project defines its own quantities the
+   * same way:
+   *
+   * @code{.cpp}
+   * // the sample rate of an audio stream, the inverse of the time between two samples
+   * inline constexpr struct sampling_interval final : quantity_spec<isq::period_duration> {} sampling_interval;
+   * inline constexpr struct sampling_rate final :
+   *   quantity_spec<isq::frequency, inverse(sampling_interval)> {} sampling_rate;
+   * @endcode
+   *
+   * @param q the quantity specification to invert
+   * @return The inverse of `q`
+   *
+   * @tparam Q the type of the quantity specification
+   *
+   * @see @ref pow for any rational power
+   */
   template<QuantitySpec Q>
   [[nodiscard]] friend consteval QuantitySpec auto inverse(Q q)
   {
@@ -495,8 +614,7 @@ MP_UNITS_EXPORT_BEGIN
  *
  * quantity left = pixel_x(10 * one);
  * quantity top = pixel_y(20 * one);
- * // doesn't compile: different kinds
- * // auto bad = left + top;
+ * // auto bad = left + top;  // ❌ different kinds
  * @endcode
  *
  * A quantity defined with it is a valid argument of @ref kind_of.
@@ -661,7 +779,7 @@ struct quantity_spec<Self, Dim, Args...> : detail::quantity_spec_interface<Self>
  * inline constexpr struct area : quantity_spec<pow<2>(length)> {} area;
  * inline constexpr struct volume : quantity_spec<pow<3>(length)> {} volume;
  * inline constexpr struct velocity : quantity_spec<displacement / duration> {} velocity;  // vector
- * inline constexpr struct force : quantity_spec<mass * acceleration> {} force;  // vector
+ * inline constexpr struct force : quantity_spec<mass * acceleration> {} force;            // vector
  * @endcode
  *
  * @note A common convention in this library is to assign the same name for a type and an object of this type.
@@ -879,11 +997,11 @@ struct derived_quantity_spec_impl :
  * For example:
  *
  * @code{.cpp}
- * auto frequency = inverse(period_duration);
- * auto area = pow<2>(length);
- * auto speed = distance / duration;
- * auto velocity = displacement / duration;
- * auto acceleration = velocity / duration;
+ * constexpr auto frequency = inverse(period_duration);
+ * constexpr auto area = pow<2>(length);
+ * constexpr auto speed = distance / duration;
+ * constexpr auto velocity = displacement / duration;
+ * constexpr auto acceleration = velocity / duration;
  * @endcode
  *
  * - the type of `frequency` is `derived_quantity_spec<dimensionless, per<period_duration>>`
@@ -928,8 +1046,7 @@ struct derived_quantity_spec : detail::derived_quantity_spec_impl<Expr...> {};
  *
  * quantity gain = power_gain(2. * kW / (1. * kW));  // 2
  * quantity total = gain + 0.5;                      // 2.5, a raw number needs no `* one`
- * // doesn't compile: an angle is a subkind
- * // auto bad = gain + 0.5 * rad;
+ * // auto bad = gain + 0.5 * rad;                   // ❌ an angle is a subkind
  * @endcode
  *
  * @see [Dimensionless Quantities](docs:users_guide/framework_basics/dimensionless_quantities) in the

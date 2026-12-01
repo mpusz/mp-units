@@ -302,21 +302,21 @@ constexpr Unit auto two_pi = mag<2> * π;
 // snippet-template: systems
 using namespace mp_units::usc::unit_symbols;
 // Value-preserving conversions
-quantity distance = (5 * km).in(m);                            // 5000 m
-quantity temp = delta<deg_C>(3).in<double>(deg_F);             // 5.4 °F
-quantity pressure = (101325. * Pa).in(bar);                    // 1.01325 bar
-int distance_value = (42 * m).numerical_value_in(m);           // 42
+quantity distance = (5 * km).in(m);                                   // 5000 m
+quantity temp = delta<deg_C>(3).in<double>(deg_F);                    // 5.4 °F
+quantity pressure = (101325. * Pa).in(bar);                           // 1.01325 bar
+int distance_value = (42 * m).numerical_value_in(m);                  // 42
 
 // Truncating conversions: the rounding policy is the last argument
-quantity speed = (60 * km / h).in(m / s, truncated);           // 16 m/s
-quantity d1 = (1567 * m).in(km, truncated);                    // 1 km
-quantity d2 = (1567 * m).in(km, rounded);                      // 2 km
-quantity d3 = (1567 * m).in(km, rounded_down);                 // 1 km
-quantity d4 = (1567 * m).in(km, rounded_up);                   // 2 km
-quantity d5 = (1.23 * s).in<int>(ms, rounded);                 // 1230 ms (unit and rep)
+quantity speed = (60 * km / h).in(m / s, truncated);                  // 16 m/s
+quantity d1 = (1567 * m).in(km, truncated);                           // 1 km
+quantity d2 = (1567 * m).in(km, rounded);                             // 2 km
+quantity d3 = (1567 * m).in(km, rounded_down);                        // 1 km
+quantity d4 = (1567 * m).in(km, rounded_up);                          // 2 km
+quantity d5 = (1.23 * s).in<int>(ms, rounded);                        // 1230 ms (unit and rep)
 int speed_value = (100 * km / h).numerical_value_in(m / s, rounded);  // 28
-quantity d6 = value_cast<km>(1567 * m, rounded);               // 2 km (generic contexts)
-quantity d7 = round<km>(1567. * m);                            // 2.0 km (a double takes floor/ceil/round)
+quantity d6 = value_cast<km>(1567 * m, rounded);                      // 2 km (generic contexts)
+quantity d7 = round<km>(1567. * m);                                   // 2.0 km (a double takes floor/ceil/round)
 ```
 
 | Policy         | Rounds towards                    | `std::chrono` counterpart |

@@ -105,12 +105,12 @@ constexpr UnitMagnitude auto mag = detail::make_magnitude<V>();
  * @endcode
  *
  * @tparam N the numerator, nonzero
- * @tparam D the denominator
+ * @tparam D the denominator, nonzero
  *
  * @see [Systems of Units](docs:users_guide/framework_basics/systems_of_units#scaled-units) in the User's Guide
  */
 template<std::intmax_t N, std::intmax_t D>
-  requires(N != 0)
+  requires(N != 0 && D != 0)
 constexpr UnitMagnitude auto mag_ratio = []() consteval {
   constexpr auto abs_n = N < 0 ? -N : N;
   constexpr auto abs_d = D < 0 ? -D : D;
@@ -135,12 +135,12 @@ constexpr UnitMagnitude auto mag_ratio = []() consteval {
  * @endcode
  *
  * @tparam N the numerator, nonzero
- * @tparam D the denominator
+ * @tparam D the denominator, nonzero
  *
  * @see [Systems of Units](docs:users_guide/framework_basics/systems_of_units#scaled-units) in the User's Guide
  */
 template<std::intmax_t N, std::intmax_t D>
-  requires(N != 0)
+  requires(N != 0 && D != 0)
 constexpr UnitMagnitude auto mag_ratio = detail::make_magnitude<detail::ratio{N, D}>();
 #endif
 
@@ -160,12 +160,12 @@ constexpr UnitMagnitude auto mag_ratio = detail::make_magnitude<detail::ratio{N,
  *
  * @tparam Base the base, a positive integer or a @ref mag_constant
  * @tparam Num the numerator of the exponent
- * @tparam Den the denominator of the exponent
+ * @tparam Den the denominator of the exponent, nonzero
  *
  * @see [Systems of Units](docs:users_guide/framework_basics/systems_of_units#prefixed-units) in the User's Guide
  */
 template<detail::MagArg auto Base, int Num, int Den = 1>
-  requires detail::is_positive_mag_arg<Base>
+  requires detail::is_positive_mag_arg<Base> && (Den != 0)
 constexpr UnitMagnitude auto mag_power = pow<Num, Den>(mag<Base>);
 
 namespace detail {

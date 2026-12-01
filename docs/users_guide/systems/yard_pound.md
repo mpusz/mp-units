@@ -324,7 +324,7 @@ quantity plot_width = 100 * usc::foot;           // Uses international foot
 
 // Legacy survey units (for historical data only)
 quantity old_survey = 5280 * usc::survey1893::us_survey_foot;  // 1609.347 m
-quantity land_area = 1 * usc::acre;  // Based on survey chain
+quantity land_area = 1 * usc::acre;                            // Based on survey chain
 
 // Difference is small but accumulates:
 // modern_mile - old_survey ≈ 3 mm per mile
@@ -509,7 +509,7 @@ quantity material_weight = 3.5 * usc::short_ton;
 
 // Legacy land surveying (pre-2023) - use survey1893 units
 quantity old_plot_length = 660 * usc::survey1893::us_survey_foot;  // 1 survey furlong
-quantity land_area = 1 * usc::acre;  // Acre is based on survey chains
+quantity land_area = 1 * usc::acre;                                // Acre is based on survey chains
 ```
 
 

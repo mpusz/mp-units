@@ -113,8 +113,8 @@ kinds rather than a scotopic flux:
 void take_scotopic_flux(QuantityOf<isq::luminous_flux_of<isq::scotopic_vision>> auto flux);
 
 quantity inverted = 2.0 * si::lumen_of<isq::photopic_vision> / si::lumen_of<isq::scotopic_vision>;  // wrong order
-take_scotopic_flux(sp_ratio * led);     // OK
-// take_scotopic_flux(inverted * led);  // ❌
+take_scotopic_flux(sp_ratio * led);                                                                 // OK
+// take_scotopic_flux(inverted * led);                                                              // ❌
 ```
 
 The same pattern applies to the CIE mesopic system, which combines photopic and scotopic

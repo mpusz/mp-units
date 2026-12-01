@@ -65,8 +65,16 @@ namespace mp_units {
 /**
  * Computes the absolute value of a quantity
  *
- * @param q Quantity being the base of the operation
- * @return Quantity The absolute value of a provided quantity
+ * The result has the reference and the representation type of the argument.
+ *
+ * @code{.cpp}
+ * quantity nominal = 230 * V;
+ * quantity measured = 226 * V;
+ * quantity deviation = abs(measured - nominal);  // 4 V
+ * @endcode
+ *
+ * @param q the quantity to take the absolute value of
+ * @return The absolute value of `q`
  */
 template<auto R, typename Rep>
   requires requires(Rep v) { abs(v); }
@@ -87,14 +95,34 @@ template<auto R, typename Rep>
 }
 
 /**
- * Computes the value of a quantity raised to the `Num/Den` power
+ * Raises a quantity to the `Num/Den` power
  *
- * Both the quantity value and its quantity specification are the base of the operation.
+ * The numerical value and the reference are both raised, so the cube of a quantity in `m` is a
+ * quantity in `m³`. An integral power can be written as a product as well. A fractional one
+ * needs this function:
  *
- * @tparam Num Exponent numerator
- * @tparam Den Exponent denominator
- * @param q Quantity being the base of the operation
- * @return Quantity The result of computation
+ * @code{.cpp}
+ * quantity edge = 2. * m;
+ * quantity volume = pow<3>(edge);  // 8 m³
+ *
+ * // the orbital period of a satellite, from Kepler's third law
+ * quantity orbit_radius = 7'000. * km;
+ * quantity earth_gm = 398'600.4418 * (cubic(km) / s2);
+ * quantity period = 2 * std::numbers::pi * pow<3, 2>(orbit_radius) / sqrt(earth_gm);  // ≈ 5829 s
+ * @endcode
+ *
+ * The numerical value is computed with a floating-point exponent, also for an integral
+ * representation type, and the result is converted back to `Rep`.
+ *
+ * @param q the base
+ * @return `q` raised to the `Num/Den` power
+ *
+ * @tparam Num the numerator of the exponent
+ * @tparam Den the denominator of the exponent, which can't be zero
+ *
+ * @see @ref sqrt for the square root
+ * @see @ref cbrt for the cube root
+ * @see @ref inverse for the power of -1
  */
 template<std::intmax_t Num, std::intmax_t Den = 1, auto R, typename Rep>
   requires(Den != 0) && requires(Rep v) {
@@ -127,10 +155,22 @@ template<std::intmax_t Num, std::intmax_t Den = 1, auto R, typename Rep>
 /**
  * Computes the square root of a quantity
  *
- * Both the quantity value and its quantity specification are the base of the operation.
+ * The root is taken of the numerical value and of the reference, so the result of a quantity
+ * in `s²` is a quantity in `s`:
  *
- * @param q Quantity being the base of the operation
- * @return Quantity The result of computation
+ * @code{.cpp}
+ * // the time a stone needs to fall from a height of 20 m
+ * quantity height = isq::height(20. * m);
+ * quantity gravity = isq::acceleration(9.81 * m / s2);
+ * quantity fall_time = sqrt(2 * height / gravity);  // ≈ 2.02 s
+ * @endcode
+ *
+ * @param q the radicand
+ * @return The square root of `q`
+ *
+ * @see @ref cbrt for the cube root
+ * @see @ref pow for any rational power
+ * @see @ref hypot for the square root of a sum of squares
  */
 template<auto R, typename Rep>
   requires requires(Rep v) { sqrt(v); }
@@ -149,12 +189,22 @@ template<auto R, typename Rep>
 }
 
 /**
- * Computes the cubic root of a quantity
+ * Computes the cube root of a quantity
  *
- * Both the quantity value and its quantity specification are the base of the operation.
+ * The root is taken of the numerical value and of the reference, so the result of a quantity
+ * in `m³` is a quantity in `m`:
  *
- * @param q Quantity being the base of the operation
- * @return Quantity The result of computation
+ * @code{.cpp}
+ * // the edge of a cubic tank that holds 27 m³
+ * quantity capacity = isq::volume(27. * m3);
+ * quantity edge = cbrt(capacity);  // 3 m
+ * @endcode
+ *
+ * @param q the radicand
+ * @return The cube root of `q`
+ *
+ * @see @ref sqrt for the square root
+ * @see @ref pow for any rational power
  */
 template<auto R, typename Rep>
   requires requires(Rep v) { cbrt(v); }
@@ -170,17 +220,26 @@ template<auto R, typename Rep>
 }
 
 /**
- * Computes Euler's raised to the given power
+ * Computes e raised to the power of a dimensionless quantity
  *
- * @note Such an operation has sense only for a dimensionless quantity.
+ * Only a _dimensionless_ quantity is accepted, for example the ratio of two _durations_. The
+ * result has the reference and the representation type of the argument.
+ *
+ * @code{.cpp}
+ * // the voltage left on a capacitor 3 ms into a discharge with a time constant of 2 ms
+ * quantity elapsed = 3. * ms;
+ * quantity time_constant = 2. * ms;
+ * // replaces `exp(-elapsed / time_constant)`
+ * quantity voltage = 12. * V * std::exp((-elapsed / time_constant).numerical_value_in(one));  // ≈ 2.68 V
+ * @endcode
  *
  * @deprecated The exponential of a number is a number. Call `exp` on the number in the unit
  *             `one`, as in `using std::exp; exp(q.numerical_value_in(one))`, which also refuses
  *             a quantity that has a dimension. Unlike this function, it accepts a subkind of
  *             `dimensionless`, such as an angle.
  *
- * @param q Quantity being the base of the operation
- * @return Quantity The value of the same quantity type
+ * @param q the exponent
+ * @return The number e raised to the power of `q`, in the unit of `q`
  */
 template<ReferenceOf<dimensionless> auto R, typename Rep>
   requires requires(Rep v) { exp(v); }
@@ -200,10 +259,27 @@ template<ReferenceOf<dimensionless> auto R, typename Rep>
 }
 
 /**
- * Determines if a quantity is finite.
+ * Tests whether the numerical value of a quantity is finite
  *
- * @param a: Quantity to analyze.
- * @return bool: Whether the quantity is finite or not.
+ * With IEEE 754 arithmetic, an overflow leaves an infinity in a floating-point quantity, and
+ * an operation such as subtracting two infinities leaves a NaN. Parsing text can produce either
+ * of them too. This function tells whether a value is neither of them:
+ *
+ * @code{.cpp}
+ * // text that parses as a number may still be "inf" or "nan"
+ * std::optional<quantity<si::kilo<si::metre>>> parse_distance(const std::string& text)
+ * {
+ *   quantity distance = std::stod(text) * km;
+ *   if (!isfinite(distance)) return std::nullopt;
+ *   return distance;
+ * }
+ * @endcode
+ *
+ * @param a the quantity to test
+ * @return `true` unless the value of `a` is an infinity or a NaN
+ *
+ * @see @ref isinf for telling an infinity apart
+ * @see @ref isnan for telling a NaN apart
  */
 template<auto R, typename Rep>
   requires requires(Rep v) { isfinite(v); }
@@ -219,10 +295,21 @@ template<auto R, typename Rep>
 }
 
 /**
- * Determines if a quantity point is finite.
+ * Tests whether a quantity point is finite
  *
- * @param a: Quantity point to analyze.
- * @return bool: Whether the quantity point is finite or not.
+ * The test is applied to the quantity that the point stores.
+ *
+ * @code{.cpp}
+ * // a sensor driver that reports a missing reading as a NaN
+ * quantity_point reading = point<deg_C>(std::numeric_limits<double>::quiet_NaN());
+ * bool usable = isfinite(reading);  // false
+ * @endcode
+ *
+ * @param a the point to test
+ * @return `true` unless the value of `a` is an infinity or a NaN
+ *
+ * @see @ref isinf for telling an infinity apart
+ * @see @ref isnan for telling a NaN apart
  */
 template<auto R, auto PO, typename Rep>
   requires requires(quantity<R, Rep> q) { isfinite(q); }
@@ -232,10 +319,19 @@ template<auto R, auto PO, typename Rep>
 }
 
 /**
- * Determines if a quantity is infinite.
+ * Tests whether the numerical value of a quantity is an infinity
  *
- * @param a: Quantity to analyze.
- * @return bool: Whether the quantity is infinite or not.
+ * @code{.cpp}
+ * // a road without a speed limit stores an infinite one
+ * quantity limit = std::numeric_limits<double>::infinity() * (km / h);
+ * bool unrestricted = isinf(limit);  // true
+ * @endcode
+ *
+ * @param a the quantity to test
+ * @return `true` if the value of `a` is an infinity
+ *
+ * @see @ref isfinite for excluding an infinity and a NaN at once
+ * @see @ref isnan for testing for a NaN
  */
 template<auto R, typename Rep>
   requires requires(Rep v) { isinf(v); }
@@ -251,10 +347,21 @@ template<auto R, typename Rep>
 }
 
 /**
- * Determines if a quantity point is infinite.
+ * Tests whether a quantity point is an infinity
  *
- * @param a: Quantity point to analyze.
- * @return bool: Whether the quantity point is infinite or not.
+ * The test is applied to the quantity that the point stores.
+ *
+ * @code{.cpp}
+ * // a running maximum starts below every possible reading
+ * quantity_point highest = point<deg_C>(-std::numeric_limits<double>::infinity());
+ * bool no_readings_yet = isinf(highest);  // true
+ * @endcode
+ *
+ * @param a the point to test
+ * @return `true` if the value of `a` is an infinity
+ *
+ * @see @ref isfinite for excluding an infinity and a NaN at once
+ * @see @ref isnan for testing for a NaN
  */
 template<auto R, auto PO, typename Rep>
   requires requires(quantity<R, Rep> q) { isinf(q); }
@@ -265,10 +372,19 @@ template<auto R, auto PO, typename Rep>
 
 
 /**
- * Determines if a quantity is a nan.
+ * Tests whether the numerical value of a quantity is a NaN
  *
- * @param a: Quantity to analyze.
- * @return bool: Whether the quantity is a NaN or not.
+ * @code{.cpp}
+ * // a data logger records a missing wind speed sample as a NaN
+ * quantity sample = std::numeric_limits<double>::quiet_NaN() * (m / s);
+ * bool missing = isnan(sample);  // true
+ * @endcode
+ *
+ * @param a the quantity to test
+ * @return `true` if the value of `a` is a NaN
+ *
+ * @see @ref isfinite for excluding an infinity and a NaN at once
+ * @see @ref isinf for testing for an infinity
  */
 template<auto R, typename Rep>
   requires requires(Rep v) { isnan(v); }
@@ -285,10 +401,21 @@ template<auto R, typename Rep>
 
 
 /**
- * Determines if a quantity point is a nan.
+ * Tests whether a quantity point is a NaN
  *
- * @param a: Quantity point to analyze.
- * @return bool: Whether the quantity point is a NaN or not.
+ * The test is applied to the quantity that the point stores.
+ *
+ * @code{.cpp}
+ * // a sensor driver that reports a missing reading as a NaN
+ * quantity_point reading = point<deg_C>(std::numeric_limits<double>::quiet_NaN());
+ * bool missing = isnan(reading);  // true
+ * @endcode
+ *
+ * @param a the point to test
+ * @return `true` if the value of `a` is a NaN
+ *
+ * @see @ref isfinite for excluding an infinity and a NaN at once
+ * @see @ref isinf for testing for an infinity
  */
 template<auto R, auto PO, typename Rep>
   requires requires(quantity<R, Rep> q) { isnan(q); }
@@ -298,12 +425,27 @@ template<auto R, auto PO, typename Rep>
 }
 
 /**
- * Computes the fma of 3 quantities
+ * Computes `a * x + b` for three quantities, rounding only once
  *
- * @param a: Multiplicand
- * @param x: Multiplicand
- * @param b: Addend
- * @return Quantity: The nearest floating point representable to ax+b
+ * `a * x + b` may round the product before the addition. This function rounds only the final
+ * result, as `std::fma` does.
+ *
+ * @code{.cpp}
+ * // the distance covered after 2 s at a constant speed, counted from 1 m
+ * quantity speed = 3. * m / s;
+ * quantity elapsed = 2. * s;
+ * quantity start = 1. * m;
+ * quantity covered = fma(speed, elapsed, start);  // 7 m
+ * @endcode
+ *
+ * The three numerical values are used as they are. This is why the unit of `b` has to be
+ * equivalent to the product of the units of `a` and `x`. The product `a * x` also has to be of
+ * the same kind as `b`.
+ *
+ * @param a the first factor
+ * @param x the second factor
+ * @param b the quantity to add
+ * @return `a * x + b`, rounded once
  */
 template<auto R, auto S, auto T, typename Rep1, typename Rep2, typename Rep3>
   requires detail::QuantitySpecsOfTheSameKind<get_quantity_spec(R) * get_quantity_spec(S), get_quantity_spec(T)> &&
@@ -332,12 +474,24 @@ fma(const quantity<R, Rep1>& a, const quantity<S, Rep2>& x, const quantity<T, Re
 }
 
 /**
- * Computes the fma of 2 quantities and a quantity point
+ * Computes `a * x + b` for two quantities and a quantity point, rounding only once
  *
- * @param a: Multiplicand
- * @param x: Multiplicand
- * @param b: Addend
- * @return QuantityPoint: The nearest floating point representable to ax+b
+ * The result is a point measured from the origin of `b`.
+ *
+ * @code{.cpp}
+ * // the position after 2 s at a constant speed, for a start 1 m from the origin
+ * quantity speed = 3. * m / s;
+ * quantity elapsed = 2. * s;
+ * quantity_point start = point<m>(1.);
+ * quantity_point position = fma(speed, elapsed, start);  // 7 m from the origin
+ * @endcode
+ *
+ * The same requirements on the kinds and the units apply as for three quantities.
+ *
+ * @param a the first factor
+ * @param x the second factor
+ * @param b the point to add to
+ * @return The point `a * x + b`, rounded once
  */
 template<auto R, auto S, auto T, auto Origin, typename Rep1, typename Rep2, typename Rep3>
   requires detail::QuantitySpecsOfTheSameKind<get_quantity_spec(R) * get_quantity_spec(S), get_quantity_spec(T)> &&
@@ -367,7 +521,23 @@ fma(const quantity<R, Rep1>& a, const quantity<S, Rep2>& x, const quantity_point
 }
 
 /**
- * Computes the floating-point remainder of the division operation x / y.
+ * Computes the floating-point remainder of the division of two quantities
+ *
+ * The quotient is truncated towards zero, as with `std::fmod`, so the result has the sign of
+ * `x` and is closer to zero than `y`. Both arguments are converted to their common unit, which
+ * is also the unit of the result.
+ *
+ * @code{.cpp}
+ * // an angle accumulated over two turns, reduced to a single turn
+ * quantity accumulated = 725. * deg;
+ * quantity within_turn = fmod(accumulated, 360. * deg);  // 5°
+ * @endcode
+ *
+ * @param x the dividend
+ * @param y the divisor
+ * @return The remainder of `x / y` with the quotient truncated towards zero
+ *
+ * @see @ref remainder for a result centered on zero
  */
 template<auto R1, typename Rep1, auto R2, typename Rep2>
   requires detail::QuantitiesOfTheSameKind<quantity<R1, Rep1>, quantity<R2, Rep2>> && requires(Rep1 v1, Rep2 v2) {
@@ -390,7 +560,24 @@ template<auto R1, typename Rep1, auto R2, typename Rep2>
 }
 
 /**
- * Computes the IEEE remainder of the floating point division operation x / y.
+ * Computes the IEEE remainder of the division of two quantities
+ *
+ * The quotient is rounded to the nearest integer, as with `std::remainder`, so the result is
+ * no further from zero than half of `y` and may be negative for positive arguments. Both
+ * arguments are converted to their common unit, which is also the unit of the result.
+ *
+ * @code{.cpp}
+ * // the shortest turn from a heading of 350° to a heading of 10°
+ * quantity current = 350. * deg;
+ * quantity target = 10. * deg;
+ * quantity turn = remainder(target - current, 360. * deg);  // 20°
+ * @endcode
+ *
+ * @param x the dividend
+ * @param y the divisor
+ * @return The remainder of `x / y` with the quotient rounded to the nearest integer
+ *
+ * @see @ref fmod for a result with the sign of `x`
  */
 template<auto R1, typename Rep1, auto R2, typename Rep2>
   requires detail::QuantitiesOfTheSameKind<quantity<R1, Rep1>, quantity<R2, Rep2>> && requires(Rep1 v1, Rep2 v2) {
@@ -414,12 +601,7 @@ template<auto R1, typename Rep1, auto R2, typename Rep2>
 
 
 /**
- * Returns the epsilon of the quantity
- *
- * The returned value is defined by a <tt>std::numeric_limits<typename Q::rep>::epsilon()</tt>.
- *
- * @tparam Q Quantity type being the base of the operation
- * @return Quantity The epsilon value for quantity's representation type
+ * Returns the machine epsilon of `Rep` as a quantity of the reference `r`
  */
 template<typename Rep, Reference R>
   requires RepresentationOf<Rep, get_quantity_spec(R{})> && requires { std::numeric_limits<Rep>::epsilon(); }
@@ -431,10 +613,33 @@ template<typename Rep, Reference R>
 }
 
 /**
- * Computes the largest quantity with integer representation and unit type To with its number not greater than q
+ * Rounds a quantity down to a whole number of the unit `To`
  *
- * @tparam q Quantity being the base of the operation
- * @return Quantity The rounded quantity with unit type To
+ * The result is the largest quantity with an integral value in `To` that isn't greater than
+ * `q`. For an integral representation type this is `q.in(To, rounded_down)`. For
+ * a floating-point one, which that conversion rejects, the result is still a whole number of
+ * `To`, stored in the floating-point type.
+ *
+ * @code{.cpp}
+ * // the hours of parking that are already complete
+ * constexpr quantity parked = 100 * min;
+ * constexpr quantity completed = floor<h>(parked);            // 1 h
+ * constexpr quantity by_policy = parked.in(h, rounded_down);  // 1 h
+ *
+ * quantity whole = floor<km>(1'999.5 * m);                 // 1 km
+ * // auto converted = (1'999.5 * m).in(km, rounded_down);  // ❌ a double keeps the fraction
+ * @endcode
+ *
+ * @param q the quantity to round
+ * @return The largest whole number of `To` that isn't greater than `q`
+ *
+ * @tparam To the unit of the result
+ *
+ * @see @ref ceil for rounding up
+ * @see @ref round for rounding to the nearest value
+ * @see @ref rounded_down for the same rounding as a policy of a conversion
+ * @see [Value Conversions](docs:users_guide/framework_basics/value_conversions#value-truncating-conversions) for how
+ * the two differ
  */
 template<Unit auto To, auto R, typename Rep>
 [[nodiscard]] constexpr quantity<detail::clone_reference_with<To>(R), Rep> floor(const quantity<R, Rep>& q) noexcept
@@ -459,11 +664,24 @@ template<Unit auto To, auto R, typename Rep>
 }
 
 /**
- * Computes the largest quantity point with integer representation and unit type To with its number not greater
- *        than qp
+ * Rounds a quantity point down to a whole number of the unit `To`
  *
- * @param qp QuantityPoint being the base of the operation
- * @return QuantityPoint The rounded quantity point with unit type To
+ * The point is first expressed in `To`, as `qp.in(To)` does, and the quantity it then stores is
+ * rounded.
+ *
+ * @code{.cpp}
+ * // the start of the hour in which an event happened, 7500 s into a recording
+ * constexpr quantity_point event = point<s>(7'500);
+ * constexpr quantity_point hour_start = floor<h>(event);  // 2 h into the recording
+ * @endcode
+ *
+ * @param qp the point to round
+ * @return The point `qp` rounded down to a whole number of `To`
+ *
+ * @tparam To the unit of the result
+ *
+ * @see @ref ceil for rounding up
+ * @see @ref round for rounding to the nearest value
  */
 template<Unit auto To, auto R, auto PO, typename Rep>
 [[nodiscard]] constexpr QuantityPointOf<quantity_point<R, PO, Rep>::quantity_spec> auto floor(
@@ -482,8 +700,12 @@ template<Unit auto To, auto R, auto PO, typename Rep>
 #if MP_UNITS_HOSTED
     using std::floor;
 #endif
+    // `res` may be measured from another origin than `qp`: a point in `deg_C` converted to `K` is
+    // measured from absolute zero
     return ReturnType{
-      quantity{static_cast<Rep>(floor(res.delta_from_zero().numerical_value_ref_in(res.unit))), res.reference}, PO};
+      quantity{static_cast<Rep>(floor(res.quantity_ref_from(res.point_origin).numerical_value_ref_in(res.unit))),
+               res.reference},
+      res.point_origin};
   } else {
     if (res > qp) return res - quantity{representation_values<Rep>::one(), res.reference};
     return res;
@@ -491,10 +713,33 @@ template<Unit auto To, auto R, auto PO, typename Rep>
 }
 
 /**
- * Computes the smallest quantity with integer representation and unit type To with its number not less than q
+ * Rounds a quantity up to a whole number of the unit `To`
  *
- * @tparam q Quantity being the base of the operation
- * @return Quantity The rounded quantity with unit type To
+ * The result is the smallest quantity with an integral value in `To` that isn't less than `q`.
+ * For an integral representation type this is `q.in(To, rounded_up)`. For a floating-point
+ * one, which that conversion rejects, the result is still a whole number of `To`, stored in the
+ * floating-point type.
+ *
+ * @code{.cpp}
+ * // parking is billed for every hour started
+ * constexpr quantity parked = 100 * min;
+ * constexpr quantity billed = ceil<h>(parked);              // 2 h
+ * constexpr quantity by_policy = parked.in(h, rounded_up);  // 2 h
+ *
+ * quantity whole = ceil<km>(1'000.5 * m);                // 2 km
+ * // auto converted = (1'000.5 * m).in(km, rounded_up);  // ❌ a double keeps the fraction
+ * @endcode
+ *
+ * @param q the quantity to round
+ * @return The smallest whole number of `To` that isn't less than `q`
+ *
+ * @tparam To the unit of the result
+ *
+ * @see @ref floor for rounding down
+ * @see @ref round for rounding to the nearest value
+ * @see @ref rounded_up for the same rounding as a policy of a conversion
+ * @see [Value Conversions](docs:users_guide/framework_basics/value_conversions#value-truncating-conversions) for how
+ * the two differ
  */
 template<Unit auto To, auto R, typename Rep>
 [[nodiscard]] constexpr quantity<detail::clone_reference_with<To>(R), Rep> ceil(const quantity<R, Rep>& q) noexcept
@@ -519,11 +764,24 @@ template<Unit auto To, auto R, typename Rep>
 }
 
 /**
- * Computes the smallest quantity point with integer representation and unit type To with its number not less
- *        than qp
+ * Rounds a quantity point up to a whole number of the unit `To`
  *
- * @param qp Quantity point being the base of the operation
- * @return QuantityPoint The rounded quantity with unit type To
+ * The point is first expressed in `To`, as `qp.in(To)` does, and the quantity it then stores is
+ * rounded.
+ *
+ * @code{.cpp}
+ * // the first full hour after an event that happened 7500 s into a recording
+ * constexpr quantity_point event = point<s>(7'500);
+ * constexpr quantity_point next_hour = ceil<h>(event);  // 3 h into the recording
+ * @endcode
+ *
+ * @param qp the point to round
+ * @return The point `qp` rounded up to a whole number of `To`
+ *
+ * @tparam To the unit of the result
+ *
+ * @see @ref floor for rounding down
+ * @see @ref round for rounding to the nearest value
  */
 template<Unit auto To, auto R, auto PO, typename Rep>
 [[nodiscard]] constexpr QuantityPointOf<quantity_point<R, PO, Rep>::quantity_spec> auto ceil(
@@ -542,8 +800,12 @@ template<Unit auto To, auto R, auto PO, typename Rep>
 #if MP_UNITS_HOSTED
     using std::ceil;
 #endif
+    // `res` may be measured from another origin than `qp`: a point in `deg_C` converted to `K` is
+    // measured from absolute zero
     return ReturnType{
-      quantity{static_cast<Rep>(ceil(res.delta_from_zero().numerical_value_ref_in(res.unit))), res.reference}, PO};
+      quantity{static_cast<Rep>(ceil(res.quantity_ref_from(res.point_origin).numerical_value_ref_in(res.unit))),
+               res.reference},
+      res.point_origin};
   } else {
     if (res < qp) return res + quantity{representation_values<Rep>::one(), res.reference};
     return res;
@@ -551,14 +813,31 @@ template<Unit auto To, auto R, auto PO, typename Rep>
 }
 
 /**
- * Computes the nearest quantity with integer representation and unit type `To` to `q`
+ * Rounds a quantity to the nearest whole number of the unit `To`
  *
- * Returns the value `res` representable in `To` unit that is the closest to `q`. If there are two
- * such values, returns the even value (that is, the value `res` such that `res % 2 == 0`).
+ * A value halfway between two whole numbers of `To` is rounded to the even one. For an integral
+ * representation type this is `q.in(To, rounded)`. For a floating-point one, which that conversion
+ * rejects, the result is still a whole number of `To`, stored in the floating-point type.
  *
- * @tparam q Quantity being the base of the operation
- * @return Quantity The quantity rounded to the nearest unit `To`, rounding to even in halfway
- *                  cases.
+ * @code{.cpp}
+ * constexpr quantity parked = 100 * min;
+ * constexpr quantity nearest = round<h>(parked);         // 2 h
+ * constexpr quantity by_policy = parked.in(h, rounded);  // 2 h
+ *
+ * quantity halfway = round<km>(2'500. * m);          // 2 km, the even one of 2 km and 3 km
+ * // auto converted = (2'500. * m).in(km, rounded);  // ❌ a double keeps the fraction
+ * @endcode
+ *
+ * @param q the quantity to round
+ * @return The whole number of `To` nearest to `q`, the even one in a tie
+ *
+ * @tparam To the unit of the result
+ *
+ * @see @ref floor for rounding down
+ * @see @ref ceil for rounding up
+ * @see @ref rounded for the same rounding of an integral value as a policy of a conversion
+ * @see [Value Conversions](docs:users_guide/framework_basics/value_conversions#value-truncating-conversions) for how
+ * the two differ
  */
 template<Unit auto To, auto R, typename Rep>
 [[nodiscard]] constexpr quantity<detail::clone_reference_with<To>(R), Rep> round(const quantity<R, Rep>& q) noexcept
@@ -588,14 +867,24 @@ template<Unit auto To, auto R, typename Rep>
 }
 
 /**
- * Computes the nearest quantity point with integer representation and unit type `To` to `qp`
+ * Rounds a quantity point to the nearest whole number of the unit `To`
  *
- * Returns the value `res` representable in `To` unit that is the closest to `qp`. If there are two
- * such values, returns the even value (that is, the value `res` such that `res % 2 == 0`).
+ * The point is first expressed in `To`, as `qp.in(To)` does, and the quantity it then stores is
+ * rounded.
  *
- * @param qp Quantity point being the base of the operation
- * @return QuantityPoint The quantity rounded to the nearest unit `To`, rounding to even in halfway
- *                       cases.
+ * @code{.cpp}
+ * // a thermometer display that shows whole degrees
+ * quantity_point measured = point<deg_C>(21.7);
+ * quantity_point displayed = round<deg_C>(measured);  // 22 °C
+ * @endcode
+ *
+ * @param qp the point to round
+ * @return The point `qp` rounded to the nearest whole number of `To`
+ *
+ * @tparam To the unit of the result
+ *
+ * @see @ref floor for rounding down
+ * @see @ref ceil for rounding up
  */
 template<Unit auto To, auto R, auto PO, typename Rep>
 [[nodiscard]] constexpr QuantityPointOf<quantity_point<R, PO, Rep>::quantity_spec> auto round(
@@ -616,9 +905,10 @@ template<Unit auto To, auto R, auto PO, typename Rep>
     // reports a tie that is not one: `round<si::metre>(1e300 * m)` arrives here and casts 1e300 to
     // an integer. Such a value is its own rounding, so return it instead of asking which of two
     // equal answers is even.
-    if (!detail::value_fits_in<std::int64_t>(res_low.delta_from_zero().numerical_value_ref_in(To))) return res_low;
+    const auto& low_value = res_low.quantity_ref_from(res_low.point_origin).numerical_value_ref_in(To);
+    if (!detail::value_fits_in<std::int64_t>(low_value)) return res_low;
     // TODO How to extend this to custom representation types?
-    if (static_cast<std::int64_t>(res_low.delta_from_zero().numerical_value_ref_in(To)) & 1) return res_high;
+    if (static_cast<std::int64_t>(low_value) & 1) return res_high;
     return res_low;
   } else if (diff0 < diff1)
     return res_low;
@@ -626,7 +916,24 @@ template<Unit auto To, auto R, auto PO, typename Rep>
 }
 
 /**
- * Computes the inverse of a quantity in a provided unit
+ * Computes the inverse of a quantity directly in the unit `To`
+ *
+ * `1 / q` is a quantity in the inverse of the unit of `q`. For an integral representation type
+ * its value is often truncated to zero before any conversion can save it. This function
+ * scales the dividend first, so that the division gives the value in `To`:
+ *
+ * @code{.cpp}
+ * constexpr quantity period = 10 * us;
+ * constexpr quantity lost = 1 / period;                 // 0 1/µs
+ * constexpr quantity frequency = inverse<kHz>(period);  // 100 kHz
+ * @endcode
+ *
+ * @param q the quantity to invert
+ * @return `1 / q` in the unit `To`
+ *
+ * @tparam To the unit of the result
+ *
+ * @see @ref pow for any rational power
  */
 template<Unit auto To, auto R, typename Rep>
 [[nodiscard]] constexpr Quantity auto inverse(const quantity<R, Rep>& q)
@@ -641,8 +948,23 @@ template<Unit auto To, auto R, typename Rep>
 }
 
 /**
- * Computes the square root of the sum of the squares of x and y,
- *        without undue overflow or underflow at intermediate stages of the computation
+ * Computes the square root of the sum of the squares of two quantities
+ *
+ * The intermediate squares don't overflow or underflow unduly, as with `std::hypot`. Both
+ * arguments are converted to their common unit, which is also the unit of the result.
+ *
+ * @code{.cpp}
+ * // the straight-line distance to a place 3 km to the east and 4000 m to the north
+ * quantity east = 3. * km;
+ * quantity north = 4'000. * m;
+ * quantity distance = hypot(east, north);  // 5000 m
+ * @endcode
+ *
+ * @param x the first quantity
+ * @param y the second quantity
+ * @return The square root of `x² + y²`
+ *
+ * @see @ref sqrt for the square root of a single quantity
  */
 template<auto R1, typename Rep1, auto R2, typename Rep2>
   requires detail::QuantitiesOfTheSameKind<quantity<R1, Rep1>, quantity<R2, Rep2>> && requires(Rep1 v1, Rep2 v2) {
@@ -669,8 +991,25 @@ hypot(const quantity<R1, Rep1>& x, const quantity<R2, Rep2>& y) noexcept
 }
 
 /**
- * Computes the square root of the sum of the squares of x, y, and z,
- *        without undue overflow or underflow at intermediate stages of the computation
+ * Computes the square root of the sum of the squares of three quantities
+ *
+ * The intermediate squares don't overflow or underflow unduly, as with `std::hypot`. All
+ * arguments are converted to their common unit, which is also the unit of the result.
+ *
+ * @code{.cpp}
+ * // the distance to an aircraft 3 km to the east, 4 km to the north, and 12 km up
+ * quantity east = 3. * km;
+ * quantity north = 4. * km;
+ * quantity up = 12. * km;
+ * quantity distance = hypot(east, north, up);  // 13 km
+ * @endcode
+ *
+ * @param x the first quantity
+ * @param y the second quantity
+ * @param z the third quantity
+ * @return The square root of `x² + y² + z²`
+ *
+ * @see @ref sqrt for the square root of a single quantity
  */
 template<auto R1, typename Rep1, auto R2, typename Rep2, auto R3, typename Rep3>
   requires detail::QuantitiesOfTheSameKind<quantity<R1, Rep1>, quantity<R2, Rep2>> &&
@@ -700,11 +1039,28 @@ hypot(const quantity<R1, Rep1>& x, const quantity<R2, Rep2>& y, const quantity<R
 }
 
 /**
- * Linear interpolation or extrapolation
+ * Interpolates linearly between two quantity points
  *
- * Computes the linear interpolation between `a` and `b`, if the parameter `t` is inside `[​0​, 1)`
- * (the linear extrapolation otherwise), i.e. the result of `a + t(b − a)` with accounting for
- * floating-point calculation imprecision.
+ * The result is the point `a + t * (b - a)`, like `std::lerp`. A factor
+ * between 0 and 1 gives a point between `a` and `b`, and a factor outside that range
+ * extrapolates. Both points have to be measured from the same origin and are converted to
+ * their common unit.
+ *
+ * @code{.cpp}
+ * // an estimate for 9:00 from readings taken at 8:00 and at 12:00
+ * constexpr quantity_point morning = point<deg_C>(12.);
+ * constexpr quantity_point noon = point<deg_C>(20.);
+ * constexpr quantity_point estimate = lerp(morning, noon, 0.25);  // 14 °C
+ * @endcode
+ *
+ * @param a the point for a factor of 0
+ * @param b the point for a factor of 1
+ * @param t the interpolation factor
+ * @return The point `a + t * (b - a)`
+ *
+ * @tparam Factor the type of the interpolation factor
+ *
+ * @see @ref midpoint for the point halfway between two points
  */
 template<auto R1, auto Origin, typename Rep1, auto R2, typename Rep2, typename Factor>
   requires requires(Rep1 a, Rep2 b, Factor t) {
@@ -732,7 +1088,23 @@ lerp(const quantity_point<R1, Origin, Rep1>& a, const quantity_point<R2, Origin,
 }
 
 /**
- * Computes the midpoint of two points
+ * Computes the point halfway between two quantity points
+ *
+ * Two points can't be added, so `(a + b) / 2` doesn't compile. This function gives the point
+ * in the middle, like `std::midpoint`. Both points have to be measured
+ * from the same origin and are converted to their common unit.
+ *
+ * @code{.cpp}
+ * constexpr quantity_point morning = point<deg_C>(12.);
+ * constexpr quantity_point noon = point<deg_C>(20.);
+ * constexpr quantity_point halfway = midpoint(morning, noon);  // 16 °C
+ * @endcode
+ *
+ * @param a the first point
+ * @param b the second point
+ * @return The point halfway between `a` and `b`
+ *
+ * @see @ref lerp for any other point on the line through two points
  */
 template<auto R1, auto Origin, typename Rep1, auto R2, typename Rep2>
   requires requires(Rep1 a, Rep2 b) {

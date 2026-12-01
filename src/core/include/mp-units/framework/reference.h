@@ -69,13 +69,48 @@ MP_UNITS_EXPORT_BEGIN
  * @endcode
  *
  * The following syntaxes are not allowed:
- * `2 / kmph`, `kmph * 3`, `kmph / 4`, `70 * isq::length[km] / isq:time[h]`.
+ * `2 / kmph`, `kmph * 3`, `kmph / 4`, `70 * isq::length[km] / isq::time[h]`.
  */
 template<QuantitySpec Q, Unit U>
   requires detail::SymbolicArg<Q> && detail::SymbolicArg<U>
 struct reference : detail::reference_operators {
+  /**
+   * Returns the quantity specification of a reference
+   *
+   * @code{.cpp}
+   * constexpr Reference auto kmph = isq::speed[km / h];
+   * constexpr bool of_reference = get_quantity_spec(kmph) == isq::speed;                     // true
+   * constexpr bool of_unit = get_quantity_spec(km / h) == kind_of<isq::length / isq::time>;  // true
+   * @endcode
+   *
+   * Code parameterized by a reference uses it to accept only the quantity that the reference
+   * names:
+   *
+   * @code{.cpp}
+   * // a total that many threads add to; `std::atomic` provides `fetch_add` only for arithmetic types,
+   * // so the number is stored in the unit of the reference, and quantities go in and out
+   * template<Reference auto R>
+   * class shared_total {
+   *   std::atomic<double> total_{};
+   * public:
+   *   void add(QuantityOf<get_quantity_spec(R)> auto amount)
+   *   {
+   *     total_.fetch_add(amount.numerical_value_in(get_unit(R)), std::memory_order_relaxed);
+   *   }
+   *   quantity<R> get() const { return total_.load(std::memory_order_relaxed) * R; }
+   * };
+   *
+   * shared_total<isq::energy[J]> consumed;
+   * // consumed.add(isq::torque(5. * N * m));  // ❌ a torque isn't an energy
+   * @endcode
+   *
+   * @see @ref get_unit for the unit of a reference
+   */
   [[nodiscard]] friend consteval QuantitySpec auto get_quantity_spec(reference) { return Q{}; }
 
+  /**
+   * Returns the quantity specification of a reference, for a quantity specification marked `final`
+   */
   [[deprecated("2.6.0: `Q` definition should not be marked `final`")]] [[nodiscard]] friend consteval QuantitySpec auto
   get_quantity_spec(reference)
     requires std::is_final_v<Q>
@@ -83,6 +118,26 @@ struct reference : detail::reference_operators {
     return Q{};
   }
 
+  /**
+   * Returns the unit of a reference
+   *
+   * @code{.cpp}
+   * constexpr Reference auto kmph = isq::speed[km / h];
+   * constexpr bool is_kmph = get_unit(kmph) == km / h;  // true
+   * @endcode
+   *
+   * Generic code needs it to pass a reference where the library expects a unit:
+   *
+   * @code{.cpp}
+   * // the unit shown in the header of a CSV column, taken from the reference the column stores
+   * template<Reference auto R>
+   * constexpr std::string_view column_unit = unit_symbol(get_unit(R));
+   *
+   * constexpr std::string_view altitude_unit = column_unit<isq::height[km]>;  // "km"
+   * @endcode
+   *
+   * @see @ref get_quantity_spec for the quantity specification of a reference
+   */
   [[nodiscard]] friend consteval Unit auto get_unit(reference) { return U{}; }
 
   template<typename Q2, typename U2>
@@ -137,6 +192,19 @@ struct reference : detail::reference_operators {
   // The return type of a non-template friend is computed when its class is instantiated, which computes the three
   // results for every `reference<Q, U>` a program uses: nearly 30 % of the instantiations of code that uses typed
   // references.
+  /**
+   * Computes the inverse of a reference
+   *
+   * The quantity specification and the unit are both inverted.
+   *
+   * @code{.cpp}
+   * quantity frequency = 50. * inverse(isq::period_duration[s]);  // 50 1/s of inverse(isq::period_duration)
+   * @endcode
+   *
+   * @return The inverse of the reference
+   *
+   * @see @ref pow for any rational power
+   */
   template<std::same_as<reference> R>
   [[nodiscard]] friend consteval detail::reference_t<inverse(get_quantity_spec(R{})), inverse(get_unit(R{}))> inverse(R)
   {
@@ -144,10 +212,22 @@ struct reference : detail::reference_operators {
   }
 
   /**
-   * Computes the value of a reference raised to the `Num/Den` power
+   * Raises a reference to the `Num/Den` power
    *
-   * @tparam Num Exponent numerator
-   * @tparam Den Exponent denominator
+   * The quantity specification and the unit are both raised.
+   *
+   * @code{.cpp}
+   * quantity floor_area = 20. * pow<2>(isq::length[m]);  // 20 m² of pow<2>(isq::length)
+   * @endcode
+   *
+   * @return The reference raised to the `Num/Den` power
+   *
+   * @tparam Num the numerator of the exponent
+   * @tparam Den the denominator of the exponent, which can't be zero
+   *
+   * @see @ref sqrt for the square root
+   * @see @ref cbrt for the cube root
+   * @see @ref inverse for the power of -1
    */
   template<std::intmax_t Num, std::intmax_t Den = 1>
     requires(Den != 0)
@@ -158,6 +238,20 @@ struct reference : detail::reference_operators {
 
   /**
    * Computes the square root of a reference
+   *
+   * The root is taken of the quantity specification and of the unit. The noise of an amplifier
+   * is given per square root of bandwidth, in `V/√Hz`:
+   *
+   * @code{.cpp}
+   * quantity noise_density = 4e-9 * (isq::voltage[V] / sqrt(isq::frequency[Hz]));  // 4e-09 V/Hz^(1/2)
+   * quantity bandwidth = isq::frequency(10'000. * Hz);
+   * quantity noise = noise_density * sqrt(bandwidth);                              // 4e-07 V
+   * @endcode
+   *
+   * @return The square root of the reference
+   *
+   * @see @ref cbrt for the cube root
+   * @see @ref pow for any rational power
    */
   template<std::same_as<reference> R>
   [[nodiscard]] friend consteval detail::reference_t<sqrt(get_quantity_spec(R{})), sqrt(get_unit(R{}))> sqrt(R)
@@ -166,7 +260,20 @@ struct reference : detail::reference_operators {
   }
 
   /**
-   * Computes the cubic root of a reference
+   * Computes the cube root of a reference
+   *
+   * The root is taken of the quantity specification and of the unit. It is the reference of the
+   * quantity that @ref cbrt of a quantity returns, so it names that type:
+   *
+   * @code{.cpp}
+   * // the edge of a cubic tank with the given capacity
+   * quantity<cbrt(isq::volume[m3])> tank_edge(quantity<isq::volume[m3]> capacity) { return cbrt(capacity); }
+   * @endcode
+   *
+   * @return The cube root of the reference
+   *
+   * @see @ref sqrt for the square root
+   * @see @ref pow for any rational power
    */
   template<std::same_as<reference> R>
   [[nodiscard]] friend consteval detail::reference_t<cbrt(get_quantity_spec(R{})), cbrt(get_unit(R{}))> cbrt(R)

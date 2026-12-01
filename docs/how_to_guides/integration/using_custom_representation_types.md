@@ -553,10 +553,10 @@ void example()
   // dyadic (tensor) product of two vectors -> tensor (ISO 80000-2, 2-18.21)
   auto outer = tensor_product(utility::cartesian_vector{1., 2., 3.}, utility::cartesian_vector{4., 5., 6.});
 
-  auto product = inner_product(t, t);                            // tensor ⋅ tensor -> tensor (2-18.23)
+  auto product = inner_product(t, t);                                     // tensor ⋅ tensor -> tensor (2-18.23)
   auto mapped = inner_product(t, utility::cartesian_vector{1., 2., 3.});  // tensor ⋅ vector -> vector (2-18.24)
-  auto contraction = scalar_product(t, t);                       // double-dot t : t -> scalar (2-18.25)
-  auto frobenius = t.magnitude();                                // Frobenius norm -> scalar
+  auto contraction = scalar_product(t, t);                                // double-dot t : t -> scalar (2-18.25)
+  auto frobenius = t.magnitude();                                         // Frobenius norm -> scalar
 }
 ```
 
@@ -620,7 +620,7 @@ get a compilation error:
 
 ```cpp
 quantity<si::milli<si::metre>, int> a = 1000 * mm;
-quantity<si::metre, int> b = a;        // ❌ explicit conversion required (truncating: 1000 → 1)
+quantity<si::metre, int> b = a;                         // ❌ explicit conversion required (truncating: 1000 → 1)
 quantity<si::metre, int> c = value_cast<si::metre>(a);  // ✅ OK
 ```
 

@@ -147,16 +147,35 @@ concept ValidRoundingPolicyFor =
 MP_UNITS_EXPORT_BEGIN
 
 /**
- * Returns `true` if the scaling factor from @p from to @p to is an exact positive integer.
+ * Tests whether a value in one unit is a whole multiple of the other unit
  *
- * This is the key predicate used by the default `implicitly_scalable` to decide whether
- * conversions between integer-like representation types are non-truncating (and therefore
- * may be implicit).  For example, `m → mm` has an integral factor (×1000), so integer
- * conversions in that direction are implicit; `mm → m` has a fractional factor (÷1000),
- * so they are explicit.
+ * It is `true` when converting from `from` to `to` multiplies the value by an integer, as from
+ * `km` to `m`. Such a conversion truncates no integral value, and this is what the default of
+ * @ref implicitly_scalable checks for two representation types that aren't floating-point:
  *
- * @param from source unit
- * @param to   target unit
+ * @code{.cpp}
+ * constexpr bool to_smaller = is_integral_scaling(km, m);  // true, a factor of 1000
+ * constexpr bool to_larger = is_integral_scaling(m, km);   // false, a factor of 1/1000
+ * @endcode
+ *
+ * A specialization of @ref implicitly_scalable calls it when a representation type keeps a
+ * precision of its own. A type that stores thousandths of a unit also receives a factor of 1/1000
+ * exactly, so the conversion is exact when the factor to a thousandth of `To` is an integer:
+ *
+ * @code{.cpp}
+ * // snippet-setup: struct thousandths;
+ * // an integral count of thousandths of the unit, so 1500 m converts exactly to 1.500 km,
+ * // while a conversion of metres to feet still needs a rounding policy
+ * template<Unit auto From, Unit auto To>
+ * constexpr bool mp_units::implicitly_scalable<From, int, To, thousandths> =
+ *   is_integral_scaling(From, mag_ratio<1, 1000> * To);
+ * @endcode
+ *
+ * @param from the unit converted from
+ * @param to the unit converted to
+ * @return `true` if the conversion multiplies a value by an integer
+ *
+ * @see @ref implicitly_scalable for the customization point
  */
 [[nodiscard]] consteval bool is_integral_scaling(Unit auto from, Unit auto to)
 {
@@ -200,18 +219,26 @@ constexpr bool implicitly_scalable =
   treat_as_floating_point<ToRep> || (!treat_as_floating_point<FromRep> && is_integral_scaling(FromUnit, ToUnit));
 
 /**
- * Explicit cast of a quantity's unit
+ * Converts a quantity to the unit `ToU`, accepting a loss of precision
  *
- * Implicit conversions between quantities of different types are allowed only for "safe"
- * (e.g. non-truncating) conversion. In truncating cases an explicit cast have to be used.
+ * A conversion that may truncate, such as an integral value from `ms` to `s`, isn't implicit.
+ * This function performs it and rounds as the policy says, towards zero when none is passed.
+ * It is the non-member form of `q.in(ToU, policy)`.
  *
  * @code{.cpp}
- * auto d = value_cast<si::second>(1234 * ms);
- * auto e = value_cast<si::second>(1567 * ms, rounded);
+ * constexpr quantity whole = value_cast<s>(1234 * ms);             // 1 s
+ * constexpr quantity nearest = value_cast<s>(1567 * ms, rounded);  // 2 s
  * @endcode
  *
- * @tparam ToU a unit to use for a target quantity
+ * @param q the quantity to convert
+ * @return `q` in the unit `ToU`
+ *
+ * @tparam ToU the unit of the result
  * @tparam Policy the rounding policy, @ref truncated unless a policy is passed
+ *
+ * @see @ref quantity_cast for changing the quantity type
+ * @see [Value Conversions](docs:users_guide/framework_basics/value_conversions#value-truncating-conversions) in the
+ * User's Guide
  */
 template<auto ToU, typename FwdQ, detail::RoundingPolicy Policy = truncated_t, Quantity Q = std::remove_cvref_t<FwdQ>>
   requires UnitOf<MP_UNITS_NTTP_HACK(decltype(ToU)), Q::quantity_spec> &&
@@ -224,18 +251,31 @@ template<auto ToU, typename FwdQ, detail::RoundingPolicy Policy = truncated_t, Q
 }
 
 /**
- * Explicit cast of a quantity's representation type
+ * Converts a quantity to the representation type `ToRep`, accepting a loss of precision
  *
- * Implicit conversions between quantities of different types are allowed only for "safe"
- * (e.g. non-truncating) conversion. In truncating cases an explicit cast have to be used.
+ * It is the non-member form of `q.in<ToRep>(policy)`. In a template, where the type of `q`
+ * depends on a template parameter, the member function needs the `template` keyword and this
+ * function doesn't:
  *
  * @code{.cpp}
- * auto q = value_cast<int>(1.23 * ms);
- * auto r = value_cast<int>(1.55 * ms, rounded);
+ * template<Quantity Q>
+ * constexpr Quantity auto to_counter(const Q& q)
+ * {
+ *   return value_cast<int>(q, rounded);
+ * }
+ *
+ * constexpr quantity ticks = to_counter(1.55 * ms);  // 2 ms
  * @endcode
  *
- * @tparam ToRep a representation type to use for a target quantity
+ * @param q the quantity to convert
+ * @return `q` with the representation type `ToRep`
+ *
+ * @tparam ToRep the representation type of the result
  * @tparam Policy the rounding policy, @ref truncated unless a policy is passed
+ *
+ * @see @ref quantity_cast for changing the quantity type
+ * @see [Value Conversions](docs:users_guide/framework_basics/value_conversions#value-truncating-conversions) in the
+ * User's Guide
  */
 template<typename ToRep, typename FwdQ, detail::RoundingPolicy Policy = truncated_t,
          Quantity Q = std::remove_cvref_t<FwdQ>>
@@ -247,18 +287,38 @@ template<typename ToRep, typename FwdQ, detail::RoundingPolicy Policy = truncate
 }
 
 /**
- * Explicit cast of a quantity's unit and representation type
+ * Converts a quantity to the unit `ToU` and the representation type `ToRep` in one step
  *
- * Implicit conversions between quantities of different types are allowed only for "safe"
- * (e.g. non-truncating) conversion. In truncating cases an explicit cast have to be used.
+ * It is the non-member form of `q.in<ToRep>(ToU, policy)`. Doing both at once keeps the
+ * precision that two separate conversions may lose:
  *
  * @code{.cpp}
- * auto q = value_cast<us, int>(1.23 * ms);
+ * constexpr quantity one_step = value_cast<us, int>(1.23 * ms);               // 1230 µs
+ * constexpr quantity two_steps = value_cast<us>(value_cast<int>(1.23 * ms));  // 1000 µs
  * @endcode
  *
- * @tparam ToU a unit to use for the target quantity
- * @tparam ToRep a representation type to use for the target quantity
+ * A generic function that returns the duration type its caller names converts to both at once:
+ *
+ * @code{.cpp}
+ * template<typename Duration>
+ * Duration travel_time(QuantityOf<isq::distance> auto distance, QuantityOf<isq::speed> auto speed)
+ * {
+ *   return value_cast<unit_for<Duration>, rep_for<Duration>>(distance / speed);
+ * }
+ *
+ * std::chrono::minutes eta = travel_time<std::chrono::minutes>(50. * km, 100. * km / h);  // 30 min
+ * @endcode
+ *
+ * @param q the quantity to convert
+ * @return `q` in the unit `ToU`, with the representation type `ToRep`
+ *
+ * @tparam ToU the unit of the result
+ * @tparam ToRep the representation type of the result
  * @tparam Policy the rounding policy, @ref truncated unless a policy is passed
+ *
+ * @see @ref quantity_cast for changing the quantity type
+ * @see [Value Conversions](docs:users_guide/framework_basics/value_conversions#value-truncating-conversions) in the
+ * User's Guide
  */
 template<Unit auto ToU, typename ToRep, typename FwdQ, detail::RoundingPolicy Policy = truncated_t,
          Quantity Q = std::remove_cvref_t<FwdQ>>
@@ -271,6 +331,23 @@ template<Unit auto ToU, typename ToRep, typename FwdQ, detail::RoundingPolicy Po
                            detail::rounding_mode_of<Policy>>(std::forward<FwdQ>(q));
 }
 
+/**
+ * Converts a quantity to the representation type `ToRep` and the unit `ToU` in one step
+ *
+ * It does what `value_cast<ToU, ToRep>` does, with the template arguments in the other order.
+ *
+ * @param q the quantity to convert
+ * @param policy the rounding policy
+ * @return `q` in the unit `ToU`, with the representation type `ToRep`
+ *
+ * @tparam ToRep the representation type of the result
+ * @tparam ToU the unit of the result
+ * @tparam Policy the rounding policy, @ref truncated unless a policy is passed
+ *
+ * @see @ref quantity_cast for changing the quantity type
+ * @see [Value Conversions](docs:users_guide/framework_basics/value_conversions#value-truncating-conversions) in the
+ * User's Guide
+ */
 template<typename ToRep, Unit auto ToU, typename FwdQ, detail::RoundingPolicy Policy = truncated_t,
          Quantity Q = std::remove_cvref_t<FwdQ>>
   requires UnitOf<MP_UNITS_NTTP_HACK(decltype(ToU)), Q::quantity_spec> && RepresentationOf<ToRep, Q::quantity_spec> &&
@@ -283,21 +360,27 @@ template<typename ToRep, Unit auto ToU, typename FwdQ, detail::RoundingPolicy Po
 
 
 /**
- * Explicit cast of a quantity's representation
+ * Converts a quantity to the unit and the representation type of the quantity type `ToQ`
  *
- * Implicit conversions between quantities of different types are allowed only for "safe"
- * (e.g. non-truncating) conversion. In truncating cases an explicit cast have to be used.
+ * Use it when the target is given as a type, such as an alias from another interface. Only
+ * the unit and the representation type may differ. A `ToQ` with another quantity specification
+ * doesn't compile.
  *
  * @code{.cpp}
- * using ToQ = quantity<us, int>;
- * auto q = value_cast<ToQ>(1.23 * ms);
+ * using wire_duration = quantity<si::micro<si::second>, int>;  // what a protocol field stores
+ *
+ * constexpr wire_duration field = value_cast<wire_duration>(1.23 * ms);  // 1230 µs
  * @endcode
  *
- * Note that value_cast only changes the "representation aspects" (unit and representation
- * type), but not the "meaning" (quantity type).
+ * @param q the quantity to convert
+ * @return `q` as a `ToQ`
  *
- * @tparam ToQ a target quantity type to which to cast the representation
+ * @tparam ToQ the quantity type of the result
  * @tparam Policy the rounding policy, @ref truncated unless a policy is passed
+ *
+ * @see @ref quantity_cast for changing the quantity type
+ * @see [Value Conversions](docs:users_guide/framework_basics/value_conversions#value-truncating-conversions) in the
+ * User's Guide
  */
 template<Quantity ToQ, typename FwdQ, detail::RoundingPolicy Policy = truncated_t,
          Quantity Q = std::remove_cvref_t<FwdQ>>
@@ -315,17 +398,27 @@ template<Quantity ToQ, typename FwdQ, detail::RoundingPolicy Policy = truncated_
 }
 
 /**
- * Explicit cast of a quantity point's unit
+ * Converts a quantity point to the unit `ToU`, accepting a loss of precision
  *
- * Implicit conversions between quantity points of different types are allowed only for "safe"
- * (e.g. non-truncating) conversion. In truncating cases an explicit cast have to be used.
+ * The origin doesn't change. The quantity that the point stores is converted like a quantity by
+ * `value_cast<ToU>`.
  *
  * @code{.cpp}
- * auto qp = value_cast<si::second>(quantity_point{1234 * ms});
+ * // an event log that keeps whole seconds since the start of a recording
+ * constexpr quantity_point event = point<ms>(1'234);
+ * constexpr quantity_point logged = value_cast<s>(event);  // 1 s into the recording
  * @endcode
  *
- * @tparam ToU a unit to use for a target quantity point
+ * @param qp the point to convert
+ * @param policy the rounding policy
+ * @return The point `qp` in the unit `ToU`
+ *
+ * @tparam ToU the unit of the result
  * @tparam Policy the rounding policy, @ref truncated unless a policy is passed
+ *
+ * @see @ref quantity_cast for changing the quantity type
+ * @see [Value Conversions](docs:users_guide/framework_basics/value_conversions#value-truncating-conversions) in the
+ * User's Guide
  */
 template<Unit auto ToU, typename FwdQP, detail::RoundingPolicy Policy = truncated_t,
          QuantityPoint QP = std::remove_cvref_t<FwdQP>>
@@ -340,17 +433,26 @@ template<Unit auto ToU, typename FwdQP, detail::RoundingPolicy Policy = truncate
 }
 
 /**
- * Explicit cast of a quantity point's representation type
+ * Converts a quantity point to the representation type `ToRep`, accepting a loss of precision
  *
- * Implicit conversions between quantity points of different types are allowed only for "safe"
- * (e.g. non-truncating) conversion. In truncating cases an explicit cast have to be used.
+ * The origin doesn't change. The quantity that the point stores is converted like a quantity by
+ * `value_cast<ToRep>`.
  *
  * @code{.cpp}
- * auto qp = value_cast<int>(quantity_point{1.23 * ms});
+ * constexpr quantity_point measured = point<deg_C>(21.7);
+ * constexpr quantity_point stored = value_cast<int>(measured, rounded);  // 22 °C
  * @endcode
  *
- * @tparam ToRep a representation type to use for a target quantity point
+ * @param qp the point to convert
+ * @param policy the rounding policy
+ * @return The point `qp` with the representation type `ToRep`
+ *
+ * @tparam ToRep the representation type of the result
  * @tparam Policy the rounding policy, @ref truncated unless a policy is passed
+ *
+ * @see @ref quantity_cast for changing the quantity type
+ * @see [Value Conversions](docs:users_guide/framework_basics/value_conversions#value-truncating-conversions) in the
+ * User's Guide
  */
 template<typename ToRep, typename FwdQP, detail::RoundingPolicy Policy = truncated_t,
          QuantityPoint QP = std::remove_cvref_t<FwdQP>>
@@ -364,18 +466,27 @@ template<typename ToRep, typename FwdQP, detail::RoundingPolicy Policy = truncat
 }
 
 /**
- * Explicit cast of a quantity point's unit and representation type
+ * Converts a quantity point to the unit `ToU` and the representation type `ToRep` in one step
  *
- * Implicit conversions between quantities of different types are allowed only for "safe"
- * (e.g. non-truncating) conversion. In truncating cases an explicit cast have to be used.
+ * The origin doesn't change. The quantity that the point stores is converted like a quantity by
+ * `value_cast<ToU, ToRep>`.
  *
  * @code{.cpp}
- * auto qp = value_cast<us, int>(quantity_point{1.23 * ms});
+ * constexpr quantity_point logged = point<ms>(1.23);
+ * constexpr quantity_point stored = value_cast<us, int>(logged);  // 1230 µs
  * @endcode
  *
- * @tparam ToU a unit to use for the target quantity
- * @tparam ToRep a representation type to use for the target quantity
+ * @param qp the point to convert
+ * @param policy the rounding policy
+ * @return The point `qp` in the unit `ToU`, with the representation type `ToRep`
+ *
+ * @tparam ToU the unit of the result
+ * @tparam ToRep the representation type of the result
  * @tparam Policy the rounding policy, @ref truncated unless a policy is passed
+ *
+ * @see @ref quantity_cast for changing the quantity type
+ * @see [Value Conversions](docs:users_guide/framework_basics/value_conversions#value-truncating-conversions) in the
+ * User's Guide
  */
 template<Unit auto ToU, typename ToRep, typename FwdQP, detail::RoundingPolicy Policy = truncated_t,
          QuantityPoint QP = std::remove_cvref_t<FwdQP>>
@@ -389,6 +500,23 @@ template<Unit auto ToU, typename ToRep, typename FwdQP, detail::RoundingPolicy P
     QP::point_origin};
 }
 
+/**
+ * Converts a quantity point to the representation type `ToRep` and the unit `ToU` in one step
+ *
+ * It does what `value_cast<ToU, ToRep>` does, with the template arguments in the other order.
+ *
+ * @param qp the point to convert
+ * @param policy the rounding policy
+ * @return The point `qp` in the unit `ToU`, with the representation type `ToRep`
+ *
+ * @tparam ToRep the representation type of the result
+ * @tparam ToU the unit of the result
+ * @tparam Policy the rounding policy, @ref truncated unless a policy is passed
+ *
+ * @see @ref quantity_cast for changing the quantity type
+ * @see [Value Conversions](docs:users_guide/framework_basics/value_conversions#value-truncating-conversions) in the
+ * User's Guide
+ */
 template<typename ToRep, Unit auto ToU, typename FwdQP, detail::RoundingPolicy Policy = truncated_t,
          QuantityPoint QP = std::remove_cvref_t<FwdQP>>
   requires UnitOf<MP_UNITS_NTTP_HACK(decltype(ToU)), QP::quantity_spec> && RepresentationOf<ToRep, QP::quantity_spec> &&
@@ -400,23 +528,28 @@ template<typename ToRep, Unit auto ToU, typename FwdQP, detail::RoundingPolicy P
 }
 
 /**
- * Explicit cast of a quantity point's representation
+ * Converts a quantity point to the unit and the representation type of the quantity type `ToQ`
  *
- * Implicit conversions between quantities of different types are allowed only for "safe"
- * (e.g. non-truncating) conversion. In truncating cases an explicit cast have to be used.
+ * The origin doesn't change. The quantity that the point stores is converted like a quantity by
+ * `value_cast<ToQ>`.
  *
  * @code{.cpp}
- * inline constexpr struct start final : absolute_point_origin<isq::distance> {} start;
+ * using wire_duration = quantity<si::micro<si::second>, int>;  // what a protocol field stores
  *
- * using ToQ = quantity<mm, int>;
- * auto qp = value_cast<ToQ>(quantity_point{1.23 * m, start});
+ * constexpr quantity_point logged = point<ms>(1.23);
+ * constexpr quantity_point field = value_cast<wire_duration>(logged);  // 1230 µs
  * @endcode
  *
- * Note that value_cast only changes the "representation aspects" (unit and representation
- * type), but not the "meaning" (quantity type or the actual point that is being described).
+ * @param qp the point to convert
+ * @param policy the rounding policy
+ * @return The point `qp`, storing a `ToQ`
  *
- * @tparam ToQ a target quantity type to which to cast the representation of the point
+ * @tparam ToQ the quantity type that the result stores
  * @tparam Policy the rounding policy, @ref truncated unless a policy is passed
+ *
+ * @see @ref quantity_cast for changing the quantity type
+ * @see [Value Conversions](docs:users_guide/framework_basics/value_conversions#value-truncating-conversions) in the
+ * User's Guide
  */
 template<Quantity ToQ, typename FwdQP, detail::RoundingPolicy Policy = truncated_t,
          QuantityPoint QP = std::remove_cvref_t<FwdQP>>
@@ -436,35 +569,34 @@ template<Quantity ToQ, typename FwdQP, detail::RoundingPolicy Policy = truncated
 }
 
 /**
- * Explicit cast of a quantity point's representation, including potentially the point origin
+ * Converts a quantity point to the quantity point type `ToQP`, which may have another origin
  *
- * Implicit conversions between quantities of different types are allowed only for "safe"
- * (e.g. non-truncating) conversion. In truncating cases an explicit cast have to be used.
+ * The result is the same point, with the unit, the representation type, and the origin of
+ * `ToQP`. Both origins have to be defined from the same absolute origin.
  *
  * @code{.cpp}
  * inline constexpr struct start final : absolute_point_origin<isq::distance> {} start;
- * inline constexpr struct checkpoint final : relative_point_origin<start + 1 * m> {} checkpoint;
+ * inline constexpr struct checkpoint final : relative_point_origin<start + isq::distance(1 * m)> {} checkpoint;
  *
- * using ToQP = quantity_point<mm, checkpoint, int>;
- * auto qp = value_cast<ToQP>(quantity_point{1.23 * m, start});
+ * using from_checkpoint = quantity_point<isq::distance[mm], checkpoint, int>;
+ *
+ * constexpr quantity_point position = start + isq::distance(1.25 * m);
+ * constexpr from_checkpoint offset = value_cast<from_checkpoint>(position);  // 250 mm past the checkpoint
  * @endcode
  *
- * Note that value_cast only changes the "representation aspects" (unit, representation
- * type and point origin), but not the "meaning" (quantity type or the actual point that is
- * being described).
+ * Changing the origin adds the offset between the two origins, which may be large. The
+ * conversion steps are ordered to keep intermediate values from overflowing when `ToQP` can
+ * represent the point. For a point that `ToQP` can't represent, the behavior may be undefined.
  *
- * Note also that changing the point origin bears risks regarding truncation and overflow
- * similar to other casts that change representation (which is why we require a `value_cast`
- * and disallow implicit conversions). This cast is guaranteed not to cause overflow of
- * any intermediate representation type provided that the input quantity point is within
- * the range of `ToQP`. Calling `value_cast<ToQP>(qp)` on a `qp` outside of the range of `ToQP`
- * is potentially undefined behaviour.
- * The implementation further attempts not to cause more than
- * rounding error than approximately the sum of the resolution of `qp` as represented in `FromQP`,
- * plus the resolution of `qp` as represented in `ToQP`.
+ * @param qp the point to convert
+ * @return The point `qp` as a `ToQP`
  *
- * @tparam ToQP a target quantity point type to which to cast the representation of the point
+ * @tparam ToQP the quantity point type of the result
  * @tparam Policy the rounding policy, @ref truncated unless a policy is passed
+ *
+ * @see @ref quantity_cast for changing the quantity type
+ * @see [Value Conversions](docs:users_guide/framework_basics/value_conversions#value-truncating-conversions) in the
+ * User's Guide
  */
 template<QuantityPoint ToQP, typename FwdQP, detail::RoundingPolicy Policy = truncated_t,
          QuantityPoint QP = std::remove_cvref_t<FwdQP>>
