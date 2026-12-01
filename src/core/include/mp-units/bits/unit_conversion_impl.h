@@ -557,12 +557,23 @@ template<Unit U1, Unit U2>
     return type_name_less<U1, U2>::value;
 }
 
+// The order of `symbol_text`'s comparison, the UTF-8 text first, on views: comparing two `symbol_text`
+// objects would instantiate its comparison operators once per pair of symbol lengths.
+[[nodiscard]] consteval int symbol_order(std::basic_string_view<char8_t> lhs_utf8, std::string_view lhs_basic,
+                                         std::basic_string_view<char8_t> rhs_utf8, std::string_view rhs_basic)
+{
+  if (const int cmp = lhs_utf8.compare(rhs_utf8); cmp != 0) return cmp;
+  return lhs_basic.compare(rhs_basic);
+}
+
 template<Unit U1, Unit U2>
 [[nodiscard]] consteval bool unit_symbol_less(U1, U2)
 {
   if constexpr (HasOwnSymbol<U1> && HasOwnSymbol<U2>) {
-    if constexpr (!(U1::_symbol_ == U2::_symbol_))
-      return U1::_symbol_ < U2::_symbol_;
+    constexpr int order = detail::symbol_order(U1::_symbol_.utf8().view(), U1::_symbol_.basic().view(),
+                                               U2::_symbol_.utf8().view(), U2::_symbol_.basic().view());
+    if constexpr (order != 0)
+      return order < 0;
     else
       return detail::definition_or_type_name_less<U1, U2>();
   } else
