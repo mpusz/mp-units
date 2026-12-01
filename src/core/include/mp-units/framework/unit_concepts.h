@@ -316,15 +316,15 @@ concept OffsetUnit = Unit<T> && requires { T::_point_origin_; };
 /**
  * A concept matching constants that are measured rather than exact by definition
  *
- * Satisfied by all constants defined with a `relative_standard_uncertainty` or a
- * `standard_uncertainty` argument. Exact constants don't have such an argument, so the
+ * Satisfied by all constants defined with a `relative_uncertainty` or a
+ * `uncertainty` argument. Exact constants don't have such an argument, so the
  * distinction is visible to the type system.
  *
  * @code{.cpp}
  * // a lab's calibrated sensor constant, with the uncertainty of its calibration
  * inline constexpr struct probe_sensitivity final :
  *   named_constant<"S_p", mag_ratio<41, 1000> * si::milli<si::volt> / si::kelvin,
- *                  standard_uncertainty{mag_ratio<2, 10000> * si::milli<si::volt> / si::kelvin}> {
+ *                  uncertainty{mag_ratio<2, 10000> * si::milli<si::volt> / si::kelvin}> {
  * } probe_sensitivity;
  *
  * // the standard uncertainty an input brings to an uncertainty budget, where an exact one

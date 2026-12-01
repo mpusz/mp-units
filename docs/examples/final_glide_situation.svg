@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="glide-figure" viewBox="0 0 760 380" width="760" height="380" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="14">
+<title>Final glide: side view</title>
+<style>
+  .glide-figure .ink { fill: #333333; stroke: none; }
+  .glide-figure .line { stroke: #333333; stroke-width: 1.4; fill: none; }
+  .glide-figure .ground { stroke: #6d8a3a; stroke-width: 3; fill: none; }
+  .glide-figure .path { stroke: #1e88e5; stroke-width: 2.2; stroke-dasharray: 8 6; fill: none; }
+  .glide-figure .thermal { fill: #ffb74d; fill-opacity: 0.25; stroke: none; }
+  .glide-figure .circling { stroke: #e65100; stroke-width: 1.2; fill: none; stroke-opacity: 0.8; }
+  .glide-figure .glider { fill: #333333; stroke: none; }
+  .glide-figure .band { fill: #1e88e5; fill-opacity: 0.2; stroke: none; }
+  .glide-figure .expected { fill: #1e88e5; stroke: none; }
+  .glide-figure .margin { stroke: #c62828; stroke-width: 1.6; stroke-dasharray: 4 4; fill: none; }
+  .glide-figure .margin-ink { fill: #c62828; stroke: none; }
+  .glide-figure .wind { stroke: #546e7a; stroke-width: 2.4; fill: none; }
+  .glide-figure .wind-head { fill: #546e7a; stroke: none; }
+  .glide-figure .field { fill: #6d8a3a; stroke: none; }
+  @media (prefers-color-scheme: dark) {
+    .glide-figure .ink, .glide-figure .glider { fill: #dddddd; }
+    .glide-figure .line { stroke: #dddddd; }
+    .glide-figure .ground { stroke: #9ccc65; }
+    .glide-figure .field { fill: #9ccc65; }
+    .glide-figure .path { stroke: #64b5f6; }
+    .glide-figure .band { fill: #64b5f6; }
+    .glide-figure .expected { fill: #64b5f6; }
+    .glide-figure .thermal { fill: #ffa726; }
+    .glide-figure .circling { stroke: #ffa726; }
+    .glide-figure .margin { stroke: #ef5350; }
+    .glide-figure .margin-ink { fill: #ef5350; }
+    .glide-figure .wind { stroke: #b0bec5; }
+    .glide-figure .wind-head { fill: #b0bec5; }
+  }
+</style>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="wind-head"/></marker><marker id="dim" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" class="glider"/></marker></defs>
+<path class="thermal" d="M170,318 C160,198 80,130 95,70 L185,70 C190,130 240,198 230,318 z"/>
+<ellipse class="circling" cx="185.0" cy="248.0" rx="34" ry="7"/>
+<ellipse class="circling" cx="176.0" cy="216.8" rx="34" ry="7"/>
+<ellipse class="circling" cx="167.0" cy="185.6" rx="34" ry="7"/>
+<ellipse class="circling" cx="158.0" cy="154.4" rx="34" ry="7"/>
+<ellipse class="circling" cx="149.0" cy="123.2" rx="34" ry="7"/>
+<ellipse class="circling" cx="140.0" cy="92.0" rx="34" ry="7"/>
+<text class="ink" x="244" y="278">thermal</text>
+<line class="wind" x1="185.0" y1="248" x2="140.0" y2="100" marker-end="url(#arrow)"/>
+<text class="ink" x="244" y="296">the circles drift with the wind</text>
+<g transform="translate(150,74)"><path class="glider" d="M-40,-1 C-30,-3 0,-6 20,-5 C30,-4 34,-1 34,1 C34,3 30,4 20,4 C0,5 -30,2 -40,1 z"/><path class="glider" d="M-40,1 L-45,-14 L-38,-14 L-33,0 z"/><path class="glider" d="M-48,-15 L-34,-15 L-34,-12 L-48,-12 z"/><path class="glider" d="M-4,-3 L14,-3 L14,0 L-4,0 z"/></g>
+<rect class="field" x="610" y="314" width="80" height="6" rx="2"/>
+<text class="ink" x="650" y="340" text-anchor="middle">airfield</text>
+<rect class="band" x="636" y="196" width="28" height="68" rx="3"/>
+<line class="margin" x1="580" y1="252" x2="720" y2="252"/>
+<text class="margin-ink" x="576" y="257" text-anchor="end">safety margin</text>
+<circle class="expected" cx="650" cy="230" r="5"/>
+<text class="ink" x="628" y="170" text-anchor="end">arrival height,</text>
+<text class="ink" x="628" y="188" text-anchor="end">± its uncertainty</text>
+<path class="path" d="M186,75 L644,230"/>
+<text class="ink" x="410.0" y="140.0">airspeed V</text>
+<line class="wind" x1="610" y1="54" x2="480" y2="54" marker-end="url(#arrow)"/>
+<text class="ink" x="545" y="44" text-anchor="middle">headwind W</text>
+<line class="line" x1="56" y1="318" x2="56" y2="74" marker-start="url(#dim)" marker-end="url(#dim)"/>
+<line class="line" x1="50" y1="74" x2="100" y2="74" stroke-dasharray="2 3"/>
+<text class="ink" x="46" y="196.0" text-anchor="end">h</text>
+<line class="line" x1="150" y1="362" x2="650" y2="362" marker-start="url(#dim)" marker-end="url(#dim)"/>
+<text class="ink" x="400.0" y="356" text-anchor="middle">distance D</text>
+<line class="ground" x1="20" y1="318" x2="740" y2="318"/>
+</svg>

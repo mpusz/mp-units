@@ -107,7 +107,7 @@ int main()
 
   // each contribution is scaled by the exponent its input enters the formula with
   const auto relative_uncertainty_of = [](const auto& quantity) {
-    return quantity.numerical_value_in(quantity.unit).relative_uncertainty();
+    return quantity.numerical_value_in(quantity.unit).relative_standard_uncertainty();
   };
   const auto from_length = relative_uncertainty_of(pendulum_length);
   const auto from_period = 2 * relative_uncertainty_of(total_time);

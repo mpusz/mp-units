@@ -101,10 +101,14 @@ template<Quantity To, rounding_mode Mode = rounding_mode::truncated, typename Fw
 
     auto res = scale_impl<typename To::rep, Mode>(c_mag, q.numerical_value_is_an_implementation_detail_);
     // A conversion factor built from measured constants is itself a measured value, so a
-    // representation that opted into `fold_conversion_uncertainty` receives the factor's relative
-    // standard uncertainty. For every other representation this block compiles away, and with it
-    // the derivation, which is therefore never instantiated.
-    if constexpr (FoldsConversionUncertainty<std::remove_cvref_t<decltype(res)>>) {
+    // representation that opted into `fold_conversion_uncertainty` receives the factor's
+    // uncertainty: one term per constant if it tracks the sources of its uncertainty, or else the
+    // factor's relative standard uncertainty. For every other representation this block compiles
+    // away, and with it the derivation, which is therefore never instantiated.
+    if constexpr (FoldsMeasuredConstantTerms<std::remove_cvref_t<decltype(res)>>) {
+      constexpr const auto& terms = conversion_measured_constant_terms<From::unit, To::unit>;
+      if constexpr (terms.size() != 0) res = fold_conversion_uncertainty(std::move(res), terms);
+    } else if constexpr (FoldsConversionUncertainty<std::remove_cvref_t<decltype(res)>>) {
       constexpr long double conversion_ur = conversion_relative_uncertainty_result<From::unit, To::unit>;
       if constexpr (conversion_ur != 0.0L) res = fold_conversion_uncertainty(std::move(res), conversion_ur);
     }

@@ -23,9 +23,10 @@
 module;
 
 #include <mp-units/bits/core_gmf.h>
-// Needed only by this component (utility/random.h); keeping it out of the shared GMF keeps every
+// Needed only by this component (utility/random.h, utility/uncertain.h); keeping it out of the shared GMF keeps every
 // other component's BMI from serializing a library it never uses.
 #if MP_UNITS_HOSTED && !defined(MP_UNITS_IMPORT_STD)
+#include <atomic>  // utility/uncertain.h
 #include <random>
 #endif
 
