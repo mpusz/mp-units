@@ -196,6 +196,7 @@ This page documents the version history and changes for the **mp-units** library
 - fix: quantity specification conversions of products with typed and dimensionless factors
 - fix: `get_dimension()` and `get_kind()` normalized for three or more factors
 - fix: `pow()` reduces its exponent and accepts negative exponents
+- fix: `pow()` computes an odd root of a negative value instead of returning a NaN
 - fix: the displacement between point origins keeps a named unit
 - fix: a point converts to another origin of its absolute point origin only when its delta
   from that origin converts

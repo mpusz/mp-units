@@ -24,6 +24,7 @@
 
 #include <mp-units/bits/config.h>
 #include <mp-units/bits/module_macros.h>
+#include <mp-units/bits/ratio.h>
 #include <mp-units/compat_macros.h>
 #include <mp-units/framework/customization_points.h>
 #include <mp-units/framework/quantity.h>
@@ -112,7 +113,8 @@ template<auto R, typename Rep>
  * @endcode
  *
  * The numerical value is computed with a floating-point exponent, also for an integral
- * representation type, and the result is converted back to `Rep`.
+ * representation type, and the result is converted back to `Rep`. An odd root of a negative
+ * value is real, so `pow<1, 3>(-8. * m3)` is `-2 m`, and `pow<2, 3>(-8. * m3)` is `4 m²`.
  *
  * @param q the base
  * @return `q` raised to the `Num/Den` power
@@ -145,8 +147,24 @@ template<std::intmax_t Num, std::intmax_t Den = 1, auto R, typename Rep>
 #if MP_UNITS_HOSTED
     using std::pow;
 #endif
-    const Rep value =
-      static_cast<Rep>(pow(q.numerical_value_ref_in(q.unit), static_cast<double>(Num) / static_cast<double>(Den)));
+    constexpr double exponent = static_cast<double>(Num) / static_cast<double>(Den);
+    constexpr detail::ratio reduced{Num, Den};
+    const Rep& base = q.numerical_value_ref_in(q.unit);
+    const Rep value = [&] {
+      // `std::pow` returns a NaN for a negative base and a fractional exponent, but an odd root of a
+      // negative number is real: it is computed from the magnitude and takes the sign of an odd power.
+      // An unsigned type is never negative, and MSVC rejects a unary minus on one (C4146).
+      if constexpr (reduced.den != 1 && reduced.den % 2 != 0 && !std::is_unsigned_v<Rep>) {
+        if (!detail::value_is_non_negative(base)) {
+          const Rep magnitude = static_cast<Rep>(pow(-base, exponent));
+          if constexpr (reduced.num % 2 != 0)
+            return static_cast<Rep>(-magnitude);
+          else
+            return magnitude;
+        }
+      }
+      return static_cast<Rep>(pow(base, exponent));
+    }();
     MP_UNITS_POST_COMPAT(!(Num % Den == 0 && (Num / Den) % 2 == 0) || detail::value_is_non_negative(value));
     return {value, pow<Num, Den>(R)};
   }

@@ -855,6 +855,22 @@ TEST_CASE("'hypot()', 'pow()', and 'exp()' postconditions accept what they must"
     REQUIRE(isnan(pow<4, 2>(nan * isq::length[m])));
   }
 
+  SECTION("an odd root of a negative value is real")
+  {
+    const quantity cube_root = pow<1, 3>(-8.0 * isq::volume[m3]);
+    const quantity square_of_cube_root = pow<2, 3>(-8.0 * isq::volume[m3]);
+    const quantity inverse_cube_root = pow<-1, 3>(-8.0 * isq::volume[m3]);
+    const quantity unreduced = pow<2, 6>(-8.0 * isq::volume[m3]);
+    const quantity integral = pow<1, 3>(-8 * isq::volume[m3]);
+    REQUIRE_THAT(cube_root, AlmostEquals(-2.0 * isq::length[m]));
+    REQUIRE_THAT(square_of_cube_root, AlmostEquals(4.0 * isq::area[m2]));
+    REQUIRE_THAT(inverse_cube_root, AlmostEquals(-0.5 / isq::length[m]));
+    REQUIRE_THAT(unreduced, AlmostEquals(-2.0 * isq::length[m]));
+    REQUIRE(integral == -2 * isq::length[m]);
+  }
+
+  SECTION("a NaN propagates through an odd root") { REQUIRE(isnan(pow<1, 3>(nan * isq::volume[m3]))); }
+
   MP_UNITS_DIAGNOSTIC_PUSH
   MP_UNITS_DIAGNOSTIC_IGNORE_DEPRECATED
   SECTION("a NaN propagates through exp") { REQUIRE(isnan(exp(nan * one))); }
