@@ -143,60 +143,97 @@ constexpr auto wide_product_of(Lhs lhs, Rhs rhs)
 }
 #endif
 
-// This class represents rational numbers using a fixed-point representation, with a symmetric number of digits (bits)
-// on either side of the decimal point. The template argument `T` specifies the range of the integral part,
-// thus this class uses twice as many bits as the provided type, but is able to precisely store exactly all integers
-// from the declared type, as well as efficiently describe all rational factors that can be applied to that type
-// and neither always cause underflow or overflow.
+// A positive real factor `M` approximated as `mantissa * 2^-shift`, with the mantissa in [2^62, 2^63], so that
+// it carries 63 significant bits whatever the size of `M`. Scaling an integer of up to 64 bits is then one
+// unsigned 64 x 64 -> 128-bit multiplication of its magnitude and a shift. `M` comes from a `long double`, so
+// the factor is as precise as that type: 64 significant bits with the x87 `long double` of GCC and Clang on
+// x86, 53 where `long double` is `double`.
+//
+// `T` is the type the scaled value is computed and returned in. The caller picks one wide enough for the
+// result, which may be wider than the type converted from.
 template<std::integral T>
+  requires(integer_rep_width_v<T> <= 64)
 struct fixed_point {
-  using value_type = double_width_int_for_t<T>;
-  static constexpr std::size_t fractional_bits = integer_rep_width_v<T>;
+  // A shift of at most 126 keeps `uint128_t{1} << shift_` representable. A factor that would need a larger one is
+  // below 2^-64, so it moves no `std::int64_t` value by half a unit. Its mantissa is kept at least 1 so that
+  // its sign survives.
+  static constexpr int max_shift = 126;
 
-  constexpr fixed_point() = default;
-
-  explicit constexpr fixed_point(value_type v) : int_repr_(v) {}
-
-  explicit constexpr fixed_point(long double v)
+  explicit constexpr fixed_point(long double factor)
   {
-    long double scaled = v * int_power<long double>(2, fractional_bits);
-    int_repr_ = static_cast<value_type>(scaled);
-    // round away from zero; scaling will truncate towards zero, so we need to do the opposite to prevent
-    // double rounding.
-    if (int_repr_ >= 0) {
-      if (scaled > static_cast<long double>(int_repr_)) int_repr_++;
-    } else {
-      if (scaled < static_cast<long double>(int_repr_)) int_repr_--;
+    // factor * 2^shift_ lands in [2^62, 2^63). Multiplying by a power of two is exact.
+    const long double low = int_power<long double>(2, 62);
+    const long double high = int_power<long double>(2, 63);
+    long double scaled = factor;
+    while (scaled < low && shift_ < max_shift) {
+      scaled *= 2;
+      ++shift_;
     }
+    while (scaled >= high) {
+      scaled /= 2;
+      --shift_;
+    }
+    // Round to nearest. A factor never rounds to a zero mantissa, which would lose its sign.
+    mantissa_ = static_cast<std::uint64_t>(scaled + 0.5L);
+    if (mantissa_ == 0) mantissa_ = 1;
   }
 
-  template<rounding_mode Mode = rounding_mode::truncated, std::integral U>
-    requires(integer_rep_width_v<U> <= integer_rep_width_v<T>)
-  [[nodiscard]] constexpr auto scale(U v) const
-  {
-    const auto res = v * int_repr_;
-    using res_t = MP_UNITS_NONCONST_TYPE(res);
-    using ret_t = conditional<is_signed_v<res_t>, std::make_signed_t<U>, U>;
-    // arithmetic right shift rounds towards negative infinity
-    auto quot = res >> fractional_bits;
-    if constexpr (Mode != rounding_mode::rounded_down) {
-      const res_t frac = res - (quot << fractional_bits);  // fraction bits, always in [0, 2^fractional_bits)
-      const res_t zero_res{0};
-      if constexpr (Mode == rounding_mode::truncated) {
-        // towards zero: the floor quotient is one too low for negative non-exact values
-        if (res < zero_res && frac != zero_res) ++quot;
-      } else if constexpr (Mode == rounding_mode::rounded_up) {
-        if (frac != zero_res) ++quot;
-      } else {  // rounding_mode::rounded (to nearest, ties to even)
-        const res_t half = res_t{1} << (fractional_bits - 1);
-        const auto is_odd = quot - (quot / 2) * 2 != zero_res;
-        if (frac > half || (frac == half && is_odd)) ++quot;
+  [[nodiscard]] constexpr std::uint64_t mantissa() const { return mantissa_; }
+  [[nodiscard]] constexpr int shift() const { return shift_; }
+
+private:
+  std::uint64_t mantissa_{};
+  int shift_ = 0;
+};
+
+// `value * Mantissa * 2^-Shift` rounded according to `Mode`, for the factor of a `fixed_point<T>`.
+//
+// The magnitude is scaled, which compilers emit as a single unsigned widening multiplication, and the
+// sign is applied afterwards with masks rather than a branch, because the sign depends on run-time
+// data. Rounding to nearest with ties to even is symmetric, and `floor(-x) == -ceil(x)`, so a
+// negative value rounds its magnitude in the mirrored direction. With a shift below 64, the fraction
+// is the low word alone.
+template<rounding_mode Mode, std::uint64_t Mantissa, int Shift, std::integral T>
+  requires(integer_rep_width_v<T> <= 64)
+[[nodiscard]] constexpr T scale_by_fixed_point(T value)
+{
+  const bool negative = is_signed_v<T> && value < T{0};
+  const std::uint64_t sign_mask = std::uint64_t{0} - static_cast<std::uint64_t>(negative);
+  const std::uint64_t abs_value = (static_cast<std::uint64_t>(value) ^ sign_mask) - sign_mask;
+  const uint128_t res = static_cast<uint128_t>(abs_value) * static_cast<uint128_t>(Mantissa);
+  std::uint64_t quot = 0;
+  if constexpr (Shift <= 0)
+    quot = static_cast<std::uint64_t>(res << static_cast<unsigned>(-Shift));
+  else {
+    quot = static_cast<std::uint64_t>(res >> static_cast<unsigned>(Shift));
+    if constexpr (Mode != rounding_mode::truncated) {
+      // whether the fraction is above, at, or below one half, and whether it is not zero
+      bool above_half = false;
+      bool at_half = false;
+      bool inexact = false;
+      if constexpr (Shift < 64) {
+        constexpr std::uint64_t half = std::uint64_t{1} << (Shift - 1);
+        const std::uint64_t frac = static_cast<std::uint64_t>(res) & ((half << 1) - 1u);
+        above_half = frac > half;
+        at_half = frac == half;
+        inexact = frac != 0;
+      } else {
+        const uint128_t half = uint128_t{1} << static_cast<unsigned>(Shift - 1);
+        const uint128_t frac = res & ((half << 1) - uint128_t{1});
+        above_half = frac > half;
+        at_half = frac == half;
+        inexact = frac != uint128_t{0};
+      }
+      if constexpr (Mode == rounding_mode::rounded)
+        quot += static_cast<std::uint64_t>(above_half | (at_half & ((quot & 1u) != 0)));
+      else {
+        // away from zero for the magnitude when the value rounds away from zero
+        const bool away = (Mode == rounding_mode::rounded_up) != negative;
+        quot += static_cast<std::uint64_t>(away & inexact);
       }
     }
-    return static_cast<ret_t>(quot);
   }
-private:
-  value_type int_repr_;
-};
+  return static_cast<T>((quot ^ sign_mask) - sign_mask);
+}
 
 }  // namespace mp_units::detail

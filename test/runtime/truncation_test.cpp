@@ -28,6 +28,8 @@
 #ifdef MP_UNITS_IMPORT_STD
 import std;
 #else
+#include <cmath>
+#include <cstdint>
 #include <limits>
 #include <numbers>
 #endif
@@ -35,6 +37,7 @@ import std;
 import mp_units;
 #else
 #include <mp-units/systems/angular.h>
+#include <mp-units/systems/si.h>
 #endif
 
 using namespace mp_units;
@@ -158,5 +161,69 @@ TEMPLATE_TEST_CASE("value_cast should not overflow internally for valid inputs",
       INFO(MP_UNITS_STD_FMT::format("{} deg ~ {} rad", deg_number, rad_number));
       REQUIRE_THAT(value_cast<rad>(deg_number * deg), AlmostEquals(rad_number * rad));
     }
+  }
+}
+
+TEST_CASE("an irrational factor honors every rounding policy", "[value_cast][rounding]")
+{
+  // The reference is computed in `long double`, which is exact to better than 1e-6 deg for these
+  // values also where it is a `double`, so a value that close to a rounding boundary is skipped.
+  // A factor with 32 fractional bits got about one of these in 500 wrong.
+  const long double factor = 180.0L / std::numbers::pi_v<long double>;
+  for (int value = -37'000'000; value <= 37'000'000; value += 997) {  // 37000000 rad is 2.1e9 deg
+    const long double exact = value * factor;
+    const long double frac = exact - std::floor(exact);
+    if (frac < 1e-6L || frac > 1 - 1e-6L || std::abs(frac - 0.5L) < 1e-6L) continue;
+    INFO(value << " rad");
+    CHECK(value_cast<deg>(value * rad).numerical_value_in(deg) == static_cast<int>(std::trunc(exact)));
+    CHECK(value_cast<deg>(value * rad, rounded).numerical_value_in(deg) == static_cast<int>(std::floor(exact + 0.5L)));
+    CHECK(value_cast<deg>(value * rad, rounded_down).numerical_value_in(deg) == static_cast<int>(std::floor(exact)));
+    CHECK(value_cast<deg>(value * rad, rounded_up).numerical_value_in(deg) == static_cast<int>(std::ceil(exact)));
+  }
+}
+
+TEST_CASE("floating-point scaling rounds once", "[value_cast]")
+{
+  // the values are not constants, so the run-time code path is the one tested
+  volatile double metres = 1'609'344.0;
+  volatile float single = 1.1f;
+
+  SECTION("a rational factor applies to the exact value: 1609344 m are 1000 mi")
+  {
+    CHECK(scale_by_magnitude<double>(mag_ratio<125, 201'168>, metres) == 1000.0);
+    CHECK(scale_by_magnitude<int>(mag_ratio<125, 201'168>, metres) == 1000);
+  }
+
+  SECTION("the scaling runs in the more precise type")
+  {
+    const float value = single;
+    CHECK(value_cast<si::milli<si::metre>, double>(value * si::metre).numerical_value_in(si::milli<si::metre>) ==
+          static_cast<double>(value) * 1000.0);
+  }
+}
+
+// `utility::value_fits_in` is the debug precondition of the narrowing in a conversion to an integer.
+// The conversion truncates first, so the bounds are those of the truncated value.
+TEST_CASE("a conversion to an integer accepts every value that truncates into range", "[value_cast][nan]")
+{
+  volatile double below_zero = -0.5;
+  volatile double below_lowest = -128.5;
+
+  SECTION("values that truncate into range")
+  {
+    CHECK(value_cast<unsigned>(below_zero * si::metre).numerical_value_in(si::metre) == 0u);
+    CHECK(value_cast<std::int8_t>(below_lowest * si::metre).numerical_value_in(si::metre) == -128);
+    CHECK(utility::value_fits_in<unsigned>(-0.5));
+    CHECK(utility::value_fits_in<std::int64_t>(-9'223'372'036'854'775'808.0));
+    CHECK_FALSE(utility::value_fits_in<unsigned>(-1.0));
+  }
+
+  // The deliberate exception to NaN propagation: a NaN truncates to no integer at all, so the
+  // predicate rejects it. It fails when the comparisons are rewritten in a form a NaN passes.
+  SECTION("a NaN does not fit")
+  {
+    CHECK_FALSE(utility::value_fits_in<int>(std::numeric_limits<double>::quiet_NaN()));
+    CHECK_FALSE(utility::value_fits_in<unsigned>(std::numeric_limits<double>::quiet_NaN()));
+    CHECK_FALSE(utility::value_fits_in<std::int64_t>(std::numeric_limits<long double>::quiet_NaN()));
   }
 }

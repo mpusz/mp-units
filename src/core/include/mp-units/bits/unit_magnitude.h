@@ -214,6 +214,23 @@ consteval void try_accumulate_element(std::optional<T>& result)
   *result *= *elem;
 }
 
+// The numerator and the denominator of a rational magnitude, as values of `T`
+template<typename T>
+struct ratio_terms {
+  T num;
+  T den;
+};
+
+// Multiply `base` to the power `exp`, an element of a rational magnitude, into the numerator or the
+// denominator. A template on `T` only, so that magnitudes share it.
+template<typename T>
+consteval void accumulate_ratio_term(ratio_terms<T>& terms, std::intmax_t exp, T base)
+{
+  T power{1};
+  for (auto i = exp < 0 ? -exp : exp; i > 0; --i) power *= base;
+  (exp < 0 ? terms.den : terms.num) *= power;
+}
+
 [[nodiscard]] consteval bool is_rational_impl(auto element)
 {
   if constexpr (is_negative_tag<decltype(element)>)
@@ -464,6 +481,21 @@ struct unit_magnitude_interface {
       constexpr T result = checked_static_cast<T>((compute_base_power<T>(Ms) * ... * T{1}));
       return result;
     }
+  }
+
+  /**
+   * The numerator and the denominator of a rational Magnitude in a floating-point type T.
+   *
+   * Read from the elements in one pass, so no magnitude is formed for either of them, as `numerator`
+   * and `denominator` do. A term beyond the precision of T is rounded.
+   */
+  template<typename T, auto... Ms>
+    requires((is_rational_impl(Ms) && !is_negative_tag<decltype(get_base(Ms))>) && ...) && treat_as_floating_point<T>
+  [[nodiscard]] friend consteval ratio_terms<T> get_ratio_terms(unit_magnitude<Ms...>)
+  {
+    ratio_terms<T> terms{T{1}, T{1}};
+    (accumulate_ratio_term<T>(terms, get_exponent(Ms).num, static_cast<T>(get_base_value(Ms))), ...);
+    return terms;
   }
 
   // Magnitude rational powers implementation.

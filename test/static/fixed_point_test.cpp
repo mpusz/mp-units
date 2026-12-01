@@ -24,10 +24,12 @@
 #include <mp-units/compat_macros.h>
 #include <mp-units/framework.h>
 #include <mp-units/systems/angular.h>
+#include <mp-units/systems/si.h>
 #ifdef MP_UNITS_IMPORT_STD
 import std;
 #else
 #include <cstdint>
+#include <limits>
 #include <type_traits>
 #endif
 
@@ -153,9 +155,101 @@ static_assert((-100 * angular::radian).in(angular::degree, rounded_down).numeric
 static_assert((-100 * angular::radian).in(angular::degree, rounded_up).numerical_value_in(angular::degree) == -5729);
 
 // Large-value safety: deg -> grad uses factor 10/9.  Being a pure rational, the
-// computation uses exact 128-bit integer arithmetic — correct on all platforms,
-// including ARM / Apple Silicon where long double == double (64-bit mantissa).
+// computation uses exact integer arithmetic, correct on all platforms,
+// including ARM / Apple Silicon where long double == double (53-bit mantissa).
 static_assert(value_cast<angular::gradian>(std::int64_t{1'000'000'000'000'000'000} * angular::degree)
                 .numerical_value_in(angular::gradian) == std::int64_t{1'111'111'111'111'111'111});
+static_assert(value_cast<angular::gradian>(std::int64_t{-1'000'000'000'000'000'000} * angular::degree, rounded_down)
+                .numerical_value_in(angular::gradian) == std::int64_t{-1'111'111'111'111'111'112});
+static_assert(value_cast<angular::gradian>(std::int64_t{-1'000'000'000'000'000'000} * angular::degree, rounded)
+                .numerical_value_in(angular::gradian) == std::int64_t{-1'111'111'111'111'111'111});
+// 9000000000000000001 deg is 10000000000000000001.1 grad, beyond the 64-bit signed range
+static_assert(value_cast<angular::gradian>(std::uint64_t{9'000'000'000'000'000'001u} * angular::degree, rounded_up)
+                .numerical_value_in(angular::gradian) == std::uint64_t{10'000'000'000'000'000'002u});
+static_assert(value_cast<angular::gradian>(std::uint64_t{9'000'000'000'000'000'001u} * angular::degree)
+                .numerical_value_in(angular::gradian) == std::uint64_t{10'000'000'000'000'000'001u});
+
+// A rational factor applies to the exact value, also when the denominator does not fit the
+// representation type: 100 m is 1.5 of a unit of 200/3 m
+inline constexpr struct two_hundred_thirds_metre final : named_unit<"u200_3", mag_ratio<200, 3> * si::metre> {
+} two_hundred_thirds_metre;
+static_assert(value_cast<two_hundred_thirds_metre>(quantity<si::metre, std::int8_t>{std::int8_t{100}, si::metre})
+                .numerical_value_in(two_hundred_thirds_metre) == 1);
+static_assert(value_cast<two_hundred_thirds_metre>(quantity<si::metre, std::int8_t>{std::int8_t{100}, si::metre},
+                                                   rounded)
+                .numerical_value_in(two_hundred_thirds_metre) == 2);  // a tie rounds to even
+static_assert(scale_by_magnitude<std::int8_t>(mag_ratio<3, 200>, std::int8_t{-100}, rounded_down) == -2);
+
+// The irrational factor carries 63 significant bits, so the error for a 32-bit value is far below
+// what these results are from a rounding boundary. -31456134 rad is -1802303717.99797 deg, and
+// -11123622 rad is -637336593.49887 deg: with a factor of 32 fractional bits, both of these rounded
+// the wrong way.
+static_assert(value_cast<angular::degree>(-31'456'134 * angular::radian).numerical_value_in(angular::degree) ==
+              -1'802'303'717);
+static_assert(value_cast<angular::degree>(31'456'134 * angular::radian, rounded_down)
+                .numerical_value_in(angular::degree) == 1'802'303'717);
+static_assert(value_cast<angular::degree>(-31'456'134 * angular::radian, rounded_up)
+                .numerical_value_in(angular::degree) == -1'802'303'717);
+static_assert(value_cast<angular::degree>(-11'123'622 * angular::radian, rounded).numerical_value_in(angular::degree) ==
+              -637'336'593);
+
+// The scaled value is computed in the type it is converted to when that is the wider one:
+// 100000000 rad is 5729577951.3 deg, which only fits the 64-bit destination
+static_assert(value_cast<angular::degree, std::int64_t>(100'000'000 * angular::radian)
+                .numerical_value_in(angular::degree) == 5'729'577'951);
+static_assert(value_cast<angular::gradian, std::int64_t>(2'000'000'000 * angular::degree)
+                .numerical_value_in(angular::gradian) == 2'222'222'222);
+static_assert(
+  value_cast<std::int64_t>(3'000'000 * si::metre).in(si::milli<si::metre>).numerical_value_in(si::milli<si::metre>) ==
+  3'000'000'000);
+
+// A factor whose terms are too large for any 64-bit way is applied in 128 bits: one light year
+// (9460730472580800 m) is 8212439646337500/1397 mi, and 1000000 ly is 5878625373183607730.85 mi
+static_assert(scale_by_magnitude<std::int64_t>(mag_ratio<8'212'439'646'337'500, 1397>, 1'000'000) ==
+              5'878'625'373'183'607'730);
+static_assert(scale_by_magnitude<std::int64_t>(mag_ratio<8'212'439'646'337'500, 1397>, -1'000'000, rounded) ==
+              -5'878'625'373'183'607'731);
+
+// A floating-point rational factor that is neither a whole number nor the inverse of one is applied
+// as `v * p / q`, which is correctly rounded wherever `v * p` is exact: 1609344 m are exactly 1000 mi
+// (125/201168)
+static_assert(scale_by_magnitude<double>(mag_ratio<125, 201'168>, 1'609'344.0) == 1000.0);
+static_assert(scale_by_magnitude<int>(mag_ratio<125, 201'168>, 1'609'344.0) == 1000);
+static_assert(scale_by_magnitude<int>(mag_ratio<125, 201'168>, 1'609'344.0, rounded_down) == 1000);
+static_assert(scale_by_magnitude<double>(mag_ratio<125, 201'168>, 1'609'344) == 1000.0);
+
+// The scaling runs in the more precise of two floating-point types, as `std::chrono::duration_cast`
+// does in their common type: 1.1f m is 1100.0000238... mm, not the 1100.0 a `float` holds
+static_assert(scale_by_magnitude<double>(mag<1000>, 1.1f) == static_cast<double>(1.1f) * 1000.0);
+static_assert(value_cast<si::milli<si::metre>, double>(1.1f * si::metre).numerical_value_in(si::milli<si::metre>) ==
+              static_cast<double>(1.1f) * 1000.0);
+static_assert(scale_by_magnitude<double>(mag_ratio<1, 1000>, 1.1f) == static_cast<double>(1.1f) / 1000.0);
+
+// Rounding a floating-point type wider than 64 digits: the integral part takes a 128-bit integer
+#if defined(__STDCPP_FLOAT128_T__) && defined(__SIZEOF_INT128__)
+static_assert(scale_by_magnitude<detail::int128_t>(mag<1>, 1e20f128, rounded) ==
+              detail::int128_t{100'000'000'000} * 1'000'000'000);
+static_assert(scale_by_magnitude<detail::int128_t>(mag<1>, 1e19f128 + 0.5f128, rounded) ==
+              detail::int128_t{10'000'000'000} * 1'000'000'000);  // a tie rounds to even
+static_assert(scale_by_magnitude<detail::int128_t>(mag<1>, -(1e19f128 + 0.5f128), rounded_down) ==
+              -detail::int128_t{10'000'000'000} * 1'000'000'000 - 1);
+#endif
+
+// `value_fits_in` asks whether the value is representable after truncation, which is what the
+// conversion does first
+static_assert(utility::value_fits_in<unsigned>(-0.5));
+static_assert(!utility::value_fits_in<unsigned>(-1.0));
+static_assert(utility::value_fits_in<std::int8_t>(-128.5));
+static_assert(!utility::value_fits_in<std::int8_t>(-129.0));
+static_assert(utility::value_fits_in<std::int8_t>(127.5));
+static_assert(!utility::value_fits_in<std::int8_t>(128.0));
+// -- `lowest - 1` is no `double` apart from `lowest` for a 64-bit integer, and `lowest` itself fits
+static_assert(utility::value_fits_in<std::int64_t>(-9'223'372'036'854'775'808.0));
+static_assert(!utility::value_fits_in<std::int64_t>(-9'223'372'036'854'777'856.0));
+static_assert(!utility::value_fits_in<std::int64_t>(9'223'372'036'854'775'808.0));
+// -- a NaN or an infinity truncates to no integer at all
+static_assert(!utility::value_fits_in<int>(std::numeric_limits<double>::quiet_NaN()));
+static_assert(!utility::value_fits_in<int>(std::numeric_limits<double>::infinity()));
+static_assert(!utility::value_fits_in<int>(-std::numeric_limits<double>::infinity()));
 
 }  // namespace
