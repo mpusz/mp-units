@@ -318,7 +318,6 @@ nav:
           - capacitor_time_curve: examples/capacitor_time_curve.md
           - hw_voltage: examples/hw_voltage.md
           - weighing_the_earth: examples/weighing_the_earth.md
-          - final_glide_uncertainty: examples/final_glide_uncertainty.md
           - currency: examples/currency.md
           - trade_execution: examples/trade_execution.md
           - strong_angular_quantities: examples/strong_angular_quantities.md
@@ -327,6 +326,7 @@ nav:
       - Advanced:
           - unmanned_aerial_vehicle: examples/unmanned_aerial_vehicle.md
           - glide_computer: examples/glide_computer.md
+          - final_glide_uncertainty: examples/final_glide_uncertainty.md
           - kalman_filter: examples/kalman_filter.md
   - Reference:
       - Reference: reference/index.md
