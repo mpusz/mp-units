@@ -127,6 +127,9 @@ This page documents the version history and changes for the **mp-units** library
 - (!) refactor: `DimensionOf` and `PointOrigin` concepts deprecated
 - (!) refactor: `get_common_unit`, `get_common_reference`, and `get_common_quantity_spec`
   deprecated (use `std::common_type_t` on two quantities)
+- (!) refactor: the common quantity specification and the common unit no longer depend on
+  the order of the operands
+  ([Common Quantities and Units](https://mpusz.github.io/mp-units/latest/users_guide/advanced_topics/common_quantities_and_units/))
 - (!) refactor: `is_value_preserving` deprecated in favor of `implicitly_scalable`
 - (!) refactor: `final` deprecated for `quantity_spec` definitions
 - (!) refactor: `disable_real` replaced with `disable_representation`
@@ -237,6 +240,10 @@ This page documents the version history and changes for the **mp-units** library
   names one of them, as `hep::coordinate_time / kind_of<hep::lorentz_factor>` shows
 - fix: a product converts through an equation that names a factor's own parent
 - fix: the common unit of an angle unit and a unit of a number measures an angle
+- (!) fix: the common reference of two units keeps a common quantity specification narrower
+  than the quantity of their common unit, so `0.5 * (mag_ratio<1, 2> / s) + 1 * Hz + 1 * Bq`
+  is ill-formed
+- fix: the unit of `hypot(x, y, z)` doesn't depend on the order of its arguments
 - test: multiply syntax unit tests added
 - test: `unit_tests_no_exceptions` target added
 - (!) build: MSVC 19.50 or newer required

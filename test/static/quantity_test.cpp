@@ -1534,6 +1534,12 @@ consteval bool invalid_arithmetic(Ts... ts)
 }
 static_assert(invalid_arithmetic(5 * isq::activity[Bq], 5 * isq::frequency[Hz]));
 static_assert(invalid_arithmetic(5 * isq::activity[Bq], 10 / (2 * isq::duration[s]), 5 * isq::frequency[Hz]));
+// a unit in between doesn't make hertz and becquerel meet: the sum keeps the frequency it measures
+static_assert(invalid_arithmetic(1. * (mag_ratio<1, 2> / s), 1. * Hz, 1. * Bq));
+static_assert(invalid_arithmetic(1. * Hz, 1. * (mag_ratio<1, 2> / s), 1. * Bq));
+static_assert(invalid_arithmetic(1. * Bq, 1. * (mag_ratio<1, 2> / s), 1. * Hz));
+static_assert(
+  is_of_type<1. * (mag_ratio<1, 2> / s) + 1. * Hz, quantity<kind_of<isq::frequency>[mag_ratio<1, 2> / s], double>>);
 
 // irrational conversion factors require floating point representation
 static_assert(invalid_arithmetic(1 * rad, 1 * deg));

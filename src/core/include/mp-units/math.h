@@ -1022,13 +1022,13 @@ template<auto R1, typename Rep1, auto R2, typename Rep2, auto R3, typename Rep3>
 #endif
                         ;
            }
-[[nodiscard]] constexpr QuantityOf<decltype(std::declval<quantity<R1, Rep1>>() + std::declval<quantity<R2, Rep2>>() +
-                                            std::declval<quantity<R3, Rep3>>())::quantity_spec> auto
-hypot(const quantity<R1, Rep1>& x, const quantity<R2, Rep2>& y, const quantity<R3, Rep3>& z) noexcept
+// The common reference of all three arguments at once, whose unit doesn't depend on their order.
+// The unit of `(x + y) + z` can.
+[[nodiscard]] constexpr QuantityOf<get_quantity_spec(mp_units::detail::find_common_reference(R1, R2, R3))> auto hypot(
+  const quantity<R1, Rep1>& x, const quantity<R2, Rep2>& y, const quantity<R3, Rep3>& z) noexcept
   MP_UNITS_POST(r : detail::value_is_non_negative(r.numerical_value_ref_in(r.unit)))
 {
-  constexpr auto ref = decltype(std::declval<quantity<R1, Rep1>>() + std::declval<quantity<R2, Rep2>>() +
-                                std::declval<quantity<R3, Rep3>>())::reference;
+  constexpr auto ref = mp_units::detail::find_common_reference(R1, R2, R3);
   constexpr auto unit = get_unit(ref);
 #if MP_UNITS_HOSTED
   using std::hypot;

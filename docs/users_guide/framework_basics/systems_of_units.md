@@ -468,7 +468,7 @@ we are dealing with a common unit of such an equation:
 ```cpp
 // snippet-template: systems
 using namespace mp_units::yard_pound::unit_symbols;
-quantity q1 = 1 * km + 1 * mi;     // quantity<common_unit<yard_pound::mile, si::kilo_<si::metre>>{}, int>
+quantity q1 = 1 * km + 1 * mi;     // quantity<common_unit<si::kilo_<si::metre>, yard_pound::mile>{}, int>
 quantity q2 = 1. * rad + 1. * deg; // quantity<common_unit<si::degree, si::radian>{}, double>
 ```
 
@@ -486,3 +486,6 @@ quantity angle = isq::angular_measure(1. * deg) + isq::angular_measure(1. * perc
 
     A user should never explicitly instantiate a `common_unit` class template. The library's
     framework will do it based on the provided quantity equation.
+
+The rules that pick the members of a common unit and their order are in
+[Common Quantities and Units](../advanced_topics/common_quantities_and_units.md).
