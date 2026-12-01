@@ -156,11 +156,11 @@ template<std::intmax_t Num, std::intmax_t Den = 1, auto R, typename Rep>
       // An unsigned type is never negative, and MSVC rejects a unary minus on one (C4146).
       if constexpr (reduced.den != 1 && reduced.den % 2 != 0 && !std::is_unsigned_v<Rep>) {
         if (!detail::value_is_non_negative(base)) {
-          const Rep magnitude = static_cast<Rep>(pow(-base, exponent));
+          const Rep power_of_abs = static_cast<Rep>(pow(-base, exponent));
           if constexpr (reduced.num % 2 != 0)
-            return static_cast<Rep>(-magnitude);
+            return static_cast<Rep>(-power_of_abs);
           else
-            return magnitude;
+            return power_of_abs;
         }
       }
       return static_cast<Rep>(pow(base, exponent));
