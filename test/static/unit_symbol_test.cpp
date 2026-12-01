@@ -26,6 +26,7 @@
 #include <mp-units/systems/iau.h>
 #include <mp-units/systems/iec.h>
 #include <mp-units/systems/si.h>
+#include <mp-units/systems/usc.h>
 #include <mp-units/systems/yard_pound.h>
 #ifdef MP_UNITS_IMPORT_STD
 import std;
@@ -226,6 +227,13 @@ static_assert(unit_symbol(detail::find_common_reference(kilo<metre> / hour, metr
 static_assert(unit_symbol(detail::find_common_reference(kilo<metre> / hour, metre / second) * second) ==
               "[(1/5 km/h), (1/18 m/s)] s");
 static_assert(unit_symbol(detail::find_common_reference(radian, degree)) == "[(1/π°), (1/180 rad)]");
+// members print in ascending magnitude, whatever their names
+static_assert(unit_symbol(detail::find_common_reference(degree_Celsius, usc::degree_Fahrenheit)) ==
+              "[(1/5 °F), (1/9 °C)]");
+static_assert(unit_symbol(detail::find_common_reference(usc::degree_Fahrenheit, degree_Celsius)) ==
+              "[(1/5 °F), (1/9 °C)]");
+// two equivalent members print as themselves
+static_assert(unit_symbol(detail::find_common_reference(iec::byte, iec::octet)) == "[B, o]");
 
 // derived units
 static_assert(unit_symbol(one) == "");  // NOLINT(readability-container-size-empty)

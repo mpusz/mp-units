@@ -83,11 +83,12 @@ theme:
     text: Roboto
     code: Roboto Mono
 
-# A broken link still builds a page, so it is found by a reader rather than by CI. Only
-# `links.not_found` warns by default; a dead `#fragment` and a link ProperDocs cannot resolve
-# are reported at INFO, which is why they accumulated through green builds. Raised to
-# warnings, `properdocs build --strict` rejects them - see the `link-check` job in
-# `.github/workflows/documentation.yml`.
+# A broken link still builds a page, so it is found by a reader rather than by CI. ProperDocs
+# reports most of these checks at INFO by default (a dead `#fragment`, a link it cannot resolve,
+# a page missing from `nav`), and `properdocs build --strict` acts only on warnings, which is why
+# they accumulated through green builds. Every check below is set to `warn`, also where that is
+# the default, so the `link-check` job in `.github/workflows/documentation.yml` rejects all of
+# them.
 # The API reference is reached through its namespace listings, not the sidebar: the
 # hook splices the namespace pages into `nav` and leaves the ~4800 symbol pages out
 # on purpose. ProperDocs cannot tell a deliberate omission from an oversight, so without
@@ -96,7 +97,12 @@ not_in_nav: |
   /reference/api_reference/mrdocs/**
 
 validation:
+  nav:
+    omitted_files: warn
+    not_found: warn
+    absolute_links: warn
   links:
+    not_found: warn
     anchors: warn
     absolute_links: warn
     unrecognized_links: warn
@@ -221,6 +227,8 @@ nav:
           - "Bounded Quantity Points": tutorials/affine_space/bounded_quantity_points.md
           - "Custom Contract Handlers": tutorials/affine_space/custom_contract_handlers.md
           - "Frame Projections": tutorials/affine_space/frame_projections.md
+      - "Measurement Uncertainty":
+          - "Uncertainty Propagation": tutorials/measurement_uncertainty/uncertainty_propagation.md
   - User's Guide:
       - User's Guide: users_guide/index.md
       - Terms and Definitions: users_guide/terms_and_definitions.md
@@ -253,6 +261,7 @@ nav:
       - Advanced Topics:
           - Representation Types: users_guide/advanced_topics/representation_types.md
           - Quantity Specification Conversions: users_guide/advanced_topics/quantity_spec_conversions.md
+          - Common Quantities and Units: users_guide/advanced_topics/common_quantities_and_units.md
           - Type Introspection: users_guide/advanced_topics/type_introspection.md
           - Concepts: users_guide/advanced_topics/concepts.md
   - Workshops:
@@ -309,6 +318,7 @@ nav:
           - capacitor_time_curve: examples/capacitor_time_curve.md
           - hw_voltage: examples/hw_voltage.md
           - weighing_the_earth: examples/weighing_the_earth.md
+          - final_glide_uncertainty: examples/final_glide_uncertainty.md
           - currency: examples/currency.md
           - trade_execution: examples/trade_execution.md
           - strong_angular_quantities: examples/strong_angular_quantities.md

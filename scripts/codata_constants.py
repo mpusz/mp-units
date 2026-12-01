@@ -926,7 +926,7 @@ def emit_adjustment(
             lines += [
                 f"inline constexpr struct {ident} final :",
                 f"    named_constant<{symbol_expr(ident)}, {definition},"
-                f" standard_uncertainty{{{unc}}}> {{}} {ident};",
+                f" uncertainty{{{unc}}}> {{}} {ident};",
             ]
         entry.lines = lines
         add(entry)
@@ -1084,7 +1084,7 @@ UMBRELLA_HEADER = LICENSE + """\
 // for constants that most of them never name.
 //
 // Measured constants declare the absolute standard uncertainty exactly as the table
-// publishes it (`standard_uncertainty`); exact-by-definition values printed by NIST as
+// publishes it (`uncertainty`); exact-by-definition values printed by NIST as
 // truncated non-terminating decimals ("...") are defined by their exact symbolic
 // relation instead, so nothing in these headers is rounded by us. Rows that restate a
 // constant in other units ("... in MeV", "energy equivalent", unit relationships) are
@@ -1440,8 +1440,8 @@ def verify(files: dict[str, str]) -> list[str]:
             unc_expr = None
             if len(parts) > 2:
                 inner = parts[2]
-                assert inner.startswith("standard_uncertainty{") and inner.endswith("}")
-                unc_expr = inner[len("standard_uncertainty{") : -1]
+                assert inner.startswith("uncertainty{") and inner.endswith("}")
+                unc_expr = inner[len("uncertainty{") : -1]
             row = rows.get(ident)
             if row is None:
                 errors.append(f"{adjustment}: no table row found for {ident}")

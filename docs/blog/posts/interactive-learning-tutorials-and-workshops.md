@@ -99,7 +99,7 @@ Where to start depends on what you already know:
 
 ### For Beginners
 
-1. Start with [Tutorials](../../tutorials/index.md): complete all 17 lessons (~4 hours)
+1. Start with [Tutorials](../../tutorials/index.md): complete all 18 lessons (~4.5 hours)
 2. Try the [Foundation Workshops](../../workshops/index.md): practice refactoring patterns
 3. Explore [Examples](../../examples/index.md): study complete applications
 4. Dive into specific topics in the [User's Guide](../../users_guide/index.md) as needed
@@ -121,7 +121,7 @@ Where to start depends on what you already know:
 
 ## Tutorials
 
-The **17 step-by-step tutorials** (~4 hours in total) start at "Hello World" and cover
+The **18 step-by-step tutorials** (~4.5 hours in total) start at "Hello World" and cover
 the core features of the library. Each tutorial is meant to:
 
 - **Build progressively**: each lesson builds on the previous one
@@ -184,6 +184,16 @@ The distinction between points and quantities:
 !!! success "Who it is for"
 
     Anyone working with temperatures, timestamps, GPS coordinates, or any absolute measurements.
+
+#### 5. Measurement Uncertainty (~25 minutes)
+
+Values that carry their uncertainty through a calculation:
+
+- [**Uncertainty Propagation**](../../tutorials/measurement_uncertainty/uncertainty_propagation.md): propagate uncertainties, and keep them right when one measurement is used more than once
+
+!!! success "Who it is for"
+
+    Anyone computing with measured values: lab and test engineers, and anyone who has to say how far a result can be trusted.
 
 
 ## Workshops

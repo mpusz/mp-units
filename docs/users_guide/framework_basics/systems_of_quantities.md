@@ -243,7 +243,8 @@ ISO 80000 states that _width_ and _height_ are quantities of the same kind; ther
 If we take the above for granted, the only reasonable result of `1 * width + 1 * height` is
 `2 * length`, where the result of `length` is known as a **common quantity** type.
 A result of such an equation is always the first common node in a hierarchy tree of the same
-kind. For example:
+kind (the full rules, including derived quantities and kinds, are in
+[Common Quantities and Units](../advanced_topics/common_quantities_and_units.md)). For example:
 
 ```cpp
 static_assert((isq::width(1 * m) + isq::height(1 * m)).quantity_spec == isq::length);

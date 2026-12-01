@@ -29,6 +29,12 @@
 // at global scope, so that one name sorts before `mp_units::isq` and the other after it
 QUANTITY_SPEC(aaa_isq_test_climb, mp_units::isq::height / mp_units::isq::time);
 QUANTITY_SPEC(zzz_isq_test_climb, mp_units::isq::height / mp_units::isq::time);
+// twins for the common quantity specification: equal-length names, one sorting before
+// `mp_units::isq` and one after, so that no tie-break on a type name can hide behind them
+QUANTITY_SPEC(aaa_isq_test_area, pow<2>(mp_units::isq::length));
+QUANTITY_SPEC(zzz_isq_test_area, pow<2>(mp_units::isq::length));
+QUANTITY_SPEC(aaa_isq_test_volu, pow<3>(mp_units::isq::length));
+QUANTITY_SPEC(zzz_isq_test_volu, pow<3>(mp_units::isq::length));
 
 namespace {
 
@@ -928,6 +934,59 @@ static_assert(utility::explicitly_convertible(inverse(isq::speed * ::aaa_isq_tes
 static_assert(utility::explicitly_convertible(inverse(isq::speed * ::zzz_isq_test_climb),
                                               inverse(width_by_height_rate)));
 
+// the common quantity specification never depends on a name or on the argument order, and both
+// operands always reach it implicitly
+template<auto Q1, auto Q2, auto R>
+concept common_quantity_spec_is =
+  requires { detail::find_common_quantity_spec(Q1, Q2); } && (detail::find_common_quantity_spec(Q1, Q2) == R) &&
+  (detail::find_common_quantity_spec(Q2, Q1) == R) && utility::implicitly_convertible(Q1, R) &&
+  utility::implicitly_convertible(Q2, R);
+template<auto T1, auto T2>
+concept no_common_quantity_spec = requires {
+  requires !requires { detail::find_common_quantity_spec(T1, T2); };
+  requires !requires { detail::find_common_quantity_spec(T2, T1); };
+};
+
+// two interconvertible derived forms fold toward each other: `N * eq(M)` and `eq(N) * M` meet at
+// `N * M`, whichever side of `mp_units::isq` the names sort on
+static_assert(
+  common_quantity_spec_is<::aaa_isq_test_area * pow<3>(isq::length), pow<2>(isq::length) * ::aaa_isq_test_volu,
+                          ::aaa_isq_test_area* ::aaa_isq_test_volu>);
+static_assert(
+  common_quantity_spec_is<::zzz_isq_test_area * pow<3>(isq::length), pow<2>(isq::length) * ::zzz_isq_test_volu,
+                          ::zzz_isq_test_area* ::zzz_isq_test_volu>);
+// a named root against its own equation is the root, in both argument orders and for both names
+static_assert(common_quantity_spec_is<::aaa_isq_test_climb, isq::height / isq::duration, ::aaa_isq_test_climb>);
+static_assert(common_quantity_spec_is<::zzz_isq_test_climb, isq::height / isq::duration, ::zzz_isq_test_climb>);
+// a result one operand reaches only explicitly is no result: the angle carried by
+// `phase_coefficient` and the `storage_capacity` carried by `signal_energy_per_binary_digit` would
+// be dropped by the kind root
+static_assert(
+  no_common_quantity_spec<isq::phase_coefficient * isq::path_length, isq::propagation_coefficient * isq::length>);
+static_assert(no_common_quantity_spec<isq::signal_energy_per_binary_digit, isq::Fermi_energy>);
+static_assert(no_common_quantity_spec<isq::angular_impulse, isq::energy * isq::time>);
+// the engine expands the deeper side first, so `moment_of_force * time` reaches `action` (both
+// expand to `mass * length² / time`) although it never reaches `energy * time` (a torque is no
+// energy). The common specification follows the engine: `action`
+static_assert(utility::implicitly_convertible(isq::moment_of_force * isq::time, isq::action));
+static_assert(!utility::explicitly_convertible(isq::moment_of_force * isq::time, isq::energy* isq::time));
+static_assert(common_quantity_spec_is<isq::action, isq::moment_of_force * isq::time, isq::action>);
+// the kind root of a derived operand can be more specific than a named ancestor of the other
+static_assert(common_quantity_spec_is<isq::area * isq::displacement_current_density, isq::magnetic_tension,
+                                      isq::area * isq::electric_current_density>);
+// a named ancestor reached through an equation beats the kind root
+static_assert(common_quantity_spec_is<isq::potential_energy, isq::force * isq::displacement, isq::mechanical_energy>);
+// two interconvertible derived forms that neither fold into each other nor differ in depth sum or
+// factor count meet at their expansion
+static_assert(common_quantity_spec_is<isq::duration * isq::electromagnetism_power, isq::force * isq::displacement,
+                                      isq::mass * pow<2>(isq::length) / pow<2>(isq::duration)>);
+// a shared factor with a fractional exponent is not canceled by the join (`sqrt(n * p)` against
+// `n` meets at the kind root, not at `n^½ * number_density^½`), an integral one is
+static_assert(common_quantity_spec_is<pow<1, 2>(isq::electron_density* isq::hole_density), isq::electron_density,
+                                      isq::number_density>);
+static_assert(
+  common_quantity_spec_is<isq::arc_length / isq::radius, isq::area / pow<2>(isq::radius), isq::length / isq::radius>);
+
 // The kind boundary lowers every verdict of the tree rule and of the kind rules, so a declared kind
 // carried only by an equation is never dropped or gained implicitly. A child whose equation lacks
 // its parent's angle is reached from the parent, or from a kind of it, and reaches the parent, only
@@ -956,6 +1015,13 @@ static_assert(!utility::castable(pow<2>(angled_ratio), pow<2>(solid_angled_ratio
 static_assert(utility::castable(plain_ratio, angled_ratio));
 static_assert(!utility::explicitly_convertible(plain_ratio, angled_ratio));
 static_assert(utility::castable(pow<2>(plain_ratio), pow<2>(angled_ratio)));
+// no common quantity specification either: `dimensionless`, their only shared ancestor and kind root,
+// is reached by `plain_ratio` but only explicitly by a sibling that carries a declared kind, and a
+// candidate one operand converts to only explicitly is never the result (engine note §9 item 12)
+static_assert(no_common_quantity_spec<angled_ratio, solid_angled_ratio>);
+static_assert(no_common_quantity_spec<plain_ratio, angled_ratio>);
+static_assert(no_common_quantity_spec<pow<2>(plain_ratio), pow<2>(angled_ratio)>);
+static_assert(no_common_quantity_spec<angled_ratio * isq::mass, solid_angled_ratio * isq::mass>);
 static_assert(utility::explicitly_convertible(turn_rate_kind, isq::angular_velocity));
 static_assert(!utility::implicitly_convertible(turn_rate_kind, isq::angular_velocity));
 static_assert(utility::explicitly_convertible(isq::angular_velocity, turn_rate_kind));

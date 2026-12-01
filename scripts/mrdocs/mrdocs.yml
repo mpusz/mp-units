@@ -123,9 +123,11 @@ warn-if-undocumented: false
 warn-no-paramdoc: false
 warn-if-undoc-enum-val: false
 
-## Left on deliberately: these catch a comment that is wrong rather than one
-## that is absent.  `warn-if-doc-error` is currently reporting an unclosed
-## <table> in libstdc++'s <bits/random.h>, which the `random.h` wrappers
-## derive from. There is no way to limit warnings to the configured `input`,
-## so that one is noise we carry.
+## A comment that is wrong fails the build rather than reaching the site: a `@param` naming
+## no parameter, an `@ref` to nothing, a malformed comment, or a key this MrDocs version does
+## not know. A warning among the rest of a docs build's output is a warning nobody reads.
+warn-if-doc-error: true
+warn-broken-ref: true
+warn-unknown-config-keys: true
+warn-as-error: true
 log-level: info

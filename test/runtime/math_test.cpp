@@ -491,6 +491,13 @@ TEST_CASE("math operations", "[math]")
       REQUIRE(hypot(2 * isq::length[km], 6 * isq::length[km], 3000 * isq::length[m]) == 7000 * isq::length[m]);
       REQUIRE(hypot(2 * isq::length[km], 3000 * isq::length[m], 6 * isq::length[km]) == 7000 * isq::length[m]);
       REQUIRE(hypot(3000 * isq::length[m], 2 * isq::length[km], 6 * isq::length[km]) == 7000 * isq::length[m]);
+      // `km` strictly divides `2 km`, which is dropped before `2 km` and `3 m` could give way to `m`
+      using km_and_3_m =
+        decltype(hypot(1. * isq::length[km], 1. * isq::length[mag<2> * km], 1. * isq::length[mag<3> * m]));
+      STATIC_REQUIRE(std::is_same_v<decltype(hypot(1. * isq::length[mag<2> * km], 1. * isq::length[mag<3> * m],
+                                                   1. * isq::length[km])),
+                                    km_and_3_m>);
+      STATIC_REQUIRE(km_and_3_m::unit != si::metre);
     }
   }
 
