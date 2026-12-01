@@ -206,20 +206,10 @@ jobs:
       - name: Install Conan dependencies
         shell: bash
         run: |
-          # A source archive sometimes arrives corrupted on a runner, and Conan checks its hash only
-          # after its download retries are spent (`fmt-12.2.0.zip` failed in about one job per run).
-          # Retry the install for that failure alone; any other error fails the step at once.
-          set -o pipefail
-          for attempt in 1 2 3; do
-            if conan install . -b missing ${{ matrix.conan-settings }} \
-                            -c tools.cmake.cmaketoolchain:generator="Ninja Multi-Config" -c user.mp-units.build:all=True \
-                            ${{ matrix.conan-args }} 2>&1 | tee conan-install.log; then
-              exit 0
-            fi
-            grep -q "hash failed for" conan-install.log || exit 1
-            echo "::warning::a source download failed its checksum (attempt ${attempt}), retrying"
-          done
-          exit 1
+          bash .github/scripts/retry_on_checksum.sh \
+          conan install . -b missing ${{ matrix.conan-settings }} \
+                          -c tools.cmake.cmaketoolchain:generator="Ninja Multi-Config" -c user.mp-units.build:all=True \
+                          ${{ matrix.conan-args }}
       - name: Print tool versions
         if: matrix.toolchain.compiler.type == 'MSVC'
         shell: cmd
