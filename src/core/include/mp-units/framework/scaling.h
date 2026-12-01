@@ -37,8 +37,11 @@ import std;
 #else
 #include <concepts>
 #include <cstdint>
+#include <cstdlib>
 #include <limits>
+#include <optional>
 #include <type_traits>
+#include <utility>
 #endif
 #endif
 
@@ -55,18 +58,22 @@ namespace detail {
 // `true` below, because silent wrapping is exactly what `silent_cast` promises its callers.
 //
 // Total, so the `silent_cast` check reads the same whether or not the pair of types can be compared
-// at all. `value < max + 1` rather than `value <= max` because `static_cast<From>(max)`
-// generally is not `max`: for every two's-complement width it rounds up to the next power of two,
-// which is exactly the first value that does not fit, and adding one at that magnitude is a no-op.
-// `lowest` needs no such care - it is already a power of two and converts exactly. `bool` is
-// excluded because converting any finite value to it is well defined.
+// at all. The conversion truncates first, so the bounds are those of the truncated value:
+// `value < max + 1` and `value > lowest - 1`. `static_cast<From>(max)` generally is not `max`: for
+// a two's-complement width beyond the digits of `From` it rounds up to the next power of two, which
+// is exactly the first value that does not fit, and adding one at that magnitude is a no-op.
+// `lowest` converts exactly, but `lowest - 1` may round back to `lowest` (an `int64_t` in a
+// `double`), and then no value lies between the two, so `lowest` itself is accepted separately. A
+// NaN fails both comparisons. `bool` is excluded because converting any finite value to it is well
+// defined.
 template<typename To, typename From>
 [[nodiscard]] constexpr bool value_fits_in(const From& value)
 {
-  if constexpr (std::is_floating_point_v<From> && std::is_integral_v<To> && !std::is_same_v<To, bool>)
-    return value >= static_cast<From>(std::numeric_limits<To>::lowest()) &&
+  if constexpr (std::is_floating_point_v<From> && std::is_integral_v<To> && !std::is_same_v<To, bool>) {
+    const From lowest = static_cast<From>(std::numeric_limits<To>::lowest());
+    return (value > lowest - From{1} || value == lowest) &&
            value < static_cast<From>(std::numeric_limits<To>::max()) + From{1};
-  else
+  } else
     return true;
 }
 
@@ -232,15 +239,18 @@ template<rounding_mode Mode, typename T, typename D>
  * as ties-to-even.
  */
 template<rounding_mode Mode, std::floating_point T>
+  requires(std::numeric_limits<T>::digits <= 128)
 [[nodiscard]] constexpr T round_fp(T value)
 {
-  // all values with a magnitude at or above this threshold are integral (their ULP is >= 1),
-  // and every value below it fits into `std::int64_t` (the threshold never exceeds 2^63)
+  // in an IEEE format, all values with a magnitude at or above this threshold are integral (their ULP
+  // is >= 1), and every value below it fits into `whole_int`: 2^63 for a type of up to 64 digits, and
+  // 2^127 for a wider one such as `std::float128_t`
+  using whole_int = conditional<(std::numeric_limits<T>::digits <= 64), std::int64_t, int128_t>;
   constexpr T integral_threshold = int_power<T>(2, std::numeric_limits<T>::digits - 1);
   if (!(value < integral_threshold && value > -integral_threshold)) return value;
   // `whole` and `lower` rather than `trunc` and `floor`, which would shadow the `mp_units::floor`
   // and `std::trunc`/`std::floor` function templates (MSVC C4459)
-  const T whole = static_cast<T>(static_cast<std::int64_t>(value));
+  const T whole = static_cast<T>(static_cast<whole_int>(value));
   if constexpr (Mode == rounding_mode::truncated)
     return whole;
   else if constexpr (Mode == rounding_mode::rounded_down)
@@ -252,10 +262,25 @@ template<rounding_mode Mode, std::floating_point T>
     const T frac = value - lower;
     if (frac > T{0.5}) return lower + T{1};
     if (frac < T{0.5}) return lower;
-    const bool is_odd = static_cast<T>(static_cast<std::int64_t>(lower / T{2})) * T{2} != lower;
+    const bool is_odd = static_cast<T>(static_cast<whole_int>(lower / T{2})) * T{2} != lower;
     return is_odd ? lower + T{1} : lower;
   }
 }
+
+// `true` if `To` and `From` are standard floating-point types and `To` has more digits
+template<typename To, typename From>
+constexpr bool more_precise_floating_point = std::floating_point<To> && std::floating_point<From> &&
+                                             (std::numeric_limits<To>::digits > std::numeric_limits<From>::digits);
+
+// `true` if the numerator and the denominator of the rational magnitude M are both exact in `T`
+template<auto M, typename T>
+constexpr bool exact_rational_factor = [] {
+  constexpr std::optional<std::uintmax_t> num = try_get_value<std::uintmax_t>(numerator(M));
+  constexpr std::optional<std::uintmax_t> den = try_get_value<std::uintmax_t>(denominator(M));
+  constexpr int digits = std::numeric_limits<T>::digits < 63 ? std::numeric_limits<T>::digits : 63;
+  constexpr std::uintmax_t limit = std::uintmax_t{1} << digits;
+  return num.has_value() && den.has_value() && *num <= limit && *den <= limit;
+}();
 
 template<auto M, typename T>
 [[nodiscard]] constexpr auto scale_fp(const T& v)
@@ -277,6 +302,21 @@ template<auto M, typename T>
     // in the wrapper's representable range.
     constexpr element_t div = detail::silent_cast<element_t>(get_value<long double>(pow<-1>(M)));
     return v / div;
+  } else if constexpr (std::floating_point<element_t> && !is_integral(M) && is_rational(M)) {
+    // nested rather than one more `&&`: a condition instantiates every operand it names
+    if constexpr (!exact_rational_factor<M, element_t>) {
+      constexpr element_t ratio = detail::silent_cast<element_t>(get_value<long double>(M));
+      return v * ratio;
+    } else {
+      // M is p/q with neither a whole number nor the inverse of one (1609344 m are exactly 1000 mi,
+      // a factor of 125/201168). `v * p / q` rounds the division only, as `std::chrono::duration_cast`
+      // does, and so gives the correctly rounded result wherever `v * p` is exact and finite.
+      // Multiplying by the rounded ratio would round twice and can miss a whole number that is the
+      // exact result.
+      constexpr element_t num = static_cast<element_t>(*try_get_value<std::uintmax_t>(numerator(M)));
+      constexpr element_t den = static_cast<element_t>(*try_get_value<std::uintmax_t>(denominator(M)));
+      return v * num / den;
+    }
   } else {
     constexpr element_t ratio = detail::silent_cast<element_t>(get_value<long double>(M));
     return v * ratio;
@@ -292,36 +332,270 @@ constexpr decltype(auto) as_element(const T& value)
     return value;
 }
 
-template<auto M, rounding_mode Mode, typename T>
+// A standard integral type other than `bool` of at most 64 bits. The integer scaling below is written for
+// these directly, in their own width or in a 64-bit intermediate, so that a factor small enough for that
+// avoids a 128-bit division, which compilers emit as a library call such as `__divti3`.
+template<typename T>
+concept NarrowStdInteger = std::integral<T> && !std::is_same_v<T, bool> && (sizeof(T) <= sizeof(std::int64_t));
+
+// The type the integer scaling of a `From` into a `To` computes in: the wider of the two, with the signedness
+// of `From` when that is the one widened, so that a negative value wraps into an unsigned destination
+template<typename From, typename To>
+using integer_scaling_t =
+  conditional<!NarrowStdInteger<To> || sizeof(To) <= sizeof(From), std::type_identity<From>,
+              conditional<std::is_signed_v<From>, std::make_signed<To>, std::type_identity<To>>>::type;
+
+// `quot` and `rem` are the quotient truncated towards zero and the remainder of a division by `Div`;
+// returns the quotient rounded according to `Mode`
+template<rounding_mode Mode, std::uintmax_t Div, typename T>
+[[nodiscard]] constexpr T round_truncated_quotient(T quot, T rem)
+{
+  // the adjustments are formed from comparisons rather than branched on, because the rounding direction
+  // depends on run-time data
+  if constexpr (Mode == rounding_mode::truncated)
+    return quot;
+  else if constexpr (Mode == rounding_mode::rounded_down) {
+    if constexpr (std::is_signed_v<T>)
+      return T(quot - T(rem < 0));
+    else
+      return quot;
+  } else if constexpr (Mode == rounding_mode::rounded_up)
+    return T(quot + T(rem > 0));
+  else {  // rounding_mode::rounded (to nearest, ties to even)
+    const T abs_rem = [&] {
+      if constexpr (std::is_signed_v<T>)
+        return rem < 0 ? T(-rem) : rem;
+      else
+        return rem;
+    }();
+    // `abs_rem > Div / 2` as `abs_rem > Div - abs_rem`, exact for an odd `Div`
+    const T complement = T(static_cast<T>(Div) - abs_rem);
+    const bool away = (abs_rem > complement) | ((abs_rem == complement) & ((quot & 1) != 0));
+    if constexpr (std::is_signed_v<T>)
+      return T(quot + (rem < 0 ? T(-T(away)) : T(away)));
+    else
+      return T(quot + T(away));
+  }
+}
+
+// `quot_floor` and `frac` are the quotient rounded towards negative infinity and the remainder, in
+// [0, Div), of a division by `Div`, and `negative` tells whether the exact quotient is below zero;
+// returns the quotient rounded according to `Mode`. `quot_floor` may have wrapped on the way, so the
+// sign is passed in rather than read from it, and the increment wraps too, as the narrowing of a
+// result that does not fit does.
+template<rounding_mode Mode, std::uintmax_t Div, typename T, typename F>
+[[nodiscard]] constexpr T round_floored_quotient(T quot_floor, F frac, [[maybe_unused]] bool negative)
+{
+  const auto plus = [&](bool step) {
+    return static_cast<T>(static_cast<std::make_unsigned_t<T>>(quot_floor) + static_cast<unsigned>(step));
+  };
+  if constexpr (Mode == rounding_mode::rounded_down)
+    return quot_floor;
+  else if constexpr (Mode == rounding_mode::rounded_up)
+    return plus(frac != 0);
+  else if constexpr (Mode == rounding_mode::truncated)
+    return plus((frac != 0) & negative);
+  else {  // rounding_mode::rounded (to nearest, ties to even)
+    const F complement = static_cast<F>(Div) - frac;
+    return plus((frac > complement) | ((frac == complement) & ((quot_floor & 1) != 0)));
+  }
+}
+
+// The smallest integer `v` for which `v * Mul + Add` is not negative, `ceil(-Add / Mul)`: comparing a
+// value against it gives the sign of the exact scaled value without forming it
+template<std::uintmax_t Mul, std::intmax_t Add>
+[[nodiscard]] consteval std::intmax_t non_negative_threshold()
+{
+  // -Add is representable: `narrow_integer_strategy` bounds |Add| by the maximum of `std::int64_t`
+  const std::intmax_t neg_add = -Add;
+  if (Mul > static_cast<std::uintmax_t>(std::numeric_limits<std::intmax_t>::max())) return neg_add > 0 ? 1 : 0;
+  const auto mul = static_cast<std::intmax_t>(Mul);
+  const std::intmax_t quot = neg_add / mul;
+  return quot + (neg_add % mul > 0 ? 1 : 0);
+}
+
+// How `scale_narrow_integer` computes `(value * Mul + Add) / Div` in `C`, or 0 when no way below is exact.
+// Every intermediate that is not allowed to wrap is shown here to fit in `std::int64_t`.
+//   1: `Div` divides `Mul`: `value * (Mul / Div)` plus the whole part of `Add / Div`, with the
+//      fractional part of `Add / Div` a constant (a plain multiplication when `Add` is zero)
+//   2: a pure divisor: one division of `value`, which never leaves its own type
+//   3: a value of up to 32 bits: the numerator formed exactly in `std::int64_t`, then divided once
+//   4: `value` split into `quot * Div + rem` first, so that only `rem * Mul + Add` is divided
+template<std::uintmax_t Mul, std::intmax_t Add, std::uintmax_t Div, typename C>
+[[nodiscard]] consteval int narrow_integer_strategy()
+{
+  using promoted = decltype(+C{});
+  constexpr auto int64_max = static_cast<std::uintmax_t>(std::numeric_limits<std::int64_t>::max());
+  const std::uintmax_t abs_add =
+    Add < 0 ? static_cast<std::uintmax_t>(-(Add + 1)) + 1u : static_cast<std::uintmax_t>(Add);
+  if (Mul == 0 || Div == 0 || Div > int64_max || abs_add > int64_max) return 0;
+  if (Mul % Div == 0) return 1;
+  if (Mul == 1 && Add == 0 && Div <= static_cast<std::uintmax_t>(std::numeric_limits<promoted>::max())) return 2;
+  const std::uintmax_t max_abs_value = std::is_signed_v<C>
+                                         ? static_cast<std::uintmax_t>(std::numeric_limits<C>::max()) + 1u
+                                         : static_cast<std::uintmax_t>(std::numeric_limits<C>::max());
+  if (sizeof(C) <= sizeof(std::int32_t) && Mul <= (int64_max - abs_add) / max_abs_value) return 3;
+  if (Div <= static_cast<std::uintmax_t>(std::numeric_limits<promoted>::max()) &&
+      Div - 1 <= (int64_max - abs_add) / Mul)
+    return 4;
+  return 0;
+}
+
+// `(value * Mul + Add) / Div` rounded once according to `Mode`, for a strategy that
+// `narrow_integer_strategy` found. A result that does not fit `C` wraps.
+template<std::uintmax_t Mul, std::intmax_t Add, std::uintmax_t Div, rounding_mode Mode, NarrowStdInteger C>
+[[nodiscard]] constexpr C scale_narrow_integer(C value)
+{
+  constexpr int strategy = narrow_integer_strategy<Mul, Add, Div, C>();
+  using promoted = decltype(+value);
+  // the products that may only overflow when the result does not fit wrap in the unsigned type instead
+  using wrapping = std::make_unsigned_t<promoted>;
+  // a `constexpr` variable rather than the call in place: in this function template Clang 16 can emit
+  // an immediate invocation inside a run-time expression as a call to a function it never defines
+  [[maybe_unused]] constexpr std::intmax_t threshold = non_negative_threshold<Mul, Add>();
+  if constexpr (strategy == 1) {
+    constexpr auto div = static_cast<std::intmax_t>(Div);
+    constexpr std::intmax_t add_quot = Add / div - (Add % div < 0 ? 1 : 0);
+    constexpr std::intmax_t add_rem = Add - (add_quot * div);
+    const auto quot_floor = static_cast<C>((static_cast<wrapping>(value) * static_cast<wrapping>(Mul / Div)) +
+                                           static_cast<wrapping>(add_quot));
+    return round_floored_quotient<Mode, Div>(quot_floor, add_rem, std::cmp_less(value, threshold));
+  } else if constexpr (strategy == 2) {
+    constexpr auto div = static_cast<promoted>(Div);
+    return static_cast<C>(
+      round_truncated_quotient<Mode, Div>(static_cast<promoted>(value / div), static_cast<promoted>(value % div)));
+  } else if constexpr (strategy == 3) {
+    constexpr auto div = static_cast<std::int64_t>(Div);
+    const std::int64_t num =
+      (static_cast<std::int64_t>(value) * static_cast<std::int64_t>(Mul)) + static_cast<std::int64_t>(Add);
+    return static_cast<C>(round_truncated_quotient<Mode, Div>(num / div, num % div));
+  } else {
+    static_assert(strategy == 4);
+    constexpr auto div = static_cast<promoted>(Div);
+    constexpr auto div64 = static_cast<std::int64_t>(Div);
+    const promoted quot = value / div;
+    const std::int64_t tail =
+      (static_cast<std::int64_t>(value % div) * static_cast<std::int64_t>(Mul)) + static_cast<std::int64_t>(Add);
+    std::int64_t tail_quot = tail / div64;
+    std::int64_t tail_rem = tail % div64;
+    if (tail_rem < 0) {
+      --tail_quot;
+      tail_rem += div64;
+    }
+    const auto quot_floor =
+      static_cast<C>((static_cast<wrapping>(quot) * static_cast<wrapping>(Mul)) + static_cast<wrapping>(tail_quot));
+    return round_floored_quotient<Mode, Div>(quot_floor, tail_rem, std::cmp_less(value, threshold));
+  }
+}
+
+// `value` as `T`, which has to hold it
+template<typename T>
+[[nodiscard]] consteval T integer_constant_as(std::uintmax_t value)
+{
+  if constexpr (integer_rep_width_v<T> <= 64)
+    if (!std::in_range<T>(value)) std::abort();  // the constant does not fit the scaling type
+  return static_cast<T>(value);
+}
+
+template<typename T>
+[[nodiscard]] consteval T integer_constant_as(std::intmax_t value)
+{
+  if constexpr (integer_rep_width_v<T> <= 64)
+    if (!std::in_range<T>(value)) std::abort();  // the constant does not fit the scaling type
+  return static_cast<T>(value);
+}
+
+// `(value * Mul + Add) / Div` rounded according to `Mode` through the operators of `T` and a factor of
+// `wider_int_for` its element type. This is the path for a wrapper (`safe_int` checks the arithmetic,
+// `cartesian_vector` applies it element-wise) and for a 128-bit integer.
+template<std::uintmax_t Mul, std::intmax_t Add, std::uintmax_t Div, rounding_mode Mode, typename T>
+[[nodiscard]] constexpr auto scale_wider_integer(const T& value)
+{
+  using wider_t = wider_int_for<value_type_t<T>>;
+  // `constexpr` variables rather than the calls in place, for Clang 16 (see `scale_narrow_integer`)
+  constexpr wider_t mul = integer_constant_as<wider_t>(Mul);
+  [[maybe_unused]] constexpr wider_t add = integer_constant_as<wider_t>(Add);
+  [[maybe_unused]] constexpr wider_t div = integer_constant_as<wider_t>(Div);
+  // the product is formed also for a factor of one: it is what widens a wrapper (`safe_int<int>` times
+  // `std::int64_t` is a `safe_int<std::int64_t>`), which the destination may need to be constructed from
+  const auto scaled_numerator = [&] {
+    if constexpr (Add == 0)
+      return value * mul;
+    else
+      return value * mul + add;
+  };
+  if constexpr (Div == 1)
+    return scaled_numerator();
+  else if constexpr (Mul == 1 && Add == 0)
+    return div_round<Mode>(value, div);
+  else
+    return div_round<Mode>(scaled_numerator(), div);
+}
+
+// `(value * Mul + Add) / Div` rounded once according to `Mode`, computed in a type that holds the result
+// in `To`: for a number this is the conversion of a unit (`Add` is zero) and of the origin of a point
+template<std::uintmax_t Mul, std::intmax_t Add, std::uintmax_t Div, rounding_mode Mode, typename To, typename T>
+[[nodiscard]] constexpr auto scale_affine_integer(const T& value)
+{
+  if constexpr (NarrowStdInteger<T> && NarrowStdInteger<To>) {
+    using compute_t = integer_scaling_t<T, To>;
+    if constexpr (narrow_integer_strategy<Mul, Add, Div, compute_t>() != 0)
+      return scale_narrow_integer<Mul, Add, Div, Mode>(static_cast<compute_t>(value));
+    else {
+      // a factor too large for every 64-bit way: `value * Mul + Add` is below 2^127 in magnitude for
+      // any 64-bit value, so it is formed in 128 bits, where `wider_int_for` the type itself (64 bits
+      // for a 32-bit value) could overflow
+      using wide_t = conditional<std::is_signed_v<compute_t>, int128_t, uint128_t>;
+      return scale_wider_integer<Mul, Add, Div, Mode>(static_cast<wide_t>(static_cast<compute_t>(value)));
+    }
+  } else
+    return scale_wider_integer<Mul, Add, Div, Mode>(value);
+}
+
+template<auto M, rounding_mode Mode, typename To, typename T>
 [[nodiscard]] constexpr auto scale_int(const T& v)
 {
   using element_t = value_type_t<T>;
-  using wider_t = wider_int_for<element_t>;
   static_assert(treat_as_integral<element_t>);
-  if constexpr (is_integral(M)) {
-    constexpr wider_t mul = get_value<wider_t>(M);
-    return v * mul;
-  } else if constexpr (is_integral(pow<-1>(M))) {
-    constexpr wider_t div = get_value<wider_t>(pow<-1>(M));
-    return div_round<Mode>(v, div);
-  } else if constexpr (is_integral(M * (denominator(M) / numerator(M)))) {
-    // M is a pure rational p/q (no irrational factors such as π).
-    // Use wider_t for the numerator to prevent intermediate overflow in v * num.
-    // The wider type propagates through the type's own operators:
-    // plain int widens via C++ promotion rules, safe_int widens via its
-    // checked operator* template, cartesian_vector widens element-wise, etc.
-    constexpr wider_t num = get_value<wider_t>(numerator(M));
-    constexpr element_t den = get_value<element_t>(denominator(M));
-    return div_round<Mode>(v * num, den);
+  if constexpr (is_rational(M)) {
+    constexpr std::optional<std::uintmax_t> num = try_get_value<std::uintmax_t>(numerator(M));
+    constexpr std::optional<std::uintmax_t> den = try_get_value<std::uintmax_t>(denominator(M));
+    if constexpr (num.has_value() && den.has_value()) {
+      return scale_affine_integer<*num, 0, *den, Mode, To>(v);
+    } else {
+      // a factor beyond `std::uintmax_t`, which only a 128-bit `wider_t` can still hold
+      using wider_t = wider_int_for<element_t>;
+      constexpr wider_t wide_num = get_value<wider_t>(numerator(M));
+      constexpr wider_t wide_den = get_value<wider_t>(denominator(M));
+      return div_round<Mode>(v * wide_num, wide_den);
+    }
   } else {
-    // M has irrational factors (e.g. π): use long double fixed-point approximation.
-    // fixed_point::scale operates on plain integers, so extract the scalar element.
-    static_assert(std::convertible_to<T, element_t>,
-                  "Scaling an integral-element wrapping type by an irrational magnitude factor "
-                  "is not supported; use a floating-point element type instead");
-    constexpr auto ratio = fixed_point<element_t>(get_value<long double>(M));
-    return ratio.template scale<Mode>(as_element(v));
+    // M has irrational factors (e.g. π): a fixed-point approximation of M scales a plain integer,
+    // in a type wide enough for the result (`ImplicitlyScalableIrrationally` rejects a wrapper that
+    // does not convert to its element type)
+    using compute_t = integer_scaling_t<element_t, value_type_t<To>>;
+    constexpr auto ratio = fixed_point<compute_t>(get_value<long double>(M));
+    return scale_by_fixed_point<Mode, ratio.mantissa(), ratio.shift()>(static_cast<compute_t>(as_element(v)));
   }
+}
+
+// `true` if scaling a `From` into a `To` by an irrational M would reach the integer path with a
+// wrapper that does not convert to its integral element type: the fixed-point approximation of M
+// scales a plain integer only. A constraint rather than an assertion in the scaling, so that a
+// conversion asking for it is rejected where it is written.
+template<typename From, typename To>
+constexpr bool integer_wrapper_without_element =
+  !std::convertible_to<From, value_type_t<From>> && !UsesUnitMagnitudeAwareScaling<From> &&
+  !UsesFloatingPointScaling<From> && !UsesFloatingPointScaling<To>;
+
+template<typename From, typename To, UnitMagnitude auto M>
+[[nodiscard]] consteval bool irrational_scaling_of_integer_wrapper()
+{
+  // the type check comes first, so that a plain number never instantiates anything for M
+  if constexpr (!integer_wrapper_without_element<From, To>)
+    return false;
+  else
+    return !is_rational(M);
 }
 
 template<typename To, rounding_mode Mode, UnitMagnitude M, typename From>
@@ -340,15 +614,21 @@ template<typename To, rounding_mode Mode, UnitMagnitude M, typename From>
     // Floating-point path — handles both plain arithmetic types and wrappers.
     // Uses the type's own operator* / operator/ (element-wise for wrappers).
     // Convert to To first when:
-    //  - From is integral (e.g. int → double): scaling must happen in FP space; or
+    //  - From is integral (e.g. int → double): scaling must happen in FP space;
+    //  - To is the more precise floating-point type (e.g. float → double): scaling in the
+    //    source type would round the result to its precision, as `std::chrono::duration_cast`
+    //    avoids by computing in the common type; or
     //  - the FP element type is not std::floating_point (e.g. a fixed-point wrapper
     //    like cnl::scaled_integer used as a real number): the wrapper's own
     //    operator* may produce a different, more-precise type whose conversion to
     //    To could overflow the wrapper's narrow rep (e.g. scaled_integer<int,P<-25>>
     //    times itself yields P<-50>, which cannot be downshifted to P<-15> within
     //    a 32-bit int).  Converting to To first keeps all arithmetic in To's type.
+    using from_element = value_type_t<From>;
+    using to_element = value_type_t<To>;
     const auto scaled = [&] {
-      if constexpr (treat_as_integral<value_type_t<From>> || !std::floating_point<value_type_t<From>>)
+      if constexpr (treat_as_integral<from_element> || !std::floating_point<from_element> ||
+                    more_precise_floating_point<to_element, from_element>)
         return scale_fp<M{}>(static_cast<To>(value));
       else
         return scale_fp<M{}>(value);
@@ -363,12 +643,12 @@ template<typename To, rounding_mode Mode, UnitMagnitude M, typename From>
   } else {
     // Integer arithmetic path (UsesIntegerScaling) — handles plain arithmetic types,
     // wrappers (safe_int), and containers (cartesian_vector<int>) alike.
-    // For integral/pure-divisor magnitudes, uses the type's own operator* / operator/
-    // (safe_int's overflow checks, cartesian_vector's element-wise operations).
-    // For rational magnitudes, widens the factor to prevent intermediate overflow;
-    // the wider factor propagates through the type's own operators.
+    // A plain integer is scaled exactly in 64-bit arithmetic wherever that suffices
+    // (see narrow_integer_strategy). A wrapper uses its own operator* / operator/
+    // (safe_int's overflow checks, cartesian_vector's element-wise operations) with a
+    // factor of `wider_int_for` its element type, which propagates through them.
     // static_cast<To> triggers the wrapper's checked narrowing constructor when needed.
-    return static_cast<To>(scale_int<M{}, Mode>(value));
+    return static_cast<To>(scale_int<M{}, Mode, To>(value));
   }
 }
 
@@ -418,7 +698,7 @@ template<typename To, rounding_mode Mode, UnitMagnitude M, typename From>
  * for a representation type that scales its own bounds
  */
 MP_UNITS_EXPORT template<typename To, UnitMagnitude M, typename From>
-  requires detail::UnitMagnitudeScalable<From>
+  requires detail::UnitMagnitudeScalable<From> && (!detail::irrational_scaling_of_integer_wrapper<From, To, M{}>())
 [[nodiscard]] constexpr auto scale_by_magnitude(M m, const From& value)
 {
   return detail::scale_impl<To, detail::rounding_mode::truncated>(m, value);
@@ -463,7 +743,8 @@ MP_UNITS_EXPORT template<typename To, UnitMagnitude M, typename From>
  * each policy does
  */
 MP_UNITS_EXPORT template<typename To, UnitMagnitude M, typename From, detail::RoundingPolicy Policy>
-  requires detail::UnitMagnitudeScalable<From>
+  requires detail::UnitMagnitudeScalable<From> && (!detail::irrational_scaling_of_integer_wrapper<From, To, M{}>()) &&
+           (std::is_same_v<Policy, truncated_t> || !detail::UsesUnitMagnitudeAwareScaling<From>)
 [[nodiscard]] constexpr auto scale_by_magnitude(M m, const From& value, Policy)
 {
   return detail::scale_impl<To, detail::rounding_mode_of<Policy>>(m, value);
@@ -473,7 +754,7 @@ MP_UNITS_EXPORT template<typename To, UnitMagnitude M, typename From, detail::Ro
  * The former name of @ref scale_by_magnitude.
  */
 MP_UNITS_EXPORT template<typename To, UnitMagnitude M, typename From>
-  requires detail::UnitMagnitudeScalable<From>
+  requires detail::UnitMagnitudeScalable<From> && (!detail::irrational_scaling_of_integer_wrapper<From, To, M{}>())
 [[deprecated("2.6.0: Use `scale_by_magnitude` instead")]] [[nodiscard]] constexpr auto scale(M m, const From& value)
 {
   return ::mp_units::scale_by_magnitude<To>(m, value);
@@ -483,7 +764,8 @@ MP_UNITS_EXPORT template<typename To, UnitMagnitude M, typename From>
  * The former name of @ref scale_by_magnitude.
  */
 MP_UNITS_EXPORT template<typename To, UnitMagnitude M, typename From, detail::RoundingPolicy Policy>
-  requires detail::UnitMagnitudeScalable<From>
+  requires detail::UnitMagnitudeScalable<From> && (!detail::irrational_scaling_of_integer_wrapper<From, To, M{}>()) &&
+           (std::is_same_v<Policy, truncated_t> || !detail::UsesUnitMagnitudeAwareScaling<From>)
 [[deprecated("2.6.0: Use `scale_by_magnitude` instead")]] [[nodiscard]] constexpr auto scale(M m, const From& value,
                                                                                              Policy policy)
 {

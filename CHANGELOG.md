@@ -195,6 +195,10 @@ This page documents the version history and changes for the **mp-units** library
   (#764, based on original work by [@burnpanck](https://github.com/burnpanck) in #580)
 - fix: overflow-safe cross-unit integer comparisons using double-width arithmetic
   (#766, based on original work by [@burnpanck](https://github.com/burnpanck) in #580)
+- fix: a floating-point value is scaled by a rational factor whose terms it holds exactly
+  as `v * p / q`, so `1609344. * m` is exactly `1000 mi`
+- fix: an integer scaled by a rational factor with large terms no longer overflows, as
+  `std::int64_t{1'000'000} * ly` did in `mi`
 - fix: quantity specification conversions of products with typed and dimensionless factors
 - fix: `get_dimension()` and `get_kind()` normalized for three or more factors
 - fix: `pow()` reduces its exponent and accepts negative exponents

@@ -2245,25 +2245,60 @@ static_assert(value_cast<quantity_point<isq::height[km], mean_sea_level>>(quanti
                                                                                          ground_level})
                 .quantity_from_origin_is_an_implementation_detail_.numerical_value_in(km) == 2.042);
 
-// value_cast which changes unit, rep, and point origin with an integer intermediate (branches 4 & 5)
-// -- branch 4: offset fits in output unit → use output unit as intermediate
-//    c_rep_type = common_type<int8_t, int> = int; offset = +42 m = 4200 cm fits in int
-//    100 mm from ground_level = 10 cm; 10 cm + 4200 cm = 4210 cm from MSL
+// value_cast which changes unit, rep, and point origin in integers
+// -- 100 mm from ground_level is 10 cm, and ground_level is 4200 cm above MSL
 static_assert(value_cast<quantity_point<isq::height[cm], mean_sea_level, int>>(
                 quantity_point{std::int8_t{100} * isq::height[mm], ground_level})
                 .quantity_from_origin_is_an_implementation_detail_.numerical_value_in(cm) == 4210);
-// -- branch 4 reversed: c_rep_type = common_type<int, int8_t> = int; offset = −42 m = −42000 mm fits in int
-//    4210 cm from MSL = 42100 mm; 42100 mm + (−42000 mm) = 100 mm from ground_level
+// -- and back: a destination type that can't hold the offset (`-42000 mm`) still holds the result
 static_assert(value_cast<quantity_point<isq::height[mm], ground_level, std::int8_t>>(
                 quantity_point{4210 * isq::height[cm], mean_sea_level})
                 .quantity_from_origin_is_an_implementation_detail_.numerical_value_in(mm) == 100);
-// -- branch 5: offset overflows output unit → fall back to input unit
-//    c_rep_type = common_type<int16_t, int16_t> = int16_t (range −32768..32767)
-//    offset in mm (output unit) = −42000 mm < −32768 → overflows int16_t → fall back to m (input unit)
-//    offset in m = −42 fits in int16_t; 43 m + (−42 m) = 1 m from ground_level = 1000 mm
+// -- neither `43000 mm` nor the offset of `-42000 mm` fits `std::int16_t`, but their sum does
 static_assert(value_cast<quantity_point<isq::height[mm], ground_level, std::int16_t>>(
                 quantity_point{std::int16_t{43} * isq::height[m], mean_sea_level})
                 .quantity_from_origin_is_an_implementation_detail_.numerical_value_in(mm) == 1000);
+
+// The value and the origin offset are added exactly and the sum is rounded once, by every policy.
+// `absolute_zero + 300 K` is 26.85 deg_C, and `absolute_zero + 600 mK` is -272.55 deg_C. Rounding the
+// offset of -273.15 deg_C on its own would give 27 and -273 (truncated), or -274 (rounded_down).
+template<auto Policy, QuantityPoint QP>
+constexpr auto in_celsius(QP qp)
+{
+  return value_cast<quantity_point<si::degree_Celsius, si::ice_point, int>>(qp, Policy)
+    .delta_from(si::ice_point)
+    .numerical_value_in(si::degree_Celsius);
+}
+static_assert(in_celsius<truncated>(si::absolute_zero + delta<si::kelvin>(300)) == 26);
+static_assert(in_celsius<rounded>(si::absolute_zero + delta<si::kelvin>(300)) == 27);
+static_assert(in_celsius<rounded_down>(si::absolute_zero + delta<si::kelvin>(300)) == 26);
+static_assert(in_celsius<rounded_up>(si::absolute_zero + delta<si::kelvin>(300)) == 27);
+static_assert(in_celsius<truncated>(si::absolute_zero + delta<si::kelvin>(274)) == 0);
+static_assert(in_celsius<truncated>(si::absolute_zero + delta<si::milli<si::kelvin>>(600)) == -272);
+static_assert(in_celsius<rounded>(si::absolute_zero + delta<si::milli<si::kelvin>>(600)) == -273);
+static_assert(in_celsius<rounded_down>(si::absolute_zero + delta<si::milli<si::kelvin>>(600)) == -273);
+static_assert(in_celsius<rounded_up>(si::absolute_zero + delta<si::milli<si::kelvin>>(600)) == -272);
+// -- a tie (273.65 K is exactly 0.5 deg_C) rounds to even
+static_assert(in_celsius<rounded>(si::absolute_zero + delta<si::milli<si::kelvin>>(273'650)) == 0);
+static_assert(in_celsius<rounded>(si::absolute_zero + delta<si::milli<si::kelvin>>(274'650)) == 2);
+// -- the same unit, different origins: 300 K is 26.85 K above the ice point
+static_assert(value_cast<quantity_point<si::kelvin, si::ice_point, int>>(si::absolute_zero + delta<si::kelvin>(300))
+                .delta_from(si::ice_point)
+                .numerical_value_in(si::kelvin) == 26);
+static_assert(value_cast<quantity_point<si::kelvin, si::ice_point, int>>(si::absolute_zero + delta<si::kelvin>(300),
+                                                                         rounded)
+                .delta_from(si::ice_point)
+                .numerical_value_in(si::kelvin) == 27);
+// -- 64-bit values
+static_assert(value_cast<quantity_point<si::degree_Celsius, si::ice_point, std::int64_t>>(
+                si::absolute_zero + delta<si::milli<si::kelvin>>(std::int64_t{600}), rounded_down)
+                .delta_from(si::ice_point)
+                .numerical_value_in(si::degree_Celsius) == -273);
+// -- truncation towards zero reaches zero from below in an unsigned type: 273 K is -0.15 deg_C
+static_assert(value_cast<quantity_point<si::degree_Celsius, si::ice_point, unsigned>>(si::absolute_zero +
+                                                                                      delta<si::kelvin>(273u))
+                .delta_from(si::ice_point)
+                .numerical_value_in(si::degree_Celsius) == 0u);
 
 //////////////////
 // explicit conversion

@@ -283,6 +283,12 @@ In contrast to a separate `value_cast` followed by `point_for` (or vice-versa), 
 both overflow and unnecessary loss of precision. Overflow is a risk because the change of
 origin point may require an addition of a potentially large offset (the difference between
 the origin points), which may well be outside the range of one or both quantity types.
+With integral representation types, a rational ratio between the units, and an origin
+offset the library computes as an integer (every origin the library defines, but not a
+user origin defined with a floating-point delta such as `273.15 * K`), the value and the
+offset are added exactly, and the sum is rounded once, as long as the factors and the
+offset fit 64 bits: `absolute_zero + 300 K` is `26.85 °C`, so it becomes `26 °C` under
+`truncated`.
 
 
 ## Integer scaling: fixed-point arithmetic
@@ -311,50 +317,50 @@ that a naive implementation cannot handle correctly:
   silently on FPU-less embedded targets and loses precision for 64-bit integer values
   (a `double` has only 53 bits of mantissa).
 
-Both challenges are addressed by using **fixed-point arithmetic**: the conversion factor is
-represented at compile time as a widened integer constant (64-bit for types up to 32 bits,
-128-bit for `int64_t`), so the runtime computation is a pure integer multiply followed by
-a right-shift with no risk of intermediate overflow and no floating-point operations.
+Both challenges are addressed in **integer arithmetic**: a rational factor is applied
+exactly, and an irrational one through a fixed-point constant computed at compile time, so
+the runtime computation has no floating-point operations. When a quantity of a standard
+integer type changes its unit by a ratio whose terms fit 64 bits, no intermediate can
+overflow while the result fits.
 
 ??? info "Implementation details"
 
-    The library distinguishes three sub-cases based on the magnitude $M$ that relates the
+    The library distinguishes four sub-cases based on the magnitude $M$ that relates the
     two units:
 
-    | Case              | Condition                 | Example                    | Operation            | Conversion |
-    |-------------------|---------------------------|----------------------------|----------------------|:----------:|
-    | Integral factor   | $M \in \mathbb{Z}^+$      | `m → mm` ($\times 1000$)   | `value * M`          |  implicit  |
-    | Integral divisor  | $M^{-1} \in \mathbb{Z}^+$ | `mm → m` ($\div 1000$)     | `value / M`          |  explicit  |
-    | Non-integer ratio | otherwise                 | `ft → m` ($\times 0.3048$) | fixed-point multiply |  explicit  |
+    | Case              | Condition                 | Example                                 | Operation                | Conversion |
+    |-------------------|---------------------------|-----------------------------------------|--------------------------|:----------:|
+    | Integral factor   | $M \in \mathbb{Z}^+$      | `m → mm` ($\times 1000$)                | `value * M`              |  implicit  |
+    | Integral divisor  | $M^{-1} \in \mathbb{Z}^+$ | `mm → m` ($\div 1000$)                  | `value / M`              |  explicit  |
+    | Rational ratio    | $M = p / q$               | `ft → m` ($\times 381 / 1250$)          | `value * p / q`, exactly |  explicit  |
+    | Irrational ratio  | otherwise                 | `deg → rad` ($\times \pi / 180$)        | fixed-point multiply     |  explicit  |
 
-    For the non-integer case the magnitude is converted **at compile time** to a
-    fixed-point constant with widened bit-width. The library uses **`int64_t` for
-    all types up to 32 bits** (`int8_t`, `int16_t`, `int32_t`) and **128-bit arithmetic
-    for `int64_t`**.  The actual runtime computation is then a pure integer multiply
-    followed by a right-shift:
+    A rational factor is applied exactly, and the result is rounded once by the requested
+    policy. For a value of up to 32 bits the product $\text{value} \times p$ is formed in
+    `int64_t` and divided once. A 64-bit value is first split into $k q + r$, so that only
+    $r \times p$ has to be divided and no intermediate leaves 64 bits. A factor too large
+    for both ways is applied in 128 bits.
+
+    An irrational factor is converted **at compile time** to a 63-bit mantissa $m$ and a
+    shift $N$, with $M \approx m \cdot 2^{-N}$ and $2^{62} \le m \le 2^{63}$. The runtime
+    computation is one 64 × 64 → 128-bit multiplication of the magnitude of the value,
+    followed by a right shift:
 
     $$
-    \text{result} = \left\lfloor \text{value} \times \lfloor M \cdot 2^N \rfloor \right\rfloor \gg N
+    \text{result} = \left( |\text{value}| \times m \right) \gg N
     $$
 
-    where $N$ equals 64 for types up to 32 bits, and 128 for `int64_t`.  On platforms
-    where `__int128` is available (most 64-bit targets), the 128-bit arithmetic is
-    implemented natively; on others, a portable `double_width_int` emulation is used in
-    `constexpr` context.
+    The rounding policy decides from the bits shifted out, and the sign is applied last.
+    On platforms without `__int128` a portable `double_width_int` emulation is used.
 
-    Because the intermediate is significantly widened (e.g., `int64_t` for types up to
-    32 bits, providing much more than double-width headroom for smaller types), it cannot
-    overflow as long as the input value fits in the representation type — for example,
-    a value of `std::int32_t` computed in `int64_t` has 32 extra bits of safety margin.
-
-    For the non-integer ratio path, the result honors the requested rounding policy
-    (`truncated` rounds towards zero, and the remaining modes adjust the floor quotient
-    computed by the shift accordingly). The fixed-point constant is rounded *away* from
-    zero at compile time to compensate for one level of double-rounding, keeping the
-    maximum error within 1 ULP of the true result (i.e. at most ±1 relative to the last
-    bit of the output). Because the factor itself is an approximation, a rounding policy
-    may select the neighboring representable value when the exact result lies within that
-    error of a rounding boundary.
+    The constant is computed from a `long double`, so it is as precise as that type: 64
+    significant bits with the x87 `long double` of GCC and Clang on x86, and 53 where
+    `long double` is `double` (MSVC, Apple silicon). For a result of up to 32 bits the error
+    is then about $2^{-31}$ of a unit with the x87 type ($2^{-21}$ with a 53-bit
+    `long double`), so a rounding policy goes the wrong way only for a result that close to
+    a rounding boundary. For a 64-bit value the error can
+    exceed half a unit, and a result near a rounding boundary may round to the neighboring
+    value.
 
     !!! hint
 

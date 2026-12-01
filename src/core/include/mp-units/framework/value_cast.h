@@ -70,10 +70,16 @@ template<typename Rep, Unit UFrom, Unit UTo>
 }
 
 template<auto FromU, auto ToU, typename Rep>
-concept ExplicitlyCastable = UnitConvertibleTo<MP_UNITS_NTTP_HACK(decltype(FromU)), ToU> &&
-                             (!scaling_overflows_non_zero_values<Rep>(FromU, ToU) ||
-                              unsatisfied<"The result of scaling '{}' to '{}' overflows the '{}' representation type">(
-                                FromU, ToU, type_name<Rep>()));
+concept ExplicitlyCastable =
+  UnitConvertibleTo<MP_UNITS_NTTP_HACK(decltype(FromU)), ToU> &&
+  (!scaling_overflows_non_zero_values<Rep>(FromU, ToU) ||
+   unsatisfied<"The result of scaling '{}' to '{}' overflows the '{}' representation type">(FromU, ToU,
+                                                                                            type_name<Rep>())) &&
+  (!integer_wrapper_without_element<Rep, Rep> || FromU == ToU ||
+   is_rational(mp_units::detail::get_canonical_unit(FromU).mag / mp_units::detail::get_canonical_unit(ToU).mag) ||
+   unsatisfied<"Scaling '{}' to '{}' takes an irrational factor, which an integral '{}' that does not convert to its "
+               "element type cannot be scaled by; use a floating-point element type instead">(FromU, ToU,
+                                                                                              type_name<Rep>()));
 
 // A change of unit that keeps the quantity specification. The caller checks that `ToU` measures that
 // quantity (`UnitOf`), so only the scaling between the two units is asked here, not whether their
@@ -81,10 +87,16 @@ concept ExplicitlyCastable = UnitConvertibleTo<MP_UNITS_NTTP_HACK(decltype(FromU
 // hertz times a duration is a number of samples. A conversion that changes the quantity
 // specification asks the kinds as well (`ExplicitlyCastable`).
 template<auto FromU, auto ToU, typename Rep>
-concept UnitChangeCastable = (FromU == ToU || ConvertibleUnits<FromU, ToU>) &&
-                             (!scaling_overflows_non_zero_values<Rep>(FromU, ToU) ||
-                              unsatisfied<"The result of scaling '{}' to '{}' overflows the '{}' representation type">(
-                                FromU, ToU, type_name<Rep>()));
+concept UnitChangeCastable =
+  (FromU == ToU || ConvertibleUnits<FromU, ToU>) &&
+  (!scaling_overflows_non_zero_values<Rep>(FromU, ToU) ||
+   unsatisfied<"The result of scaling '{}' to '{}' overflows the '{}' representation type">(FromU, ToU,
+                                                                                            type_name<Rep>())) &&
+  (!integer_wrapper_without_element<Rep, Rep> || FromU == ToU ||
+   is_rational(mp_units::detail::get_canonical_unit(FromU).mag / mp_units::detail::get_canonical_unit(ToU).mag) ||
+   unsatisfied<"Scaling '{}' to '{}' takes an irrational factor, which an integral '{}' that does not convert to its "
+               "element type cannot be scaled by; use a floating-point element type instead">(FromU, ToU,
+                                                                                              type_name<Rep>()));
 
 // The `truncated` policy is the exact replacement for the pre-2.6.0 forcing conversions, so it keeps
 // supporting every representation type they did.
@@ -121,11 +133,17 @@ constexpr bool rounding_lacks_standard_floating_point =
 template<typename Policy, typename ToRep>
 constexpr bool rounding_lacks_integral_destination = AdjustingRoundingPolicy<Policy> && treat_as_floating_point<ToRep>;
 
+// a representation type that scales itself through `operator*(T, UnitMagnitude)` is given no rounding
+// mode, so it gets the truncation its own operator applies and no other policy
+template<typename Policy, typename FromRep>
+constexpr bool rounding_lacks_builtin_scaling =
+  AdjustingRoundingPolicy<Policy> && UsesUnitMagnitudeAwareScaling<FromRep>;
+
 template<typename Policy, typename FromRep, typename ToRep>
 constexpr bool rounding_policy_applies =
   RoundingPolicy<Policy> && !rounding_lacks_real_scalars<Policy, FromRep, ToRep> &&
   !rounding_lacks_standard_floating_point<Policy, FromRep, ToRep> &&
-  !rounding_lacks_integral_destination<Policy, ToRep>;
+  !rounding_lacks_integral_destination<Policy, ToRep> && !rounding_lacks_builtin_scaling<Policy, FromRep>;
 
 template<typename Policy, typename FromRep, typename ToRep>
 concept ValidRoundingPolicyFor =
@@ -140,7 +158,10 @@ concept ValidRoundingPolicyFor =
   (!rounding_lacks_integral_destination<Policy, ToRep> ||
    unsatisfied<"A floating-point '{}' destination keeps the fractional part, so only the 'truncated' policy "
                "applies to it; use 'floor', 'ceil', or 'round' to round to a whole number of a unit">(
-     type_name<ToRep>()));
+     type_name<ToRep>())) &&
+  (!rounding_lacks_builtin_scaling<Policy, FromRep> ||
+   unsatisfied<"'{}' scales itself through 'operator*(T, UnitMagnitude)', which is given no rounding mode, so only "
+               "the 'truncated' policy applies to it">(type_name<FromRep>()));
 
 }  // namespace detail
 

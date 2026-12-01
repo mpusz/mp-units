@@ -1144,4 +1144,15 @@ concept lossy_fp_conversion_valid =
 static_assert(lossy_fp_conversion_valid<truncated_t>);
 static_assert(!lossy_fp_conversion_valid<rounded_t>);
 
+// A point changing its unit and its origin is converted in the arithmetic of `safe_int` itself, and the
+// sum of the value and the offset is rounded once: `absolute_zero + 600 mK` is -272.55 deg_C
+static_assert(value_cast<quantity_point<si::degree_Celsius, si::ice_point, safe_int<int>>>(
+                si::absolute_zero + delta<si::milli<si::kelvin>>(safe_int<int>{600}))
+                .delta_from(si::ice_point)
+                .numerical_value_in(si::degree_Celsius) == safe_int<int>{-272});
+static_assert(value_cast<quantity_point<si::degree_Celsius, si::ice_point, safe_int<int>>>(
+                si::absolute_zero + delta<si::milli<si::kelvin>>(safe_int<int>{600}), rounded)
+                .delta_from(si::ice_point)
+                .numerical_value_in(si::degree_Celsius) == safe_int<int>{-273});
+
 }  // namespace
