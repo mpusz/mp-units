@@ -291,17 +291,26 @@ namespace detail {
 template<Unit U1, UnitConvertibleTo<U1{}> U2>
 [[nodiscard]] consteval Unit auto find_common_unit(U1 u1, U2 u2);
 
-// The common reference of a set of references, the common unit when every argument is a unit.
+// The common reference of a set of references. When every argument is a unit, it is the common
+// unit alone if the common quantity specification is that unit's own, and otherwise keeps the
+// common quantity specification, which can be narrower.
 // Users reach it through `std::common_type_t` on two quantities. The name differs from the
 // deprecated `mp_units::get_common_reference` for the reason given at `find_common_unit`.
-[[nodiscard]] consteval Unit auto find_common_reference(Unit auto u1, Unit auto u2, Unit auto... rest)
+template<Unit U1, Unit U2, Unit... Rest>
+[[nodiscard]] consteval Reference auto find_common_reference(U1 u1, U2 u2, Rest... rest)
   requires requires {
     mp_units::detail::find_common_quantity_spec(get_quantity_spec(u1), get_quantity_spec(u2),
                                                 get_quantity_spec(rest)...);
     mp_units::detail::find_common_unit(u1, u2, rest...);
   }
 {
-  return mp_units::detail::find_common_unit(u1, u2, rest...);
+  constexpr auto common_spec = mp_units::detail::find_common_quantity_spec(
+    get_quantity_spec(U1{}), get_quantity_spec(U2{}), get_quantity_spec(Rest{})...);
+  constexpr auto unit = mp_units::detail::find_common_unit(U1{}, U2{}, Rest{}...);
+  if constexpr (common_spec == get_quantity_spec(unit))
+    return unit;
+  else
+    return reference_t<common_spec, unit>{};
 }
 
 template<Reference R1, Reference R2, Reference... Rest>

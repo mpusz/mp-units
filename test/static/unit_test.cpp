@@ -78,6 +78,11 @@ inline constexpr struct degree_ final : named_unit<symbol_text{u8"°", "deg"}, m
 inline constexpr struct yard_ final : named_unit<"yd", mag_ratio<9'144, 10'000> * metre> {} yard;
 inline constexpr struct mile_ final : named_unit<"mi", mag<1760> * yard> {} mile;
 inline constexpr struct nautical_mile_ final : named_unit<"nmi", mag<1852> * metre> {} nautical_mile;
+// twins for the common unit: identical definitions, names sorting before and after everything else
+inline constexpr struct aaa_unit_ final : named_unit<"aaa", mag<3> * metre> {} aaa_unit;
+inline constexpr struct zzz_unit_ final : named_unit<"zzz", mag<3> * metre> {} zzz_unit;
+inline constexpr struct aaa_metre_ final : named_unit<"aaam", metre> {} aaa_metre;
+inline constexpr struct zzz_metre_ final : named_unit<"zzzm", metre> {} zzz_metre;
 
 inline constexpr auto kilometre = kilo<metre>;
 inline constexpr auto kilojoule = kilo<joule>;
@@ -548,78 +553,146 @@ static_assert(is_of_type<pow<2>(hour), derived_unit<power<hour_, 2>>>);
 static_assert(is_of_type<pow<2>(mag<3600>* second), derived_unit<power<scaled_unit<mag<3600>, second_>, 2>>>);
 
 // detail::find_common_reference on units
-static_assert(is_of_type<detail::find_common_reference(gram, gram), gram_>);
-static_assert(is_of_type<detail::find_common_reference(kilogram, kilogram), kilo_<gram_>>);
-static_assert(is_of_type<detail::find_common_reference(kilo<gram>, kilogram), kilo_<gram_>>);
-static_assert(is_of_type<detail::find_common_reference(kilogram, kilo<gram>), kilo_<gram_>>);
-static_assert(is_of_type<detail::find_common_reference(mag<1000>* gram, kilogram), kilo_<gram_>>);
-static_assert(is_of_type<detail::find_common_reference(kilogram, mag<1000>* gram), kilo_<gram_>>);
-static_assert(is_of_type<detail::find_common_reference(one / second, hertz), hertz_>);
-static_assert(is_of_type<detail::find_common_reference(hertz, one / second), hertz_>);
-static_assert(is_of_type<detail::find_common_reference(gram, kilogram), gram_>);
-static_assert(is_of_type<detail::find_common_reference(kilogram, gram), gram_>);
-static_assert(is_of_type<detail::find_common_reference(second, hour), second_>);
-static_assert(is_of_type<detail::find_common_reference(hour, second), second_>);
-static_assert(is_of_type<detail::find_common_reference(minute, hour), minute_>);
-static_assert(is_of_type<detail::find_common_reference(hour, minute), minute_>);
-static_assert(is_of_type<detail::find_common_reference(kilo<metre>, milli<metre>), milli_<metre_>>);
-static_assert(is_of_type<detail::find_common_reference(milli<metre>, kilo<metre>), milli_<metre_>>);
-static_assert(is_of_type<detail::find_common_reference(yard, mile), yard_>);
-static_assert(is_of_type<detail::find_common_reference(mile, yard), yard_>);
-static_assert(is_of_type<detail::find_common_reference(speed_of_light_in_vacuum, metre / second),
-                         derived_unit<metre_, per<second_>>>);
+// The members of a common unit are the minimal units under "divides" (an integer multiple, ignoring
+// the sign and treating irrational factors as integral). One member is returned as is, several as
+// `common_unit` ordered by ascending magnitude. Every row also asserts commutativity.
+template<auto U1, auto U2, typename R>
+concept common_unit_is = std::is_same_v<MP_UNITS_NONCONST_TYPE(detail::find_common_reference(U1, U2)), R> &&
+                         std::is_same_v<MP_UNITS_NONCONST_TYPE(detail::find_common_reference(U2, U1)), R>;
 
-static_assert(is_of_type<detail::find_common_reference(radian, revolution), radian_>);
-static_assert(is_of_type<detail::find_common_reference(beat, one), beat_>);
+// the finer unit of a pair of multiples
+static_assert(common_unit_is<gram, gram, gram_>);
+static_assert(common_unit_is<kilogram, kilogram, kilo_<gram_>>);
+static_assert(common_unit_is<gram, kilogram, gram_>);
+static_assert(common_unit_is<second, hour, second_>);
+static_assert(common_unit_is<minute, hour, minute_>);
+static_assert(common_unit_is<kilo<metre>, milli<metre>, milli_<metre_>>);
+static_assert(common_unit_is<yard, mile, yard_>);
+static_assert(common_unit_is<speed_of_light_in_vacuum, metre / second, derived_unit<metre_, per<second_>>>);
+// π is a factor like any other, so a revolution is a multiple of a radian
+static_assert(common_unit_is<radian, revolution, radian_>);
+static_assert(common_unit_is<mag<2> * π * metre, metre, metre_>);
+// a fractional power is not an integer multiple, but the common magnitude is still the finer unit's
+static_assert(common_unit_is<mag_power<2, 1, 2> * metre, metre, metre_>);
+static_assert(common_unit_is<mag_power<2, 3, 2> * metre, metre, metre_>);
+// the sign is not part of "divides": a unit and its negation meet in the positive one
+static_assert(common_unit_is<mag<-1> * metre, metre, metre_>);
+static_assert(common_unit_is<mag<-3> * metre, metre, metre_>);
+
+// equivalent units: the one defined in terms of the other wins
+static_assert(common_unit_is<kilo<gram>, kilogram, kilo_<gram_>>);
+static_assert(common_unit_is<mag<1000> * gram, kilogram, kilo_<gram_>>);
+static_assert(common_unit_is<one / second, hertz, hertz_>);
+static_assert(common_unit_is<beat, one, beat_>);
+static_assert(common_unit_is<aaa_metre, metre, aaa_metre_>);
+static_assert(common_unit_is<zzz_metre, metre, zzz_metre_>);
+static_assert(common_unit_is<kelvin, degree_Celsius, degree_Celsius_>);
+// two independent definitions of one unit: neither is privileged
+static_assert(common_unit_is<aaa_metre, zzz_metre, common_unit<aaa_metre_, zzz_metre_>>);
+// of two anonymous expressions the more composed one wins, and a tie keeps both
+static_assert(common_unit_is<newton * metre, kilogram * square(metre) / square(second), decltype(newton * metre)>);
+static_assert(
+  common_unit_is<newton * metre, watt * second, common_unit<decltype(newton * metre), decltype(watt * second)>>);
+// a scaled expression against a derived one of the same magnitude: the one scaled by less than one first
+static_assert(common_unit_is<mag<1000>*(gram* metre), kilogram * metre,
+                             common_unit<decltype(kilogram * metre), decltype(mag<1000> * (gram * metre))>>);
 
 template<auto u>
 concept no_common_unit = requires { requires !requires { detail::find_common_reference(u, one); }; };
 static_assert(no_common_unit<cow>);
 
-// those should return instantiations of the `common_unit` class template
-static_assert(is_of_type<detail::find_common_reference(kilometre, mile), common_unit<kilo_<metre_>, mile_>>);
-static_assert(is_of_type<detail::find_common_reference(mile, kilometre), common_unit<kilo_<metre_>, mile_>>);
-static_assert(is_of_type<detail::find_common_reference(kilometre / hour, metre / second),
-                         common_unit<decltype(kilometre / hour), decltype(metre / second)>>);
-static_assert(is_of_type<detail::find_common_reference(metre / second, kilometre / hour),
-                         common_unit<decltype(kilometre / hour), decltype(metre / second)>>);
-static_assert(is_of_type<detail::find_common_reference(radian, degree), common_unit<degree_, radian_>>);
-static_assert(is_of_type<detail::find_common_reference(degree_Celsius, degree_Fahrenheit),
-                         common_unit<degree_Celsius_, degree_Fahrenheit_>>);
+// those should return instantiations of the `common_unit` class template, finer unit first
+static_assert(common_unit_is<kilometre, mile, common_unit<kilo_<metre_>, mile_>>);
+static_assert(
+  common_unit_is<kilometre / hour, metre / second, common_unit<decltype(kilometre / hour), decltype(metre / second)>>);
+static_assert(common_unit_is<radian, degree, common_unit<degree_, radian_>>);
+static_assert(common_unit_is<degree_Celsius, degree_Fahrenheit, common_unit<degree_Fahrenheit_, degree_Celsius_>>);
+// the member order follows the magnitude, never the name
+static_assert(common_unit_is<aaa_unit, kilometre, common_unit<aaa_unit_, kilo_<metre_>>>);
+static_assert(common_unit_is<zzz_unit, kilometre, common_unit<zzz_unit_, kilo_<metre_>>>);
+static_assert(common_unit_is<aaa_unit, milli<metre>, milli_<metre_>>);
+static_assert(common_unit_is<zzz_unit, milli<metre>, milli_<metre_>>);
+// a negative member keeps its sign in its own factor
+static_assert(common_unit_is<helion_g_factor, one, common_unit<one_, struct helion_g_factor>>);
 static_assert(is_of_type<detail::find_common_reference(detail::find_common_reference(degree_Celsius, degree_Fahrenheit),
                                                        detail::find_common_reference(mag_ratio<5, 9>* degree_Celsius,
                                                                                      si::milli<kelvin>)),
                          decltype(detail::find_common_reference(degree_Fahrenheit, si::milli<kelvin>))>);
+// anonymous scaled units have no name worth keeping: their common unit is the common scaled unit
+static_assert(
+  common_unit_is<mag_ratio<1, 20> * kelvin, mag_ratio<1, 9> * kelvin, scaled_unit<mag_ratio<1, 180>, kelvin_>>);
 
 static_assert(is_of_type<detail::find_common_reference(mile, kilometre) / second,
                          derived_unit<common_unit<kilo_<metre_>, mile_>, per<second_>>>);
 
+// the result is a function of the set of units, whatever the grouping or order
 static_assert(is_of_type<detail::find_common_reference(kilometre, mile, nautical_mile),
                          common_unit<kilo_<metre_>, mile_, nautical_mile_>>);
 static_assert(is_of_type<detail::find_common_reference(nautical_mile, mile, kilometre),
                          common_unit<kilo_<metre_>, mile_, nautical_mile_>>);
 static_assert(is_of_type<detail::find_common_reference(kilometre, nautical_mile, mile),
                          common_unit<kilo_<metre_>, mile_, nautical_mile_>>);
-
 static_assert(is_of_type<detail::find_common_reference(kilometre, detail::find_common_reference(mile, nautical_mile)),
                          common_unit<kilo_<metre_>, mile_, nautical_mile_>>);
 static_assert(is_of_type<detail::find_common_reference(nautical_mile, detail::find_common_reference(mile, kilometre)),
                          common_unit<kilo_<metre_>, mile_, nautical_mile_>>);
-static_assert(is_of_type<detail::find_common_reference(kilometre, detail::find_common_reference(nautical_mile, mile)),
+static_assert(is_of_type<detail::find_common_reference(detail::find_common_reference(kilometre, nautical_mile),
+                                                       detail::find_common_reference(mile, kilometre)),
                          common_unit<kilo_<metre_>, mile_, nautical_mile_>>);
-
 static_assert(is_of_type<detail::find_common_reference(kilometre, mile, kilometre), common_unit<kilo_<metre_>, mile_>>);
-static_assert(is_of_type<detail::find_common_reference(mile, kilometre, kilometre), common_unit<kilo_<metre_>, mile_>>);
-static_assert(is_of_type<detail::find_common_reference(kilometre, mile, mile), common_unit<kilo_<metre_>, mile_>>);
 static_assert(is_of_type<detail::find_common_reference(mile, kilometre, mile), common_unit<kilo_<metre_>, mile_>>);
 static_assert(is_of_type<detail::find_common_reference(mile, detail::find_common_reference(kilometre, mile)),
                          common_unit<kilo_<metre_>, mile_>>);
-static_assert(is_of_type<detail::find_common_reference(kilometre, detail::find_common_reference(kilometre, mile)),
-                         common_unit<kilo_<metre_>, mile_>>);
-
+// a `common_unit` inside a derived unit is an ordinary factor, not a member to flatten
+static_assert(
+  is_of_type<
+    detail::find_common_reference(detail::find_common_reference(kilometre, mile) / second, metre / second),
+    common_unit<derived_unit<common_unit<kilo_<metre_>, mile_>, per<second_>>, derived_unit<metre_, per<second_>>>>);
+// a member another member divides is dropped
 static_assert(is_of_type<detail::find_common_reference(kilometre, mile, metre), common_unit<metre_, mile_>>);
-
 static_assert(is_of_type<detail::find_common_reference(kilometre, mile, milli<metre>), milli_<metre_>>);
+// two anonymous scaled units give way to their common scaled unit, also next to a named member
+static_assert(
+  is_of_type<detail::find_common_reference(mag<2>* metre, mile, mag<3>* metre), common_unit<metre_, mile_>>);
+static_assert(
+  is_of_type<detail::find_common_reference(mag<3>* metre, mag<2>* metre, mile), common_unit<metre_, mile_>>);
+static_assert(
+  is_of_type<detail::find_common_reference(mile, mag<3>* metre, mag<2>* metre), common_unit<metre_, mile_>>);
+static_assert(is_of_type<detail::find_common_reference(mag<2>* metre, kilometre, mag<3>* metre), metre_>);
+// an anonymous scaled unit another unit strictly divides is dropped before any is replaced, in every order
+using km_and_3_m = common_unit<std::remove_const_t<decltype(mag<3> * metre)>, kilo_<metre_>>;
+static_assert(is_of_type<detail::find_common_reference(kilometre, mag<2>* kilometre, mag<3>* metre), km_and_3_m>);
+static_assert(is_of_type<detail::find_common_reference(kilometre, mag<3>* metre, mag<2>* kilometre), km_and_3_m>);
+static_assert(is_of_type<detail::find_common_reference(mag<2>* kilometre, kilometre, mag<3>* metre), km_and_3_m>);
+static_assert(is_of_type<detail::find_common_reference(mag<2>* kilometre, mag<3>* metre, kilometre), km_and_3_m>);
+static_assert(is_of_type<detail::find_common_reference(mag<3>* metre, kilometre, mag<2>* kilometre), km_and_3_m>);
+static_assert(is_of_type<detail::find_common_reference(mag<3>* metre, mag<2>* kilometre, kilometre), km_and_3_m>);
+// a nested call has already replaced the two anonymous scaled units, so the grouping can matter
+static_assert(
+  is_of_type<detail::find_common_reference(detail::find_common_reference(mag<2>* kilometre, mag<3>* metre), kilometre),
+             metre_>);
+// a three-argument call over incompatible kinds is a constraint failure, not a hard error
+template<auto U1, auto U2, auto U3>
+concept no_common_unit3 = requires { requires !requires { detail::find_common_reference(U1, U2, U3); }; };
+static_assert(no_common_unit3<hertz, becquerel, one / second>);
+static_assert(no_common_unit3<one / second, hertz, becquerel>);
+// no unit in between makes two incompatible units meet, in any order
+static_assert(no_common_unit3<mag_ratio<1, 2> / second, hertz, becquerel>);
+static_assert(no_common_unit3<mag_ratio<1, 2> / second, becquerel, hertz>);
+static_assert(no_common_unit3<hertz, mag_ratio<1, 2> / second, becquerel>);
+static_assert(no_common_unit3<hertz, becquerel, mag_ratio<1, 2> / second>);
+static_assert(no_common_unit3<becquerel, mag_ratio<1, 2> / second, hertz>);
+static_assert(no_common_unit3<becquerel, hertz, mag_ratio<1, 2> / second>);
+// four and more units fold the same way
+static_assert(is_of_type<detail::find_common_reference(kilometre, mile, nautical_mile, yard),
+                         common_unit<yard_, kilo_<metre_>, nautical_mile_>>);
+static_assert(is_of_type<detail::find_common_reference(yard, nautical_mile, mile, kilometre),
+                         common_unit<yard_, kilo_<metre_>, nautical_mile_>>);
+static_assert(is_of_type<detail::find_common_reference(kilometre, mile, nautical_mile, yard, milli<metre>),
+                         common_unit<milli_<metre_>, yard_>>);
+template<auto U1, auto U2, auto U3, auto U4>
+concept no_common_unit4 = requires { requires !requires { detail::find_common_reference(U1, U2, U3, U4); }; };
+static_assert(no_common_unit4<one / second, hertz, hertz, becquerel>);
 
 // the deprecated public names still forward to the common unit
 MP_UNITS_DIAGNOSTIC_PUSH

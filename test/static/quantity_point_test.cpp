@@ -1786,9 +1786,9 @@ static_assert(std::is_same_v<std::common_type_t<quantity<deg_C, int>, quantity<K
 static_assert(std::is_same_v<std::common_type_t<quantity<K, int>, quantity<deg_C, int>>, quantity<deg_C, int>>);
 // two offset units, neither of which divides the other, have a `common_unit`
 static_assert(is_of_type<delta<deg_C>(1) - delta<deg_F>(1),
-                         quantity<common_unit<struct si::degree_Celsius, struct usc::degree_Fahrenheit>{}, int>>);
+                         quantity<common_unit<struct usc::degree_Fahrenheit, struct si::degree_Celsius>{}, int>>);
 static_assert(std::is_same_v<std::common_type_t<quantity<deg_F, int>, quantity<deg_C, int>>,
-                             quantity<common_unit<struct si::degree_Celsius, struct usc::degree_Fahrenheit>{}, int>>);
+                             quantity<common_unit<struct usc::degree_Fahrenheit, struct si::degree_Celsius>{}, int>>);
 
 
 // check for integral types promotion

@@ -261,6 +261,7 @@ nav:
       - Advanced Topics:
           - Representation Types: users_guide/advanced_topics/representation_types.md
           - Quantity Specification Conversions: users_guide/advanced_topics/quantity_spec_conversions.md
+          - Common Quantities and Units: users_guide/advanced_topics/common_quantities_and_units.md
           - Type Introspection: users_guide/advanced_topics/type_introspection.md
           - Concepts: users_guide/advanced_topics/concepts.md
   - Workshops:
