@@ -261,6 +261,7 @@ nav:
       - Advanced Topics:
           - Representation Types: users_guide/advanced_topics/representation_types.md
           - Quantity Specification Conversions: users_guide/advanced_topics/quantity_spec_conversions.md
+          - Common Quantities and Units: users_guide/advanced_topics/common_quantities_and_units.md
           - Type Introspection: users_guide/advanced_topics/type_introspection.md
           - Concepts: users_guide/advanced_topics/concepts.md
   - Workshops:
@@ -317,7 +318,6 @@ nav:
           - capacitor_time_curve: examples/capacitor_time_curve.md
           - hw_voltage: examples/hw_voltage.md
           - weighing_the_earth: examples/weighing_the_earth.md
-          - final_glide_uncertainty: examples/final_glide_uncertainty.md
           - currency: examples/currency.md
           - trade_execution: examples/trade_execution.md
           - strong_angular_quantities: examples/strong_angular_quantities.md
@@ -326,6 +326,7 @@ nav:
       - Advanced:
           - unmanned_aerial_vehicle: examples/unmanned_aerial_vehicle.md
           - glide_computer: examples/glide_computer.md
+          - final_glide_uncertainty: examples/final_glide_uncertainty.md
           - kalman_filter: examples/kalman_filter.md
   - Reference:
       - Reference: reference/index.md

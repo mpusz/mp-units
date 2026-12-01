@@ -20,7 +20,9 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+#include "test_tools.h"
 #include <mp-units/bits/diagnostics.h>
+#include <mp-units/systems/imperial.h>
 #include <mp-units/systems/isq/mechanics.h>
 #include <mp-units/systems/isq/space_and_time.h>
 #include <mp-units/systems/iupac.h>
@@ -131,5 +133,21 @@ static_assert(isq::pressure(1'000'000'000LL * inHg) == isq::pressure(3'386'388'6
 // Temperature
 static_assert(delta<isq::thermodynamic_temperature[deg_F]>(9) ==
               delta<isq::thermodynamic_temperature[si::degree_Celsius]>(5));
+
+
+// the surveyor's units of the two systems are equal, independently defined, and share a symbol:
+// both are members of their common unit, ordered by their definitions, and the symbol repeats
+static_assert(is_of_type<detail::find_common_reference(imperial::link, usc::link),
+                         common_unit<struct imperial::link, struct usc::link>>);
+static_assert(is_of_type<detail::find_common_reference(usc::link, imperial::link),
+                         common_unit<struct imperial::link, struct usc::link>>);
+static_assert(unit_symbol(detail::find_common_reference(imperial::link, usc::link)) == "[li, li]");
+// the same symbol and the same definition: only the type names are left to order them, so that
+// the common unit is the same for both orders
+MP_UNITS_DIAGNOSTIC_PUSH
+MP_UNITS_DIAGNOSTIC_IGNORE_DEPRECATED
+static_assert(std::is_same_v<decltype(detail::find_common_reference(usc::us_survey_foot, survey1893::us_survey_foot)),
+                             decltype(detail::find_common_reference(survey1893::us_survey_foot, usc::us_survey_foot))>);
+MP_UNITS_DIAGNOSTIC_POP
 
 }  // namespace

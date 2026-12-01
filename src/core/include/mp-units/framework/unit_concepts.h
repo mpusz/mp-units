@@ -287,9 +287,11 @@ namespace detail {
 
 MP_UNITS_EXPORT [[nodiscard]] consteval auto get_canonical_unit(Unit auto u);
 
+// compatible in either direction, because the common unit of two units must not depend on their order
 template<auto U1, auto U2>
 concept UnitsOfCompatibleQuantities =
   mp_units::utility::explicitly_convertible(get_quantity_spec(U1), get_quantity_spec(U2)) ||
+  mp_units::utility::explicitly_convertible(get_quantity_spec(U2), get_quantity_spec(U1)) ||
   unsatisfied<"'{}' and '{}' units are of quantities of incompatible kinds ('{}' and '{}')">(
     U1, U2, type_name(get_quantity_spec(U1)._quantity_spec_), type_name(get_quantity_spec(U2)._quantity_spec_));
 

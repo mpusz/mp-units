@@ -329,13 +329,14 @@ template<QuantitySpec Q1, QuantitySpec Q2>
   return get_common_quantity_spec_result<Q1, Q2>;
 }
 
-[[nodiscard]] consteval QuantitySpec auto find_common_quantity_spec(QuantitySpec auto q1, QuantitySpec auto q2,
-                                                                    QuantitySpec auto q3, QuantitySpec auto... rest)
-  requires requires {
-    mp_units::detail::find_common_quantity_spec(mp_units::detail::find_common_quantity_spec(q1, q2), q3, rest...);
-  }
+template<QuantitySpec Q1, QuantitySpec Q2, QuantitySpec Q3, QuantitySpec... Rest>
+constexpr auto folded_common_quantity_spec = detail::fold_common_quantity_spec(Q1{}, Q2{}, Q3{}, Rest{}...);
+
+template<QuantitySpec Q1, QuantitySpec Q2, QuantitySpec Q3, QuantitySpec... Rest>
+  requires QuantitySpec<std::remove_const_t<decltype(folded_common_quantity_spec<Q1, Q2, Q3, Rest...>)>>
+[[nodiscard]] consteval QuantitySpec auto find_common_quantity_spec(Q1, Q2, Q3, Rest...)
 {
-  return mp_units::detail::find_common_quantity_spec(mp_units::detail::find_common_quantity_spec(q1, q2), q3, rest...);
+  return folded_common_quantity_spec<Q1, Q2, Q3, Rest...>;
 }
 
 }  // namespace detail

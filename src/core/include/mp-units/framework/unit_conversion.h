@@ -25,7 +25,6 @@
 // IWYU pragma: private, include <mp-units/framework/unit.h>
 #include <mp-units/bits/hacks.h>
 #include <mp-units/bits/module_macros.h>
-#include <mp-units/bits/type_list.h>
 #include <mp-units/bits/unit_conversion_impl.h>  // IWYU pragma: keep
 #include <mp-units/framework/symbol_text.h>
 #include <mp-units/framework/unit_concepts.h>
@@ -114,43 +113,71 @@ namespace detail {
 [[nodiscard]] consteval Unit auto find_common_unit(Unit auto u) { return u; }
 
 template<Unit U1, UnitConvertibleTo<U1{}> U2>
-[[nodiscard]] consteval Unit auto find_common_unit(U1 u1, U2 u2)
+[[nodiscard]] consteval Unit auto find_common_unit(U1, U2)
 {
-  return get_common_unit_impl(u1, u2);
+  return common_unit_result<U1, U2>;
 }
 
+// The overloads taking a `common_unit` compute the result from the set of all member units, however
+// the members are split among the arguments.
 template<Unit... Us, UnitConvertibleTo<common_unit<Us...>{}> NewUnit>
 [[nodiscard]] consteval Unit auto find_common_unit(common_unit<Us...>, NewUnit)
 {
-  using type = collapse_common_unit<NewUnit, Us...>;
-  if constexpr (type_list_size<type> == 1)
-    return type_list_front<type>{};
-  else
-    return type_list_map<type, common_unit>{};
+  return common_unit_result<common_unit<Us...>, NewUnit>;
 }
 
 template<Unit... Us, UnitConvertibleTo<common_unit<Us...>{}> NewUnit>
-[[nodiscard]] consteval Unit auto find_common_unit(NewUnit nu, common_unit<Us...> cu)
+[[nodiscard]] consteval Unit auto find_common_unit(NewUnit, common_unit<Us...>)
 {
-  return mp_units::detail::find_common_unit(cu, nu);
+  return common_unit_result<NewUnit, common_unit<Us...>>;
 }
 
 template<Unit Front, Unit... Rest, Unit... Us>
   requires(UnitConvertibleTo<common_unit<Front, Rest...>, common_unit<Us...>{}>)
 [[nodiscard]] consteval Unit auto find_common_unit(common_unit<Front, Rest...>, common_unit<Us...>)
 {
-  if constexpr (sizeof...(Rest) == 1)
-    return mp_units::detail::find_common_unit(Front{},
-                                              mp_units::detail::find_common_unit(Rest{}..., common_unit<Us...>{}));
-  else
-    return mp_units::detail::find_common_unit(
-      Front{}, mp_units::detail::find_common_unit(common_unit<Rest...>{}, common_unit<Us...>{}));
+  return common_unit_result<common_unit<Front, Rest...>, common_unit<Us...>>;
 }
 
-[[nodiscard]] consteval Unit auto find_common_unit(Unit auto u1, Unit auto u2, Unit auto u3, Unit auto... rest)
-  requires requires { mp_units::detail::find_common_unit(mp_units::detail::find_common_unit(u1, u2), u3, rest...); }
+struct no_common_unit {};
+
+// Every two of the units have to be compatible, so that no unit in between (`1/2 s⁻¹`) makes two
+// incompatible ones (`Hz` and `Bq`) meet, whatever the order. A left fold of the binary result
+// would accept such a list in some orders only.
+template<Unit U1, Unit... Rest>
+constexpr bool pairwise_convertible_units =
+  (... && UnitConvertibleTo<Rest, U1{}>) && pairwise_convertible_units<Rest...>;
+
+template<Unit U1>
+constexpr bool pairwise_convertible_units<U1> = true;
+
+// The unit is computed from the set of all units, which doesn't depend on their order, and every
+// unit has to be compatible with it as well: `percent`, `steradian` and `degree` are pairwise
+// compatible units, but `steradian` isn't compatible with their common unit, which measures an
+// angle, so the three have none.
+template<Unit U1, Unit U2, Unit U3, Unit... Rest>
+[[nodiscard]] consteval auto common_unit_of_units()
 {
-  return mp_units::detail::find_common_unit(mp_units::detail::find_common_unit(u1, u2), u3, rest...);
+  if constexpr (!pairwise_convertible_units<U1, U2, U3, Rest...>)
+    return no_common_unit{};
+  else {
+    using result = std::remove_const_t<decltype(common_unit_of_set<U1, U2, U3, Rest...>)>;
+    if constexpr (UnitConvertibleTo<U1, result{}> && UnitConvertibleTo<U2, result{}> &&
+                  UnitConvertibleTo<U3, result{}> && (... && UnitConvertibleTo<Rest, result{}>))
+      return result{};
+    else
+      return no_common_unit{};
+  }
+}
+
+template<Unit U1, Unit U2, Unit U3, Unit... Rest>
+constexpr auto folded_common_unit = mp_units::detail::common_unit_of_units<U1, U2, U3, Rest...>();
+
+template<Unit U1, Unit U2, Unit U3, Unit... Rest>
+  requires Unit<std::remove_const_t<decltype(folded_common_unit<U1, U2, U3, Rest...>)>>
+[[nodiscard]] consteval Unit auto find_common_unit(U1, U2, U3, Rest...)
+{
+  return folded_common_unit<U1, U2, U3, Rest...>;
 }
 
 }  // namespace detail

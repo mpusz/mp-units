@@ -20,6 +20,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+#include "test_tools.h"
 #include <mp-units/systems/iec.h>
 #include <mp-units/systems/isq.h>
 #include <mp-units/systems/si.h>
@@ -56,5 +57,11 @@ static_assert(isq::storage_capacity(120 * kB) / isq::duration(2 * min) == isq::t
 // modulation rate
 static_assert(12 / isq::duration(2 * s) == isq::modulation_rate(6 * Bd));
 static_assert(6000 / isq::duration(3 * s) == isq::modulation_rate(2 * kBd));
+
+// two independent definitions of one unit are both members of their common unit, neither privileged
+static_assert(
+  is_of_type<detail::find_common_reference(iec::byte, iec::octet), common_unit<struct iec::byte, struct iec::octet>>);
+static_assert(
+  is_of_type<detail::find_common_reference(iec::octet, iec::byte), common_unit<struct iec::byte, struct iec::octet>>);
 
 }  // namespace

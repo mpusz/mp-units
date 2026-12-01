@@ -413,6 +413,21 @@ struct unit_magnitude_interface {
     return (is_positive_integral_power_impl(Ms) && ...);
   }
 
+  // Which signs the exponents of the magnitude have, its own sign aside: bit 0 is set when one is
+  // positive and bit 1 when one is negative. Bit 2 is set when the magnitude is negative. With every
+  // exponent non-negative the magnitude is a multiple of 1 in the sense of `common_magnitude` (an
+  // irrational base counts like an integer, a fractional exponent like an integer power), and with
+  // every exponent non-positive its reciprocal is.
+  template<auto... Ms>
+  [[nodiscard]] friend consteval int exponent_signs(unit_magnitude<Ms...>)
+  {
+    return (0 | ... |
+            (is_negative_tag<MP_UNITS_NONCONST_TYPE(Ms)> ? 4
+             : ratio{0} < get_exponent(Ms)               ? 1
+             : get_exponent(Ms) < ratio{0}               ? 2
+                                                         : 0));
+  }
+
   /**
    * Like get_value<T> but returns std::nullopt instead of aborting on overflow.
    *

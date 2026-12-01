@@ -1269,54 +1269,151 @@ static_assert(convertible(restated_angle, angular_measure) == implicit);
 static_assert(convertible(restated_angle * length / width, angular_measure) == implicit);
 static_assert(convertible(angular_measure, restated_angle) == explicit_only);
 
+// ============================================================================
 // detail::find_common_quantity_spec
-template<auto Q1, auto Q2>
-concept have_common_quantity_spec = requires { detail::find_common_quantity_spec(Q1, Q2); };
+// ============================================================================
+// The result is the most specific candidate both operands reach implicitly (candidates: the
+// operands, the ancestors of a named operand, the kind roots, the factor-wise join). Every row
+// below also asserts commutativity and that both operands reach the result.
+template<auto Q1, auto Q2, auto R>
+concept common_quantity_spec_is =
+  requires { detail::find_common_quantity_spec(Q1, Q2); } && (detail::find_common_quantity_spec(Q1, Q2) == R) &&
+  (detail::find_common_quantity_spec(Q2, Q1) == R) && utility::implicitly_convertible(Q1, R) &&
+  utility::implicitly_convertible(Q2, R);
 
-static_assert(detail::find_common_quantity_spec(length, length) == length);
-static_assert(detail::find_common_quantity_spec(kind_of<length>, kind_of<length>) == kind_of<length>);
-static_assert(detail::find_common_quantity_spec(kind_of<length>, length) == length);
-static_assert(detail::find_common_quantity_spec(length, kind_of<length>) == length);
-static_assert(detail::find_common_quantity_spec(width, kind_of<length>) == width);
-static_assert(detail::find_common_quantity_spec(kind_of<length>, width) == width);
-static_assert(!have_common_quantity_spec<kind_of<dimensionless>, kind_of<angular_measure>>);
-static_assert(!have_common_quantity_spec<kind_of<dimensionless>, angular_measure>);
-static_assert(!have_common_quantity_spec<dimensionless, angular_measure>);
+template<auto T1, auto T2>
+concept no_common_quantity_spec = requires {
+  requires !requires { detail::find_common_quantity_spec(T1, T2); };
+  requires !requires { detail::find_common_quantity_spec(T2, T1); };
+};
 
-static_assert(detail::find_common_quantity_spec(width, height) == length);
-static_assert(detail::find_common_quantity_spec(distance, path_length) == path_length);
-static_assert(detail::find_common_quantity_spec(potential_energy, kinetic_energy) == mechanical_energy);
+// the same specification, and a kind against what commits it
+static_assert(common_quantity_spec_is<length, length, length>);
+static_assert(common_quantity_spec_is<kind_of<length>, kind_of<length>, kind_of<length>>);
+static_assert(common_quantity_spec_is<kind_of<length>, length, length>);
+static_assert(common_quantity_spec_is<kind_of<length>, width, width>);
+static_assert(common_quantity_spec_is<kind_of<speed>, special_speed, special_speed>);
+static_assert(common_quantity_spec_is<kind_of<length / time>, kind_of<speed>, kind_of<speed>>);
+static_assert(common_quantity_spec_is<kind_of<pow<2>(length)>, area, area>);
+// a kind of a named root against the root's own equation: both reach the named root, which wins
+static_assert(common_quantity_spec_is<kind_of<speed>, length / time, speed>);
 
-static_assert(detail::find_common_quantity_spec(length / time, length / time) == length / time);
-static_assert(detail::find_common_quantity_spec(length / time, inverse(time / length)) == length / time);
+// two named specifications of one tree: the nearest ancestor both reach
+static_assert(common_quantity_spec_is<width, height, length>);
+static_assert(common_quantity_spec_is<distance, path_length, path_length>);
+static_assert(common_quantity_spec_is<potential_energy, kinetic_energy, mechanical_energy>);
+// siblings with different equations share their parent
+static_assert(
+  common_quantity_spec_is<gravitational_potential_energy, newtonian_gravitational_potential_energy, potential_energy>);
 
-static_assert(detail::find_common_quantity_spec(speed, length / time) == speed);
-static_assert(detail::find_common_quantity_spec(length / time, speed) == speed);
-static_assert(detail::find_common_quantity_spec(area, length* length) == area);
-static_assert(detail::find_common_quantity_spec(length * length, area) == area);
-static_assert(detail::find_common_quantity_spec(frequency, inverse(time)) == inverse(time));
-static_assert(detail::find_common_quantity_spec(inverse(time), frequency) == inverse(time));
-static_assert(detail::find_common_quantity_spec(frequency, inverse(period_duration)) == frequency);
-static_assert(detail::find_common_quantity_spec(inverse(period_duration), frequency) == frequency);
-static_assert(detail::find_common_quantity_spec(kinetic_energy, mass* pow<2>(length) / pow<2>(time)) == kinetic_energy);
-static_assert(detail::find_common_quantity_spec(mass * pow<2>(length) / pow<2>(time), kinetic_energy) ==
-              kinetic_energy);
-static_assert(detail::find_common_quantity_spec(gravitational_potential_energy,
-                                                mass * acceleration_of_free_fall * height) ==
-              gravitational_potential_energy);
-static_assert(detail::find_common_quantity_spec(mass * acceleration_of_free_fall * height,
-                                                gravitational_potential_energy) == gravitational_potential_energy);
+// one operand reaches the other
+static_assert(common_quantity_spec_is<length / time, length / time, length / time>);
+static_assert(common_quantity_spec_is<length / time, inverse(time / length), length / time>);
+static_assert(common_quantity_spec_is<frequency, inverse(time), inverse(time)>);
+static_assert(common_quantity_spec_is<pow<2>(width), area, area>);
+static_assert(common_quantity_spec_is<gravitational_potential_energy, mass * acceleration_of_free_fall * height,
+                                      gravitational_potential_energy>);
+// `acceleration` is `velocity / time`, so `mass * acceleration * length` is not an `energy`
+static_assert(
+  common_quantity_spec_is<gravitational_potential_energy, mass * acceleration * length, mass * acceleration * length>);
 
-static_assert(detail::find_common_quantity_spec(gravitational_potential_energy, mass * acceleration * length) ==
-              mass * acceleration * length);
-static_assert(detail::find_common_quantity_spec(mass * acceleration * length, gravitational_potential_energy) ==
-              mass * acceleration * length);
+// interconvertible: a named specification over a derived one, even when it is not an operand
+static_assert(common_quantity_spec_is<speed, length / time, speed>);
+static_assert(common_quantity_spec_is<area, length * length, area>);
+static_assert(common_quantity_spec_is<frequency, inverse(period_duration), frequency>);
+static_assert(common_quantity_spec_is<kinetic_energy, mass * pow<2>(length) / pow<2>(time), kinetic_energy>);
+static_assert(common_quantity_spec_is<special_speed, length / time, speed>);
+// a power of one named quantity is still that quantity
+static_assert(common_quantity_spec_is<pow<2>(speed), pow<2>(length) / pow<2>(time), pow<2>(speed)>);
+static_assert(common_quantity_spec_is<area * volume, pow<5>(length), pow<5>(length)>);
 
-// two GPE forms (siblings with different equations) share potential_energy as common ancestor
-static_assert(detail::find_common_quantity_spec(gravitational_potential_energy,
-                                                newtonian_gravitational_potential_energy) == potential_energy);
-static_assert(detail::find_common_quantity_spec(newtonian_gravitational_potential_energy,
-                                                gravitational_potential_energy) == potential_energy);
+// neither reaches the other: the kind roots meet, and interconvertible kind roots prefer the named
+// one in both argument orders
+static_assert(common_quantity_spec_is<special_speed, height / time, speed>);
+static_assert(common_quantity_spec_is<pow<2>(width), pow<2>(height), pow<2>(length)>);
+static_assert(common_quantity_spec_is<width * time, height * time, length * time>);
+// a ratio whose factors expand to identical base quantities is interconvertible with `dimensionless`
+// (its factors cancel by normalization, not by a self-cancel), and the named `dimensionless` wins.
+// A ratio of two siblings only reaches `dimensionless`
+static_assert(common_quantity_spec_is<height / width, force / (area * pressure), dimensionless>);
+// two candidates both operands reach can be incomparable, because implicit convertibility is not
+// transitive across a downcast: `force * length` (kind root) and `mechanical_work` (ancestor) here.
+// The named one is preferred, and the more specific `mechanical_energy` is reached by both
+static_assert(common_quantity_spec_is<force * displacement, potential_energy, mechanical_energy>);
+
+// a factor shared by both operands stays in the result (the join)
+static_assert(common_quantity_spec_is<special_speed * width, special_speed * height, special_speed * length>);
+static_assert(common_quantity_spec_is<width / period_duration, height / period_duration, length / period_duration>);
+
+// two interconvertible derived forms fold toward each other and keep every named quantity either
+// side mentioned, which can be more composed than both operands
+static_assert(common_quantity_spec_is<area * pow<3>(length), pow<2>(length) * volume, area * volume>);
+static_assert(
+  common_quantity_spec_is<mass * pow<2>(speed), mass * pow<2>(length) / pow<2>(time), mass * pow<2>(speed)>);
+// incompatible packagings: the more composed operand (greater sum of depths, then fewer factors)
+static_assert(common_quantity_spec_is<area * speed, volume / time, area * speed>);
+static_assert(common_quantity_spec_is<area / pow<2>(time), pow<2>(speed), pow<2>(speed)>);
+
+// degenerate inputs
+static_assert(common_quantity_spec_is<dimensionless, dimensionless / time * time, dimensionless>);
+static_assert(common_quantity_spec_is<dimensionless, kind_of<dimensionless>, dimensionless>);
+
+// nothing in common
+static_assert(no_common_quantity_spec<energy, torque>);
+static_assert(no_common_quantity_spec<kind_of<energy>, torque>);
+static_assert(no_common_quantity_spec<frequency, activity>);
+static_assert(no_common_quantity_spec<kind_of<frequency>, activity>);
+static_assert(no_common_quantity_spec<frequency, kind_of<activity>>);
+static_assert(no_common_quantity_spec<kind_of<frequency>, kind_of<activity>>);
+// a declared kind is a boundary in both directions
+static_assert(no_common_quantity_spec<dimensionless, angular_measure>);
+static_assert(no_common_quantity_spec<kind_of<dimensionless>, angular_measure>);
+static_assert(no_common_quantity_spec<kind_of<dimensionless>, kind_of<angular_measure>>);
+static_assert(no_common_quantity_spec<dimensionless, kind_of<angular_measure>>);
+static_assert(no_common_quantity_spec<kind_of<angular_measure>, dimensionless>);
+static_assert(no_common_quantity_spec<angular_measure, solid_angular_measure>);
+static_assert(no_common_quantity_spec<kind_of<angular_measure>, solid_angular_measure>);
+static_assert(no_common_quantity_spec<angular_measure, kind_of<solid_angular_measure>>);
+static_assert(no_common_quantity_spec<kind_of<angular_measure>, kind_of<solid_angular_measure>>);
+
+// three or more operands are evaluated from the left, and every operand has to reach the result
+static_assert(detail::find_common_quantity_spec(width, height, path_length) == length);
+static_assert(detail::find_common_quantity_spec(kind_of<length>, width, height) == length);
+template<auto Q1, auto Q2, auto Q3>
+concept no_common_quantity_spec3 = requires { requires !requires { detail::find_common_quantity_spec(Q1, Q2, Q3); }; };
+// `frequency` and `inverse(time)` meet at `inverse(time)`, which `activity` reaches, but `frequency` never reaches
+// `activity`
+static_assert(no_common_quantity_spec3<frequency, inverse(time), activity>);
+static_assert(no_common_quantity_spec3<inverse(time), activity, frequency>);
+// a factor kept as a kind commits to the factor of the other operand it is the kind of
+static_assert(common_quantity_spec_is<kind_of<length> * mass, width * mass, width * mass>);
+static_assert(common_quantity_spec_is<kind_of<length> * mass, width * kind_of<mass>, width * mass>);
+static_assert(common_quantity_spec_is<kind_of<length> * width, height * width, height * width>);
+static_assert(common_quantity_spec_is<kind_of<length> * force, width * force, width * force>);
+static_assert(common_quantity_spec_is<kind_of<length> / time, speed, speed>);
+static_assert(common_quantity_spec_is<kind_of<length> * width, area, area>);
+static_assert(common_quantity_spec_is<kind_of<length> * mass / time, mass * speed, mass * speed>);
+// a kind factor both operands share stays a kind
+static_assert(common_quantity_spec_is<kind_of<length> * mass / kind_of<time>, width * mass / kind_of<time>,
+                                      width * mass / kind_of<time>>);
+static_assert(common_quantity_spec_is<kind_of<length>*(mass* speed) / kind_of<time>,
+                                      kind_of<length> * mass * velocity / time, kind_of<length> * mass * speed / time>);
+static_assert(common_quantity_spec_is<kind_of<length> * width, kind_of<length> * height, height * width>);
+// two typed factors of that kind leave the choice open, and the operand both reach is the result
+static_assert(common_quantity_spec_is<kind_of<length> * width, height * radius, kind_of<length> * width>);
+// next to a `kind_of<>` operand, which has committed nothing, the factors stay as they are, unless a
+// named quantity is interconvertible with the operand
+static_assert(common_quantity_spec_is<kind_of<length> * mass, kind_of<length * mass>, kind_of<length> * mass>);
+static_assert(common_quantity_spec_is<kind_of<length> * force / kind_of<time>, kind_of<power>, power>);
+
+// four and more operands fold the same way
+static_assert(detail::find_common_quantity_spec(width, height, radius, distance) == length);
+static_assert(detail::find_common_quantity_spec(kind_of<length>, radius, width, radius, width) == width);
+template<auto Q1, auto Q2, auto Q3, auto Q4>
+concept no_common_quantity_spec4 =
+  requires { requires !requires { detail::find_common_quantity_spec(Q1, Q2, Q3, Q4); }; };
+static_assert(no_common_quantity_spec4<width, height, radius, time>);
+static_assert(no_common_quantity_spec4<frequency, frequency, inverse(time), activity>);
 
 // the deprecated public name still forwards to the common quantity specification
 MP_UNITS_DIAGNOSTIC_PUSH
@@ -1326,24 +1423,6 @@ template<auto T1, auto T2>
 concept no_deprecated_common_quantity_spec = !requires { get_common_quantity_spec(T1, T2); };
 static_assert(no_deprecated_common_quantity_spec<frequency, activity>);
 MP_UNITS_DIAGNOSTIC_POP
-
-template<auto T1, auto T2>
-concept no_common_quantity_spec = requires {
-  requires !requires { detail::find_common_quantity_spec(T1, T2); };
-  requires !requires { detail::find_common_quantity_spec(T2, T1); };
-};
-static_assert(no_common_quantity_spec<energy, torque>);
-static_assert(no_common_quantity_spec<kind_of<energy>, torque>);
-static_assert(no_common_quantity_spec<frequency, activity>);
-static_assert(no_common_quantity_spec<kind_of<frequency>, activity>);
-static_assert(no_common_quantity_spec<frequency, kind_of<activity>>);
-static_assert(no_common_quantity_spec<kind_of<frequency>, kind_of<activity>>);
-static_assert(no_common_quantity_spec<dimensionless, angular_measure>);
-static_assert(no_common_quantity_spec<dimensionless, kind_of<angular_measure>>);
-static_assert(no_common_quantity_spec<angular_measure, solid_angular_measure>);
-static_assert(no_common_quantity_spec<kind_of<angular_measure>, solid_angular_measure>);
-static_assert(no_common_quantity_spec<angular_measure, kind_of<solid_angular_measure>>);
-static_assert(no_common_quantity_spec<kind_of<angular_measure>, kind_of<solid_angular_measure>>);
 
 // ============================================================================
 // non_negative property tests
