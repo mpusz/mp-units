@@ -165,8 +165,8 @@ TEST_CASE("a point keeps its uncertainty when its unit and origin change", "[unc
   const quantity_point reading = point<mK>(uncertain{300'000., 500.});
   const auto celsius =
     value_cast<quantity_point<si::degree_Celsius, si::ice_point, uncertain<double>>>(reading).delta_from(si::ice_point);
-  CHECK_THAT(celsius.numerical_value_in(deg_C).value(), WithinAbs(26.85, 1e-9));
-  CHECK_THAT(celsius.numerical_value_in(deg_C).uncertainty(), WithinAbs(0.5, 1e-12));
+  CHECK_THAT(celsius.numerical_value_in(deg_C).central_value(), WithinAbs(26.85, 1e-9));
+  CHECK_THAT(celsius.numerical_value_in(deg_C).standard_uncertainty(), WithinAbs(0.5, 1e-12));
 }
 
 TEST_CASE("a coverage factor or a limit that is NaN is accepted and nothing passes", "[uncertain][nan]")

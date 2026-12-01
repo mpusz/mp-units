@@ -511,7 +511,10 @@ template<typename T>
 {
   if constexpr (integer_rep_width_v<T> <= 64)
     if (!std::in_range<T>(value)) std::abort();  // the constant does not fit the scaling type
-  return static_cast<T>(value);
+  // through the integer of the signedness of `T`: an unsigned `double_width_int` (MSVC) converts from no
+  // signed integer and would take its `long double` constructor
+  using same_signedness = conditional<is_signed_v<T>, std::intmax_t, std::uintmax_t>;
+  return static_cast<T>(static_cast<same_signedness>(value));
 }
 
 // `(value * Mul + Add) / Div` rounded according to `Mode` through the operators of `T` and a factor of
