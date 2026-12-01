@@ -50,7 +50,7 @@ inline namespace codata2022 {
 
 // atomic mass constant: 1.660 539 068 92 e-27 kg, u = 0.000 000 000 52 e-27 kg
 inline constexpr struct atomic_mass_constant final :
-    named_constant<"m_u", mag_ratio<166'053'906'892, 100'000'000'000> * mag_power<10, -27> * si::kilogram, standard_uncertainty{mag_ratio<52, 10> * mag_power<10, -37> * si::kilogram}> {} atomic_mass_constant;
+    named_constant<"m_u", mag_ratio<166'053'906'892, 100'000'000'000> * mag_power<10, -27> * si::kilogram, uncertainty{mag_ratio<52, 10> * mag_power<10, -37> * si::kilogram}> {} atomic_mass_constant;
 
 // dalton (SI Brochure, Table 8): 1 Da = m_u, the atomic mass constant
 inline constexpr struct dalton final : named_unit<"Da", atomic_mass_constant> {} dalton;

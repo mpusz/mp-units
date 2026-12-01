@@ -36,20 +36,98 @@
 import std;
 #else
 #include <algorithm>
+#include <array>
+#include <atomic>
+#include <bit>
 #include <cmath>
 #include <compare>
 #include <concepts>
+#include <cstddef>
+#include <cstdint>
 #include <iosfwd>
+#include <limits>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <type_traits>
 #include <utility>
 #endif
 #endif
 
+
 namespace mp_units::utility {
 
+/**
+ * Identifies an independent source of uncertainty: a measurement, or a measured constant
+ *
+ * Ids of different kinds never coincide. A measurement created by `measure(value, u)` takes the
+ * next value of a process-wide counter, and ids below 2³² are left to the user (see
+ * `measure(value, u, id)`). The two ranges never overlap. A shared library built with hidden
+ * visibility, or a Windows DLL, has its own copy of the counter, so `measure()` ids from two such
+ * libraries can coincide.
+ */
+MP_UNITS_EXPORT using source_id = std::uint64_t;
+
+/**
+ * What `tracked<N>` does when a value depends on more than `N` sources
+ */
+MP_UNITS_EXPORT enum class source_overflow : std::uint8_t {
+  /// The smallest components are folded into one synthetic source. Correlations of the folded
+  /// sources with other values are lost. Everything else stays exact.
+  fold,
+  /// A value depending on more than `N` sources is a contract violation. With contracts disabled,
+  /// the components are folded as with `fold`.
+  contract
+};
+
+/**
+ * The correlation model that treats every operand as an independent measurement
+ *
+ * A value stores a single standard uncertainty, and every operation combines the uncertainties of
+ * its operands in quadrature. This is correct when the inputs are uncorrelated and no source of
+ * uncertainty enters a calculation twice, and it is the cheapest model: `uncertain<double>` is two `double`s.
+ */
+MP_UNITS_EXPORT struct independent {};
+
+/**
+ * The correlation model that tracks up to `N` sources of uncertainty per value
+ *
+ * A value stores, for each source it depends on, the source's identity and its uncertainty
+ * component `∂f/∂xᵢ · u(xᵢ)`. Components of the same source add before they are squared, so a
+ * measurement that enters a calculation several times is accounted for exactly (`x - x` is
+ * `0 ± 0`, `x * x` is `x² ± 2·x·u(x)`), and the result doesn't depend on how the formula is
+ * written, wherever the derivatives exist. Measurements are created by `measure()`.
+ *
+ * When a value would exceed `N` sources, components no larger than the machine epsilon times the
+ * largest one are dropped first, with their correlations. Such components are usually left by a
+ * partial cancellation.
+ *
+ * @tparam N the number of sources a value can depend on before `Overflow` applies
+ * @tparam Overflow what happens beyond `N` sources
+ */
+MP_UNITS_EXPORT template<std::size_t N = 8, source_overflow Overflow = source_overflow::contract>
+  requires(N >= 1 && N <= 255)
+struct tracked {
+  static constexpr std::size_t capacity = N;
+  static constexpr source_overflow on_overflow = Overflow;
+};
+
+/**
+ * One component of the uncertainty budget of a tracked value
+ *
+ * `value` is `∂f/∂xᵢ · u(xᵢ)`, signed: the change of the value when the source moves by its
+ * standard uncertainty. The standard uncertainty of the value is the root sum of squares of its
+ * components.
+ */
+MP_UNITS_EXPORT template<typename T>
+struct uncertainty_budget_entry {
+  source_id source;
+  T value;
+};
+
 namespace detail {
+
+struct measurement_factory;
 
 // A quantity or a point whose representation is the `uncertain` specialization `U`, or its exact
 // `value_type`. The other operand of a hidden friend of `U` may be exact, and requiring one of these
@@ -67,7 +145,493 @@ concept BoundedBy = (mp_units::Quantity<Val> || mp_units::QuantityPoint<Val>) &&
                       { upper_limit < lower_limit } -> std::convertible_to<bool>;
                     };
 
+template<typename Model>
+constexpr bool is_tracked = false;
+template<std::size_t N, source_overflow Overflow>
+constexpr bool is_tracked<tracked<N, Overflow>> = true;
+
+template<typename Model>
+constexpr std::size_t tracked_capacity = 0;
+template<std::size_t N, source_overflow Overflow>
+constexpr std::size_t tracked_capacity<tracked<N, Overflow>> = N;
+
+template<typename Model>
+constexpr source_overflow tracked_overflow = source_overflow::fold;
+template<std::size_t N, source_overflow Overflow>
+constexpr source_overflow tracked_overflow<tracked<N, Overflow>> = Overflow;
+
+// `tracked` stores sensitivities, which are meaningful only for a real floating-point type
+template<typename Model, typename T>
+concept CorrelationModelFor = std::same_as<Model, independent> || (is_tracked<Model> && std::floating_point<T>);
+
+// The id space. With bit 63 clear, an id is a measurement:
+//   [0, 2³²)          an explicit id given by the user,
+//   [2³², 2³² + 2⁶²)  `measure()`: a process-wide counter.
+// With bit 63 set, an id is derived and carries a hash in its lower 62 bits.
+inline constexpr source_id synthetic_source_tag = source_id{2} << 62;  // folded on overflow
+inline constexpr source_id constant_source_tag = source_id{3} << 62;   // a measured constant
+inline constexpr source_id derived_hash_mask = (source_id{1} << 62) - 1;
+inline constexpr source_id max_explicit_source = 0xFFFF'FFFFU;
+inline constexpr source_id process_wide_source_base = max_explicit_source + 1;
+inline constexpr source_id process_wide_sequence_mask = (source_id{1} << 62) - 1;
+
+inline constexpr std::uint64_t fnv_offset_basis = 14695981039346656037U;
+inline constexpr std::uint64_t fnv_prime = 1099511628211U;
+
+[[nodiscard]] constexpr std::uint64_t fnv1a(std::uint64_t hash, std::uint64_t word)
+{
+  for (int byte = 0; byte < 8; ++byte) {
+    hash ^= (word >> (8 * byte)) & 0xFFU;
+    hash *= fnv_prime;
+  }
+  return hash;
+}
+
+[[nodiscard]] constexpr std::uint64_t fnv1a(std::uint64_t hash, std::string_view text)
+{
+  for (const char glyph : text) {
+    hash ^= static_cast<unsigned char>(glyph);
+    hash *= fnv_prime;
+  }
+  return hash;
+}
+
+// `std::sqrt` isn't `constexpr` before C++26. Newton's iteration from above, stopped when it no
+// longer decreases. Exact for perfect squares.
+template<std::floating_point T>
+[[nodiscard]] constexpr T constexpr_sqrt(T arg)
+{
+  if (!std::is_constant_evaluated()) {
+    using std::sqrt;
+    return sqrt(arg);
+  }
+  if (arg == T{0} || arg != arg || arg == std::numeric_limits<T>::infinity()) return arg;
+  if (arg < T{0}) return std::numeric_limits<T>::quiet_NaN();
+  T root = arg > T{1} ? arg : T{1};
+  while (true) {
+    const T next = (root + arg / root) / T{2};
+    if (!(next < root)) return root;
+    root = next;
+  }
+}
+
+template<std::floating_point T>
+[[nodiscard]] constexpr T magnitude(T arg)
+{
+  return arg < T{0} ? -arg : arg;
+}
+
+template<std::floating_point T>
+[[nodiscard]] constexpr bool is_nan(T arg)
+{
+  return arg != arg;
+}
+
+// The root sum of squares of the components, scaled by the largest so that the squares neither
+// overflow nor underflow. An infinite component makes the result infinite and a NaN one makes it
+// NaN, as `hypot` does: a NaN must never come out as a zero.
+template<std::floating_point T, std::size_t K>
+[[nodiscard]] constexpr T root_sum_of_squares(const std::array<T, K>& comps, std::size_t count)
+{
+  T largest{0};
+  bool infinite = false;
+  for (std::size_t pos = 0; pos < count; ++pos) {
+    if (detail::is_nan(comps[pos])) return comps[pos];
+    const T mag = detail::magnitude(comps[pos]);
+    if (mag == std::numeric_limits<T>::infinity()) infinite = true;
+    largest = std::max(largest, mag);
+  }
+  if (infinite) return std::numeric_limits<T>::infinity();
+  if (count == 1 || largest == T{0}) return largest;
+  T sum{0};
+  for (std::size_t pos = 0; pos < count; ++pos) {
+    const T scaled = comps[pos] / largest;
+    sum += scaled * scaled;
+  }
+  return largest * detail::constexpr_sqrt(sum);
+}
+
+// The ranges sorted here hold at most 2N elements, and `std::sort` on a short `std::array` trips a
+// GCC -Warray-bounds false positive.
+template<typename It, typename Less>
+constexpr void insertion_sort(It first, It last, Less less)
+{
+  for (It pos = first; pos != last; ++pos)
+    for (It cur = pos; cur != first && less(*cur, *(cur - 1)); --cur) std::swap(*cur, *(cur - 1));
+}
+
+// The counter behind `measure()`. It is advanced only when a measurement is created, not by
+// arithmetic, and in a single-threaded program the same sequence of calls gets the same ids on every
+// run. A shared library built with hidden visibility, or a Windows DLL, has its own copy starting at 0.
+inline std::atomic<std::uint64_t> process_wide_measurement_counter{0};
+
+// The storage and the combination rules of a correlation model. An operation hands over everything
+// a model may need:
+// - the central value and the state of each operand,
+// - the function itself, applied to plain values (`eval`), which a sampling model such as Monte
+//   Carlo would apply to every sample, and which the linear models ignore,
+// - one linear map per operand, taking an uncertainty component of the operand to the
+//   corresponding component of the result (`term ↦ ∂f/∂x · term`),
+// - for a binary operation, optionally one more map applied to the combined component (`post`).
+// A map rather than a numeric derivative keeps the exact evaluation order of each formula, so
+// `independent` computes exactly what it always did (`term / y` is not `(1 / y) * term` in floating
+// point), and `post` exists for the same reason: `atan2` divides after combining.
+template<typename Model>
+struct correlation_model;
+
+// the default `post` map
+struct unchanged {
+  template<typename U>
+  [[nodiscard]] constexpr const U& operator()(const U& term) const
+  {
+    return term;
+  }
+};
+
+template<>
+struct correlation_model<independent> {
+  template<typename T>
+  struct state {
+    T sigma{};
+    [[nodiscard]] constexpr const T& standard_uncertainty() const { return sigma; }
+  };
+
+  template<typename T>
+  [[nodiscard]] static constexpr state<T> measurement(const T& /* value */, T standard_uncertainty)
+  {
+    return {std::move(standard_uncertainty)};
+  }
+
+  template<typename T, typename Eval, typename Map>
+  [[nodiscard]] static constexpr state<T> apply(const T& /* value */, const state<T>& arg, Eval /* eval */, Map map)
+  {
+    using std::abs;
+    return {static_cast<T>(abs(map(arg.sigma)))};
+  }
+
+  template<typename T, typename Eval, typename MapLhs, typename MapRhs, typename Post = unchanged>
+  [[nodiscard]] static constexpr state<T> combine(const T& /* lhs_value */, const state<T>& lhs,
+                                                  const T& /* rhs_value */, const state<T>& rhs, Eval /* eval */,
+                                                  MapLhs map_lhs, MapRhs map_rhs, Post post = {})
+  {
+    using std::hypot;
+    return {static_cast<T>(post(static_cast<T>(hypot(map_lhs(lhs.sigma), map_rhs(rhs.sigma)))))};
+  }
+};
+
+template<std::size_t N, source_overflow Overflow>
+struct correlation_model<tracked<N, Overflow>> {
+  // Only the first `size` entries of a state or a buffer are ever read. At run time the rest stays
+  // uninitialized and isn't copied: zeroing and copying the whole capacity on every operation made
+  // a tracked operation 2.5 to 4 times slower at N = 8 to 64.
+  // Constant evaluation can't leave a subobject uninitialized, so there the arrays are zeroed.
+  template<typename Entries, typename Ids, typename Size>
+  struct sized_storage {
+    Entries component;
+    Ids source;
+    Size size = 0;
+
+    constexpr sized_storage()
+    {
+      if (std::is_constant_evaluated()) {
+        component = {};
+        source = {};
+      }
+    }
+    constexpr sized_storage(const sized_storage& other) : sized_storage() { copy_from(other); }
+    constexpr sized_storage& operator=(const sized_storage& other)
+    {
+      if (this != &other) copy_from(other);
+      return *this;
+    }
+
+  private:
+    constexpr void copy_from(const sized_storage& other)
+    {
+      size = other.size;
+      for (std::size_t pos = 0; pos < static_cast<std::size_t>(size); ++pos) {
+        component[pos] = other.component[pos];
+        source[pos] = other.source[pos];
+      }
+    }
+  };
+
+  // Structure of arrays: for a `float` an id is twice the size of a component, and interleaving
+  // the two would pad every entry.
+  template<typename T>
+  struct state : sized_storage<std::array<T, N>, std::array<source_id, N>, std::uint8_t> {  // ids ascending
+    [[nodiscard]] constexpr T standard_uncertainty() const
+    {
+      return detail::root_sum_of_squares(this->component, this->size);
+    }
+  };
+
+  // components being merged, before they are compressed back into a state of capacity N
+  template<typename T, std::size_t K>
+  struct buffer : sized_storage<std::array<T, K>, std::array<source_id, K>, std::size_t> {
+    using sized_storage<std::array<T, K>, std::array<source_id, K>, std::size_t>::component;
+    using sized_storage<std::array<T, K>, std::array<source_id, K>, std::size_t>::source;
+    using sized_storage<std::array<T, K>, std::array<source_id, K>, std::size_t>::size;
+
+    constexpr void push(source_id src, T term)
+    {
+      if (term == T{0}) return;  // an exact cancellation (`x - x`) frees the slot
+      source[size] = src;
+      component[size++] = term;
+    }
+  };
+
+  template<typename T, std::size_t K>
+  [[nodiscard]] static constexpr state<T> copy_fitting(const buffer<T, K>& buf)
+  {
+    state<T> res;
+    for (std::size_t pos = 0; pos < buf.size; ++pos) {
+      res.source[pos] = buf.source[pos];
+      res.component[pos] = buf.component[pos];
+    }
+    res.size = static_cast<std::uint8_t>(buf.size);
+    return res;
+  }
+
+  // A partial cancellation leaves components at the level of rounding errors, which would still
+  // take a slot each. They are dropped before an overflow is decided, and so is a real source that
+  // small. What they contribute to the variance is below what `T` can represent next to the largest
+  // component.
+  template<typename T, std::size_t K>
+  [[nodiscard]] static constexpr buffer<T, K> without_negligible(const buffer<T, K>& buf)
+  {
+    T largest{0};
+    for (std::size_t pos = 0; pos < buf.size; ++pos) {
+      if (detail::is_nan(buf.component[pos])) return buf;
+      largest = std::max(largest, detail::magnitude(buf.component[pos]));
+    }
+    if (largest == std::numeric_limits<T>::infinity()) return buf;  // the threshold would drop everything
+    const T threshold = std::numeric_limits<T>::epsilon() * largest;
+    buffer<T, K> res;
+    for (std::size_t pos = 0; pos < buf.size; ++pos)
+      if (detail::magnitude(buf.component[pos]) > threshold) res.push(buf.source[pos], buf.component[pos]);
+    return res;
+  }
+
+  template<typename T, std::size_t K>
+  [[nodiscard]] static constexpr state<T> compress(const buffer<T, K>& buf)
+  {
+    if (buf.size <= N) return copy_fitting(buf);
+    if constexpr (K <= N) {
+      return copy_fitting(buf);  // unreachable: a buffer no larger than the state can't overflow
+    } else {
+      const buffer<T, K> significant = without_negligible(buf);
+      if (significant.size <= N) return copy_fitting(significant);
+      // a check inside the body, with no declaration contract to pair with, so `ASSERT`
+      MP_UNITS_ASSERT(Overflow == source_overflow::fold);
+      return fold(significant, state<T>{});
+    }
+  }
+
+  // Keeps the N - 1 largest components and folds the others into one synthetic source with the
+  // same norm. Its id is derived from the folded ids *and* from the direction of the folded
+  // components (normalized, with the sign of the first one made positive), so only an identical or
+  // negated combination of the same sources maps to the same synthetic source. A folded value
+  // therefore still cancels against itself (`z - z` is `0 ± 0`), and two different combinations
+  // of the same sources (`x + y` and `x - y`) are taken as independent rather than as one. The
+  // folded sources lose their correlation with their occurrences elsewhere.
+  template<typename T, std::size_t K>
+  [[nodiscard]] static constexpr state<T> fold(const buffer<T, K>& buf, state<T> res)
+  {
+    // a NaN orders as the largest, so that the order stays a strict weak one
+    const auto key = [&](std::size_t pos) {
+      return detail::is_nan(buf.component[pos]) ? std::numeric_limits<T>::infinity()
+                                                : detail::magnitude(buf.component[pos]);
+    };
+    std::array<std::size_t, K> order{};
+    for (std::size_t pos = 0; pos < buf.size; ++pos) order[pos] = pos;
+    detail::insertion_sort(order.begin(), order.begin() + static_cast<std::ptrdiff_t>(buf.size),
+                           [&](std::size_t lhs, std::size_t rhs) {
+                             const T lhs_key = key(lhs);
+                             const T rhs_key = key(rhs);
+                             return lhs_key != rhs_key ? lhs_key > rhs_key : buf.source[lhs] < buf.source[rhs];
+                           });
+    constexpr std::size_t kept = N - 1;
+    const std::size_t folded_count = buf.size - kept;
+    buffer<T, K> folded;  // the folded components, in id order
+    {
+      std::array<std::size_t, K> picked{};
+      for (std::size_t pos = 0; pos < folded_count; ++pos) picked[pos] = order[kept + pos];
+      detail::insertion_sort(picked.begin(), picked.begin() + static_cast<std::ptrdiff_t>(folded_count),
+                             [&](std::size_t lhs, std::size_t rhs) { return buf.source[lhs] < buf.source[rhs]; });
+      for (std::size_t pos = 0; pos < folded_count; ++pos)
+        folded.push(buf.source[picked[pos]], buf.component[picked[pos]]);
+    }
+    const T norm = detail::root_sum_of_squares(folded.component, folded.size);
+    const T sign = folded.component[0] < T{0} ? T{-1} : T{1};
+    std::uint64_t hash = detail::fnv_offset_basis;
+    for (std::size_t pos = 0; pos < folded.size; ++pos) {
+      hash = detail::fnv1a(hash, folded.source[pos]);
+      // the direction, bit for bit; `+ T{0}` turns a -0 into a +0
+      hash = detail::fnv1a(
+        hash, std::bit_cast<std::uint64_t>(static_cast<double>(sign * folded.component[pos] / norm + T{0})));
+    }
+    const source_id synthetic = detail::synthetic_source_tag | (hash & detail::derived_hash_mask);
+    const T synthetic_component = sign * norm;
+
+    // the kept components and the synthetic one, back in id order
+    std::array<std::size_t, K> keep{};
+    for (std::size_t pos = 0; pos < kept; ++pos) keep[pos] = order[pos];
+    detail::insertion_sort(keep.begin(), keep.begin() + static_cast<std::ptrdiff_t>(kept),
+                           [&](std::size_t lhs, std::size_t rhs) { return buf.source[lhs] < buf.source[rhs]; });
+    std::size_t out = 0;
+    bool placed = false;
+    for (std::size_t pos = 0; pos < kept; ++pos) {
+      const source_id src = buf.source[keep[pos]];
+      if (!placed && !(src < synthetic)) {
+        placed = true;
+        if (src == synthetic) {  // a hash collision with a kept id: merged rather than duplicated
+          res.source[out] = src;
+          res.component[out++] = buf.component[keep[pos]] + synthetic_component;
+          continue;
+        }
+        res.source[out] = synthetic;
+        res.component[out++] = synthetic_component;
+      }
+      res.source[out] = src;
+      res.component[out++] = buf.component[keep[pos]];
+    }
+    if (!placed) {
+      res.source[out] = synthetic;
+      res.component[out++] = synthetic_component;
+    }
+    res.size = static_cast<std::uint8_t>(out);
+    return res;
+  }
+
+  // a sorted two-pointer merge of two id-ordered component lists
+  template<typename T, std::size_t K, typename Lhs, typename Rhs, typename MapLhs, typename MapRhs>
+  static constexpr void merge(buffer<T, K>& buf, const Lhs& lhs, MapLhs map_lhs, const Rhs& rhs, MapRhs map_rhs)
+  {
+    std::size_t lhs_pos = 0;
+    std::size_t rhs_pos = 0;
+    while (lhs_pos < lhs.size || rhs_pos < rhs.size) {
+      if (rhs_pos == rhs.size || (lhs_pos < lhs.size && lhs.source[lhs_pos] < rhs.source[rhs_pos])) {
+        buf.push(lhs.source[lhs_pos], static_cast<T>(map_lhs(lhs.component[lhs_pos])));
+        ++lhs_pos;
+      } else if (lhs_pos == lhs.size || rhs.source[rhs_pos] < lhs.source[lhs_pos]) {
+        buf.push(rhs.source[rhs_pos], static_cast<T>(map_rhs(rhs.component[rhs_pos])));
+        ++rhs_pos;
+      } else {
+        buf.push(lhs.source[lhs_pos],
+                 static_cast<T>(map_lhs(lhs.component[lhs_pos])) + static_cast<T>(map_rhs(rhs.component[rhs_pos])));
+        ++lhs_pos;
+        ++rhs_pos;
+      }
+    }
+  }
+
+  // a measurement depending on the single source `src`
+  template<typename T>
+  [[nodiscard]] static constexpr state<T> measurement(const T& /* value */, T standard_uncertainty, source_id src)
+  {
+    state<T> res;
+    if (standard_uncertainty != T{0}) {
+      res.source[0] = src;
+      res.component[0] = std::move(standard_uncertainty);
+      res.size = 1;
+    }
+    return res;
+  }
+
+  template<typename T, typename Eval, typename Map>
+  [[nodiscard]] static constexpr state<T> apply(const T& /* value */, const state<T>& arg, Eval /* eval */, Map map)
+  {
+    buffer<T, N> buf;
+    for (std::size_t pos = 0; pos < arg.size; ++pos) buf.push(arg.source[pos], static_cast<T>(map(arg.component[pos])));
+    return compress(buf);
+  }
+
+  template<typename T, typename Eval, typename MapLhs, typename MapRhs, typename Post = unchanged>
+  [[nodiscard]] static constexpr state<T> combine(const T& /* lhs_value */, const state<T>& lhs,
+                                                  const T& /* rhs_value */, const state<T>& rhs, Eval /* eval */,
+                                                  MapLhs map_lhs, MapRhs map_rhs, Post post = {})
+  {
+    buffer<T, 2 * N> buf;
+    merge(buf, lhs, map_lhs, rhs, map_rhs);
+    if constexpr (std::same_as<Post, unchanged>)
+      return compress(buf);
+    else {
+      buffer<T, 2 * N> mapped;
+      for (std::size_t pos = 0; pos < buf.size; ++pos)
+        mapped.push(buf.source[pos], static_cast<T>(post(buf.component[pos])));
+      return compress(mapped);
+    }
+  }
+
+  // a state of another capacity, folded if it does not fit
+  template<typename T, typename Other>
+  [[nodiscard]] static constexpr state<T> rebind(const Other& other)
+  {
+    constexpr std::size_t other_capacity = std::tuple_size_v<decltype(other.component)>;
+    buffer<T, (other_capacity > N ? other_capacity : N)> buf;
+    for (std::size_t pos = 0; pos < other.size; ++pos) buf.push(other.source[pos], other.component[pos]);
+    return compress(buf);
+  }
+
+  // the measured constants of a unit conversion factor, merged into `arg` scaled to `val`
+  template<typename T, std::size_t K>
+  [[nodiscard]] static constexpr state<T> fold_constants(const state<T>& arg, const T& val,
+                                                         const std::array<measured_constant_term, K>& terms)
+  {
+    buffer<T, K> constants;
+    for (const measured_constant_term& term : terms) {
+      const source_id src = detail::constant_source_tag |
+                            (detail::fnv1a(detail::fnv_offset_basis, term.constant_id) & detail::derived_hash_mask);
+      // ∂(x·Π Cᵢ^eᵢ)/∂Cᵢ · u(Cᵢ) = x·eᵢ·u_r(Cᵢ)
+      const long double sensitivity = static_cast<long double>(term.exponent_num) /
+                                      static_cast<long double>(term.exponent_den) * term.relative_uncertainty;
+      constants.push(src, static_cast<T>(static_cast<long double>(val) * sensitivity));
+    }
+    for (std::size_t pos = 1; pos < constants.size; ++pos)  // id order, for the merge
+      for (std::size_t cur = pos; cur > 0 && constants.source[cur] < constants.source[cur - 1]; --cur) {
+        std::swap(constants.source[cur], constants.source[cur - 1]);
+        std::swap(constants.component[cur], constants.component[cur - 1]);
+      }
+    buffer<T, N + K> buf;
+    const auto identity = [](const T& term) { return term; };
+    merge(buf, arg, identity, constants, identity);
+    return compress(buf);
+  }
+};
+
 }  // namespace detail
+
+/**
+ * The uncertainty budget of a tracked value, as returned by `uncertain::components()`
+ *
+ * A range of @ref uncertainty_budget_entry, ordered by source id. It holds a copy of the components,
+ * so it stays valid after the value it came from is gone.
+ */
+MP_UNITS_EXPORT template<typename T, std::size_t N>
+class uncertainty_budget {
+public:
+  [[nodiscard]] constexpr uncertainty_budget(const std::array<uncertainty_budget_entry<T>, N>& parts,
+                                             std::size_t count) :
+      parts_(parts), size_(count)
+  {
+  }
+
+  [[nodiscard]] constexpr std::size_t size() const { return size_; }
+  [[nodiscard]] constexpr bool empty() const { return size_ == 0; }
+  [[nodiscard]] constexpr const uncertainty_budget_entry<T>* begin() const { return parts_.data(); }
+  [[nodiscard]] constexpr const uncertainty_budget_entry<T>* end() const { return parts_.data() + size_; }
+  [[nodiscard]] constexpr const uncertainty_budget_entry<T>& operator[](std::size_t index) const
+    MP_UNITS_PRE(index < size())
+  {
+    MP_UNITS_EXPECTS(index < size());
+    return parts_[index];
+  }
+
+private:
+  std::array<uncertainty_budget_entry<T>, N> parts_;
+  std::size_t size_;
+};
 
 /**
  * A representation type for values with uncertainties
@@ -76,45 +640,44 @@ concept BoundedBy = (mp_units::Quantity<Val> || mp_units::QuantityPoint<Val>) &&
  * providing automatic uncertainty propagation through mathematical operations.
  *
  * @tparam T The underlying real scalar type (e.g., double, float)
+ * @tparam Model How the uncertainties of operands are combined: @ref independent (the default)
+ *         or @ref tracked
  *
  * **Uncertainty Propagation:**
  *
- * The class implements first-order uncertainty propagation (linear approximation) using
- * standard formulas from error analysis:
+ * The class implements first-order uncertainty propagation (linear approximation): every
+ * operation knows its partial derivatives, and the uncertainty of the result follows from those of
+ * its operands. With the default `independent` model this gives the standard formulas of error
+ * analysis:
  *
  * - Addition/Subtraction: σ² = σ_x² + σ_y² (quadrature sum)
  * - Multiplication: σ_f² = (y·σ_x)² + (x·σ_y)² (partial derivatives in quadrature)
  * - Division: σ_f² = (σ_x/y)² + (x·σ_y/y²)²
  * - Functions: σ_f = |df/dx| × σ_x (derivative times uncertainty)
  *
- * **Important Assumptions and Limitations:**
+ * **The correlation model:**
  *
- * 1. **Independent Variables:** All values are assumed to be statistically independent.
- *    Operations like `x - x` will give non-zero uncertainty (should be zero for perfectly
- *    correlated variables). For correlated values, a more sophisticated approach with
- *    covariance matrices would be needed.
+ * - `independent` takes every operand as a separate measurement. A value is two `T`s, but a
+ *   measurement that enters a calculation twice is counted as two: `x - x` reports a non-zero
+ *   uncertainty, `x * x` an underestimated one, and the result depends on how the formula is
+ *   written.
+ * - `tracked<N>` remembers which measurements each value depends on, so correlations between
+ *   intermediate results are exact, up to `N` sources per value. Measurements are created by
+ *   `measure()`.
  *
- * 2. **First-Order Approximation:** Uses linear approximation (first derivative only).
+ * **Limitations shared by both models:**
+ *
+ * 1. **First-Order Approximation:** Uses linear approximation (first derivative only).
  *    This is accurate when uncertainties are small relative to the values. For large
  *    relative uncertainties or highly non-linear functions, higher-order terms may be needed.
  *
- * 3. **Gaussian Distribution:** Assumes uncertainties represent one standard deviation (σ)
- *    of normally distributed errors. Not suitable for systematic errors or non-Gaussian
- *    distributions without additional consideration.
- *
- * 4. **No Correlation Tracking:** The class does not track which values are derived
- *    from common sources, so it cannot detect or handle correlations automatically.
- *
- * **When to Use:**
- * - Combining independent measurements from different instruments
- * - Propagating random uncertainties through calculations
- * - Working with measured physical constants (see `measurement_of`)
+ * 2. **Standard Uncertainties Only:** The uncertainty is one standard deviation (σ), and an
+ *    expanded uncertainty assumes a normal distribution of the result. Degrees of freedom and
+ *    the shape of the distribution are not tracked.
  *
  * **When NOT to Use:**
- * - When values are correlated (e.g., `f(x,x)` where x appears multiple times)
- * - When systematic uncertainties dominate
- * - When uncertainties are large relative to values (>10%)
- * - For Monte Carlo simulations (use direct sampling instead)
+ * - When uncertainties are large relative to values (>10%) or the model is strongly non-linear
+ * - When a coverage interval of a non-normal result is needed (use Monte Carlo instead)
  *
  * **Example:**
  * @code
@@ -139,13 +702,19 @@ concept BoundedBy = (mp_units::Quantity<Val> || mp_units::QuantityPoint<Val>) &&
 //   guaranteed. Stating it here also keeps the requirement independent of whether the
 //   precondition macro expands to anything in a given configuration,
 // - `std::three_way_comparable` is what the order of `uncertain<T>` is defined by: it compares the
-//   central values with `<=>`.
-MP_UNITS_EXPORT template<typename T>
+//   central values with `<=>`,
+// - `CorrelationModelFor` admits `tracked` for floating-point types only, as its components are
+//   sensitivities.
+MP_UNITS_EXPORT template<typename T, typename Model = independent>
   requires RealScalar<T> && (!disable_representation<T>) && requires { representation_values<T>::zero(); } &&
-           std::three_way_comparable<T>
+           std::three_way_comparable<T> && detail::CorrelationModelFor<Model, T>
 class uncertain {
+  using model_traits = detail::correlation_model<Model>;
+  using state_type = typename model_traits::template state<T>;
+
 public:
   using value_type = T;
+  using model = Model;
 
   [[nodiscard]] uncertain() = default;
 
@@ -162,6 +731,9 @@ public:
   /**
    * Constructs an uncertain value
    *
+   * Only for the `independent` model: a value with no identity can't be correlated with
+   * anything, so a tracked value is created by `measure()` instead.
+   *
    * @param val The central value
    * @param err The absolute standard uncertainty (must be non-negative)
    */
@@ -170,17 +742,51 @@ public:
   // the member initializers run, and naming `uncertainty_` there is ill-formed ("'this' required
   // when accessing a member").
   [[nodiscard]] constexpr explicit uncertain(value_type val, value_type err)
-    MP_UNITS_PRE(!(err < representation_values<value_type>::zero())) :
-      value_(std::move(val)), uncertainty_(std::move(err))
+    requires std::same_as<Model, independent>
+  MP_UNITS_PRE(!(err < representation_values<value_type>::zero())) : value_(std::move(val)), state_{std::move(err)}
   {
     MP_UNITS_EXPECTS(!(err < representation_values<value_type>::zero()));
   }
 
+  /**
+   * Converts a tracked value to a different capacity
+   *
+   * Implicit when nothing can be lost and the overflow policy is the same, explicit when the value
+   * may depend on more sources than the target holds (handled by the target's overflow policy) or
+   * when the policy changes.
+   */
+  template<std::size_t OtherN, source_overflow OtherOverflow>
+    requires detail::is_tracked<Model>
+  // NOLINTNEXTLINE(google-explicit-constructor, hicpp-explicit-conversions)
+  [[nodiscard]] constexpr explicit(OtherN > detail::tracked_capacity<Model> ||
+                                   OtherOverflow != detail::tracked_overflow<Model>)
+    uncertain(const uncertain<T, tracked<OtherN, OtherOverflow>>& other) :
+      value_(other.central_value()), state_(model_traits::template rebind<T>(other.state_))
+  {
+  }
+
+  /**
+   * Converts a tracked value to an independent one
+   *
+   * The standard uncertainty is kept and the record of its sources is dropped, so the result is
+   * independent of everything, including the value it was converted from. Explicit for that
+   * reason. The opposite direction is `as_measurement()`.
+   */
+  template<typename OtherModel>
+    requires std::same_as<Model, independent> && detail::is_tracked<OtherModel>
+  [[nodiscard]] constexpr explicit uncertain(const uncertain<T, OtherModel>& other) :
+      value_(other.central_value()), state_{other.standard_uncertainty()}
+  {
+  }
+
   /// Returns the central value
-  [[nodiscard]] constexpr const value_type& value() const { return value_; }
+  [[nodiscard]] constexpr const value_type& central_value() const { return value_; }
 
   /// Returns the absolute uncertainty (standard deviation)
-  [[nodiscard]] constexpr const value_type& uncertainty() const { return uncertainty_; }
+  ///
+  /// A reference to the stored value for `independent`. For `tracked`, computed and returned by
+  /// value.
+  [[nodiscard]] constexpr decltype(auto) standard_uncertainty() const { return state_.standard_uncertainty(); }
 
   /// Returns the relative standard uncertainty (σ/|x|)
   ///
@@ -191,19 +797,20 @@ public:
   // undefined; `uncertain<int>` is a supported instantiation. For a floating-point one the result
   // is an infinity, which is the honest answer for a relative uncertainty about zero. Written as a
   // disjunction rather than an `if constexpr` so it can sit on the declaration.
-  [[nodiscard]] constexpr value_type relative_uncertainty() const
-    MP_UNITS_PRE(treat_as_floating_point<value_type> || value() != representation_values<value_type>::zero())
+  [[nodiscard]] constexpr value_type relative_standard_uncertainty() const
+    MP_UNITS_PRE(treat_as_floating_point<value_type> || central_value() != representation_values<value_type>::zero())
   {
-    MP_UNITS_EXPECTS(treat_as_floating_point<value_type> || value() != representation_values<value_type>::zero());
+    MP_UNITS_EXPECTS(treat_as_floating_point<value_type> ||
+                     central_value() != representation_values<value_type>::zero());
     using std::abs;
-    return uncertainty() / abs(value());
+    return standard_uncertainty() / abs(central_value());
   }
 
   /// Returns the lower bound of the uncertainty interval (value - σ)
-  [[nodiscard]] constexpr value_type lower_bound() const { return value() - uncertainty(); }
+  [[nodiscard]] constexpr value_type lower_bound() const { return central_value() - standard_uncertainty(); }
 
   /// Returns the upper bound of the uncertainty interval (value + σ)
-  [[nodiscard]] constexpr value_type upper_bound() const { return value() + uncertainty(); }
+  [[nodiscard]] constexpr value_type upper_bound() const { return central_value() + standard_uncertainty(); }
 
   /**
    * Returns the expanded uncertainty U = k·σ (GUM 6.2.1)
@@ -215,7 +822,200 @@ public:
     MP_UNITS_PRE(!(coverage_factor < representation_values<value_type>::zero()))
   {
     MP_UNITS_EXPECTS(!(coverage_factor < representation_values<value_type>::zero()));
-    return coverage_factor * uncertainty();
+    return coverage_factor * standard_uncertainty();
+  }
+
+  // The accessors above as non-member functions, with the same names. They are what generic code
+  // calls: the same spelling also takes a measured quantity or a measured point, below.
+
+  /// `val.central_value()`
+  [[nodiscard]] friend constexpr const value_type& central_value(const uncertain& val) { return val.central_value(); }
+
+  /// `val.standard_uncertainty()`
+  [[nodiscard]] friend constexpr decltype(auto) standard_uncertainty(const uncertain& val)
+  {
+    return val.standard_uncertainty();
+  }
+
+  /// `val.relative_standard_uncertainty()`
+  [[nodiscard]] friend constexpr value_type relative_standard_uncertainty(const uncertain& val)
+  {
+    return val.relative_standard_uncertainty();
+  }
+
+  /// `val.expanded_uncertainty(coverage_factor)`
+  [[nodiscard]] friend constexpr value_type expanded_uncertainty(
+    const uncertain& val, value_type coverage_factor = static_cast<value_type>(2))
+  {
+    return val.expanded_uncertainty(coverage_factor);
+  }
+
+  /**
+   * The central value of a measured quantity or point, as an exact quantity or point
+   *
+   * @code
+   * // snippet-template: utility
+   * const quantity length = utility::measure(2.0, 0.02) * m;
+   * std::println("{}", central_value(length));         // 2 m
+   * std::println("{}", standard_uncertainty(length));  // 0.02 m
+   * @endcode
+   */
+  template<typename Val>
+    requires(mp_units::Quantity<Val> || mp_units::QuantityPoint<Val>) && std::same_as<typename Val::rep, uncertain>
+  [[nodiscard]] friend constexpr auto central_value(const Val& val)
+  {
+    if constexpr (mp_units::QuantityPoint<Val>)
+      // a member of the same name hides this friend from unqualified lookup here, so the
+      // quantity's value is read directly
+      return mp_units::quantity_point<Val::reference, Val::point_origin, value_type>{
+        mp_units::quantity<Val::reference, value_type>{
+          val.quantity_ref_from(Val::point_origin).numerical_value_ref_in(Val::unit).central_value(), Val::reference},
+        Val::point_origin};
+    else
+      return mp_units::quantity<Val::reference, value_type>{val.numerical_value_ref_in(Val::unit).central_value(),
+                                                            Val::reference};
+  }
+
+  /**
+   * The standard uncertainty of a measured quantity or point, as an exact quantity in its unit
+   */
+  template<typename Val>
+    requires(mp_units::Quantity<Val> || mp_units::QuantityPoint<Val>) && std::same_as<typename Val::rep, uncertain>
+  [[nodiscard]] friend constexpr auto standard_uncertainty(const Val& val)
+  {
+    return expanded_quantity(val, value_type{1});
+  }
+
+  // The coverage factor defaults through an overload: MSVC 19.51 rejects a default argument of a
+  // template hidden friend that names a type (C2061).
+
+  /**
+   * The expanded uncertainty `k·σ` of a measured quantity or point, as an exact quantity in its
+   * unit
+   */
+  template<typename Val>
+    requires(mp_units::Quantity<Val> || mp_units::QuantityPoint<Val>) && std::same_as<typename Val::rep, uncertain>
+  [[nodiscard]] friend constexpr auto expanded_uncertainty(const Val& val, value_type coverage_factor)
+  {
+    return expanded_quantity(val, coverage_factor);
+  }
+
+  /// `expanded_uncertainty(val, 2)`
+  template<typename Val>
+    requires(mp_units::Quantity<Val> || mp_units::QuantityPoint<Val>) && std::same_as<typename Val::rep, uncertain>
+  [[nodiscard]] friend constexpr auto expanded_uncertainty(const Val& val)
+  {
+    return expanded_quantity(val, static_cast<value_type>(2));
+  }
+
+  /**
+   * Returns the uncertainty budget: one component per source the value depends on
+   *
+   * The components are ordered by source id. The standard uncertainty is the root sum of their
+   * squares, and a component's square divided by the squared uncertainty is the share of the
+   * variance that source contributes. `uncertainty_component(value, input)` gives the component of one
+   * measurement.
+   *
+   * @code
+   * // snippet-template: utility
+   * const auto base = utility::measure(10.0, 0.1);
+   * const auto height = utility::measure(5.0, 0.2);
+   * const auto area = base * height / 2.;
+   * double variance = 0.;
+   * for (const auto& part : area.components()) variance += part.value * part.value;
+   * std::println("{}", variance == area.standard_uncertainty() * area.standard_uncertainty());  // true
+   * @endcode
+   */
+  [[nodiscard]] constexpr auto components() const
+    requires detail::is_tracked<Model>
+  {
+    std::array<uncertainty_budget_entry<value_type>, detail::tracked_capacity<Model>> parts{};
+    for (std::size_t pos = 0; pos < state_.size; ++pos) parts[pos] = {state_.source[pos], state_.component[pos]};
+    return uncertainty_budget{parts, state_.size};
+  }
+
+  /**
+   * The covariance of two tracked values
+   *
+   * The sum, over the sources both depend on, of the products of their components (GUM F.1.2.3,
+   * Eq. (F.2)). `covariance(x, x)` is the variance of `x`.
+   */
+  [[nodiscard]] friend constexpr value_type covariance(const uncertain& lhs, const uncertain& rhs)
+    requires detail::is_tracked<Model>
+  {
+    value_type sum{0};
+    std::size_t lhs_pos = 0;
+    std::size_t rhs_pos = 0;
+    while (lhs_pos < lhs.state_.size && rhs_pos < rhs.state_.size) {
+      if (lhs.state_.source[lhs_pos] < rhs.state_.source[rhs_pos])
+        ++lhs_pos;
+      else if (rhs.state_.source[rhs_pos] < lhs.state_.source[lhs_pos])
+        ++rhs_pos;
+      else
+        sum += lhs.state_.component[lhs_pos++] * rhs.state_.component[rhs_pos++];
+    }
+    return sum;
+  }
+
+  /**
+   * The correlation coefficient of two tracked values, in [-1, 1]
+   *
+   * `covariance(lhs, rhs) / (u(lhs) · u(rhs))`. A NaN when either value is exact.
+   */
+  [[nodiscard]] friend constexpr value_type correlation(const uncertain& lhs, const uncertain& rhs)
+    requires detail::is_tracked<Model>
+  {
+    return covariance(lhs, rhs) / (lhs.standard_uncertainty() * rhs.standard_uncertainty());
+  }
+
+  // Deferred reason 1 for both overloads of `uncertainty_component`.
+
+  /**
+   * The component of a tracked value that comes from one measurement
+   *
+   * `∂f/∂x · u(x)`, signed, for the measurement `input`, or zero when the value doesn't depend on
+   * it (GUM 5.1.3). `input` depends on at most one source, such as a value returned by `measure()`
+   * or a copy of one. A value converted through a measured constant, or a later input of
+   * `measure_correlated`, usually depends on more. The first input of `measure_correlated` depends
+   * on one source, and when that source also drives later inputs, its component isn't that input's
+   * share.
+   *
+   * @code
+   * // snippet-template: utility
+   * const auto base = utility::measure(10.0, 0.1);
+   * const auto height = utility::measure(5.0, 0.2);
+   * const auto area = base * height / 2.;
+   * std::println("{}", uncertainty_component(area, base));    // 0.25
+   * std::println("{}", uncertainty_component(area, height));  // 1
+   * @endcode
+   */
+  [[nodiscard]] friend constexpr value_type uncertainty_component(const uncertain& result, const uncertain& input)
+    requires detail::is_tracked<Model>
+  MP_UNITS_PRE_DEFERRED(input.state_.size <= 1)
+  {
+    MP_UNITS_PRE_DEFERRED_COMPAT(input.state_.size <= 1);
+    if (input.state_.size == 0) return value_type{0};
+    for (std::size_t pos = 0; pos < result.state_.size; ++pos)
+      if (result.state_.source[pos] == input.state_.source[0]) return result.state_.component[pos];
+    return value_type{0};
+  }
+
+  /**
+   * The component of a measured quantity that comes from one measured quantity
+   *
+   * The quantity form of `uncertainty_component`, in the unit of `result`.
+   */
+  template<typename Result, typename Input>
+    requires mp_units::Quantity<Result> && mp_units::Quantity<Input> && std::same_as<typename Result::rep, uncertain> &&
+             std::same_as<typename Input::rep, uncertain> && detail::is_tracked<Model>
+  [[nodiscard]] friend constexpr mp_units::quantity<Result::reference, value_type> uncertainty_component(
+    const Result& result, const Input& input)
+    MP_UNITS_PRE_DEFERRED(input.numerical_value_ref_in(Input::unit).state_.size <= 1)
+  {
+    MP_UNITS_PRE_DEFERRED_COMPAT(input.numerical_value_ref_in(Input::unit).state_.size <= 1);
+    return {
+      uncertainty_component(result.numerical_value_ref_in(Result::unit), input.numerical_value_ref_in(Input::unit)),
+      Result::reference};
   }
 
   // Deferred reason 1 for every hidden friend below that takes a coverage factor.
@@ -223,9 +1023,11 @@ public:
   /**
    * Checks whether two measured values agree within their uncertainties
    *
-   * Metrological compatibility (VIM 2.47): `|x - y| <= k·√(σ_x² + σ_y²)`. An exact value is the
-   * case `σ = 0`, so the same function checks a measurement against a reference value. The two
-   * values are taken as independent. Unlike `==`, the relation is not transitive.
+   * Metrological compatibility (VIM 2.47): `|x - y| <= k·u(x - y)`. With the `independent` model
+   * `u(x - y) = √(σ_x² + σ_y²)`; with `tracked` the correlation between the two values is taken
+   * into account, so two results derived from the same measurement are compared correctly. An
+   * exact value is the case `σ = 0`, so the same function checks a measurement against a
+   * reference value. Unlike `==`, the relation is not transitive.
    *
    * @code{.cpp}
    * // snippet-template: codata
@@ -252,8 +1054,8 @@ public:
   {
     MP_UNITS_PRE_DEFERRED_COMPAT(!(coverage_factor < representation_values<value_type>::zero()));
     using std::abs;
-    using std::hypot;
-    return abs(lhs.value() - rhs.value()) <= coverage_factor * hypot(lhs.uncertainty(), rhs.uncertainty());
+    const uncertain difference = lhs - rhs;
+    return abs(difference.central_value()) <= coverage_factor * difference.standard_uncertainty();
   }
 
   /**
@@ -290,7 +1092,7 @@ public:
     MP_UNITS_PRE_DEFERRED_COMPAT(!(upper_limit < lower_limit) &&
                                  !(coverage_factor < representation_values<value_type>::zero()));
     const value_type expanded = val.expanded_uncertainty(coverage_factor);
-    return lower_limit <= val.value() - expanded && val.value() + expanded <= upper_limit;
+    return lower_limit <= val.central_value() - expanded && val.central_value() + expanded <= upper_limit;
   }
 
   /**
@@ -327,7 +1129,7 @@ public:
     MP_UNITS_PRE_DEFERRED_COMPAT(!(upper_limit < lower_limit) &&
                                  !(coverage_factor < representation_values<value_type>::zero()));
     const value_type expanded = val.expanded_uncertainty(coverage_factor);
-    return val.value() - expanded <= upper_limit && lower_limit <= val.value() + expanded;
+    return val.central_value() - expanded <= upper_limit && lower_limit <= val.central_value() + expanded;
   }
 
   /**
@@ -565,43 +1367,65 @@ public:
     return possibly_within(val, lower_limit, upper_limit, static_cast<value_type>(2));
   }
 
+  // Every operation below is written once, as its value, the same function on plain values, and one
+  // linear map per operand (the partial derivative applied to an uncertainty component). The
+  // correlation model decides what it uses: the linear models combine the mapped components, and a
+  // sampling model would apply the function to each sample. The maps keep the evaluation order of
+  // the classic formulas quoted in their comments, so the `independent` model computes them bit for
+  // bit.
+
   /// Unary negation (uncertainty unchanged)
-  [[nodiscard]] constexpr uncertain operator-() const { return uncertain(-value(), uncertainty()); }
+  [[nodiscard]] constexpr uncertain operator-() const
+  {
+    return {value_type(-central_value()),
+            model_traits::apply(
+              central_value(), state_, [](const value_type& sample) { return value_type(-sample); },
+              [](const value_type& term) { return -term; })};
+  }
 
   /**
    * Addition of two uncertain values
-   * @note Assumes independent values. Formula: σ² = σ_x² + σ_y²
+   * @note With `independent`: σ² = σ_x² + σ_y²
    */
   [[nodiscard]] friend constexpr uncertain operator+(const uncertain& lhs, const uncertain& rhs)
   {
-    using std::hypot;
-    return uncertain(lhs.value() + rhs.value(), hypot(lhs.uncertainty(), rhs.uncertainty()));
+    return {lhs.central_value() + rhs.central_value(),
+            model_traits::combine(
+              lhs.central_value(), lhs.state_, rhs.central_value(), rhs.state_,
+              [](const value_type& lhs_sample, const value_type& rhs_sample) { return lhs_sample + rhs_sample; },
+              [](const value_type& term) { return term; }, [](const value_type& term) { return term; })};
   }
 
   /**
    * Subtraction of two uncertain values
-   * @note Assumes independent values. Formula: σ² = σ_x² + σ_y²
-   * @warning For correlated values (e.g., x - x), this will incorrectly give non-zero uncertainty.
+   * @note With `independent`: σ² = σ_x² + σ_y², which is wrong for correlated values (`x - x`);
+   *       `tracked` gives `0 ± 0` there.
    */
   [[nodiscard]] friend constexpr uncertain operator-(const uncertain& lhs, const uncertain& rhs)
   {
-    using std::hypot;
-    return uncertain(lhs.value() - rhs.value(), hypot(lhs.uncertainty(), rhs.uncertainty()));
+    return {lhs.central_value() - rhs.central_value(),
+            model_traits::combine(
+              lhs.central_value(), lhs.state_, rhs.central_value(), rhs.state_,
+              [](const value_type& lhs_sample, const value_type& rhs_sample) { return lhs_sample - rhs_sample; },
+              [](const value_type& term) { return term; }, [](const value_type& term) { return -term; })};
   }
 
   /**
    * Multiplication of two uncertain values
    *
-   * @note Assumes independent values. Formula: σ_f² = (y·σ_x)² + (x·σ_y)²
+   * @note With `independent`: σ_f² = (y·σ_x)² + (x·σ_y)²
    * @note This is the absolute form of `(σ_f/f)² = (σ_x/x)² + (σ_y/y)²`. The two agree for
    *       non-zero operands, but the relative form divides by the value, so it yields NaN when
    *       an operand is zero (`0 ± 0.1` is a perfectly ordinary measurement).
    */
   [[nodiscard]] friend constexpr uncertain operator*(const uncertain& lhs, const uncertain& rhs)
   {
-    using std::hypot;
-    return uncertain(lhs.value() * rhs.value(),
-                     hypot(rhs.value() * lhs.uncertainty(), lhs.value() * rhs.uncertainty()));
+    return {lhs.central_value() * rhs.central_value(),
+            model_traits::combine(
+              lhs.central_value(), lhs.state_, rhs.central_value(), rhs.state_,
+              [](const value_type& lhs_sample, const value_type& rhs_sample) { return lhs_sample * rhs_sample; },
+              [&](const value_type& term) { return rhs.central_value() * term; },
+              [&](const value_type& term) { return lhs.central_value() * term; })};
   }
 
   /**
@@ -611,31 +1435,39 @@ public:
   [[nodiscard]] friend constexpr uncertain operator*(const uncertain& lhs,
                                                      const std::convertible_to<value_type> auto& value)
   {
-    using std::abs;
-    return uncertain(static_cast<value_type>(lhs.value() * value),
-                     static_cast<value_type>(abs(value) * lhs.uncertainty()));
+    return {static_cast<value_type>(lhs.central_value() * value),
+            model_traits::apply(
+              lhs.central_value(), lhs.state_,
+              [&](const value_type& sample) { return static_cast<value_type>(sample * value); },
+              [&](const value_type& term) { return static_cast<value_type>(value * term); })};
   }
 
   /// Multiplication by an exact scalar (commutative)
   [[nodiscard]] friend constexpr uncertain operator*(const std::convertible_to<value_type> auto& value,
                                                      const uncertain& rhs)
   {
-    using std::abs;
-    return uncertain(value * rhs.value(), abs(value) * rhs.uncertainty());
+    return {static_cast<value_type>(value * rhs.central_value()),
+            model_traits::apply(
+              rhs.central_value(), rhs.state_,
+              [&](const value_type& sample) { return static_cast<value_type>(value * sample); },
+              [&](const value_type& term) { return static_cast<value_type>(value * term); })};
   }
 
   /**
    * Division of two uncertain values
    *
-   * @note Assumes independent values. Formula: σ_f² = (σ_x/y)² + (x·σ_y/y²)²
+   * @note With `independent`: σ_f² = (σ_x/y)² + (x·σ_y/y²)²
    * @note The absolute form is used for the same reason as in `operator*`: it stays well-defined
    *       for a zero numerator.
    */
   [[nodiscard]] friend constexpr uncertain operator/(const uncertain& lhs, const uncertain& rhs)
   {
-    const auto val = lhs.value() / rhs.value();
-    using std::hypot;
-    return uncertain(val, hypot(lhs.uncertainty() / rhs.value(), val * rhs.relative_uncertainty()));
+    const value_type val = lhs.central_value() / rhs.central_value();
+    return {val, model_traits::combine(
+                   lhs.central_value(), lhs.state_, rhs.central_value(), rhs.state_,
+                   [](const value_type& lhs_sample, const value_type& rhs_sample) { return lhs_sample / rhs_sample; },
+                   [&](const value_type& term) { return term / rhs.central_value(); },
+                   [&](const value_type& term) { return value_type(-(val * (term / rhs.central_value()))); })};
   }
 
   /**
@@ -645,9 +1477,11 @@ public:
   [[nodiscard]] friend constexpr uncertain operator/(const uncertain& lhs,
                                                      const std::convertible_to<value_type> auto& value)
   {
-    using std::abs;
-    return uncertain(static_cast<value_type>(lhs.value()) / value,
-                     static_cast<value_type>(lhs.uncertainty() / abs(value)));
+    return {static_cast<value_type>(static_cast<value_type>(lhs.central_value()) / value),
+            model_traits::apply(
+              lhs.central_value(), lhs.state_,
+              [&](const value_type& sample) { return static_cast<value_type>(sample / value); },
+              [&](const value_type& term) { return static_cast<value_type>(term / value); })};
   }
 
   /**
@@ -657,17 +1491,19 @@ public:
   [[nodiscard]] friend constexpr uncertain operator/(const std::convertible_to<value_type> auto& value,
                                                      const uncertain& rhs)
   {
-    const auto val = static_cast<value_type>(value / rhs.value());
-    using std::abs;
-    return uncertain(val, abs(val) * rhs.relative_uncertainty());
+    const auto val = static_cast<value_type>(value / rhs.central_value());
+    return {val, model_traits::apply(
+                   rhs.central_value(), rhs.state_,
+                   [&](const value_type& sample) { return static_cast<value_type>(value / sample); },
+                   [&](const value_type& term) { return value_type(-(val * (term / rhs.central_value()))); })};
   }
 
   /**
    * Combines the uncertainty of a unit conversion factor with the value
    *
-   * Implements the `fold_conversion_uncertainty` customization point, which a unit conversion
-   * calls when its factor is built from measured constants. The two uncertainties are taken as
-   * independent, so they combine in quadrature: `σ' = √(σ² + (x·u_r)²)`. Because of that,
+   * Implements the `fold_conversion_uncertainty` customization point for the `independent` model,
+   * which a unit conversion calls when its factor is built from measured constants. The two
+   * uncertainties are taken as independent, so they combine in quadrature: `σ' = √(σ² + (x·u_r)²)`. Because of that,
    * converting back into the constant's own unit adds the uncertainty again instead of removing
    * it. User code doesn't call this function. A unit conversion calls it:
    *
@@ -687,12 +1523,30 @@ public:
    * @see [Measurement Uncertainty](docs:how_to_guides/advanced_usage/working_with_measurement_uncertainty)
    */
   [[nodiscard]] friend constexpr uncertain fold_conversion_uncertainty(const uncertain& val,
-                                                                       long double relative_uncertainty)
+                                                                       long double factor_uncertainty)
+    requires std::same_as<Model, independent>
   {
     using std::hypot;
-    return uncertain(val.value(),
-                     static_cast<value_type>(hypot(static_cast<long double>(val.uncertainty()),
-                                                   static_cast<long double>(val.value()) * relative_uncertainty)));
+    return {
+      val.central_value(),
+      state_type{static_cast<value_type>(hypot(static_cast<long double>(val.standard_uncertainty()),
+                                               static_cast<long double>(val.central_value()) * factor_uncertainty))}};
+  }
+
+  /**
+   * Adds the measured constants of a unit conversion factor to the value's sources
+   *
+   * Implements the per-constant form of the `fold_conversion_uncertainty` customization point
+   * for the `tracked` model. Each constant is a source whose identity comes from the constant
+   * itself, so a constant folded into two values is one source, and it cancels where the
+   * constant cancels (the ratio of two masses both defined through `G`).
+   */
+  template<std::size_t K>
+  [[nodiscard]] friend constexpr uncertain fold_conversion_uncertainty(
+    const uncertain& val, const std::array<measured_constant_term, K>& terms)
+    requires detail::is_tracked<Model>
+  {
+    return {val.central_value(), model_traits::fold_constants(val.state_, val.central_value(), terms)};
   }
 
   /**
@@ -705,31 +1559,31 @@ public:
    * alone. The comparison is not statistical: two values with different central values compare as
    * unequal even when their uncertainty intervals overlap. `metrologically_compatible` tells whether
    * two values agree within their uncertainties, and `certainly_within` and `possibly_within` tell
-   * whether a value lies within limits. Compare `uncertainty()` to tell two values with the same
+   * whether a value lies within limits. Compare `standard_uncertainty()` to tell two values with the same
    * central value apart.
    */
   [[nodiscard]] friend constexpr bool operator==(const uncertain& lhs, const uncertain& rhs)
   {
-    return lhs.value() == rhs.value();
+    return lhs.central_value() == rhs.central_value();
   }
 
   [[nodiscard]] friend constexpr std::common_comparison_category_t<std::compare_three_way_result_t<value_type>,
                                                                    std::weak_ordering>
   operator<=>(const uncertain& lhs, const uncertain& rhs)
   {
-    return lhs.value() <=> rhs.value();
+    return lhs.central_value() <=> rhs.central_value();
   }
 
   friend std::ostream& operator<<(std::ostream& os, const uncertain& arg)
   {
-    return os << arg.value() << " ± " << arg.uncertainty();
+    return os << arg.central_value() << " ± " << arg.standard_uncertainty();
   }
 
   /**
    * Computes the absolute value of an uncertain value
    *
-   * The uncertainty is unchanged. @ref mp_units::abs calls it for a quantity with an `uncertain`
-   * representation:
+   * The uncertainty is unchanged. The derivative is ±1, and at zero the sign of the value decides.
+   * @ref mp_units::abs calls it for a quantity with an `uncertain` representation:
    *
    * @code{.cpp}
    * // snippet-template: codata
@@ -741,10 +1595,14 @@ public:
    * @return The absolute value of `arg`, with the uncertainty of `arg`
    */
   [[nodiscard]] friend constexpr uncertain abs(const uncertain& arg)
-    requires requires { abs(arg.value()); } || requires { std::abs(arg.value()); }
+    requires requires { abs(arg.central_value()); } || requires { std::abs(arg.central_value()); }
   {
     using std::abs;
-    return uncertain(abs(arg.value()), arg.uncertainty());
+    const bool negative = arg.central_value() < representation_values<value_type>::zero();
+    return {abs(arg.central_value()),
+            model_traits::apply(
+              arg.central_value(), arg.state_, [](const value_type& sample) { return value_type(abs(sample)); },
+              [&](const value_type& term) { return negative ? value_type(-term) : term; })};
   }
 
   /**
@@ -765,12 +1623,20 @@ public:
    * @return `base` raised to the power `exponent`
    */
   [[nodiscard]] friend constexpr uncertain pow(const uncertain& base, const value_type& exponent)
-    requires requires { pow(base.value(), exponent); } || requires { std::pow(base.value(), exponent); }
+    requires requires { pow(base.central_value(), exponent); } || requires { std::pow(base.central_value(), exponent); }
   {
-    using std::abs;
     using std::pow;
-    const auto val = pow(base.value(), exponent);
-    return uncertain(val, abs(exponent * val / base.value() * base.uncertainty()));
+    const auto val = pow(base.central_value(), exponent);
+    const auto eval = [&](const value_type& sample) { return value_type(pow(sample, exponent)); };
+    // `n·f/x` is `0/0` at zero, so the derivative is computed directly there
+    if (base.central_value() == representation_values<value_type>::zero()) {
+      const auto slope = exponent * pow(base.central_value(), exponent - value_type{1});
+      return {val, model_traits::apply(base.central_value(), base.state_, eval,
+                                       [&](const value_type& term) { return slope * term; })};
+    }
+    return {val, model_traits::apply(base.central_value(), base.state_, eval, [&](const value_type& term) {
+              return exponent * val / base.central_value() * term;
+            })};
   }
 
   /**
@@ -789,11 +1655,13 @@ public:
    * @return The square root of `arg`
    */
   [[nodiscard]] friend constexpr uncertain sqrt(const uncertain& arg)
-    requires requires { sqrt(arg.value()); } || requires { std::sqrt(arg.value()); }
+    requires requires { sqrt(arg.central_value()); } || requires { std::sqrt(arg.central_value()); }
   {
     using std::sqrt;
-    const auto val = sqrt(arg.value());
-    return uncertain(val, arg.uncertainty() / (value_type{2} * val));
+    const auto val = sqrt(arg.central_value());
+    return {val, model_traits::apply(
+                   arg.central_value(), arg.state_, [](const value_type& sample) { return value_type(sqrt(sample)); },
+                   [&](const value_type& term) { return term / (value_type{2} * val); })};
   }
 
   /**
@@ -816,12 +1684,13 @@ public:
    * @return The number e raised to the power of `arg`
    */
   [[nodiscard]] friend constexpr uncertain exp(const uncertain& arg)
-    requires requires { exp(arg.value()); } || requires { std::exp(arg.value()); }
+    requires requires { exp(arg.central_value()); } || requires { std::exp(arg.central_value()); }
   {
-    using std::abs;
     using std::exp;
-    const auto val = exp(arg.value());
-    return uncertain(val, abs(val * arg.uncertainty()));
+    const auto val = exp(arg.central_value());
+    return {val, model_traits::apply(
+                   arg.central_value(), arg.state_, [](const value_type& sample) { return value_type(exp(sample)); },
+                   [&](const value_type& term) { return val * term; })};
   }
 
   /**
@@ -845,11 +1714,13 @@ public:
    * @see @ref log2 for the binary logarithm
    */
   [[nodiscard]] friend constexpr uncertain log(const uncertain& arg)
-    requires requires { log(arg.value()); } || requires { std::log(arg.value()); }
+    requires requires { log(arg.central_value()); } || requires { std::log(arg.central_value()); }
   {
-    using std::abs;
     using std::log;
-    return uncertain(log(arg.value()), abs(arg.uncertainty() / arg.value()));
+    return {log(arg.central_value()),
+            model_traits::apply(
+              arg.central_value(), arg.state_, [](const value_type& sample) { return value_type(log(sample)); },
+              [&](const value_type& term) { return term / arg.central_value(); })};
   }
 
   /**
@@ -871,12 +1742,14 @@ public:
    * @see @ref log2 for the binary logarithm
    */
   [[nodiscard]] friend constexpr uncertain log10(const uncertain& arg)
-    requires requires { log10(arg.value()); } || requires { std::log10(arg.value()); }
+    requires requires { log10(arg.central_value()); } || requires { std::log10(arg.central_value()); }
   {
-    using std::abs;
     using std::log;
     using std::log10;
-    return uncertain(log10(arg.value()), abs(arg.uncertainty() / (arg.value() * log(value_type{10}))));
+    return {log10(arg.central_value()),
+            model_traits::apply(
+              arg.central_value(), arg.state_, [](const value_type& sample) { return value_type(log10(sample)); },
+              [&](const value_type& term) { return term / (arg.central_value() * log(value_type{10})); })};
   }
 
   /**
@@ -898,12 +1771,14 @@ public:
    * @see @ref log10 for the common logarithm
    */
   [[nodiscard]] friend constexpr uncertain log2(const uncertain& arg)
-    requires requires { log2(arg.value()); } || requires { std::log2(arg.value()); }
+    requires requires { log2(arg.central_value()); } || requires { std::log2(arg.central_value()); }
   {
-    using std::abs;
     using std::log;
     using std::log2;
-    return uncertain(log2(arg.value()), abs(arg.uncertainty() / (arg.value() * log(value_type{2}))));
+    return {log2(arg.central_value()),
+            model_traits::apply(
+              arg.central_value(), arg.state_, [](const value_type& sample) { return value_type(log2(sample)); },
+              [&](const value_type& term) { return term / (arg.central_value() * log(value_type{2})); })};
   }
 
   /**
@@ -922,12 +1797,13 @@ public:
    * @return The cube root of `arg`
    */
   [[nodiscard]] friend constexpr uncertain cbrt(const uncertain& arg)
-    requires requires { cbrt(arg.value()); } || requires { std::cbrt(arg.value()); }
+    requires requires { cbrt(arg.central_value()); } || requires { std::cbrt(arg.central_value()); }
   {
-    using std::abs;
     using std::cbrt;
-    const auto val = cbrt(arg.value());
-    return uncertain(val, abs(arg.uncertainty() / (value_type{3} * val * val)));
+    const auto val = cbrt(arg.central_value());
+    return {val, model_traits::apply(
+                   arg.central_value(), arg.state_, [](const value_type& sample) { return value_type(cbrt(sample)); },
+                   [&](const value_type& term) { return term / (value_type{3} * val * val); })};
   }
 
   /**
@@ -948,12 +1824,15 @@ public:
    * @return The sine of `arg`
    */
   [[nodiscard]] friend constexpr uncertain sin(const uncertain& arg)
-    requires requires { sin(arg.value()); } || requires { std::sin(arg.value()); }
+    requires requires { sin(arg.central_value()); } || requires { std::sin(arg.central_value()); }
   {
-    using std::abs;
     using std::cos;
     using std::sin;
-    return uncertain(sin(arg.value()), abs(cos(arg.value())) * arg.uncertainty());
+    const auto derivative = cos(arg.central_value());
+    return {sin(arg.central_value()),
+            model_traits::apply(
+              arg.central_value(), arg.state_, [](const value_type& sample) { return value_type(sin(sample)); },
+              [&](const value_type& term) { return derivative * term; })};
   }
 
   /**
@@ -974,12 +1853,15 @@ public:
    * @return The cosine of `arg`
    */
   [[nodiscard]] friend constexpr uncertain cos(const uncertain& arg)
-    requires requires { cos(arg.value()); } || requires { std::cos(arg.value()); }
+    requires requires { cos(arg.central_value()); } || requires { std::cos(arg.central_value()); }
   {
-    using std::abs;
     using std::cos;
     using std::sin;
-    return uncertain(cos(arg.value()), abs(sin(arg.value())) * arg.uncertainty());
+    const auto derivative = value_type(-sin(arg.central_value()));
+    return {cos(arg.central_value()),
+            model_traits::apply(
+              arg.central_value(), arg.state_, [](const value_type& sample) { return value_type(cos(sample)); },
+              [&](const value_type& term) { return derivative * term; })};
   }
 
   /**
@@ -1000,13 +1882,15 @@ public:
    * @return The tangent of `arg`
    */
   [[nodiscard]] friend constexpr uncertain tan(const uncertain& arg)
-    requires requires { tan(arg.value()); } || requires { std::tan(arg.value()); }
+    requires requires { tan(arg.central_value()); } || requires { std::tan(arg.central_value()); }
   {
-    using std::abs;
     using std::cos;
     using std::tan;
-    const auto cos_val = cos(arg.value());
-    return uncertain(tan(arg.value()), abs(arg.uncertainty() / (cos_val * cos_val)));
+    const auto cos_val = cos(arg.central_value());
+    return {tan(arg.central_value()),
+            model_traits::apply(
+              arg.central_value(), arg.state_, [](const value_type& sample) { return value_type(tan(sample)); },
+              [&](const value_type& term) { return term / (cos_val * cos_val); })};
   }
 
   /**
@@ -1027,12 +1911,15 @@ public:
    * @return The arc sine of `arg`, in radians
    */
   [[nodiscard]] friend constexpr uncertain asin(const uncertain& arg)
-    requires requires { asin(arg.value()); } || requires { std::asin(arg.value()); }
+    requires requires { asin(arg.central_value()); } || requires { std::asin(arg.central_value()); }
   {
-    using std::abs;
     using std::asin;
     using std::sqrt;
-    return uncertain(asin(arg.value()), abs(arg.uncertainty() / sqrt(value_type{1} - arg.value() * arg.value())));
+    const auto root = sqrt(value_type{1} - arg.central_value() * arg.central_value());
+    return {asin(arg.central_value()),
+            model_traits::apply(
+              arg.central_value(), arg.state_, [](const value_type& sample) { return value_type(asin(sample)); },
+              [&](const value_type& term) { return term / root; })};
   }
 
   /**
@@ -1053,12 +1940,15 @@ public:
    * @return The arc cosine of `arg`, in radians
    */
   [[nodiscard]] friend constexpr uncertain acos(const uncertain& arg)
-    requires requires { acos(arg.value()); } || requires { std::acos(arg.value()); }
+    requires requires { acos(arg.central_value()); } || requires { std::acos(arg.central_value()); }
   {
-    using std::abs;
     using std::acos;
     using std::sqrt;
-    return uncertain(acos(arg.value()), abs(arg.uncertainty() / sqrt(value_type{1} - arg.value() * arg.value())));
+    const auto root = sqrt(value_type{1} - arg.central_value() * arg.central_value());
+    return {acos(arg.central_value()),
+            model_traits::apply(
+              arg.central_value(), arg.state_, [](const value_type& sample) { return value_type(acos(sample)); },
+              [&](const value_type& term) { return value_type(-(term / root)); })};
   }
 
   /**
@@ -1081,18 +1971,21 @@ public:
    * @see @ref atan2 for two measured legs
    */
   [[nodiscard]] friend constexpr uncertain atan(const uncertain& arg)
-    requires requires { atan(arg.value()); } || requires { std::atan(arg.value()); }
+    requires requires { atan(arg.central_value()); } || requires { std::atan(arg.central_value()); }
   {
-    using std::abs;
     using std::atan;
-    return uncertain(atan(arg.value()), abs(arg.uncertainty() / (value_type{1} + arg.value() * arg.value())));
+    const auto denominator = value_type{1} + arg.central_value() * arg.central_value();
+    return {atan(arg.central_value()),
+            model_traits::apply(
+              arg.central_value(), arg.state_, [](const value_type& sample) { return value_type(atan(sample)); },
+              [&](const value_type& term) { return term / denominator; })};
   }
 
   /**
    * Computes the arc tangent of `y/x` from two uncertain values, in radians
    *
-   * The signs of both arguments select the quadrant, as for `std::atan2`. The two are taken as
-   * independent, and the uncertainty propagates as `σ_f² = ((x·σ_y)² + (y·σ_x)²) / (x² + y²)²`.
+   * The signs of both arguments select the quadrant, as for `std::atan2`. With the `independent`
+   * model, the uncertainty propagates as `σ_f² = ((x·σ_y)² + (y·σ_x)²) / (x² + y²)²`.
    * @ref si::atan2 calls it for two quantities with an `uncertain` representation:
    *
    * @code{.cpp}
@@ -1109,17 +2002,35 @@ public:
    *
    * @see @ref atan for a ratio
    */
+  // Combined first and divided after (`post`), so that `independent` keeps `hypot(...) / (x² + y²)`
+  // exactly.
   [[nodiscard]] friend constexpr uncertain atan2(const uncertain& lhs, const uncertain& rhs)
-    requires requires { atan2(lhs.value(), rhs.value()); } || requires { std::atan2(lhs.value(), rhs.value()); }
+    requires requires { atan2(lhs.central_value(), rhs.central_value()); } ||
+             requires { std::atan2(lhs.central_value(), rhs.central_value()); }
   {
     using std::atan2;
-    using std::hypot;
-    const auto sum_of_squares = rhs.value() * rhs.value() + lhs.value() * lhs.value();
-    return uncertain(atan2(lhs.value(), rhs.value()),
-                     hypot(rhs.value() * lhs.uncertainty(), lhs.value() * rhs.uncertainty()) / sum_of_squares);
+    const auto sum_of_squares = rhs.central_value() * rhs.central_value() + lhs.central_value() * lhs.central_value();
+    return {atan2(lhs.central_value(), rhs.central_value()),
+            model_traits::combine(
+              lhs.central_value(), lhs.state_, rhs.central_value(), rhs.state_,
+              [](const value_type& lhs_sample, const value_type& rhs_sample) {
+                return value_type(atan2(lhs_sample, rhs_sample));
+              },
+              [&](const value_type& term) { return rhs.central_value() * term; },
+              [&](const value_type& term) { return value_type(-(lhs.central_value() * term)); },
+              [&](const value_type& term) { return term / sum_of_squares; })};
   }
 
 private:
+  template<typename OtherT, typename OtherModel>
+    requires RealScalar<OtherT> && (!disable_representation<OtherT>) &&
+             requires { representation_values<OtherT>::zero(); } && std::three_way_comparable<OtherT> &&
+             detail::CorrelationModelFor<OtherModel, OtherT>
+  friend class uncertain;
+  friend struct detail::measurement_factory;
+
+  [[nodiscard]] constexpr uncertain(value_type val, state_type st) : value_(std::move(val)), state_(std::move(st)) {}
+
   // `k·σ` of a measured quantity or point, as an exact quantity in its unit
   template<typename Val>
   [[nodiscard]] static constexpr auto expanded_quantity(const Val& val, const value_type& coverage_factor)
@@ -1132,8 +2043,253 @@ private:
   }
 
   value_type value_{};
-  value_type uncertainty_{};
+  state_type state_{};
 };
+
+namespace detail {
+
+// Creates measurements, for the free functions below; the only friend of `uncertain` outside it
+struct measurement_factory {
+  template<typename Model, typename T>
+  [[nodiscard]] static constexpr uncertain<T, Model> single(T value, T standard_uncertainty, source_id src)
+  {
+    auto measured = correlation_model<Model>::measurement(value, std::move(standard_uncertainty), src);
+    return {std::move(value), std::move(measured)};
+  }
+
+  // The covariance matrix is factored as `L·Lᵀ = Σ` (Cholesky), and value `i` depends on the
+  // sources `j <= i` with the components `L[i][j]`.
+  template<typename Model, typename T, std::size_t K>
+  [[nodiscard]] static constexpr std::array<uncertain<T, Model>, K> correlated(
+    const std::array<T, K>& values, const std::array<std::array<T, K>, K>& covariance,
+    const std::array<source_id, K>& sources)
+  {
+    std::array<std::array<T, K>, K> factor{};
+    for (std::size_t col = 0; col < K; ++col) {
+      T diagonal = covariance[col][col];
+      for (std::size_t inner = 0; inner < col; ++inner) diagonal -= factor[col][inner] * factor[col][inner];
+      // a pivot that is negative beyond rounding means the matrix is not positive semi-definite;
+      // one that is zero within rounding means the variable is a combination of the previous ones
+      const T tolerance = T{4} * static_cast<T>(K) * std::numeric_limits<T>::epsilon() * covariance[col][col];
+      MP_UNITS_ASSERT(!(diagonal < -tolerance));
+      factor[col][col] = diagonal > tolerance ? detail::constexpr_sqrt(diagonal) : T{0};
+      for (std::size_t row = col + 1; row < K; ++row) {
+        T off_diagonal = covariance[row][col];
+        for (std::size_t inner = 0; inner < col; ++inner) off_diagonal -= factor[row][inner] * factor[col][inner];
+        factor[row][col] = factor[col][col] != T{0} ? off_diagonal / factor[col][col] : T{0};
+      }
+    }
+    using traits = correlation_model<Model>;
+    std::array<uncertain<T, Model>, K> res{};
+    for (std::size_t row = 0; row < K; ++row) {
+      // ids may come in any order, so the components are inserted in id order
+      typename traits::template buffer<T, K> buf;
+      for (std::size_t col = 0; col <= row; ++col) {
+        if (factor[row][col] == T{0}) continue;
+        std::size_t pos = buf.size;
+        buf.push(sources[col], factor[row][col]);
+        for (; pos > 0 && buf.source[pos] < buf.source[pos - 1]; --pos) {
+          std::swap(buf.source[pos], buf.source[pos - 1]);
+          std::swap(buf.component[pos], buf.component[pos - 1]);
+        }
+      }
+      res[row] = uncertain<T, Model>(values[row], traits::compress(buf));
+    }
+    return res;
+  }
+
+  template<typename T, std::size_t K>
+  [[nodiscard]] static constexpr std::array<std::array<T, K>, K> covariance_from(
+    const std::array<T, K>& standard_uncertainties, const std::array<std::array<T, K>, K>& correlation)
+  {
+    std::array<std::array<T, K>, K> res{};
+    for (std::size_t row = 0; row < K; ++row)
+      for (std::size_t col = 0; col < K; ++col)
+        res[row][col] = standard_uncertainties[row] * correlation[row][col] * standard_uncertainties[col];
+    return res;
+  }
+
+  [[nodiscard]] static source_id next_id()
+  {
+    return process_wide_source_base +
+           (process_wide_measurement_counter.fetch_add(1, std::memory_order_relaxed) & process_wide_sequence_mask);
+  }
+
+  template<std::size_t K>
+  [[nodiscard]] static std::array<source_id, K> next_ids()
+  {
+    std::array<source_id, K> res{};
+    for (source_id& src : res) src = next_id();
+    return res;
+  }
+};
+
+// explicit ids: below 2³², and pairwise distinct
+template<std::size_t K>
+[[nodiscard]] constexpr bool valid_explicit_sources(const std::array<source_id, K>& ids)
+{
+  for (std::size_t pos = 0; pos < K; ++pos) {
+    if (ids[pos] > max_explicit_source) return false;
+    for (std::size_t other = 0; other < pos; ++other)
+      if (ids[other] == ids[pos]) return false;
+  }
+  return true;
+}
+
+}  // namespace detail
+
+/**
+ * A new measurement, independent of all others
+ *
+ * Its identity comes from a process-wide counter, so measurements created through one copy of the
+ * counter never share one. A shared library built with hidden visibility, or a Windows DLL, has its
+ * own copy of the counter, and measurements from two such libraries can share an identity. In a
+ * single-threaded program the same sequence of calls gives the same identities on every run.
+ * Copies of the value keep the identity, so a calculation knows when two values depend on the
+ * same measurement. In constant evaluation there is no counter, and the overload taking an
+ * explicit `source_id` is used instead.
+ *
+ * @code
+ * // snippet-template: utility
+ * const auto reading = utility::measure(10.0, 1.0);
+ * std::println("{}", reading - reading);  // 0 ± 0
+ * std::println("{}", reading * reading);  // 100 ± 20
+ * @endcode
+ *
+ * @tparam Model the correlation model of the result, `tracked<>` by default
+ * @param value The central value
+ * @param standard_uncertainty The absolute standard uncertainty (must be non-negative)
+ */
+MP_UNITS_EXPORT template<typename Model = tracked<>, typename T>
+[[nodiscard]] uncertain<T, Model> measure(T value, T standard_uncertainty)
+  MP_UNITS_PRE(!(standard_uncertainty < representation_values<T>::zero()))
+{
+  MP_UNITS_EXPECTS(!(standard_uncertainty < representation_values<T>::zero()));
+  if constexpr (std::same_as<Model, independent>)
+    return uncertain<T, Model>(std::move(value), std::move(standard_uncertainty));
+  else
+    return detail::measurement_factory::single<Model>(std::move(value), std::move(standard_uncertainty),
+                                                      detail::measurement_factory::next_id());
+}
+
+/**
+ * A new measurement with an identity chosen by the caller
+ *
+ * For constant evaluation, where `measure(value, u)` has no counter to take an identity from, and
+ * for a measurement whose identity comes from outside the program, such as a value read back
+ * together with its id. The caller guarantees that no other measurement uses the same id. Ids
+ * below 2³² are available for this, and `measure(value, u)` never issues them.
+ *
+ * @code
+ * // snippet-template: utility
+ * constexpr double difference = [] {
+ *   const auto reading = utility::measure(10.0, 1.0, utility::source_id{1});
+ *   return (reading - reading).standard_uncertainty();
+ * }();
+ * static_assert(difference == 0.0);
+ * @endcode
+ *
+ * @tparam Model the correlation model of the result, `tracked<>` by default
+ * @param value The central value
+ * @param standard_uncertainty The absolute standard uncertainty (must be non-negative)
+ * @param id The identity of the measurement, below 2³²
+ */
+// The id is taken as exactly `source_id`, so that a stray third number (`measure(1.0, 0.1, 0.5)`)
+// does not convert to an id.
+MP_UNITS_EXPORT template<typename Model = tracked<>, typename T>
+  requires detail::is_tracked<Model>
+[[nodiscard]] constexpr uncertain<T, Model> measure(T value, T standard_uncertainty, std::same_as<source_id> auto id)
+  MP_UNITS_PRE(!(standard_uncertainty < representation_values<T>::zero()) && id <= detail::max_explicit_source)
+{
+  MP_UNITS_EXPECTS(!(standard_uncertainty < representation_values<T>::zero()) && id <= detail::max_explicit_source);
+  return detail::measurement_factory::single<Model>(std::move(value), std::move(standard_uncertainty), id);
+}
+
+/**
+ * Takes an independent value as a new measurement
+ *
+ * This is the only way from the `independent` model to a tracked one. The value has no identity,
+ * so it gets a new one. Taking the same value twice creates two independent measurements.
+ */
+MP_UNITS_EXPORT template<typename Model = tracked<>, typename T>
+[[nodiscard]] uncertain<T, Model> as_measurement(const uncertain<T, independent>& val)
+{
+  return measure<Model>(val.central_value(), val.standard_uncertainty());
+}
+
+/**
+ * Measurements with a known covariance matrix
+ *
+ * The matrix is factored as `L·Lᵀ = Σ` (Cholesky), and value `i` depends on new independent
+ * sources `j <= i` with the components `L[i][j]`. The results reproduce the variances and
+ * covariances of the matrix, and every later calculation honours them. Their uncertainty budgets
+ * are expressed in those factor sources, not in the inputs, and depend on the order of the inputs.
+ *
+ * @param values The central values
+ * @param covariance The covariance matrix, symmetric and positive semi-definite
+ */
+MP_UNITS_EXPORT template<typename Model = tracked<>, typename T, std::size_t K>
+  requires detail::is_tracked<Model> && (K <= detail::tracked_capacity<Model>)
+[[nodiscard]] std::array<uncertain<T, Model>, K> measure_correlated(const std::array<T, K>& values,
+                                                                    const std::array<std::array<T, K>, K>& covariance)
+{
+  return detail::measurement_factory::correlated<Model>(values, covariance, detail::measurement_factory::next_ids<K>());
+}
+
+/**
+ * Measurements with a known covariance matrix, with the identities of the factor sources chosen
+ * by the caller
+ *
+ * The form of `measure_correlated` for constant evaluation. The ids are below 2³² and distinct.
+ */
+MP_UNITS_EXPORT template<typename Model = tracked<>, typename T, std::size_t K>
+  requires detail::is_tracked<Model> && (K <= detail::tracked_capacity<Model>)
+[[nodiscard]] constexpr std::array<uncertain<T, Model>, K> measure_correlated(
+  const std::array<T, K>& values, const std::array<std::array<T, K>, K>& covariance,
+  const std::array<source_id, K>& ids) MP_UNITS_PRE(detail::valid_explicit_sources(ids))
+{
+  MP_UNITS_EXPECTS(detail::valid_explicit_sources(ids));
+  return detail::measurement_factory::correlated<Model>(values, covariance, ids);
+}
+
+/**
+ * Measurements with known standard uncertainties and correlation coefficients
+ *
+ * The form a fit report usually gives. Equivalent to `measure_correlated` with the covariance
+ * matrix `u[i]·r[i][j]·u[j]`.
+ *
+ * @param values The central values
+ * @param standard_uncertainties The absolute standard uncertainties
+ * @param correlation The correlation matrix: symmetric, ones on the diagonal, positive
+ *        semi-definite
+ */
+MP_UNITS_EXPORT template<typename Model = tracked<>, typename T, std::size_t K>
+  requires detail::is_tracked<Model> && (K <= detail::tracked_capacity<Model>)
+[[nodiscard]] std::array<uncertain<T, Model>, K> measure_correlated(const std::array<T, K>& values,
+                                                                    const std::array<T, K>& standard_uncertainties,
+                                                                    const std::array<std::array<T, K>, K>& correlation)
+{
+  return measure_correlated<Model>(values,
+                                   detail::measurement_factory::covariance_from(standard_uncertainties, correlation));
+}
+
+/**
+ * Measurements with known standard uncertainties and correlation coefficients, with the
+ * identities of the factor sources chosen by the caller
+ *
+ * The form of `measure_correlated` for constant evaluation. The ids are below 2³² and distinct.
+ */
+MP_UNITS_EXPORT template<typename Model = tracked<>, typename T, std::size_t K>
+  requires detail::is_tracked<Model> && (K <= detail::tracked_capacity<Model>)
+[[nodiscard]] constexpr std::array<uncertain<T, Model>, K> measure_correlated(
+  const std::array<T, K>& values, const std::array<T, K>& standard_uncertainties,
+  const std::array<std::array<T, K>, K>& correlation, const std::array<source_id, K>& ids)
+  MP_UNITS_PRE(detail::valid_explicit_sources(ids))
+{
+  MP_UNITS_EXPECTS(detail::valid_explicit_sources(ids));
+  return measure_correlated<Model>(
+    values, detail::measurement_factory::covariance_from(standard_uncertainties, correlation), ids);
+}
 
 /**
  * Returns a measured constant as a quantity with an `uncertain` representation
@@ -1145,7 +2301,8 @@ private:
  * moment the quantity leaves units in which the constant cancels (see
  * `fold_conversion_uncertainty`). Seeding the value with `u_r` up front would double-count it on
  * such a conversion, because the value's uncertainty and the factor's are the same, fully
- * correlated one.
+ * correlated one. With the `tracked` model the constant is a source of its own, so two quantities
+ * converted through the same constant are correlated through it.
  *
  * @code{.cpp}
  * // snippet-template: codata
@@ -1156,15 +2313,16 @@ private:
  * @endcode
  *
  * @tparam Rep the underlying numeric type of the resulting `uncertain` representation
+ * @tparam Model the correlation model of the resulting `uncertain` representation
  * @tparam C the type of the measured constant
  *
  * @see @ref fold_conversion_uncertainty for how a conversion adds the uncertainty
  * @see [Measurement Uncertainty](docs:how_to_guides/advanced_usage/working_with_measurement_uncertainty)
  */
-MP_UNITS_EXPORT template<typename Rep = double, MeasuredConstant C>
+MP_UNITS_EXPORT template<typename Rep = double, typename Model = independent, MeasuredConstant C>
 [[nodiscard]] constexpr Quantity auto measurement_of(C)
 {
-  return uncertain<Rep>{Rep{1}} * C{};
+  return uncertain<Rep, Model>{Rep{1}} * C{};
 }
 
 namespace detail {
@@ -1295,7 +2453,7 @@ template<std::floating_point T>
  *        `L` options reach the underlying formatter of `T`
  */
 template<std::floating_point T, typename ValueFormatter>
-[[nodiscard]] std::string format_concise(T value, T uncertainty, int sig_digits, char type, char sign,
+[[nodiscard]] std::string format_concise(T value, T uncertainty_value, int sig_digits, char type, char sign,
                                          const ValueFormatter& format_value)
 {
   using std::isfinite;
@@ -1313,18 +2471,18 @@ template<std::floating_point T, typename ValueFormatter>
   };
 
   // Neither component can be quoted to a common decimal place, so fall back to the `±` form.
-  if (!isfinite(value) || !isfinite(uncertainty))
-    return with_sign(MP_UNITS_STD_FMT::format("{} ± {}", value, uncertainty));
+  if (!isfinite(value) || !isfinite(uncertainty_value))
+    return with_sign(MP_UNITS_STD_FMT::format("{} ± {}", value, uncertainty_value));
 
   // Without an uncertainty there is no rounding rule; keep every digit the value shows.
-  if (uncertainty == representation_values<T>::zero()) {
+  if (uncertainty_value == representation_values<T>::zero()) {
     std::string text = MP_UNITS_STD_FMT::format("{}", value);
     const auto exp_pos = text.find_first_of("eE");
     text.insert(exp_pos == std::string::npos ? text.size() : exp_pos, "(0)");
     return with_sign(std::move(text));
   }
 
-  const scientific_parts unc = round_significant(shortest_decimal(uncertainty), sig_digits);
+  const scientific_parts unc = round_significant(shortest_decimal(uncertainty_value), sig_digits);
   const int place = unc.exponent - (sig_digits - 1);
   const int value_exponent = split_scientific(fmt_sci(value, 6)).exponent;
 
@@ -1368,24 +2526,34 @@ template<std::floating_point T, typename ValueFormatter>
 
 }  // namespace mp_units::utility
 
-template<typename T, typename U>
+template<typename T, typename U, typename Model>
   requires requires { typename std::common_type_t<T, U>; }
-struct std::common_type<mp_units::utility::uncertain<T>, mp_units::utility::uncertain<U>> {
-  using type = mp_units::utility::uncertain<std::common_type_t<T, U>>;
+struct std::common_type<mp_units::utility::uncertain<T, Model>, mp_units::utility::uncertain<U, Model>> {
+  using type = mp_units::utility::uncertain<std::common_type_t<T, U>, Model>;
+};
+
+// Two capacities of `tracked` meet in the larger one, as the implicit conversion between them does.
+// `independent` and `tracked` have no common type: neither converts to the other implicitly.
+template<typename T, typename U, std::size_t N1, std::size_t N2, mp_units::utility::source_overflow Overflow>
+  requires(N1 != N2) && requires { typename std::common_type_t<T, U>; }
+struct std::common_type<mp_units::utility::uncertain<T, mp_units::utility::tracked<N1, Overflow>>,
+                        mp_units::utility::uncertain<U, mp_units::utility::tracked<N2, Overflow>>> {
+  using type =
+    mp_units::utility::uncertain<std::common_type_t<T, U>, mp_units::utility::tracked<(N1 > N2 ? N1 : N2), Overflow>>;
 };
 
 // An exact value joins uncertainty propagation as `value ± 0`, so mixed-representation quantity
 // arithmetic (e.g., an `uncertain` quantity plus an exact one) converges on `uncertain`.
-template<typename T, typename U>
+template<typename T, typename Model, typename U>
   requires(std::is_arithmetic_v<U>) && requires { typename std::common_type_t<T, U>; }
-struct std::common_type<mp_units::utility::uncertain<T>, U> {
-  using type = mp_units::utility::uncertain<std::common_type_t<T, U>>;
+struct std::common_type<mp_units::utility::uncertain<T, Model>, U> {
+  using type = mp_units::utility::uncertain<std::common_type_t<T, U>, Model>;
 };
 
-template<typename T, typename U>
+template<typename T, typename Model, typename U>
   requires(std::is_arithmetic_v<U>) && requires { typename std::common_type_t<T, U>; }
-struct std::common_type<U, mp_units::utility::uncertain<T>> {
-  using type = mp_units::utility::uncertain<std::common_type_t<T, U>>;
+struct std::common_type<U, mp_units::utility::uncertain<T, Model>> {
+  using type = mp_units::utility::uncertain<std::common_type_t<T, U>, Model>;
 };
 
 /**
@@ -1414,8 +2582,8 @@ struct std::common_type<U, mp_units::utility::uncertain<T>> {
  * for the value, and `type` selects between the scientific (`e`) and fixed (`f`) forms. The
  * default picks the one that leaves no trailing digit of the value ambiguous.
  */
-template<typename T, typename Char>
-struct MP_UNITS_STD_FMT::formatter<mp_units::utility::uncertain<T>, Char> : formatter<T, Char> {
+template<typename T, typename Model, typename Char>
+struct MP_UNITS_STD_FMT::formatter<mp_units::utility::uncertain<T, Model>, Char> : formatter<T, Char> {
   // The options of the concise notation. `unit_symbol_formatting` is a public type because the
   // `unit_symbol` API takes one; these have no consumer outside this formatter, so they stay here.
   struct concise_formatting {
@@ -1500,7 +2668,7 @@ public:
   }
 
   template<typename FormatContext>
-  auto format(const mp_units::utility::uncertain<T>& arg, FormatContext& ctx) const
+  auto format(const mp_units::utility::uncertain<T, Model>& arg, FormatContext& ctx) const
   {
     // `parse` rejects '~' for the other representation types, so the concise renderer is
     // never instantiated for them.
@@ -1525,15 +2693,16 @@ public:
                                              MP_UNITS_STD_FMT::make_format_args(val));
           return MP_UNITS_STD_FMT::vformat(spec, MP_UNITS_STD_FMT::make_format_args(val));
         };
-        const std::string text = mp_units::utility::detail::format_concise(
-          arg.value(), arg.uncertainty(), specs.significant_digits, specs.type, specs.sign, format_value);
+        const std::string text =
+          mp_units::utility::detail::format_concise(arg.central_value(), arg.standard_uncertainty(),
+                                                    specs.significant_digits, specs.type, specs.sign, format_value);
         return mp_units::utility::write_padded<Char>(ctx.out(), std::basic_string_view<Char>{text.data(), text.size()},
                                                      specs.width, specs.align, specs.fill);
       }
 
-    auto out = formatter<T, Char>::format(arg.value(), ctx);
+    auto out = formatter<T, Char>::format(arg.central_value(), ctx);
     out = MP_UNITS_STD_FMT::format_to(out, " ± ");
     ctx.advance_to(out);
-    return formatter<T, Char>::format(arg.uncertainty(), ctx);
+    return formatter<T, Char>::format(arg.standard_uncertainty(), ctx);
   }
 };

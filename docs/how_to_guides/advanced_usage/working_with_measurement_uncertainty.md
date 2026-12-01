@@ -26,16 +26,31 @@ quantity in_mm = length.in(mm);                       // 10 000 ± 100 mm
 ## The `uncertain<T>` class
 
 The class stores the central value and the absolute standard uncertainty (σ) and exposes
-them through observers:
+them through observers. Its second template parameter, the correlation model, defaults to
+`independent`. The other model, `tracked`, is described in
+[Tracking correlations](#tracking-correlations).
 
-| Observer                    | Meaning                                       |
-|-----------------------------|-----------------------------------------------|
-| `value()`                   | the central value                             |
-| `uncertainty()`             | the absolute standard uncertainty             |
-| `relative_uncertainty()`    | `uncertainty() / abs(value())`                |
-| `lower_bound()`             | `value() - uncertainty()`                     |
-| `upper_bound()`             | `value() + uncertainty()`                     |
-| `expanded_uncertainty(k)`   | `k * uncertainty()`, with `k = 2` by default  |
+| Observer                          | Meaning                                               |
+|-----------------------------------|-------------------------------------------------------|
+| `central_value()`                 | the central value                                     |
+| `standard_uncertainty()`          | the absolute standard uncertainty                     |
+| `relative_standard_uncertainty()` | `standard_uncertainty() / abs(central_value())`       |
+| `lower_bound()`                   | `central_value() - standard_uncertainty()`            |
+| `upper_bound()`                   | `central_value() + standard_uncertainty()`            |
+| `expanded_uncertainty(k)`         | `k * standard_uncertainty()`, with `k = 2` by default |
+
+`central_value`, `standard_uncertainty`, `relative_standard_uncertainty`, and
+`expanded_uncertainty` are also non-member functions, found by argument-dependent
+lookup. `central_value(q)`, `standard_uncertainty(q)`, and `expanded_uncertainty(q, k)` also
+take a measured quantity or point, and return an exact quantity in its unit, or a point for
+the central value of a point:
+
+```cpp
+// snippet-template: utility
+const quantity length = utility::measure(2.0, 0.02) * m;
+std::println("{}", central_value(length));         // 2 m
+std::println("{}", standard_uncertainty(length));  // 0.02 m
+```
 
 The relative standard uncertainty divides by the *absolute* value, following GUM and the VIM:
 it is a magnitude and is never negative, while the central value may well be (CODATA publishes
@@ -70,7 +85,7 @@ real scalar quantity at all, and features such as the bounds policies of a point
 apply `<` directly to the representation. Comparing the central values alone makes those
 policies decide on the estimate at either end of a range: at an origin that checks
 `[0 kg, 1000 kg]`, `1000 ± 0.5 kg` is accepted, as `0 ± 0.5 kg` is. To tell two values
-with the same central value apart, compare their `uncertainty()`.
+with the same central value apart, compare their `standard_uncertainty()`.
 
 The order is not a statistical statement. Two values with different central values compare
 as unequal even when their uncertainty intervals overlap. The functions in the next section
@@ -131,8 +146,9 @@ A NaN central value, limit, or coverage factor makes each of them return `false`
 
 ## Uncertainty propagation
 
-`uncertain<T>` implements standard first-order uncertainty propagation for statistically
-independent values:
+`uncertain<T>` implements standard first-order uncertainty propagation. With the default
+`independent` correlation model, every operand is taken as a statistically independent
+measurement, which gives the familiar formulas:
 
 <!-- markdownlint-disable MD056 -->
 | Operation                    | Formula                                     |
@@ -175,17 +191,165 @@ A conversion factor built from *measured* constants is the exception: it is itse
 measured value, so it contributes uncertainty of its own. That case is covered in
 [Conversions materialize the uncertainty](#conversions-materialize-the-uncertainty) below.
 
-!!! warning "Assumptions and limitations"
+!!! warning "Independent operands"
 
-    - **Independent values.** The class does not track correlations, so `x - x` reports a
-      non-zero uncertainty instead of zero. Full rigor for correlated values requires
-      covariance matrices and is out of scope. If your problem needs correlation tracking,
-      use a dedicated uncertainty library.
-    - **First-order approximation.** The formulas use the linear term of the Taylor
-      expansion. They are accurate for small relative uncertainties (below roughly 10%) and
-      degrade for highly non-linear functions.
-    - **Gaussian statistics.** The uncertainty is interpreted as one standard deviation of
-      a normally distributed error. Systematic errors need a different treatment.
+    The default model doesn't know when two operands come from the same measurement, so
+    `x - x` reports a non-zero uncertainty instead of zero. When a measurement enters a
+    calculation more than once, use the `tracked` model described in
+    [Tracking correlations](#tracking-correlations). The limits both models share are
+    listed in [What the models do not do](#what-the-models-do-not-do) at the end of this page.
+
+## Tracking correlations
+
+The `independent` model is correct as long as the inputs are uncorrelated and no
+measurement enters a calculation twice. When a measurement does enter twice, each
+occurrence is counted as a separate measurement. The uncertainty of `x - x` then isn't
+zero, that of `x * x` is underestimated, and the result depends on how the formula is
+written. Depending on the signs of the contributions, the error can go either way:
+
+```cpp
+// snippet-template: utility
+const utility::uncertain reading{10.0, 1.0};
+std::println("{}", reading - reading);  // 0 ± 1.4142135623730951
+std::println("{}", reading * reading);  // 100 ± 14.142135623730951
+```
+
+The `tracked` model fixes that. Its values are created by `measure()`, which gives each
+measurement an identity, and every result remembers which measurements it depends on:
+
+```cpp
+// snippet-template: utility
+const auto reading = utility::measure(10.0, 1.0);  // uncertain<double, tracked<8>>
+std::println("{}", reading - reading);             // 0 ± 0
+std::println("{}", reading * reading);             // 100 ± 20
+```
+
+A tracked value stores one *uncertainty component* per measurement it depends on,
+`∂f/∂xᵢ · u(xᵢ)`, with its sign. Components of the same measurement add before they are
+squared, and the standard uncertainty is the root sum of the squares. This is the law of
+propagation of uncertainty of GUM 5.1.2, evaluated as the calculation runs, so the result
+equals what a full Jacobian of the formula gives, however the formula is written, wherever
+the derivatives exist. The
+[Final Glide Uncertainty](../../examples/final_glide_uncertainty.md) example shows the
+difference on a real calculation: the independent model reports ±147.7 m or ±111.3 m for
+two writings of the same function, and `tracked` ±90.8 m for both.
+
+### Creating measurements
+
+`measure()` takes each identity from a global counter, so measurements created through one
+copy of that counter never share one. A shared library built with hidden visibility, or a
+Windows DLL, has its own copy of that counter, so measurements created in two such
+libraries can share an identity and be wrongly correlated. Copies of a value keep its
+identity, so a copy is the same measurement. In a single-threaded program the same
+sequence of calls gives the same identities on every run.
+
+Constant evaluation has no such counter, so there each measurement is given its identity
+explicitly, as a `source_id` below 2³²:
+
+```cpp
+// snippet-template: utility
+constexpr double difference = [] {
+  const auto reading = utility::measure(10.0, 1.0, utility::source_id{1});
+  return (reading - reading).standard_uncertainty();
+}();
+static_assert(difference == 0.0);
+```
+
+`measure(value, u)` never issues an id below 2³², so the two kinds never coincide. Two
+measurements given the same explicit id are treated as fully correlated, as if they were
+one measurement. Avoiding that is up to the program. The same form serves a measurement
+whose identity comes from outside the program, such as a value read back together with its
+id.
+
+`as_measurement(x)` takes an `independent` value as a new measurement. This is the only
+conversion from `independent` to `tracked`, and taking the same value twice creates two
+measurements.
+
+### Choosing the model and the capacity
+
+`tracked<N>` holds up to `N` sources per value, eight by default, in a fixed-size array
+with no allocation. `measure<tracked<16>>(value, u)` creates a measurement with another
+capacity. What each model costs for an 8-byte `double`:
+
+| Model         | `sizeof` | What it gets right                                                    |
+|---------------|---------:|-----------------------------------------------------------------------|
+| `independent` |       16 | uncorrelated inputs, none appearing twice in a calculation            |
+| `tracked<4>`  |       80 | any calculation in which no value depends on more than 4 measurements |
+| `tracked<8>`  |      144 | the same, with at most 8                                              |
+| `tracked<16>` |      272 | the same, with at most 16                                             |
+
+The capacity limits the measurements a single value depends on. A program may create any
+number of them: one counter never issues an identity twice, and a value of a later
+calculation holds only the measurements that calculation used.
+
+Each operation on a tracked value initializes and merges fixed-size arrays of components,
+so its cost grows with the capacity `N`, and folding costs more. `independent` does a
+constant amount of work.
+
+When a value would depend on more than `N` sources, components no larger than the machine
+epsilon times the largest one are dropped first, with their correlations. They are usually
+left by a partial cancellation, but a real source that small is dropped too. If the value
+still has too many sources, the second template parameter decides:
+
+- `source_overflow::contract` (the default) makes that a contract violation. With
+  contracts disabled, the value is folded as with `fold`.
+- `source_overflow::fold` keeps the `N - 1` largest components and folds the others into
+  one synthetic source with the same root sum of squares. The uncertainty of the value is
+  kept, and subtracting the value from itself still gives zero, because both copies carry
+  the same synthetic source. The folded measurements lose their
+  correlation with their other occurrences, so the result is exact as long as they don't
+  appear again later in the calculation.
+
+The two models never convert implicitly into each other, so an expression can't mix them
+by accident. A tracked value converts explicitly to `independent`, which keeps the
+uncertainty and forgets the sources. It converts implicitly to a capacity at least as
+large with the same element type and overflow policy, and explicitly to a smaller capacity
+or to another policy, so the sum of a `tracked<3>` value and a `tracked<6>` value with
+the same policy is a `tracked<6>` value. Tracked values with different element types don't
+convert.
+
+### The uncertainty budget
+
+The components say where the uncertainty comes from.
+`uncertainty_component(result, input)` returns the one that comes from a given
+measurement, and its square divided by the variance is that measurement's share:
+
+```cpp
+// snippet-template: utility
+const auto base = utility::measure(10.0, 0.1);
+const auto height = utility::measure(5.0, 0.2);
+const auto area = base * height / 2.;
+std::println("{}", uncertainty_component(area, base));    // 0.25
+std::println("{}", uncertainty_component(area, height));  // 1
+```
+
+For quantities, `uncertainty_component` returns a quantity in the unit of the result. The
+input has to depend on at most one source, such as a measurement created by `measure()` or
+a copy of one. `components()` returns all the components of a value, ordered by source id.
+
+`covariance(x, y)` and `correlation(x, y)` tell how two results of one calculation vary
+together. They matter when both results are passed on, for example to a Kalman filter.
+
+### Correlated inputs
+
+Inputs that are correlated from the start, such as the coefficients of a fit, are created
+together from their covariance matrix, or from their standard uncertainties and
+correlation matrix:
+
+```cpp
+// snippet-template: utility
+const auto [slope, offset] = utility::measure_correlated(std::array{2.0, 1.0}, std::array{0.1, 0.2},
+                                                         std::array{std::array{1.0, -0.9}, std::array{-0.9, 1.0}});
+std::println("{:.3f}", correlation(slope, offset));  // -0.900
+```
+
+The matrix is factored, and the inputs depend on new independent sources built from the
+factor. Their budgets are expressed in those sources. For the first input,
+`uncertainty_component` returns the contribution of its factor source. When that source
+also drives later inputs, the result isn't that input's share. A later input usually
+depends on several sources, and calling it then is a precondition violation. In constant
+evaluation the identities of those sources are passed as a last argument, an array of
+distinct `source_id`s below 2³².
 
 ## Measured constants
 
@@ -194,7 +358,7 @@ Physical constants in **mp-units** are units with exact symbolic magnitudes (see
 For constants that are exact by definition (the SI defining constants, the IAU nominal
 values), that is the whole story. Constants that are *measured* additionally declare their
 uncertainty in one of two forms, whichever their source publishes: the absolute
-`standard_uncertainty` or the unit-invariant `relative_standard_uncertainty`. The absolute
+`uncertainty` or the unit-invariant `relative_uncertainty`. The absolute
 form is the common one, transcribed from the source metrology table:
 
 ```cpp
@@ -203,12 +367,12 @@ form is the common one, transcribed from the source metrology table:
 //   standard uncertainty:  0.000 15 × 10⁻¹¹   -> the metadata below
 inline constexpr struct newtonian_constant_of_gravitation final :
     named_constant<"G", mag_ratio<667'430, 100'000> * mag_power<10, -11> * cubic(si::metre) / si::kilogram / square(si::second),
-                   standard_uncertainty{mag_ratio<15, 10> * mag_power<10, -15> * cubic(si::metre) / si::kilogram / square(si::second)}> {}
+                   uncertainty{mag_ratio<15, 10> * mag_power<10, -15> * cubic(si::metre) / si::kilogram / square(si::second)}> {}
 newtonian_constant_of_gravitation;
 ```
 
 The `(15)` in the concise ISO 80000-6 notation is the *absolute* standard uncertainty
-(`0.000 15 × 10⁻¹¹ m³ kg⁻¹ s⁻²`), and `standard_uncertainty` stores exactly that, spelled
+(`0.000 15 × 10⁻¹¹ m³ kg⁻¹ s⁻²`), and `uncertainty` stores exactly that, spelled
 as a magnitude times a unit of the constant's own dimension. Transcribing the published
 pair verbatim matters: NIST rounds the value and its uncertainty consistently, both to two
 significant digits of the uncertainty, so a definition that stored only the *relative*
@@ -216,7 +380,7 @@ form could not reproduce the published absolute one (deriving it can be off by s
 percent in the last digit, 6.1% for the fine-structure constant). The absolute form is
 what `uncertain<T>` carries, prints, and propagates, so it is the number to get right.
 
-A second wrapper, `relative_standard_uncertainty{mag_ratio<22, 10> * mag_power<10, -5>}`,
+A second wrapper, `relative_uncertainty{mag_ratio<22, 10> * mag_power<10, -5>}`,
 remains available for the cases where the source publishes only the relative form, or
 where the constant's defining unit has no tabulated absolute uncertainty. A measured
 constant declares exactly one of the two. Declaring both is not allowed, because the
@@ -330,6 +494,24 @@ either uncertainty accessor) on a constant that is exact by definition does not
 compile. "Exact by definition" and "measured infinitely precisely" are different
 metrological statements, so the library refuses to return `±0` for the former.
 
+### Measured constants and the `tracked` model
+
+A measured constant is a source too, with an identity taken from the constant itself. Two
+quantities converted through the same constant are correlated through it, so `G` cancels
+in the ratio of two masses that were both converted to kilograms through it:
+
+```cpp
+// snippet-template: codata
+using measured = utility::uncertain<double, utility::tracked<>>;
+const quantity sun = (measured{1.0} * iau::solar_mass).in(kg);
+const quantity earth = (measured{1.0} * iau::terrestrial_mass).in(kg);
+std::println("{:.3}", sun.numerical_value_in(kg).relative_standard_uncertainty());          // 2.25e-05
+std::println("{:.3}", (sun / earth).numerical_value_in(one).relative_standard_uncertainty());  // 0
+```
+
+With the `independent` model the second line would print `3.18e-05`, the uncertainty of
+`G` counted twice.
+
 ## Text output
 
 Both stream insertion and `std::format` print the `value ± σ` form, and a quantity appends
@@ -411,3 +593,29 @@ prefer the concise form, and note that the standard is not neutral between the t
     uncertainty".
 
 Both forms in this library print one standard uncertainty, never an expanded one.
+
+## What the models do not do
+
+- **First order only.** The uncertainty comes from the first derivatives. It is accurate
+  when the uncertainties are small compared to how fast the formula bends. In the
+  final-glide example a Monte Carlo simulation agrees with it to within 2 %, and at an
+  extremum, such as `sin` at `π/2`, the first-order uncertainty is zero.
+- **No distribution.** A value is a central value and a standard uncertainty. Expanded
+  uncertainties and probabilities computed from it assume a normal distribution, and the
+  degrees of freedom of the inputs aren't kept, so a coverage factor from
+  Welch-Satterthwaite has to be computed by hand. For a non-normal result, use Monte Carlo
+  (JCGM 101).
+- **Systematic effects aren't special.** A systematic effect has to be modeled as an input
+  of its own, like the polar factor of the final-glide example.
+- **No names.** The budget identifies a source by its `source_id`. `uncertainty_component`
+  finds the part that comes from a given measurement, but a report that lists the sources
+  by name has to keep the names itself.
+- **Measured constants are mutually independent.** The covariances CODATA publishes
+  between its values aren't modeled. The identity of a constant is its qualified name when
+  reflection is enabled and `import std` isn't used, and otherwise a name that differs
+  between compilers. Constants in unnamed namespaces may share an identity.
+- **Identities don't persist.** The identities `measure()` issues depend on how many
+  measurements the program created before, so tracked values can't be saved and read back
+  with their correlations unless they carry explicit `source_id`s.
+- **Real values only.** Complex values aren't supported by either model, and `tracked`
+  needs a floating-point element type.

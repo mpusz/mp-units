@@ -194,6 +194,7 @@ jobs:
       - name: Install Conan dependencies
         shell: bash
         run: |
+          bash .github/scripts/retry_on_checksum.sh \
           conan install . -b missing ${{ matrix.conan-settings }} \
                           -c tools.cmake.cmaketoolchain:generator="Ninja Multi-Config" \
                           -c user.mp-units.build:all=True \

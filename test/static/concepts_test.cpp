@@ -959,7 +959,7 @@ static_assert(RepresentationOf<std::float32_t, quantity_field::real>);
 // A const-qualified symbolic type is still classified, as the standard's type categories accept a
 // const-qualified type. `decltype` of a named entity is const, so every check below takes one.
 inline constexpr struct my_measured_constant final :
-    named_constant<"k", mag<2> * si::metre, relative_standard_uncertainty{mag_ratio<1, 100>}> {
+    named_constant<"k", mag<2> * si::metre, relative_uncertainty{mag_ratio<1, 100>}> {
 } my_measured_constant;
 inline constexpr auto length_in_metres = isq::length[si::metre];
 
@@ -1071,8 +1071,8 @@ concept valid_symbolic_terms = requires {
   typename delta_<R>;
   typename point_<U>;
   typename point_<R>;
-  typename standard_uncertainty<U>;
-  typename relative_standard_uncertainty<M>;
+  typename uncertainty<U>;
+  typename relative_uncertainty<M>;
   typename si::quecto_<U>;
   typename si::ronto_<U>;
   typename si::yocto_<U>;
@@ -1131,8 +1131,8 @@ concept invalid_symbolic_terms = requires {
   requires !requires { typename delta_<R>; };
   requires !requires { typename point_<U>; };
   requires !requires { typename point_<R>; };
-  requires !requires { typename standard_uncertainty<U>; };
-  requires !requires { typename relative_standard_uncertainty<M>; };
+  requires !requires { typename uncertainty<U>; };
+  requires !requires { typename relative_uncertainty<M>; };
   requires !requires { typename si::quecto_<U>; };
   requires !requires { typename si::ronto_<U>; };
   requires !requires { typename si::yocto_<U>; };

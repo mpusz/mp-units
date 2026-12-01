@@ -113,48 +113,48 @@ inline constexpr struct permeability_of_vacuum final :
 
 // Boltzmann constant (CODATA 2014: 8.617 3303(50) e-11 MeV/K, from the eV/K table entry)
 inline constexpr struct boltzmann_constant final :
-    named_constant<"k_B", mag_ratio<86'173'303, 10'000'000> * mag_power<10, -11> * si::mega<electronvolt> / kelvin, standard_uncertainty{mag_ratio<50, 10> * mag_power<10, -17> * si::mega<electronvolt> / kelvin}> {} boltzmann_constant;
+    named_constant<"k_B", mag_ratio<86'173'303, 10'000'000> * mag_power<10, -11> * si::mega<electronvolt> / kelvin, uncertainty{mag_ratio<50, 10> * mag_power<10, -17> * si::mega<electronvolt> / kelvin}> {} boltzmann_constant;
 
 // Particle masses (CODATA 2014)
 // Electron mass (CODATA 2014: 0.510 998 9461(31) MeV/c²)
 inline constexpr struct electron_mass final :
-    named_constant<"m_e", mag_ratio<5'109'989'461, 10'000'000'000> * si::mega<electronvolt> / square(speed_of_light_in_vacuum), standard_uncertainty{mag_ratio<31, 10> * mag_power<10, -9> * si::mega<electronvolt> / square(speed_of_light_in_vacuum)}> {} electron_mass;
+    named_constant<"m_e", mag_ratio<5'109'989'461, 10'000'000'000> * si::mega<electronvolt> / square(speed_of_light_in_vacuum), uncertainty{mag_ratio<31, 10> * mag_power<10, -9> * si::mega<electronvolt> / square(speed_of_light_in_vacuum)}> {} electron_mass;
 
 // Proton mass (CODATA 2014: 938.272 0813(58) MeV/c²)
 inline constexpr struct proton_mass final :
-    named_constant<"m_p", mag_ratio<9'382'720'813, 10'000'000> * si::mega<electronvolt> / square(speed_of_light_in_vacuum), standard_uncertainty{mag_ratio<58, 10> * mag_power<10, -6> * si::mega<electronvolt> / square(speed_of_light_in_vacuum)}> {} proton_mass;
+    named_constant<"m_p", mag_ratio<9'382'720'813, 10'000'000> * si::mega<electronvolt> / square(speed_of_light_in_vacuum), uncertainty{mag_ratio<58, 10> * mag_power<10, -6> * si::mega<electronvolt> / square(speed_of_light_in_vacuum)}> {} proton_mass;
 
 // Neutron mass (CODATA 2014: 939.565 4133(58) MeV/c²)
 inline constexpr struct neutron_mass final :
-    named_constant<"m_n", mag_ratio<9'395'654'133, 10'000'000> * si::mega<electronvolt> / square(speed_of_light_in_vacuum), standard_uncertainty{mag_ratio<58, 10> * mag_power<10, -6> * si::mega<electronvolt> / square(speed_of_light_in_vacuum)}> {} neutron_mass;
+    named_constant<"m_n", mag_ratio<9'395'654'133, 10'000'000> * si::mega<electronvolt> / square(speed_of_light_in_vacuum), uncertainty{mag_ratio<58, 10> * mag_power<10, -6> * si::mega<electronvolt> / square(speed_of_light_in_vacuum)}> {} neutron_mass;
 
 // Atomic mass unit (CODATA 2014: 931.494 0954(57) MeV/c²)
 inline constexpr struct atomic_mass_unit final :
-    named_constant<"u", mag_ratio<9'314'940'954, 10'000'000> * si::mega<electronvolt> / square(speed_of_light_in_vacuum), standard_uncertainty{mag_ratio<57, 10> * mag_power<10, -6> * si::mega<electronvolt> / square(speed_of_light_in_vacuum)}> {} atomic_mass_unit;
+    named_constant<"u", mag_ratio<9'314'940'954, 10'000'000> * si::mega<electronvolt> / square(speed_of_light_in_vacuum), uncertainty{mag_ratio<57, 10> * mag_power<10, -6> * si::mega<electronvolt> / square(speed_of_light_in_vacuum)}> {} atomic_mass_unit;
 
 // Fine structure constant (CODATA 2014: 7.297 352 5664(17) e-3)
 inline constexpr struct fine_structure_constant final :
-    named_constant<symbol_text{u8"α", "alpha"}, mag_ratio<72'973'525'664, 10'000'000'000> * mag_power<10, -3> * one, standard_uncertainty{mag_ratio<17, 10> * mag_power<10, -12> * one}> {} fine_structure_constant;
+    named_constant<symbol_text{u8"α", "alpha"}, mag_ratio<72'973'525'664, 10'000'000'000> * mag_power<10, -3> * one, uncertainty{mag_ratio<17, 10> * mag_power<10, -12> * one}> {} fine_structure_constant;
 
 // Classical electron radius (CODATA 2014: 2.817 940 3227(19) e-15 m)
 inline constexpr struct classical_electron_radius final :
-    named_constant<"r_e", mag_ratio<28'179'403'227, 10'000'000'000> * mag_power<10, -15> * meter, standard_uncertainty{mag_ratio<19, 10> * mag_power<10, -24> * meter}> {} classical_electron_radius;
+    named_constant<"r_e", mag_ratio<28'179'403'227, 10'000'000'000> * mag_power<10, -15> * meter, uncertainty{mag_ratio<19, 10> * mag_power<10, -24> * meter}> {} classical_electron_radius;
 
 // Electron Compton wavelength (CODATA 2014: 2.426 310 2367(11) e-12 m)
 inline constexpr struct electron_compton_wavelength final :
-    named_constant<symbol_text{u8"λ_C", "lambda_C"}, mag_ratio<24'263'102'367, 10'000'000'000> * mag_power<10, -12> * meter, standard_uncertainty{mag_ratio<11, 10> * mag_power<10, -21> * meter}> {} electron_compton_wavelength;
+    named_constant<symbol_text{u8"λ_C", "lambda_C"}, mag_ratio<24'263'102'367, 10'000'000'000> * mag_power<10, -12> * meter, uncertainty{mag_ratio<11, 10> * mag_power<10, -21> * meter}> {} electron_compton_wavelength;
 
 // Bohr radius (CODATA 2014: 5.291 772 1067(12) e-11 m)
 inline constexpr struct bohr_radius final :
-    named_constant<"a_0", mag_ratio<52'917'721'067, 10'000'000'000> * mag_power<10, -11> * meter, standard_uncertainty{mag_ratio<12, 10> * mag_power<10, -21> * meter}> {} bohr_radius;
+    named_constant<"a_0", mag_ratio<52'917'721'067, 10'000'000'000> * mag_power<10, -11> * meter, uncertainty{mag_ratio<12, 10> * mag_power<10, -21> * meter}> {} bohr_radius;
 
 // Bohr magneton (CODATA 2014: 9.274 009 994(57) e-24 J/T)
 inline constexpr struct bohr_magneton final :
-    named_constant<symbol_text{u8"μ_B", "mu_B"}, mag_ratio<9'274'009'994, 1'000'000'000> * mag_power<10, -24> * joule / tesla, standard_uncertainty{mag_ratio<57, 10> * mag_power<10, -32> * joule / tesla}> {} bohr_magneton;
+    named_constant<symbol_text{u8"μ_B", "mu_B"}, mag_ratio<9'274'009'994, 1'000'000'000> * mag_power<10, -24> * joule / tesla, uncertainty{mag_ratio<57, 10> * mag_power<10, -32> * joule / tesla}> {} bohr_magneton;
 
 // Nuclear magneton (CODATA 2014: 5.050 783 699(31) e-27 J/T)
 inline constexpr struct nuclear_magneton final :
-    named_constant<symbol_text{u8"μ_N", "mu_N"}, mag_ratio<5'050'783'699, 1'000'000'000> * mag_power<10, -27> * joule / tesla, standard_uncertainty{mag_ratio<31, 10> * mag_power<10, -35> * joule / tesla}> {} nuclear_magneton;
+    named_constant<symbol_text{u8"μ_N", "mu_N"}, mag_ratio<5'050'783'699, 1'000'000'000> * mag_power<10, -27> * joule / tesla, uncertainty{mag_ratio<31, 10> * mag_power<10, -35> * joule / tesla}> {} nuclear_magneton;
 
 // clang-format on
 
@@ -173,10 +173,10 @@ inline namespace codata2018 {
 // Vacuum magnetic permeability (CODATA 2018: 1.256 637 062 12(19) × 10⁻⁶ N/A²)
 // No longer exact: the 2019 SI redefinition fixed `e` instead, so μ₀ is now measured.
 inline constexpr struct permeability_of_vacuum final :
-    named_constant<symbol_text{u8"μ₀", "mu_0"}, mag_ratio<125'663'706'212, 100'000'000'000> * mag_power<10, -6> * henry / meter, standard_uncertainty{mag_ratio<19, 10> * mag_power<10, -16> * henry / meter}> {} permeability_of_vacuum;
+    named_constant<symbol_text{u8"μ₀", "mu_0"}, mag_ratio<125'663'706'212, 100'000'000'000> * mag_power<10, -6> * henry / meter, uncertainty{mag_ratio<19, 10> * mag_power<10, -16> * henry / meter}> {} permeability_of_vacuum;
 
 // Boltzmann constant (CODATA 2018: 8.617333262e-11 MeV/K)
-// No `relative_standard_uncertainty`: since the 2019 SI redefinition both k_B and the elementary
+// No `relative_uncertainty`: since the 2019 SI redefinition both k_B and the elementary
 // charge are exact, so k_B in MeV/K is an exact ratio and the digits above are merely truncated.
 // Its imprecision is decimal rounding, not measurement uncertainty. The CODATA 2014 value above,
 // from before the redefinition, was genuinely measured and is annotated accordingly.
@@ -186,43 +186,43 @@ inline constexpr struct boltzmann_constant final :
 // Particle masses (CODATA 2018)
 // Electron mass (CODATA 2018: 0.510 998 950 00(15) MeV/c²)
 inline constexpr struct electron_mass final :
-    named_constant<"m_e", mag_ratio<51'099'895, 100'000'000> * si::mega<electronvolt> / square(speed_of_light_in_vacuum), standard_uncertainty{mag_ratio<15, 10> * mag_power<10, -10> * si::mega<electronvolt> / square(speed_of_light_in_vacuum)}> {} electron_mass;
+    named_constant<"m_e", mag_ratio<51'099'895, 100'000'000> * si::mega<electronvolt> / square(speed_of_light_in_vacuum), uncertainty{mag_ratio<15, 10> * mag_power<10, -10> * si::mega<electronvolt> / square(speed_of_light_in_vacuum)}> {} electron_mass;
 
 // Proton mass (CODATA 2018: 938.272 088 16(29) MeV/c²)
 inline constexpr struct proton_mass final :
-    named_constant<"m_p", mag_ratio<938'272'08816, 100'000'000> * si::mega<electronvolt> / square(speed_of_light_in_vacuum), standard_uncertainty{mag_ratio<29, 10> * mag_power<10, -7> * si::mega<electronvolt> / square(speed_of_light_in_vacuum)}> {} proton_mass;
+    named_constant<"m_p", mag_ratio<938'272'08816, 100'000'000> * si::mega<electronvolt> / square(speed_of_light_in_vacuum), uncertainty{mag_ratio<29, 10> * mag_power<10, -7> * si::mega<electronvolt> / square(speed_of_light_in_vacuum)}> {} proton_mass;
 
 // Neutron mass (CODATA 2018: 939.565 420 52(54) MeV/c²)
 inline constexpr struct neutron_mass final :
-    named_constant<"m_n", mag_ratio<93'956'542'052, 100'000'000> * si::mega<electronvolt> / square(speed_of_light_in_vacuum), standard_uncertainty{mag_ratio<54, 10> * mag_power<10, -7> * si::mega<electronvolt> / square(speed_of_light_in_vacuum)}> {} neutron_mass;
+    named_constant<"m_n", mag_ratio<93'956'542'052, 100'000'000> * si::mega<electronvolt> / square(speed_of_light_in_vacuum), uncertainty{mag_ratio<54, 10> * mag_power<10, -7> * si::mega<electronvolt> / square(speed_of_light_in_vacuum)}> {} neutron_mass;
 
 // Atomic mass unit (CODATA 2018: 931.494 102 42(28) MeV/c²)
 inline constexpr struct atomic_mass_unit final :
-    named_constant<"u", mag_ratio<93'149'410'242, 100'000'000> * si::mega<electronvolt> / square(speed_of_light_in_vacuum), standard_uncertainty{mag_ratio<28, 10> * mag_power<10, -7> * si::mega<electronvolt> / square(speed_of_light_in_vacuum)}> {} atomic_mass_unit;
+    named_constant<"u", mag_ratio<93'149'410'242, 100'000'000> * si::mega<electronvolt> / square(speed_of_light_in_vacuum), uncertainty{mag_ratio<28, 10> * mag_power<10, -7> * si::mega<electronvolt> / square(speed_of_light_in_vacuum)}> {} atomic_mass_unit;
 
 // Fine structure constant (CODATA 2018: 7.297 352 5693(11) e-3)
 inline constexpr struct fine_structure_constant final :
-    named_constant<symbol_text{u8"α", "alpha"}, mag_ratio<72'973'525'693, 10'000'000'000> * mag_power<10, -3> * one, standard_uncertainty{mag_ratio<11, 10> * mag_power<10, -12> * one}> {} fine_structure_constant;
+    named_constant<symbol_text{u8"α", "alpha"}, mag_ratio<72'973'525'693, 10'000'000'000> * mag_power<10, -3> * one, uncertainty{mag_ratio<11, 10> * mag_power<10, -12> * one}> {} fine_structure_constant;
 
 // Classical electron radius (CODATA 2018: 2.817 940 3262(13) e-15 m)
 inline constexpr struct classical_electron_radius final :
-    named_constant<"r_e", mag_ratio<28'179'403'262, 10'000'000'000> * mag_power<10, -15> * meter, standard_uncertainty{mag_ratio<13, 10> * mag_power<10, -24> * meter}> {} classical_electron_radius;
+    named_constant<"r_e", mag_ratio<28'179'403'262, 10'000'000'000> * mag_power<10, -15> * meter, uncertainty{mag_ratio<13, 10> * mag_power<10, -24> * meter}> {} classical_electron_radius;
 
 // Electron Compton wavelength (CODATA 2018: 2.426 310 238 67(73) e-12 m)
 inline constexpr struct electron_compton_wavelength final :
-    named_constant<symbol_text{u8"λ_C", "lambda_C"}, mag_ratio<242'631'023'867, 100'000'000'000> * mag_power<10, -12> * meter, standard_uncertainty{mag_ratio<73, 10> * mag_power<10, -22> * meter}> {} electron_compton_wavelength;
+    named_constant<symbol_text{u8"λ_C", "lambda_C"}, mag_ratio<242'631'023'867, 100'000'000'000> * mag_power<10, -12> * meter, uncertainty{mag_ratio<73, 10> * mag_power<10, -22> * meter}> {} electron_compton_wavelength;
 
 // Bohr radius (CODATA 2018: 5.291 772 109 03(80) e-11 m)
 inline constexpr struct bohr_radius final :
-    named_constant<"a_0", mag_ratio<529'177'210'903, 100'000'000'000> * mag_power<10, -11> * meter, standard_uncertainty{mag_ratio<80, 10> * mag_power<10, -21> * meter}> {} bohr_radius;
+    named_constant<"a_0", mag_ratio<529'177'210'903, 100'000'000'000> * mag_power<10, -11> * meter, uncertainty{mag_ratio<80, 10> * mag_power<10, -21> * meter}> {} bohr_radius;
 
 // Bohr magneton (CODATA 2018: 9.274 010 0783(28) e-24 J/T)
 inline constexpr struct bohr_magneton final :
-    named_constant<symbol_text{u8"μ_B", "mu_B"}, mag_ratio<92'740'100'783, 10'000'000'000> * mag_power<10, -24> * joule / tesla, standard_uncertainty{mag_ratio<28, 10> * mag_power<10, -33> * joule / tesla}> {} bohr_magneton;
+    named_constant<symbol_text{u8"μ_B", "mu_B"}, mag_ratio<92'740'100'783, 10'000'000'000> * mag_power<10, -24> * joule / tesla, uncertainty{mag_ratio<28, 10> * mag_power<10, -33> * joule / tesla}> {} bohr_magneton;
 
 // Nuclear magneton (CODATA 2018: 5.050 783 7461(15) e-27 J/T)
 inline constexpr struct nuclear_magneton final :
-    named_constant<symbol_text{u8"μ_N", "mu_N"}, mag_ratio<50'507'837'461, 10'000'000'000> * mag_power<10, -27> * joule / tesla, standard_uncertainty{mag_ratio<15, 10> * mag_power<10, -36> * joule / tesla}> {} nuclear_magneton;
+    named_constant<symbol_text{u8"μ_N", "mu_N"}, mag_ratio<50'507'837'461, 10'000'000'000> * mag_power<10, -27> * joule / tesla, uncertainty{mag_ratio<15, 10> * mag_power<10, -36> * joule / tesla}> {} nuclear_magneton;
 
 // clang-format on
 
@@ -242,49 +242,49 @@ using codata2018::boltzmann_constant;
 
 // Vacuum magnetic permeability (CODATA 2022: 1.256 637 061 27(20) × 10⁻⁶ N/A²)
 inline constexpr struct permeability_of_vacuum final :
-    named_constant<symbol_text{u8"μ₀", "mu_0"}, mag_ratio<125'663'706'127, 100'000'000'000> * mag_power<10, -6> * henry / meter, standard_uncertainty{mag_ratio<20, 10> * mag_power<10, -16> * henry / meter}> {} permeability_of_vacuum;
+    named_constant<symbol_text{u8"μ₀", "mu_0"}, mag_ratio<125'663'706'127, 100'000'000'000> * mag_power<10, -6> * henry / meter, uncertainty{mag_ratio<20, 10> * mag_power<10, -16> * henry / meter}> {} permeability_of_vacuum;
 
 // Particle masses (CODATA 2022)
 // Electron mass (CODATA 2022: 0.510 998 950 69(16) MeV/c²)
 inline constexpr struct electron_mass final :
-    named_constant<"m_e", mag_ratio<51'099'895'069, 100'000'000'000> * si::mega<electronvolt> / square(speed_of_light_in_vacuum), standard_uncertainty{mag_ratio<16, 10> * mag_power<10, -10> * si::mega<electronvolt> / square(speed_of_light_in_vacuum)}> {} electron_mass;
+    named_constant<"m_e", mag_ratio<51'099'895'069, 100'000'000'000> * si::mega<electronvolt> / square(speed_of_light_in_vacuum), uncertainty{mag_ratio<16, 10> * mag_power<10, -10> * si::mega<electronvolt> / square(speed_of_light_in_vacuum)}> {} electron_mass;
 
 // Proton mass (CODATA 2022: 938.272 089 43(29) MeV/c²)
 inline constexpr struct proton_mass final :
-    named_constant<"m_p", mag_ratio<93'827'208'943, 100'000'000> * si::mega<electronvolt> / square(speed_of_light_in_vacuum), standard_uncertainty{mag_ratio<29, 10> * mag_power<10, -7> * si::mega<electronvolt> / square(speed_of_light_in_vacuum)}> {} proton_mass;
+    named_constant<"m_p", mag_ratio<93'827'208'943, 100'000'000> * si::mega<electronvolt> / square(speed_of_light_in_vacuum), uncertainty{mag_ratio<29, 10> * mag_power<10, -7> * si::mega<electronvolt> / square(speed_of_light_in_vacuum)}> {} proton_mass;
 
 // Neutron mass (CODATA 2022: 939.565 421 94(48) MeV/c²)
 inline constexpr struct neutron_mass final :
-    named_constant<"m_n", mag_ratio<93'956'542'194, 100'000'000> * si::mega<electronvolt> / square(speed_of_light_in_vacuum), standard_uncertainty{mag_ratio<48, 10> * mag_power<10, -7> * si::mega<electronvolt> / square(speed_of_light_in_vacuum)}> {} neutron_mass;
+    named_constant<"m_n", mag_ratio<93'956'542'194, 100'000'000> * si::mega<electronvolt> / square(speed_of_light_in_vacuum), uncertainty{mag_ratio<48, 10> * mag_power<10, -7> * si::mega<electronvolt> / square(speed_of_light_in_vacuum)}> {} neutron_mass;
 
 // Atomic mass unit (CODATA 2022: 931.494 103 72(29) MeV/c²)
 inline constexpr struct atomic_mass_unit final :
-    named_constant<"u", mag_ratio<93'149'410'372, 100'000'000> * si::mega<electronvolt> / square(speed_of_light_in_vacuum), standard_uncertainty{mag_ratio<29, 10> * mag_power<10, -7> * si::mega<electronvolt> / square(speed_of_light_in_vacuum)}> {} atomic_mass_unit;
+    named_constant<"u", mag_ratio<93'149'410'372, 100'000'000> * si::mega<electronvolt> / square(speed_of_light_in_vacuum), uncertainty{mag_ratio<29, 10> * mag_power<10, -7> * si::mega<electronvolt> / square(speed_of_light_in_vacuum)}> {} atomic_mass_unit;
 
 // Fine structure constant (CODATA 2022: 7.297 352 5643(11) e-3)
 inline constexpr struct fine_structure_constant final :
-    named_constant<symbol_text{u8"α", "alpha"}, mag_ratio<72'973'525'643, 10'000'000'000> * mag_power<10, -3> * one, standard_uncertainty{mag_ratio<11, 10> * mag_power<10, -12> * one}> {} fine_structure_constant;
+    named_constant<symbol_text{u8"α", "alpha"}, mag_ratio<72'973'525'643, 10'000'000'000> * mag_power<10, -3> * one, uncertainty{mag_ratio<11, 10> * mag_power<10, -12> * one}> {} fine_structure_constant;
 
 // Classical electron radius (CODATA 2022: 2.817 940 3205(13) e-15 m)
 inline constexpr struct classical_electron_radius final :
-    named_constant<"r_e", mag_ratio<28'179'403'205, 10'000'000'000> * mag_power<10, -15> * meter, standard_uncertainty{mag_ratio<13, 10> * mag_power<10, -24> * meter}> {} classical_electron_radius;
+    named_constant<"r_e", mag_ratio<28'179'403'205, 10'000'000'000> * mag_power<10, -15> * meter, uncertainty{mag_ratio<13, 10> * mag_power<10, -24> * meter}> {} classical_electron_radius;
 
 // Electron Compton wavelength (CODATA 2022: 2.426 310 235 38(76) e-12 m)
 // The 2022 adjustment shifted this value, so it is NOT the 2018 one under a new name.
 inline constexpr struct electron_compton_wavelength final :
-    named_constant<symbol_text{u8"λ_C", "lambda_C"}, mag_ratio<242'631'023'538, 100'000'000'000> * mag_power<10, -12> * meter, standard_uncertainty{mag_ratio<76, 10> * mag_power<10, -22> * meter}> {} electron_compton_wavelength;
+    named_constant<symbol_text{u8"λ_C", "lambda_C"}, mag_ratio<242'631'023'538, 100'000'000'000> * mag_power<10, -12> * meter, uncertainty{mag_ratio<76, 10> * mag_power<10, -22> * meter}> {} electron_compton_wavelength;
 
 // Bohr radius (CODATA 2022: 5.291 772 105 44(82) e-11 m)
 inline constexpr struct bohr_radius final :
-    named_constant<"a_0", mag_ratio<529'177'210'544, 100'000'000'000> * mag_power<10, -11> * meter, standard_uncertainty{mag_ratio<82, 10> * mag_power<10, -21> * meter}> {} bohr_radius;
+    named_constant<"a_0", mag_ratio<529'177'210'544, 100'000'000'000> * mag_power<10, -11> * meter, uncertainty{mag_ratio<82, 10> * mag_power<10, -21> * meter}> {} bohr_radius;
 
 // Bohr magneton (CODATA 2022: 9.274 010 0657(29) e-24 J/T)
 inline constexpr struct bohr_magneton final :
-    named_constant<symbol_text{u8"μ_B", "mu_B"}, mag_ratio<92'740'100'657, 10'000'000'000> * mag_power<10, -24> * joule / tesla, standard_uncertainty{mag_ratio<29, 10> * mag_power<10, -33> * joule / tesla}> {} bohr_magneton;
+    named_constant<symbol_text{u8"μ_B", "mu_B"}, mag_ratio<92'740'100'657, 10'000'000'000> * mag_power<10, -24> * joule / tesla, uncertainty{mag_ratio<29, 10> * mag_power<10, -33> * joule / tesla}> {} bohr_magneton;
 
 // Nuclear magneton (CODATA 2022: 5.050 783 7393(16) e-27 J/T)
 inline constexpr struct nuclear_magneton final :
-    named_constant<symbol_text{u8"μ_N", "mu_N"}, mag_ratio<50'507'837'393, 10'000'000'000> * mag_power<10, -27> * joule / tesla, standard_uncertainty{mag_ratio<16, 10> * mag_power<10, -36> * joule / tesla}> {} nuclear_magneton;
+    named_constant<symbol_text{u8"μ_N", "mu_N"}, mag_ratio<50'507'837'393, 10'000'000'000> * mag_power<10, -27> * joule / tesla, uncertainty{mag_ratio<16, 10> * mag_power<10, -36> * joule / tesla}> {} nuclear_magneton;
 
 // clang-format on
 

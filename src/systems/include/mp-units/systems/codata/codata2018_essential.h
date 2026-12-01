@@ -62,86 +62,86 @@ using si::si2019::avogadro_constant;
 
 // Bohr magneton: 9.274 010 0783 e-24 J T^-1, u = 0.000 000 0028 e-24 J T^-1
 inline constexpr struct bohr_magneton final :
-    named_constant<symbol_text{u8"μ_B", "mu_B"}, mag_ratio<92'740'100'783, 10'000'000'000> * mag_power<10, -24> * si::joule / si::tesla, standard_uncertainty{mag_ratio<28, 10> * mag_power<10, -33> * si::joule / si::tesla}> {} bohr_magneton;
+    named_constant<symbol_text{u8"μ_B", "mu_B"}, mag_ratio<92'740'100'783, 10'000'000'000> * mag_power<10, -24> * si::joule / si::tesla, uncertainty{mag_ratio<28, 10> * mag_power<10, -33> * si::joule / si::tesla}> {} bohr_magneton;
 
 // Bohr radius: 5.291 772 109 03 e-11 m, u = 0.000 000 000 80 e-11 m
 inline constexpr struct bohr_radius final :
-    named_constant<"a_0", mag_ratio<529'177'210'903, 100'000'000'000> * mag_power<10, -11> * si::metre, standard_uncertainty{mag_ratio<80, 10> * mag_power<10, -21> * si::metre}> {} bohr_radius;
+    named_constant<"a_0", mag_ratio<529'177'210'903, 100'000'000'000> * mag_power<10, -11> * si::metre, uncertainty{mag_ratio<80, 10> * mag_power<10, -21> * si::metre}> {} bohr_radius;
 
 // Boltzmann constant: 1.380 649 e-23 J K^-1 (exact)
 using si::si2019::boltzmann_constant;
 
 // Compton wavelength: 2.426 310 238 67 e-12 m, u = 0.000 000 000 73 e-12 m
 inline constexpr struct electron_compton_wavelength final :
-    named_constant<symbol_text{u8"λ_C", "lambda_C"}, mag_ratio<242'631'023'867, 100'000'000'000> * mag_power<10, -12> * si::metre, standard_uncertainty{mag_ratio<73, 10> * mag_power<10, -22> * si::metre}> {} electron_compton_wavelength;
+    named_constant<symbol_text{u8"λ_C", "lambda_C"}, mag_ratio<242'631'023'867, 100'000'000'000> * mag_power<10, -12> * si::metre, uncertainty{mag_ratio<73, 10> * mag_power<10, -22> * si::metre}> {} electron_compton_wavelength;
 
 // electron mass: 9.109 383 7015 e-31 kg, u = 0.000 000 0028 e-31 kg
 inline constexpr struct electron_mass final :
-    named_constant<"m_e", mag_ratio<91'093'837'015, 10'000'000'000> * mag_power<10, -31> * si::kilogram, standard_uncertainty{mag_ratio<28, 10> * mag_power<10, -40> * si::kilogram}> {} electron_mass;
+    named_constant<"m_e", mag_ratio<91'093'837'015, 10'000'000'000> * mag_power<10, -31> * si::kilogram, uncertainty{mag_ratio<28, 10> * mag_power<10, -40> * si::kilogram}> {} electron_mass;
 
 // elementary charge: 1.602 176 634 e-19 C (exact)
 using si::si2019::elementary_charge;
 
 // fine-structure constant: 7.297 352 5693 e-3, u = 0.000 000 0011 e-3
 inline constexpr struct fine_structure_constant final :
-    named_constant<symbol_text{u8"α", "alpha"}, mag_ratio<72'973'525'693, 10'000'000'000> * mag_power<10, -3> * one, standard_uncertainty{mag_ratio<11, 10> * mag_power<10, -12> * one}> {} fine_structure_constant;
+    named_constant<symbol_text{u8"α", "alpha"}, mag_ratio<72'973'525'693, 10'000'000'000> * mag_power<10, -3> * one, uncertainty{mag_ratio<11, 10> * mag_power<10, -12> * one}> {} fine_structure_constant;
 
 // Hartree energy: 4.359 744 722 2071 e-18 J, u = 0.000 000 000 0085 e-18 J
 inline constexpr struct hartree_energy final :
-    named_constant<"E_h", mag_ratio<43'597'447'222'071, 10'000'000'000'000> * mag_power<10, -18> * si::joule, standard_uncertainty{mag_ratio<85, 10> * mag_power<10, -30> * si::joule}> {} hartree_energy;
+    named_constant<"E_h", mag_ratio<43'597'447'222'071, 10'000'000'000'000> * mag_power<10, -18> * si::joule, uncertainty{mag_ratio<85, 10> * mag_power<10, -30> * si::joule}> {} hartree_energy;
 
 // hyperfine transition frequency of Cs-133: 9 192 631 770 Hz (exact)
 using si::si2019::hyperfine_structure_transition_frequency_of_cs;
 
 // inverse fine-structure constant: 137.035 999 084, u = 0.000 000 021
 inline constexpr struct inverse_fine_structure_constant final :
-    named_constant<"inverse_fine_structure_constant", mag_ratio<137'035'999'084, 1'000'000'000> * one, standard_uncertainty{mag_ratio<21, 10> * mag_power<10, -8> * one}> {} inverse_fine_structure_constant;
+    named_constant<"inverse_fine_structure_constant", mag_ratio<137'035'999'084, 1'000'000'000> * one, uncertainty{mag_ratio<21, 10> * mag_power<10, -8> * one}> {} inverse_fine_structure_constant;
 
 // luminous efficacy: 683 lm W^-1 (exact)
 using si::si2019::luminous_efficacy;
 
 // muon mass: 1.883 531 627 e-28 kg, u = 0.000 000 042 e-28 kg
 inline constexpr struct muon_mass final :
-    named_constant<symbol_text{u8"m_μ", "m_mu"}, mag_ratio<1'883'531'627, 1'000'000'000> * mag_power<10, -28> * si::kilogram, standard_uncertainty{mag_ratio<42, 10> * mag_power<10, -36> * si::kilogram}> {} muon_mass;
+    named_constant<symbol_text{u8"m_μ", "m_mu"}, mag_ratio<1'883'531'627, 1'000'000'000> * mag_power<10, -28> * si::kilogram, uncertainty{mag_ratio<42, 10> * mag_power<10, -36> * si::kilogram}> {} muon_mass;
 
 // neutron mass: 1.674 927 498 04 e-27 kg, u = 0.000 000 000 95 e-27 kg
 inline constexpr struct neutron_mass final :
-    named_constant<"m_n", mag_ratio<167'492'749'804, 100'000'000'000> * mag_power<10, -27> * si::kilogram, standard_uncertainty{mag_ratio<95, 10> * mag_power<10, -37> * si::kilogram}> {} neutron_mass;
+    named_constant<"m_n", mag_ratio<167'492'749'804, 100'000'000'000> * mag_power<10, -27> * si::kilogram, uncertainty{mag_ratio<95, 10> * mag_power<10, -37> * si::kilogram}> {} neutron_mass;
 
 // Newtonian constant of gravitation: 6.674 30 e-11 m^3 kg^-1 s^-2, u = 0.000 15 e-11 m^3 kg^-1 s^-2
 inline constexpr struct newtonian_constant_of_gravitation final :
-    named_constant<"G", mag_ratio<667'430, 100'000> * mag_power<10, -11> * cubic(si::metre) / si::kilogram / square(si::second), standard_uncertainty{mag_ratio<15, 10> * mag_power<10, -15> * cubic(si::metre) / si::kilogram / square(si::second)}> {} newtonian_constant_of_gravitation;
+    named_constant<"G", mag_ratio<667'430, 100'000> * mag_power<10, -11> * cubic(si::metre) / si::kilogram / square(si::second), uncertainty{mag_ratio<15, 10> * mag_power<10, -15> * cubic(si::metre) / si::kilogram / square(si::second)}> {} newtonian_constant_of_gravitation;
 
 // nuclear magneton: 5.050 783 7461 e-27 J T^-1, u = 0.000 000 0015 e-27 J T^-1
 inline constexpr struct nuclear_magneton final :
-    named_constant<symbol_text{u8"μ_N", "mu_N"}, mag_ratio<50'507'837'461, 10'000'000'000> * mag_power<10, -27> * si::joule / si::tesla, standard_uncertainty{mag_ratio<15, 10> * mag_power<10, -36> * si::joule / si::tesla}> {} nuclear_magneton;
+    named_constant<symbol_text{u8"μ_N", "mu_N"}, mag_ratio<50'507'837'461, 10'000'000'000> * mag_power<10, -27> * si::joule / si::tesla, uncertainty{mag_ratio<15, 10> * mag_power<10, -36> * si::joule / si::tesla}> {} nuclear_magneton;
 
 // Planck constant: 6.626 070 15 e-34 J Hz^-1 (exact)
 using si::si2019::planck_constant;
 
 // proton-electron mass ratio: 1836.152 673 43, u = 0.000 000 11
 inline constexpr struct proton_electron_mass_ratio final :
-    named_constant<"proton_electron_mass_ratio", mag_ratio<183'615'267'343, 100'000'000> * one, standard_uncertainty{mag_ratio<11, 10> * mag_power<10, -7> * one}> {} proton_electron_mass_ratio;
+    named_constant<"proton_electron_mass_ratio", mag_ratio<183'615'267'343, 100'000'000> * one, uncertainty{mag_ratio<11, 10> * mag_power<10, -7> * one}> {} proton_electron_mass_ratio;
 
 // proton mass: 1.672 621 923 69 e-27 kg, u = 0.000 000 000 51 e-27 kg
 inline constexpr struct proton_mass final :
-    named_constant<"m_p", mag_ratio<167'262'192'369, 100'000'000'000> * mag_power<10, -27> * si::kilogram, standard_uncertainty{mag_ratio<51, 10> * mag_power<10, -37> * si::kilogram}> {} proton_mass;
+    named_constant<"m_p", mag_ratio<167'262'192'369, 100'000'000'000> * mag_power<10, -27> * si::kilogram, uncertainty{mag_ratio<51, 10> * mag_power<10, -37> * si::kilogram}> {} proton_mass;
 
 // Rydberg constant: 10 973 731.568 160 m^-1, u = 0.000 021 m^-1
 inline constexpr struct rydberg_constant final :
-    named_constant<symbol_text{u8"R_∞", "R_inf"}, mag_ratio<10'973'731'568'160, 1'000'000> * one / si::metre, standard_uncertainty{mag_ratio<21, 10> * mag_power<10, -5> * one / si::metre}> {} rydberg_constant;
+    named_constant<symbol_text{u8"R_∞", "R_inf"}, mag_ratio<10'973'731'568'160, 1'000'000> * one / si::metre, uncertainty{mag_ratio<21, 10> * mag_power<10, -5> * one / si::metre}> {} rydberg_constant;
 
 // speed of light in vacuum: 299 792 458 m s^-1 (exact)
 using si::si2019::speed_of_light_in_vacuum;
 
 // vacuum electric permittivity: 8.854 187 8128 e-12 F m^-1, u = 0.000 000 0013 e-12 F m^-1
 inline constexpr struct vacuum_electric_permittivity final :
-    named_constant<symbol_text{u8"ε₀", "eps_0"}, mag_ratio<88'541'878'128, 10'000'000'000> * mag_power<10, -12> * si::farad / si::metre, standard_uncertainty{mag_ratio<13, 10> * mag_power<10, -21> * si::farad / si::metre}> {} vacuum_electric_permittivity;
+    named_constant<symbol_text{u8"ε₀", "eps_0"}, mag_ratio<88'541'878'128, 10'000'000'000> * mag_power<10, -12> * si::farad / si::metre, uncertainty{mag_ratio<13, 10> * mag_power<10, -21> * si::farad / si::metre}> {} vacuum_electric_permittivity;
 
 // vacuum mag. permeability: 1.256 637 062 12 e-6 N A^-2, u = 0.000 000 000 19 e-6 N A^-2
 // Measured since the 2019 SI redefinition fixed `e` instead of the ampere.
 inline constexpr struct magnetic_constant final :
-    named_constant<symbol_text{u8"μ₀", "u_0"}, mag_ratio<125'663'706'212, 100'000'000'000> * mag_power<10, -6> * si::newton / square(si::ampere), standard_uncertainty{mag_ratio<19, 10> * mag_power<10, -16> * si::newton / square(si::ampere)}> {} magnetic_constant;
+    named_constant<symbol_text{u8"μ₀", "u_0"}, mag_ratio<125'663'706'212, 100'000'000'000> * mag_power<10, -6> * si::newton / square(si::ampere), uncertainty{mag_ratio<19, 10> * mag_power<10, -16> * si::newton / square(si::ampere)}> {} magnetic_constant;
 
 // reduced Planck constant: 1.054 571 817... e-34 J s (exact)
 inline constexpr struct reduced_planck_constant final :

@@ -797,8 +797,8 @@ struct named_unit<Symbol, U, QS> : decltype(U)::_base_type_ {
  * metadata only - it never participates in unit equality, conversion factors, or symbolic
  * simplification.
  *
- * A measured constant declares exactly one of `relative_standard_uncertainty` and
- * `standard_uncertainty` - whichever form its source publishes. The published pair is mutually
+ * A measured constant declares exactly one of `relative_uncertainty` and
+ * `uncertainty` - whichever form its source publishes. The published pair is mutually
  * rounded, so carrying both would embed a contradiction. This form is invariant under a change
  * of unit, so it is the right choice for a constant whose defining unit has no published
  * absolute uncertainty.
@@ -808,7 +808,7 @@ struct named_unit<Symbol, U, QS> : decltype(U)::_base_type_ {
  * @code{.cpp}
  * inline constexpr struct newtonian_constant_of_gravitation final :
  *     named_constant<"G", mag_ratio<667'430, 100'000> * mag_power<10, -11> * m3 / kg / s2,
- *                    relative_standard_uncertainty{mag_ratio<22, 10> * mag_power<10, -5>}> {}
+ *                    relative_uncertainty{mag_ratio<22, 10> * mag_power<10, -5>}> {}
  * newtonian_constant_of_gravitation;
  * @endcode
  *
@@ -816,14 +816,14 @@ struct named_unit<Symbol, U, QS> : decltype(U)::_base_type_ {
  */
 MP_UNITS_EXPORT template<UnitMagnitude M>
   requires detail::SymbolicArg<M>
-struct relative_standard_uncertainty {
+struct relative_uncertainty {
   M magnitude;
 };
 
 #if !MP_UNITS_HAS_AGGREGATE_CTAD
 
 template<UnitMagnitude M>
-relative_standard_uncertainty(M) -> relative_standard_uncertainty<M>;
+relative_uncertainty(M) -> relative_uncertainty<M>;
 
 #endif
 
@@ -834,7 +834,7 @@ relative_standard_uncertainty(M) -> relative_standard_uncertainty<M>;
  * expression of the same shape as the constant's value: a magnitude times a unit of the same
  * dimension. Spelling the unit out makes the expression self-contained - the relative form
  * derives as an exact ratio of two canonical magnitudes, with the units cancelling exactly.
- * Like `relative_standard_uncertainty`, it is metadata only.
+ * Like `relative_uncertainty`, it is metadata only.
  *
  * A measured constant declares exactly one of the two wrappers - whichever form its source
  * publishes. Metrology tables (e.g., CODATA) tabulate the absolute uncertainty next to the
@@ -847,7 +847,7 @@ relative_standard_uncertainty(M) -> relative_standard_uncertainty<M>;
  * @code{.cpp}
  * inline constexpr struct newtonian_constant_of_gravitation final :
  *     named_constant<"G", mag_ratio<667'430, 100'000> * mag_power<10, -11> * m3 / kg / s2,
- *                    standard_uncertainty{mag_ratio<15, 10> * mag_power<10, -15> * m3 / kg / s2}> {}
+ *                    uncertainty{mag_ratio<15, 10> * mag_power<10, -15> * m3 / kg / s2}> {}
  * newtonian_constant_of_gravitation;
  * @endcode
  *
@@ -855,14 +855,14 @@ relative_standard_uncertainty(M) -> relative_standard_uncertainty<M>;
  */
 MP_UNITS_EXPORT template<Unit U>
   requires detail::SymbolicArg<U>
-struct standard_uncertainty {
+struct uncertainty {
   U unit;
 };
 
 #if !MP_UNITS_HAS_AGGREGATE_CTAD
 
 template<Unit U>
-standard_uncertainty(U) -> standard_uncertainty<U>;
+uncertainty(U) -> uncertainty<U>;
 
 #endif
 
@@ -899,7 +899,7 @@ struct named_constant<Symbol, U> : decltype(U)::_base_type_ {
 // The magnitude is deduced from the wrapper's type instead of being read from the `RSU` value
 // (`decltype(RSU)` + member access in a constraint misfires on gcc-12), which also spares a
 // detection trait for the wrapper.
-template<symbol_text Symbol, Unit auto U, typename M, relative_standard_uncertainty<M> RSU>
+template<symbol_text Symbol, Unit auto U, typename M, relative_uncertainty<M> RSU>
   requires(!Symbol.empty()) && detail::magnitude_is_positive<M{}>
 struct named_constant<Symbol, U, RSU> : decltype(U)::_base_type_ {
   using _base_type_ = named_constant;                   // exposition only
@@ -955,7 +955,7 @@ constexpr bool same_unscaled_unit =
  * @tparam Unit a unit that we use to define a constant
  * @tparam SU the standard uncertainty of the measured value
  */
-template<symbol_text Symbol, Unit auto U, typename SUU, standard_uncertainty<SUU> SU>
+template<symbol_text Symbol, Unit auto U, typename SUU, uncertainty<SUU> SU>
   requires(!Symbol.empty()) && detail::is_positive_canonical_unit_mag<SUU{}> &&
           (detail::same_unscaled_unit<SUU, MP_UNITS_NONCONST_TYPE(U)> || detail::ConvertibleUnits<SUU{}, U>)
 struct named_constant<Symbol, U, SU> : decltype(U)::_base_type_ {
@@ -969,7 +969,7 @@ struct named_constant<Symbol, U, SU> : decltype(U)::_base_type_ {
  * Returns the relative standard uncertainty of a measured constant
  *
  * The result is a magnitude, the ratio of the standard uncertainty to the absolute value of
- * the constant. For a constant defined with `standard_uncertainty` it is computed from the
+ * the constant. For a constant defined with `uncertainty` it is computed from the
  * two as an exact ratio.
  *
  * An uncertainty budget combines the relative uncertainties of its inputs:
@@ -1007,7 +1007,7 @@ MP_UNITS_EXPORT template<MeasuredConstant U>
  *
  * A constant is a unit in this library, and so is its uncertainty. The result is a unit of
  * the dimension of the constant, positive also for a constant of a negative value. For
- * a constant defined with `relative_standard_uncertainty` it is the constant scaled by that
+ * a constant defined with `relative_uncertainty` it is the constant scaled by that
  * magnitude.
  *
  * @code{.cpp}

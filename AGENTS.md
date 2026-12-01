@@ -268,6 +268,15 @@ code:
   what it is. A "why is X missing?" or "why not Y?" answer belongs in
   `docs/getting_started/faq.md`, and the guide links to that entry. See
   [Documentation structure](CONTRIBUTING.md#documentation-structure).
+- **Every public entity gets an example, and the example shows why the entity exists.** That
+  means every function, class, concept, variable, enumeration, and alias. A sample such as
+  `is_integral_scaling(km, m)  // true` restates the definition and tells nobody who needs
+  the function. Much of the API is proposed for the C++ standard, and WG21 removes what
+  nobody can show a need for. Show the user code that needs it, with the problem the entity
+  solves or what goes wrong without it. For a customization helper, that is the user's
+  specialization calling it. Look for a real use in `docs/` and `example/` first and adapt
+  it, and invent a scenario only when the library has none. A one-line `f(x) == y` sample
+  may stay as well, in addition to the motivating one.
 - **Never put an `#include` in the middle or at the end of a header.** When splitting a
   large header, decompose it into self-contained components in a linear dependency chain
   plus a thin aggregator whose includes all sit at the top, and keep the public aggregator

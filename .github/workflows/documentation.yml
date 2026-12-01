@@ -212,6 +212,7 @@ jobs:
         # `build:all` because the project configures its tests too. The integrations are off
         # because `linear_algebra` shows no output on its page.
         run: |
+          bash .github/scripts/retry_on_checksum.sh \
           conan install . -b missing -s compiler.cppstd=26 -s build_type=Release \
                           -c tools.cmake.cmaketoolchain:generator="Ninja Multi-Config" \
                           -c user.mp-units.build:all=True \

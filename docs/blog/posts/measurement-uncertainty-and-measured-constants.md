@@ -18,7 +18,7 @@ program neither tracks nor reports, and nothing stops it from printing ten signi
 digits of a solar mass computed from a constant that guarantees four.
 
 **mp-units** now has a way to model this. This post introduces the `uncertain<T>` representation
-type, the `standard_uncertainty` and `relative_standard_uncertainty` metadata for measured
+type, the `uncertainty` and `relative_uncertainty` metadata for measured
 constants, and the `measurement_of` helper that connects them.
 
 <!-- more -->
@@ -133,7 +133,7 @@ and this is how that row splits into code:
 ```cpp
 inline constexpr struct newtonian_constant_of_gravitation final :
     named_constant<"G", mag_ratio<667'430, 100'000> * mag_power<10, -11> * cubic(si::metre) / si::kilogram / square(si::second),
-                   standard_uncertainty{mag_ratio<15, 10> * mag_power<10, -15> * cubic(si::metre) / si::kilogram / square(si::second)}> {}
+                   uncertainty{mag_ratio<15, 10> * mag_power<10, -15> * cubic(si::metre) / si::kilogram / square(si::second)}> {}
 newtonian_constant_of_gravitation;
 ```
 
@@ -146,7 +146,7 @@ uncertainty instead (an earlier iteration of this design) reconstructed a σ tha
 6.1% for the fine-structure constant. σ is the number `uncertain<T>` carries and
 propagates, so an error there shows up in every result that depends on it.
 
-A second wrapper, `relative_standard_uncertainty`, remains for constants whose source
+A second wrapper, `relative_uncertainty`, remains for constants whose source
 publishes only the relative form. A measured constant declares exactly one of the two, and
 the accessors derive the missing form on demand as an exact ratio of canonical magnitudes.
 No representation type appears anywhere. The metadata is an annotation only. It never
