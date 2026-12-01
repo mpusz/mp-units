@@ -250,7 +250,9 @@ template<UnitMagnitude auto M, Quantity auto Q>
   if constexpr (!is_integral(factor))
     return {};
   else {
-    constexpr std::optional<std::uintmax_t> multiplier = try_get_value<std::uintmax_t>(factor);
+    // declared `auto` because a type that depends on no template parameter is instantiated where the template is
+    // defined, which every translation unit that includes the framework pays for
+    constexpr auto multiplier = try_get_value<std::uintmax_t>(factor);
     if (!multiplier || !std::in_range<std::intmax_t>(*multiplier) || !std::in_range<std::intmax_t>(value)) return {};
     return detail::exact_scale(static_cast<std::intmax_t>(value), static_cast<std::intmax_t>(*multiplier));
   }
@@ -275,7 +277,7 @@ template<UnitMagnitude auto M, Quantity auto... Pos, Quantity auto... Neg>
   exact_integer sum{0, true};
   ((sum = detail::exact_add(sum, detail::exact_value_in<common, Pos>())), ...);
   ((sum = detail::exact_subtract(sum, detail::exact_value_in<common, Neg>())), ...);
-  constexpr std::optional<std::uintmax_t> divisor = try_get_value<std::uintmax_t>(M / common);
+  constexpr auto divisor = try_get_value<std::uintmax_t>(M / common);
   if (!sum.exists || !divisor || !std::in_range<std::intmax_t>(*divisor) ||
       sum.value % static_cast<std::intmax_t>(*divisor) != 0)
     return {};
