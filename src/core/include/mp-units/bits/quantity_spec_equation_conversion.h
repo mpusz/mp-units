@@ -684,8 +684,9 @@ template<typename F, typename FromRest, typename ToPre, typename ToPost, kind_so
     constexpr conversion_rank pair = [] {
       if constexpr (OpenFactor<from_base> || OpenFactor<to_base>)
         return detail::convertible_named<
-          conditional<OpenFactor<from_base>, kind_root<from_base>, from_base>, open_base<to_base>,
-          OpenFactor<from_base> && SourceIsKind == not_a_kind ? quantity_kind : SourceIsKind>();
+          conditional<OpenFactor<from_base> && !std::is_same_v<kind_root<from_base>, struct dimensionless>,
+                      kind_root<from_base>, open_base<from_base>>,
+          open_base<to_base>, OpenFactor<from_base> && SourceIsKind == not_a_kind ? quantity_kind : SourceIsKind>();
       else if constexpr (SourceIsKind != not_a_kind && !std::is_same_v<kind_root<from_base>, struct dimensionless>)
         return detail::convertible_named<kind_root<from_base>, to_base, SourceIsKind>();
       else
@@ -796,7 +797,8 @@ template<typename E, typename List>
 constexpr bool names_base = false;
 
 template<typename E, typename... Fs>
-constexpr bool names_base<E, type_list<Fs...>> = (... || std::is_same_v<expr_type<Fs>, expr_type<E>>);
+constexpr bool names_base<E, type_list<Fs...>> =
+  (... || std::is_same_v<open_base<expr_type<Fs>>, open_base<expr_type<E>>>);
 
 // Whether the equation of `Q` names one of `Factors` itself, not only a quantity of its tree.
 template<typename Factors, typename Q>
