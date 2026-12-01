@@ -846,12 +846,12 @@ does:
 ```cpp
 // snippet-template: none (pseudo-code: excerpt of a hidden friend of `utility::uncertain`, outside its class)
 [[nodiscard]] friend constexpr uncertain fold_conversion_uncertainty(const uncertain& val,
-                                                                     long double relative_uncertainty)
+                                                                     long double factor_uncertainty)
 {
   using std::hypot;
   return uncertain(val.central_value(),
                    static_cast<value_type>(hypot(static_cast<long double>(val.standard_uncertainty()),
-                                                 static_cast<long double>(val.central_value()) * relative_uncertainty)));
+                                                 static_cast<long double>(val.central_value()) * factor_uncertainty)));
 }
 ```
 

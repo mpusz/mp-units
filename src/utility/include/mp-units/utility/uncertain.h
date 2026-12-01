@@ -1516,7 +1516,7 @@ public:
    * @endcode
    *
    * @param val the result of the conversion, already scaled by the factor
-   * @param relative_uncertainty the relative standard uncertainty of the conversion factor
+   * @param factor_uncertainty the relative standard uncertainty of the conversion factor
    * @return `val` with the uncertainty of the factor combined with its own
    *
    * @see @ref measurement_of for a measured constant as a quantity
