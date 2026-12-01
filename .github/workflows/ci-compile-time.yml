@@ -103,12 +103,15 @@ jobs:
           ref: ${{ env.BENCH_REF }}
           path: benchmarks
       - name: Install Clang ${{ env.CLANG_VERSION }}
+        # a hung package mirror otherwise holds the runner until the job times out
+        timeout-minutes: 15
         shell: bash
         run: |
           wget https://apt.llvm.org/llvm.sh
           chmod +x llvm.sh
           sudo ./llvm.sh ${{ env.CLANG_VERSION }}
       - name: Install Libc++
+        timeout-minutes: 15
         shell: bash
         run: |
           sudo apt install -y libc++-${{ env.CLANG_VERSION }}-dev libc++abi-${{ env.CLANG_VERSION }}-dev libunwind-${{ env.CLANG_VERSION }}-dev

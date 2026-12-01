@@ -128,6 +128,8 @@ jobs:
             cmake-${{ matrix.toolchain.os }}-
       - name: Install gcc-${{ matrix.toolchain.compiler.version }}
         if: matrix.toolchain.compiler.type == 'GCC'
+        # a hung package mirror otherwise holds the runner until the job times out
+        timeout-minutes: 15
         shell: bash
         run: |
           if [[ "${{ matrix.toolchain.compiler.version }}" -ge 15 ]]; then
@@ -146,6 +148,7 @@ jobs:
           "$CXX" --version  # fails if Homebrew's newest GCC is no longer this version
       - name: Install Clang with apt
         if: matrix.toolchain.compiler.type == 'CLANG' && !startsWith(matrix.toolchain.os, 'macos')
+        timeout-minutes: 15
         shell: bash
         working-directory: ${{ env.HOME }}
         run: |
@@ -158,6 +161,7 @@ jobs:
           sudo apt install -y clang-tools-${{ matrix.toolchain.compiler.version }}
       - name: Install Clang using homebrew
         if: matrix.toolchain.compiler.type == 'CLANG' && startsWith(matrix.toolchain.os, 'macos')
+        timeout-minutes: 15
         shell: bash
         run: |
           FORMULA=$(basename "$(dirname "$(dirname "$CXX")")")  # llvm@N, or llvm for the newest
@@ -166,6 +170,7 @@ jobs:
           "$CXX" --version | grep -q "clang version ${{ matrix.toolchain.compiler.version }}\." || { "$CXX" --version; exit 1; }
       - name: Install Libc++
         if: matrix.toolchain.compiler.type == 'CLANG' && matrix.toolchain.lib == 'libc++' && !startsWith(matrix.toolchain.os, 'macos')
+        timeout-minutes: 15
         shell: bash
         run: |
           sudo apt install -y libc++-${{ matrix.toolchain.compiler.version }}-dev libc++abi-${{ matrix.toolchain.compiler.version }}-dev libunwind-${{ matrix.toolchain.compiler.version }}-dev
