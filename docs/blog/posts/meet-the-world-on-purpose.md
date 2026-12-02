@@ -128,7 +128,7 @@ project, and its reach is real.
 And yet the gap that closes the series is the one that has shadowed every stage: the
 day-to-day load has concentrated back onto one person. It was not always this way, and it
 isn't for lack of good people. mp-units has had real co-maintainers,
-[Johel Ernesto Guerrero Peña](https://github.com/JohelEGP) and
+Johel Ernesto Guerrero Peña and
 [Chip Hogg](https://github.com/chiphogg), who shaped the library as much as I did, not only
 in code but in reviewing designs, answering issues, and helping users. Chip still weighs in
 on the domain side, bringing hard-won metrology experience from his own
