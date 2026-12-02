@@ -38,12 +38,14 @@ check_libcxx_in_use(MP_UNITS_LIBCXX)
 
 # project build options
 option(MP_UNITS_BUILD_CXX_MODULES "Add C++ modules to the list of default targets" OFF)
+option(MP_UNITS_BUILD_IMPORT_STD "Use `import std;` instead of the standard library headers" OFF)
 option(MP_UNITS_BUILD_INSTALL "Install the library" ON)
 option(MP_UNITS_BUILD_INTEGRATION_EIGEN "Build the Eigen integration if Eigen is found" ON)
 option(MP_UNITS_BUILD_INTEGRATION_GLM "Build the GLM integration if GLM is found" ON)
 option(MP_UNITS_BUILD_INTEGRATION_BLAZE "Build the Blaze integration if Blaze is found" ON)
 
 message(STATUS "MP_UNITS_BUILD_CXX_MODULES: ${MP_UNITS_BUILD_CXX_MODULES}")
+message(STATUS "MP_UNITS_BUILD_IMPORT_STD: ${MP_UNITS_BUILD_IMPORT_STD}")
 message(STATUS "MP_UNITS_BUILD_INSTALL: ${MP_UNITS_BUILD_INSTALL}")
 message(STATUS "MP_UNITS_BUILD_INTEGRATION_EIGEN: ${MP_UNITS_BUILD_INTEGRATION_EIGEN}")
 message(STATUS "MP_UNITS_BUILD_INTEGRATION_GLM: ${MP_UNITS_BUILD_INTEGRATION_GLM}")
@@ -139,15 +141,15 @@ else()
     set(MP_UNITS_TARGET_SCOPE "INTERFACE")
 endif()
 
-if(CMAKE_CXX_MODULE_STD)
+if(MP_UNITS_BUILD_IMPORT_STD)
     if(CMAKE_VERSION VERSION_LESS "3.30")
         message(FATAL_ERROR "CMake versions before 3.30 do not support `import std;` properly")
     endif()
-    if(CMAKE_CXX_STANDARD LESS 23)
+    if(NOT CMAKE_CXX_STANDARD OR CMAKE_CXX_STANDARD LESS 23)
         message(FATAL_ERROR "`import std;` requires at least C++23")
     endif()
+    include(import-std-setup)
 endif()
-include(import-std-setup)
 
 # components/modules
 include(MPUnitsContracts)

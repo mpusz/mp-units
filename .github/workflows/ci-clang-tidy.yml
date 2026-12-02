@@ -148,7 +148,9 @@ jobs:
         run: |
           sudo apt install -y libc++-${{ matrix.toolchain.compiler.version }}-dev libc++abi-${{ matrix.toolchain.compiler.version }}-dev libunwind-${{ matrix.toolchain.compiler.version }}-dev
       - name: Fix libc++ std.cppm path for CMake
-        if: matrix.import_std == 'True' && matrix.toolchain.compiler.type == 'CLANG'
+        # CMake 4.5 resolves the `std` module for every scanned C++20 target, not only for
+        # `import std;` builds, so every libc++ job needs the path fixed
+        if: matrix.toolchain.compiler.type == 'CLANG' && matrix.toolchain.lib == 'libc++'
         shell: bash
         run: |
           sudo mkdir -p /lib/share

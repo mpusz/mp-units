@@ -208,6 +208,19 @@ class MPUnitsConan(ConanFile):
         return bool(self.conf.get("user.mp-units.build:all", default=False))
 
     @property
+    def _cmake_upper_bound(self):
+        # CMake 4.5 breaks linking `import std;` with Clang 18 (cmake/cmake#28352, see
+        # `import-std-setup.cmake`)
+        compiler = self.settings.compiler
+        if (
+            self.options.get_safe("import_std")
+            and compiler == "clang"
+            and Version(compiler.version) < 19
+        ):
+            return "<4.5"
+        return "<5"
+
+    @property
     def _run_clang_tidy(self):
         return bool(self.conf.get("user.mp-units.analyze:clang-tidy", default=False))
 
@@ -245,8 +258,7 @@ class MPUnitsConan(ConanFile):
                 self.requires("fmt/12.2.0", transitive_headers=True)
 
     def build_requirements(self):
-        # CMake 4.5.0 breaks `import std` and the C++ module std targets with Clang; lift the pin once CMake fixes it
-        self.tool_requires("cmake/[>=4.4.0 <4.5]")
+        self.tool_requires(f"cmake/[>=4.4.0 {self._cmake_upper_bound}]")
         if self.options.freestanding:
             return
         if self._build_all:
@@ -330,9 +342,10 @@ class MPUnitsConan(ConanFile):
         tc.cache_variables["MP_UNITS_BUILD_CXX_MODULES"] = opt.cxx_modules
         if opt.cxx_modules or opt.import_std:
             tc.cache_variables["CMAKE_CXX_SCAN_FOR_MODULES"] = True
-        if opt.import_std:
+        tc.cache_variables["MP_UNITS_BUILD_IMPORT_STD"] = opt.import_std
+        if opt.import_std and self.dependencies.build["cmake"].ref.version < "4.5":
+            # `import std;` is experimental before CMake 4.5 (see `Help/dev/experimental.rst`)
             tc.cache_variables["CMAKE_CXX_MODULE_STD"] = True
-            # Current experimental support according to `Help/dev/experimental.rst`
             tc.cache_variables["CMAKE_EXPERIMENTAL_CXX_IMPORT_STD"] = (
                 "f35a9ac6-8463-4d38-8eec-5d6008153e7d"
             )

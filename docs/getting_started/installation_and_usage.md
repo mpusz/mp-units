@@ -105,19 +105,27 @@ If you obtain them differently you may need to adjust some CMake files.
 
     !!! note "Consumer-side build setup"
 
-        `import std;` requires the consumer's build to opt into CMake's experimental
-        support. Your toolchain has to set:
+        `import std;` needs C++ module scanning in the consumer's build. Your
+        toolchain has to set:
 
         ```cmake
         set(CMAKE_CXX_SCAN_FOR_MODULES ON)
+        ```
+
+        Before CMake 4.5, `import std;` is experimental and needs two more variables:
+
+        ```cmake
         set(CMAKE_CXX_MODULE_STD ON)
         set(CMAKE_EXPERIMENTAL_CXX_IMPORT_STD "<UUID for your CMake version>")
         ```
 
-        The exact UUID changes between CMake releases — see
-        [Help/dev/experimental.rst](https://github.com/Kitware/CMake/blob/master/Help/dev/experimental.rst)
-        in the CMake repository for the current value. _test_package/conanfile.py_ in
-        the mp-units repository is a working reference for Conan consumers.
+        The exact UUID changes between CMake releases. See
+        [Help/dev/experimental.rst](https://github.com/Kitware/CMake/blob/v4.4.0/Help/dev/experimental.rst)
+        in the CMake repository for the value. _test_package/conanfile.py_ in the
+        mp-units repository is a working reference for Conan consumers.
+
+        CMake 4.5 does not build the object file of the `std` module for Clang, and a
+        program built with Clang 18 needs it to link. Clang 18 needs an older CMake.
 
         On the mp-units side, **mp-units ships an `import-std-setup.cmake` snippet** that
         is automatically included by `find_package(mp-units)` (both Conan-generated and
@@ -194,6 +202,14 @@ Conan option sets.
     `ON`/`OFF` (Default: `OFF`)
 
     Adds C++ modules to the list of default targets.
+
+[`MP_UNITS_BUILD_IMPORT_STD`](#MP_UNITS_BUILD_IMPORT_STD){ #MP_UNITS_BUILD_IMPORT_STD }
+
+:   [:octicons-tag-24: 2.6.0][release-2-6-0] · :octicons-milestone-24:
+    `ON`/`OFF` (Default: `OFF`)
+
+    Uses `import std;` instead of the standard library headers. Requires C++23 and the
+    consumer-side setup described for the [`import_std`](#import_std) Conan option.
 
 [`MP_UNITS_BUILD_INSTALL`](#MP_UNITS_BUILD_INSTALL){ #MP_UNITS_BUILD_INSTALL }
 
