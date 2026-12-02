@@ -121,8 +121,8 @@ flowchart TD
     This workaround will be removed in **V3** when the `point_for<>` mechanism becomes available,
     allowing the proper ISO hierarchy with `altitude`/`depth` as `point_for<height>` types.
 
-    Special `is_non_negative()` overloads ensure `altitude` and `depth` remain unbounded despite
-    inheriting from non-negative `length`.
+    `altitude` is defined with `possibly_negative`, so it stays signed although it is a child
+    of the non-negative `length` (see [Leaving the parent's domain](#leaving-the-parents-domain)).
 
 Each quantity above expresses some kind of _length_ and can be measured with `si::metre`.
 Each has different semantics and sometimes a distinct representation (e.g. `position_vector`
@@ -799,7 +799,7 @@ its defining equation (see [P4185](https://wg21.link/p4185) for an in-depth disc
 
 Since a named quantity inherits the properties of its parent, an equation result that
 claimed `non_negative` would force the guarantee on every named quantity defined over
-that equation, with no way to opt out. This is why every named quantity that should be
+that equation. This is why every named quantity that should be
 non-negative states the tag explicitly in its definition, even when all factors of its
 defining equation already carry it:
 
@@ -866,14 +866,44 @@ a `length`, so if `length` is non-negative then every specific type of _length_ 
     static_assert(is_non_negative(radius));
     ```
 
-!!! important
+### Leaving the parent's domain
 
-    Once `non_negative` is applied to a parent quantity, the constraint propagates
-    **unconditionally and irremovably** to all real-scalar descendants. There is no mechanism
-    for a child to opt out. This is physically sound: a more specific quantity cannot validly
-    produce values outside the domain of its parent. No exception to this rule is known for
-    the real-scalar quantities defined in the ISQ framework — every named child of a
-    non-negative quantity is itself non-negative by physical necessity.
+Some quantities share the kind of their parent, and with it the units, but not its domain.
+ISO 80000-12 item 12-30 defines an _effective mass_ that is negative near a band maximum,
+yet it is a _mass_ and is expressed in kilograms. A child defined with `possibly_negative`
+doesn't inherit `non_negative` from its parent:
+
+=== "C++23"
+
+    ```cpp
+    // snippet-template: scoped
+    inline constexpr struct effective_mass : quantity_spec<mass, possibly_negative> {} effective_mass;
+    static_assert(is_non_negative(mass));
+    static_assert(!is_non_negative(effective_mass));
+    ```
+
+=== "C++20"
+
+    ```cpp
+    // snippet-template: scoped
+    // snippet-std: 20
+    inline constexpr struct effective_mass : quantity_spec<effective_mass, mass, possibly_negative> {} effective_mass;
+    static_assert(is_non_negative(mass));
+    static_assert(!is_non_negative(effective_mass));
+    ```
+
+=== "Portable"
+
+    ```cpp
+    // snippet-template: scoped
+    QUANTITY_SPEC(effective_mass, mass, possibly_negative);
+    static_assert(is_non_negative(mass));
+    static_assert(!is_non_negative(effective_mass));
+    ```
+
+The ISQ uses the same tag for `altitude`, a signed vertical coordinate measured in meters.
+A child of such a quantity is signed as well, and it can state `non_negative` again, as
+`height` does under `altitude`. A definition can't carry both tags.
 
 Quantities of `vector`, `complex`, or `tensor` character cannot be non-negative by definition
 (they are direction-sensitive or multi-component). Applying the `non_negative` tag to such
