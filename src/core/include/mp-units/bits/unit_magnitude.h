@@ -337,6 +337,10 @@ struct mag_plan {
   bool valid = true;
   bool overflow = false;  // an exponent of the result does not fit `int`
 
+  // Both checks in one call, so that the constraint of `*` and `/` evaluates one atom when the
+  // operation is valid.
+  [[nodiscard]] constexpr bool ok() const { return valid && !overflow; }
+
   constexpr void push(std::size_t source, ratio power)
   {
     if (!detail::fits_int(power)) {
@@ -706,11 +710,6 @@ template<auto First, auto... Rest>
   return (detail::abs(den) / std::gcd(num, den)) % 2 == 1;
 }
 
-// A variable template, so that the constraint of `pow` reads a constant instead of calling a
-// `consteval` function, which Clang 17 and 18 reject in the requires-clause of a function template.
-template<std::intmax_t Num, std::intmax_t Den, bool Negative>
-constexpr bool is_valid_pow_exponent = detail::valid_pow_exponent(Num, Den, Negative);
-
 // `true` if `num/den` and every exponent of the magnitude raised to it fit `int`.
 template<std::size_t N>
 [[nodiscard]] consteval bool pow_exponents_fit(const mag_desc<N>& desc, std::intmax_t num, std::intmax_t den)
@@ -723,8 +722,22 @@ template<std::size_t N>
   return true;
 }
 
+enum class pow_check : unsigned char { ok, even_root_of_negative, exponent_beyond_int };
+
+template<std::size_t N>
+[[nodiscard]] consteval pow_check check_pow(const mag_desc<N>& desc, std::intmax_t num, std::intmax_t den,
+                                            bool negative)
+{
+  if (!detail::valid_pow_exponent(num, den, negative)) return pow_check::even_root_of_negative;
+  if (!detail::pow_exponents_fit(desc, num, den)) return pow_check::exponent_beyond_int;
+  return pow_check::ok;
+}
+
+// Both checks of `pow` in one variable template, so that its constraint evaluates one atom when
+// the call is valid, and reads a constant instead of calling a `consteval` function, which
+// Clang 17 and 18 reject in the requires-clause of a function template.
 template<std::intmax_t Num, std::intmax_t Den, typename M>
-constexpr bool pow_exponents_fit_v = detail::pow_exponents_fit(desc_of<M>, Num, Den);
+constexpr pow_check pow_check_of = detail::check_pow(desc_of<M>, Num, Den, mag_is_negative<M>);
 
 
 /////////////// VALUES ///////////////
@@ -880,10 +893,10 @@ struct magnitude_base {
    */
   template<auto... Lhs, auto... Rhs>
     requires(sizeof...(Lhs) * sizeof...(Rhs) == 0 ||
-             ((merge_plan<merge_mode::product, unit_magnitude<Lhs...>, unit_magnitude<Rhs...>>::value.valid ||
-               detail::unsatisfied<"Two different magnitude constants share a value and a symbol">()) &&
-              (!merge_plan<merge_mode::product, unit_magnitude<Lhs...>, unit_magnitude<Rhs...>>::value.overflow ||
-               detail::unsatisfied<"An exponent of the magnitude does not fit `int`">())))
+             merge_plan<merge_mode::product, unit_magnitude<Lhs...>, unit_magnitude<Rhs...>>::value.ok() ||
+             (merge_plan<merge_mode::product, unit_magnitude<Lhs...>, unit_magnitude<Rhs...>>::value.valid
+                ? detail::unsatisfied<"An exponent of the magnitude does not fit `int`">()
+                : detail::unsatisfied<"Two different magnitude constants share a value and a symbol">()))
   [[nodiscard]] friend consteval auto operator*(unit_magnitude<Lhs...> lhs, unit_magnitude<Rhs...> rhs)
   {
     if constexpr (sizeof...(Lhs) == 0)
@@ -900,10 +913,10 @@ struct magnitude_base {
    */
   template<auto... Lhs, auto... Rhs>
     requires(sizeof...(Rhs) == 0 ||
-             ((merge_plan<merge_mode::quotient, unit_magnitude<Lhs...>, unit_magnitude<Rhs...>>::value.valid ||
-               detail::unsatisfied<"Two different magnitude constants share a value and a symbol">()) &&
-              (!merge_plan<merge_mode::quotient, unit_magnitude<Lhs...>, unit_magnitude<Rhs...>>::value.overflow ||
-               detail::unsatisfied<"An exponent of the magnitude does not fit `int`">())))
+             merge_plan<merge_mode::quotient, unit_magnitude<Lhs...>, unit_magnitude<Rhs...>>::value.ok() ||
+             (merge_plan<merge_mode::quotient, unit_magnitude<Lhs...>, unit_magnitude<Rhs...>>::value.valid
+                ? detail::unsatisfied<"An exponent of the magnitude does not fit `int`">()
+                : detail::unsatisfied<"Two different magnitude constants share a value and a symbol">()))
   [[nodiscard]] friend consteval auto operator/(unit_magnitude<Lhs...> lhs, unit_magnitude<Rhs...> rhs)
   {
     if constexpr (sizeof...(Rhs) == 0)
@@ -943,10 +956,10 @@ struct magnitude_base {
    * constraint.
    */
   template<std::intmax_t Num, std::intmax_t Den = 1, auto... Elems>
-    requires((is_valid_pow_exponent<Num, Den, mag_is_negative<unit_magnitude<Elems...>>> ||
-              detail::unsatisfied<"An even root of a negative magnitude is not a real number">()) &&
-             (pow_exponents_fit_v<Num, Den, unit_magnitude<Elems...>> ||
-              detail::unsatisfied<"An exponent of the magnitude does not fit `int`">()))
+    requires(pow_check_of<Num, Den, unit_magnitude<Elems...>> == pow_check::ok ||
+             (pow_check_of<Num, Den, unit_magnitude<Elems...>> == pow_check::even_root_of_negative
+                ? detail::unsatisfied<"An even root of a negative magnitude is not a real number">()
+                : detail::unsatisfied<"An exponent of the magnitude does not fit `int`">()))
   [[nodiscard]] friend consteval auto pow(unit_magnitude<Elems...> self)
   {
     constexpr ratio power{Num, Den};
