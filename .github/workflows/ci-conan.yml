@@ -308,6 +308,22 @@ jobs:
           conan remote login conan-mpusz-oss ${{ secrets.CONAN_LOGIN_USERNAME }} -p ${{ secrets.CONAN_PASSWORD }}
           conan download ${{ needs.build.outputs.package_ref }} -r conan-mpusz-ci
           conan upload ${{ needs.build.outputs.package_ref }} -r conan-mpusz-oss --confirm
+      # conan-ci only hands the package over from the build job to this one
+      - name: Remove the promoted package from conan-mpusz-ci
+        shell: bash
+        run: |
+          conan remove "${{ needs.build.outputs.package_ref }}" --confirm -r conan-mpusz-ci
+      # The released version keeps its testing package until the next release,
+      # so that users decide when to move to stable
+      - name: Remove testing packages of older releases from conan-mpusz-oss
+        if: github.ref_type == 'tag'
+        shell: bash
+        run: |
+          pattern="mp-units/[<${GITHUB_REF_NAME#v}]@mpusz/testing"
+          output=$(conan remove "${pattern}" --confirm -r conan-mpusz-oss 2>&1) && status=0 || status=$?
+          echo "${output}"
+          # nothing to remove (e.g. a re-run) is not a failure
+          [[ ${status} -eq 0 ]] || grep -q "^ERROR: Recipe .* not found" <<< "${output}"
       - name: Do housekeeping on conan-mpusz-oss
         shell: bash
         run: |
