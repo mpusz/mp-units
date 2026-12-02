@@ -72,7 +72,7 @@ jobs:
             --max-concurrency 16 --host-concurrency 1 --host-request-interval 1000ms
             --no-progress
             --exclude-path '^docs/getting_started/contributing\.md$'
-            -- 'docs/**/*.md' README.md CONTRIBUTING.md
+            -- 'docs/**/*.md' README.md CONTRIBUTING.md CONTRIBUTORS.md CODE_OF_CONDUCT.md SECURITY.md
 
       - name: Generate summary
         if: always()
