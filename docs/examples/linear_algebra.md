@@ -20,7 +20,7 @@ This example shows how a linear algebra library can be used **directly** as the
 [representation type](../users_guide/advanced_topics/representation_types.md) of a vector
 _quantity_. The exact same **mp-units** code is compiled against four different vector
 types: three mainstream third-party libraries
-([Eigen](https://eigen.tuxfamily.org), [GLM](https://github.com/g-truc/glm), and
+([Eigen](https://libeigen.gitlab.io), [GLM](https://github.com/g-truc/glm), and
 [Blaze](https://bitbucket.org/blaze-lib/blaze)) and the library's own built-in
 [`cartesian_vector`](../users_guide/framework_basics/character_of_a_quantity.md); only the
 small shim that names the vector type and constructs it differs.
