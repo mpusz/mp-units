@@ -107,6 +107,7 @@ This page documents the version history and changes for the **mp-units** library
   `zeroth_rankine` deprecated (use `absolute_zero`, `ice_point`, and `fahrenheit_zero`)
 - (!) refactor: `character_set` enumerators renamed back to `unicode` and `basic`
 - (!) refactor: `symbol_text::portable()` deprecated in favor of `basic()`
+- (!) refactor: `mag<ratio{N, D}>` deprecated in favor of `mag_ratio<N, D>`
 - (!) refactor: `space_before_unit_symbol` deprecated in favor of the
   `no_space_before_unit_symbol` tag of `named_unit`
 - (!) refactor: `default_*` enumerators deprecated
@@ -170,6 +171,7 @@ This page documents the version history and changes for the **mp-units** library
 - perf: constraint checks of `RepresentationOf` and the symbolic concepts reduced
 - perf: `prefixed_unit` no longer instantiates `scaled_unit`
 - perf: magnitude factorization starts from a literal table of primes
+- perf: a magnitude operation builds its result type in one step instead of element by element
 - perf: a measured constant skips computing canonical units when its `standard_uncertainty`
   is in the unit of its value, as in every CODATA header
 - perf: `+`, `-`, `%`, and comparisons read an operand by reference when no conversion is
@@ -226,6 +228,13 @@ This page documents the version history and changes for the **mp-units** library
 - fix: Clang diagnostics print plain representation types
 - fix: GCC type names in diagnostics no longer end in a `std::string_view` alias
 - fix: an overflowing scaling factor is an unsatisfied constraint on Clang too
+- fix: an even root of a negative magnitude, a magnitude exponent beyond `int`, and an
+  integral magnitude value that does not fit the requested integer type are unsatisfied
+  constraints
+- fix: a scaled unit symbol prints a fractional power (`2^(1/2)`) and a factor beyond
+  `std::intmax_t` (`2⁷⁰`)
+- fix: a scaled unit symbol with negative exponents no longer prints a stray `⁻¹` on the
+  power of ten or on the exponent of a constant
 - fix: a container of quantities no longer risks a constraint-satisfaction cycle
 - fix: GLM integration header works with `import std;`
 - fix: `INTMAX_MAX` replaced in contract predicates

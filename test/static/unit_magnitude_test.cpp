@@ -25,12 +25,16 @@ import mp_units;
 #else
 #include <mp-units/bits/hacks.h>
 #include <mp-units/bits/unit_magnitude.h>
+#include <mp-units/bits/unit_magnitude_text.h>
 #include <mp-units/ext/inplace_vector.h>
 #include <mp-units/framework/unit_magnitude.h>
 #endif
 #ifdef MP_UNITS_IMPORT_STD
 import std;
 #else
+#include <cstdint>
+#include <limits>
+#include <numbers>
 #include <type_traits>
 #endif
 
@@ -516,15 +520,11 @@ static_assert(common_magnitude(mag<24>, mag<37>) == mag<1>);
 // Fractional inputs
 static_assert(common_magnitude(mag_ratio<3, 8>, mag_ratio<5, 6>) == mag_ratio<1, 24>);
 
-// Both negative: negative_tag is shared, so it is preserved in the result.
-// Semantically, common_magnitude(-2, -4) == -2: both -2/-2=1 and -4/-2=2 are integer multiples.
-static_assert(common_magnitude(mag<-2>, mag<-4>) == mag<-2>);
-static_assert(common_magnitude(mag<-24>, mag<-36>) == mag<-12>);
-// Negative fractions: negative_tag shared → preserved; fractional part follows the same GCF rule.
-static_assert(common_magnitude(mag_ratio<-3, 8>, mag_ratio<-5, 6>) == mag_ratio<-1, 24>);
-
-// Mixed sign: negative_tag is present in one but not the other.
-// remove_positive_power strips it, giving the same result as the all-positive case.
+// The sign is not part of a common divisor: the result is computed on the absolute values,
+// whatever the signs of the operands.
+static_assert(common_magnitude(mag<-2>, mag<-4>) == mag<2>);
+static_assert(common_magnitude(mag<-24>, mag<-36>) == mag<12>);
+static_assert(common_magnitude(mag_ratio<-3, 8>, mag_ratio<-5, 6>) == mag_ratio<1, 24>);
 static_assert(common_magnitude(mag<2>, mag<-4>) == mag<2>);
 static_assert(common_magnitude(mag<-2>, mag<4>) == mag<2>);
 static_assert(common_magnitude(mag<-24>, mag<36>) == mag<12>);
@@ -655,5 +655,120 @@ static_assert(mag_symbol<pow<-1>(mag<detail::pi_c>), usf{.char_set = basic, .sol
 // Two-constant denominator: solidus=one_denominator, den_size>1 → negative powers (no slash)
 // mag<1/(2*pi)> = pow<-1>(mag<2>) * pow<-1>(mag<detail::pi_c>)
 static_assert(mag_symbol<mag<1> / (mag<2> * mag<detail::pi_c>)>() == "2⁻¹ π⁻¹");
+
+// ============================================================
+// Constants whose value equals another base
+// ============================================================
+// A constant is ordered by its value and, on an equal value, after an integer base and then by
+// its symbol. The integer-base queries look at the type of a base, never at its value.
+#if MP_UNITS_HAS_FLOATING_POINT_NTTP
+inline constexpr struct two_c final : mag_constant<"two", 2.0L> {
+} two_c;
+inline constexpr struct twin_two_c final : mag_constant<"two", 2.0L> {
+} twin_two_c;
+inline constexpr struct other_pi_c final : mag_constant<symbol_text{u8"ϖ", "varpi"}, std::numbers::pi_v<long double>> {
+} other_pi_c;
+#else
+inline constexpr struct two_c final : mag_constant<"two"> {
+  static constexpr long double _value_ = 2.0L;
+} two_c;
+inline constexpr struct twin_two_c final : mag_constant<"two"> {
+  static constexpr long double _value_ = 2.0L;
+} twin_two_c;
+inline constexpr struct other_pi_c final : mag_constant<symbol_text{u8"ϖ", "varpi"}> {
+  static constexpr long double _value_ = std::numbers::pi_v<long double>;
+} other_pi_c;
+#endif
+
+// Two constants with the same value are two bases
+static_assert(mag<detail::pi_c> * mag<other_pi_c> == mag<other_pi_c> * mag<detail::pi_c>);
+static_assert(mag<detail::pi_c> * mag<other_pi_c> != pow<2>(mag<detail::pi_c>));
+static_assert(mag<detail::pi_c> * mag<other_pi_c> / mag<other_pi_c> == mag<detail::pi_c>);
+static_assert(mag<detail::pi_c> / mag<other_pi_c> != mag<1>);
+
+// A constant whose value is a prime is not that prime
+static_assert(mag<two_c> * mag<2> == mag<2> * mag<two_c>);
+static_assert(mag<two_c> * mag<2> != mag<4>);
+static_assert(mag<two_c> * mag<2> / mag<2> == mag<two_c>);
+static_assert(!is_integral(mag<two_c>));
+static_assert(get_power(2, mag<two_c>) == 0);
+static_assert(get_power(2, mag<two_c>* mag<2>) == 1);
+static_assert(extract_power_of_10(mag<two_c> * mag<5>) == 0);
+static_assert(get_value<double>(mag<two_c> * mag<2>) == 4.0);
+static_assert(mag_symbol<mag<two_c> * mag<2>>() == "2 two");
+
+// Two different constants with the same value and the same symbol cannot meet in one magnitude
+template<auto Lhs, auto Rhs>
+concept multipliable = requires { Lhs * Rhs; };
+static_assert(multipliable<mag<two_c>, mag<two_c>>);
+static_assert(!multipliable<mag<two_c>, mag<twin_two_c>>);
+
+// ============================================================
+// Preconditions are constraints
+// ============================================================
+// Each of these is rejected by a constraint, so a `requires` probe sees it instead of a hard error.
+template<auto M>
+concept square_rootable = requires { pow<1, 2>(M); };
+template<auto M>
+concept cube_rootable = requires { pow<1, 3>(M); };
+static_assert(square_rootable<mag<4>>);
+static_assert(!square_rootable<mag<-4>>);
+static_assert(cube_rootable<mag<-8>>);
+
+// An exponent of a magnitude is an `int`; one that does not fit is rejected, never narrowed
+template<auto M, std::intmax_t Num>
+concept raisable = requires { pow<Num>(M); };
+static_assert(raisable<mag<2>, std::numeric_limits<int>::max()>);
+static_assert(!raisable<mag<2>, std::intmax_t{std::numeric_limits<int>::max()} + 1>);
+static_assert(!raisable<mag<2>, (std::intmax_t{1} << 32) + 1>);
+static_assert(!raisable<mag_power<2, 2>, std::numeric_limits<int>::max()>);
+static_assert(multipliable<mag_power<2, std::numeric_limits<int>::max() - 1>, mag<2>>);
+static_assert(!multipliable<mag_power<2, std::numeric_limits<int>::max()>, mag<2>>);
+
+template<typename T, auto M>
+concept value_representable_as = requires { get_value<T>(M); };
+// a value that overflows `long double` is rejected, not computed as an infinity
+static_assert(!value_representable_as<long double, mag_power<2, 16000> * mag_power<3, 10000>>);
+static_assert(value_representable_as<int, mag<1'000'000>>);
+static_assert(!value_representable_as<int, mag<1'000'000'000'000>>);
+static_assert(value_representable_as<long long, mag<1'000'000'000'000>>);
+static_assert(value_representable_as<int, mag<-1>>);
+static_assert(!value_representable_as<unsigned, mag<-1>>);
+static_assert(!value_representable_as<int, mag_ratio<1, 2>>);
+static_assert(value_representable_as<double, mag_ratio<1, 2>>);
+
+// `try_get_value` answers for every integral type, signed ones included
+static_assert(try_get_value<int>(mag<-5>) == -5);
+static_assert(!try_get_value<int>(mag<1'000'000'000'000>).has_value());
+static_assert(!try_get_value<unsigned>(mag<-1>).has_value());
+static_assert(!try_get_value<int>(mag_ratio<1, 2>).has_value());
+
+template<std::intmax_t V>
+concept valid_mag = requires { mag<V>; };
+static_assert(valid_mag<std::numeric_limits<std::intmax_t>::max()>);
+static_assert(!valid_mag<std::numeric_limits<std::intmax_t>::min()>);
+
+// ============================================================
+// Text of fractional powers of integer bases
+// ============================================================
+// An integer base with a fractional exponent, or an integer too large for `std::intmax_t`, is
+// printed like a constant: after the rational part and before the constants.
+static_assert(mag_symbol<mag_power<2, 1, 2>>() == "2^(1/2)");
+static_assert(mag_symbol<mag_power<2, 1, 2>, usf{.char_set = basic}>() == "2^(1/2)");
+static_assert(mag_symbol<mag_power<2, 3, 2>>() == "2^(3/2)");
+static_assert(mag_symbol<pow<1, 2>(mag<8>)>() == "2^(3/2)");
+static_assert(mag_symbol<mag<1> / mag_power<2, 1, 2>>() == "1/2^(1/2)");
+static_assert(mag_symbol<mag<3> * mag_power<2, 1, 2>>() == "3 2^(1/2)");
+static_assert(mag_symbol<mag_power<2, 1, 2> * mag<detail::pi_c>>() == "2^(1/2) π");
+static_assert(mag_symbol<mag_power<2, 70>>() == "2⁷⁰");
+static_assert(mag_symbol<mag_power<2, 70>, usf{.char_set = basic}>() == "2^70");
+static_assert(mag_symbol<mag<1> / mag_power<2, 70>>() == "1/2⁷⁰");
+// A numerator or denominator that does not fit `std::intmax_t` and is not a power of a single
+// prime is printed as its decimal digits.
+static_assert(mag_symbol<mag_power<2, 70> * mag<3>>() == "3541774862152233910272");
+static_assert(mag_symbol<mag<1> / (mag_power<3, 39> * mag<7>)>() == "1/28367886071132833869");
+static_assert(mag_symbol<mag_power<10, 20> / (mag_power<3, 39> * mag<7>)>() == "1/28367886071132833869 × 10²⁰");
+static_assert(mag_symbol<mag_power<10, 20> / (mag_power<3, 39> * mag<7>), usf{.char_set = basic}>() ==
+              "1/28367886071132833869 x 10^20");
 
 }  // namespace

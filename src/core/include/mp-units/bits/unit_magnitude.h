@@ -22,924 +22,1134 @@
 
 #pragma once
 
-// IWYU pragma: private, include <mp-units/framework.h>
+#include <mp-units/bits/config.h>
 #include <mp-units/bits/constexpr_math.h>
 #include <mp-units/bits/hacks.h>
 #include <mp-units/bits/module_macros.h>
 #include <mp-units/bits/ratio.h>
-#include <mp-units/bits/text_tools.h>
+#include <mp-units/bits/unsatisfied.h>
+#include <mp-units/compat_macros.h>
 #include <mp-units/ext/prime.h>
 #include <mp-units/ext/type_traits.h>
-#include <mp-units/framework/customization_points.h>
-#include <mp-units/framework/symbol_text.h>
 #include <mp-units/framework/symbolic_expression.h>
 #include <mp-units/framework/unit_magnitude_concepts.h>
-#include <mp-units/framework/unit_symbol_formatting.h>
 
 #ifndef MP_UNITS_IN_MODULE_INTERFACE
 #ifdef MP_UNITS_IMPORT_STD
 import std;
 #else
 #include <concepts>
+#include <cstddef>
 #include <cstdint>
-#include <cstdlib>
 #include <limits>
-#include <numbers>
 #include <optional>
 #include <type_traits>
+#include <utility>
 #endif
 #endif
+
+// A magnitude is the type `unit_magnitude<Elems...>`, whose pack is the sorted sequence of the basis
+// powers of a nonzero real number: the sign `negative_tag{}` first when the number is negative,
+// then one element per base in ascending order of the base's value. A base is a prime, stored as a
+// `std::intmax_t`, or a declared constant (a type derived from `mag_constant`). An element with the
+// exponent one is the bare base, any other exponent is `power_v<base, num, den>`. Every magnitude
+// has exactly one such spelling when the library produces it, so equality of magnitudes is
+// identity of types.
+//
+// Every operation is computed in the value domain: the elements of the operands are read once per
+// magnitude type into an array of terms (`mag_desc`), one `consteval` routine computes the result
+// as a list of (base, exponent) entries, and the result type is materialized once by indexing the
+// bases of the operands. No operation recurses through a pack.
 
 namespace mp_units::detail {
 
-template<typename T>
-concept MagArg = std::integral<T> || is_mag_constant<T> || std::is_same_v<T, ratio>;
+/**
+ * The sign element of a negative magnitude
+ *
+ * It is always the first element of the pack, so the sign of a magnitude is read in O(1).
+ */
+struct negative_tag final {};
+
+// One variable template, so that the constraint of `power_v` is a single atom evaluated once per exponent.
+template<int Num, int... Den>
+constexpr bool valid_power_exponent = detail::valid_ratio<Num, Den...> && !detail::ratio_one<Num, Den...>;
 
 /**
- * A sentinel type representing the factor (-1) in a unit magnitude.
+ * A base raised to a rational exponent other than one
  *
- * Always appears as the first element in a pack when present.  Two occurrences cancel each other out.
- * This enables support for negative magnitudes in named constants.
+ * @tparam V the base: a prime as a `std::intmax_t`, or a declared constant
+ * @tparam Num the numerator of the exponent
+ * @tparam Den the denominator of the exponent, omitted when it is one
  */
-struct negative_tag {};
-
-template<auto H, auto...>
-consteval auto first_mag_arg()
-{
-  return H;
-}
-
-template<typename M>
-constexpr bool is_negative_tag = std::is_same_v<M, negative_tag>;
-
-/**
- * Any type which can be used as a basis vector in a power_v.
- *
- * We have two categories.
- *
- * The first is just an integral type (either `int` or `std::intmax_t`). This is for prime number bases.
- * These can always be used directly as NTTPs.
- *
- * The second category is a _custom tag type_, which inherits from `mag_constant` and has a static member variable
- * `value` of type `long double` that holds its value. We choose `long double` to get the greatest degree of precision;
- * users who need a different type can convert from this at compile time.  This category is for any irrational base
- * we admit into our representation (on which, more details below).
- */
-// TODO Unify with `power` if UTPs (P1985) are accepted by the Committee
 template<auto V, int Num, int... Den>
-  requires(valid_ratio<Num, Den...> && !ratio_one<Num, Den...>)
-struct power_v {
+  requires valid_power_exponent<Num, Den...>
+struct power_v final {
   static constexpr auto base = V;
   static constexpr ratio exponent{Num, Den...};
 };
 
 template<typename T>
+constexpr bool is_specialization_of_power_v = false;
+
+template<auto V, int Num, int... Den>
+constexpr bool is_specialization_of_power_v<power_v<V, Num, Den...>> = true;
+
+template<typename T>
+constexpr bool is_negative_tag = false;
+
+template<>
+inline constexpr bool is_negative_tag<negative_tag> = true;
+
+template<>
+inline constexpr bool is_negative_tag<const negative_tag> = true;
+
+// A type a magnitude can be created from with `mag<V>`. `ratio` is deprecated there. One variable template, so that the
+// concept has a single atomic constraint.
+template<typename T>
+constexpr bool is_mag_arg = std::integral<T> || is_mag_constant<T> || std::is_same_v<T, ratio>;
+
+template<typename T>
+concept MagArg = is_mag_arg<T>;
+
+template<typename T>
+[[nodiscard]] MP_UNITS_CONSTEVAL_HACK bool mag_arg_is_nonzero(T value)
+{
+  if constexpr (std::integral<T>)
+    return value != 0;
+  else if constexpr (std::is_same_v<T, ratio>)
+    return value.num != 0;
+  else
+    return true;
+}
+
+template<typename T>
+[[nodiscard]] MP_UNITS_CONSTEVAL_HACK bool mag_arg_is_positive(T value)
+{
+  if constexpr (std::integral<T>)
+    return value > 0;
+  else if constexpr (std::is_same_v<T, ratio>)
+    return value.num > 0;
+  else
+    return true;
+}
+
+template<typename T>
+[[nodiscard]] MP_UNITS_CONSTEVAL_HACK bool mag_arg_is_representable(T value)
+{
+  if constexpr (std::integral<T>)
+    return !std::cmp_less(value, -std::numeric_limits<std::intmax_t>::max()) &&
+           !std::cmp_greater(value, std::numeric_limits<std::intmax_t>::max());
+  else
+    return true;
+}
+
+template<auto V>
+constexpr bool is_nonzero_mag_arg = detail::mag_arg_is_nonzero(V);
+
+[[nodiscard]] MP_UNITS_CONSTEVAL_HACK bool valid_mag_ratio(std::intmax_t num, std::intmax_t den)
+{
+  return num != 0 && den != 0 && detail::mag_arg_is_representable(num) && detail::mag_arg_is_representable(den);
+}
+
+template<auto V>
+constexpr bool is_positive_mag_arg = detail::mag_arg_is_positive(V);
+
+/**
+ * The base of an element: the base of a `power_v`, otherwise the element itself
+ */
+template<typename T>
 [[nodiscard]] consteval auto get_base(T element)
 {
-  if constexpr (is_specialization_of_v<T, power_v>)
+  if constexpr (is_specialization_of_power_v<T>)
     return T::base;
   else
     return element;
 }
 
+/**
+ * The numeric value of the base of an element, `-1` for the sign
+ */
 template<typename T>
 [[nodiscard]] consteval auto get_base_value(T element)
 {
-  if constexpr (is_specialization_of_v<T, power_v>)
-    return get_base_value(T::base);
+  if constexpr (is_negative_tag<T>)
+    return std::intmax_t{-1};
+  else if constexpr (is_specialization_of_power_v<T>)
+    return detail::get_base_value(T::base);
   else if constexpr (is_mag_constant<T>)
-    return element._value_;
-  else if constexpr (is_negative_tag<T>)
-    return std::intmax_t{-1};  // sorts before all positive prime bases
+    return T::_value_;
   else
     return element;
 }
 
-template<MagArg auto V>
-constexpr bool is_nonzero_mag_arg = get_base_value(V) != 0;
-
-template<MagArg auto V>
-constexpr bool is_positive_mag_arg = get_base_value(V) > 0;
-
-template<auto V, ratio R>
-[[nodiscard]] consteval auto power_v_or_T()
+// The base an element contributes to a materialized result: an integer base as a `std::intmax_t`,
+// so that a non-canonical spelling (`unit_magnitude<2>`) still produces the canonical one.
+template<typename T>
+[[nodiscard]] consteval auto base_of(T element)
 {
-  if constexpr (R.den == 1) {
-    if constexpr (R.num == 1)
-      return V;
-    else
-      return power_v<V, R.num>{};
-  } else {
-    return power_v<V, R.num, R.den>{};
+  if constexpr (is_specialization_of_power_v<T>)
+    return detail::base_of(T::base);
+  else if constexpr (std::integral<T>)
+    return static_cast<std::intmax_t>(element);
+  else
+    return element;
+}
+
+// The element of base `Base` raised to `Num/Den` (in lowest terms, `Den > 0`, `Num != 0`).
+template<auto Base, int Num, int Den>
+constexpr auto make_element = power_v<Base, Num, Den>{};
+
+template<auto Base, int Num>
+constexpr auto make_element<Base, Num, 1> = power_v<Base, Num>{};
+
+template<auto Base>
+constexpr auto make_element<Base, 1, 1> = Base;
+
+
+/////////////// THE VALUE DOMAIN ///////////////
+
+enum class term_kind : std::int8_t { sign, integer, constant };
+
+// One element of a magnitude as values. `value` orders the bases and evaluates them; `id` tells
+// two constant types apart, and the symbol orders two constants of one value.
+struct mag_term {
+  term_kind kind = term_kind::integer;
+  std::intmax_t prime = 0;
+  long double value = 0;
+  const void* id = nullptr;
+  // the symbol as null-terminated texts: with libc++ in C++23 and C++26, a `std::string_view` member
+  // cost about 2,000 constraint checks in a measured translation unit (its range constructor)
+  const char8_t* utf8 = u8"";
+  const char* basic = "";
+  std::intmax_t num = 1;
+  std::intmax_t den = 1;
+};
+
+// The identity of a constant type, compared by address.
+template<typename T>
+inline constexpr char type_token = 0;
+
+template<typename T>
+[[nodiscard]] consteval mag_term describe_term(T element)
+{
+  if constexpr (is_specialization_of_power_v<T>) {
+    mag_term term = detail::describe_term(T::base);
+    term.num = T::exponent.num;
+    term.den = T::exponent.den;
+    return term;
+  } else if constexpr (std::integral<T>)
+    return {.kind = term_kind::integer,
+            .prime = static_cast<std::intmax_t>(element),
+            .value = static_cast<long double>(element)};
+  else if constexpr (is_negative_tag<T>)
+    return {.kind = term_kind::sign, .prime = -1};
+  else
+    return {.kind = term_kind::constant,
+            .value = T::_value_,
+            .id = &type_token<T>,
+            .utf8 = T::_symbol_.utf8().c_str(),
+            .basic = T::_symbol_.basic().c_str()};
+}
+
+// The terms of the elements, memoized per element.
+template<auto Element>
+constexpr mag_term term_of = detail::describe_term(Element);
+
+// A magnitude as values, with the classification every query reads.
+template<std::size_t N>
+struct mag_desc {
+  mag_term terms[N + 1];
+  std::size_t size = N;
+  bool negative = false;
+  bool integral =
+    true;  // every exponent of an integer base a positive integer, no constant, the magnitude of either sign
+  bool rational = true;           // every exponent of an integer base an integer, no constant
+  bool positive_integral = true;  // every exponent a positive integer, no sign
+  bool has_constants = false;
+  int exponent_signs = 0;  // bits: 1 a positive exponent, 2 a negative exponent, 4 a negative magnitude
+};
+
+template<auto... Elems>
+[[nodiscard]] consteval mag_desc<sizeof...(Elems)> make_mag_desc(unit_magnitude<Elems...>)
+{
+  mag_desc<sizeof...(Elems)> desc{{term_of<Elems>...}};
+  for (std::size_t pos = 0; pos < desc.size; ++pos) {
+    const mag_term& term = desc.terms[pos];
+    if (term.kind == term_kind::sign) {
+      desc.negative = true;
+      desc.positive_integral = false;
+      desc.exponent_signs |= 4;
+      continue;
+    }
+    desc.exponent_signs |= term.num > 0 ? 1 : 2;
+    if (term.kind == term_kind::constant) {
+      desc.has_constants = true;
+      desc.integral = false;
+      desc.rational = false;
+    } else if (term.den != 1) {
+      desc.integral = false;
+      desc.rational = false;
+    } else if (term.num < 0)
+      desc.integral = false;
+    if (term.den != 1 || term.num < 0) desc.positive_integral = false;
   }
+  return desc;
+}
+
+// The terms of a magnitude, read once per magnitude type.
+template<typename M>
+constexpr auto desc_of = detail::make_mag_desc(M{});
+
+// `true` if the magnitude is negative: the sign is the first element when present.
+template<typename M>
+constexpr bool mag_is_negative = false;
+
+template<auto... Rest>
+constexpr bool mag_is_negative<unit_magnitude<negative_tag{}, Rest...>> = true;
+
+// GCC 12 gives a class-type template parameter object a `const` type in `decltype`
+template<typename M>
+constexpr bool mag_is_negative<const M> = mag_is_negative<M>;
+
+
+/////////////// RESULT PLANS ///////////////
+
+[[nodiscard]] constexpr bool fits_int(ratio power)
+{
+  return !std::cmp_less(power.num, std::numeric_limits<int>::min()) &&
+         !std::cmp_greater(power.num, std::numeric_limits<int>::max()) &&
+         !std::cmp_greater(power.den, std::numeric_limits<int>::max());
+}
+
+// The exponent of one element of a result.
+struct element_exponent {
+  int num = 1;
+  int den = 1;
+};
+
+// A result: element `I` is the base of the operand element `src[I]` (counting the elements of
+// `lhs`, then those of `rhs`) to `exponents[I]`.
+template<std::size_t N>
+struct mag_plan {
+  std::size_t src[N + 1] = {};
+  element_exponent exponents[N + 1] = {};
+  std::size_t size = 0;
+  bool valid = true;
+  bool overflow = false;  // an exponent of the result does not fit `int`
+
+  constexpr void push(std::size_t source, ratio power)
+  {
+    if (!detail::fits_int(power)) {
+      overflow = true;
+      return;
+    }
+    src[size] = source;
+    exponents[size] = {static_cast<int>(power.num), static_cast<int>(power.den)};
+    ++size;
+  }
+};
+
+// The lexicographic order of two null-terminated texts, by code unit.
+template<typename CharT>
+[[nodiscard]] consteval int text_order(const CharT* lhs, const CharT* rhs)
+{
+  for (; *lhs != CharT{} && *lhs == *rhs; ++lhs, ++rhs) {
+  }
+  return *lhs == *rhs ? 0 : (static_cast<unsigned char>(*lhs) < static_cast<unsigned char>(*rhs) ? -1 : 1);
+}
+
+// The order of two bases: < 0, 0 for the same base, > 0. Integer bases compare by value, a
+// constant by its `long double` value and, on an equal value, after an integer base and then
+// by its symbol. Two different constants of equal value and symbol cannot share a magnitude.
+[[nodiscard]] consteval int base_order(const mag_term& lhs, const mag_term& rhs, bool& conflict)
+{
+  if (lhs.kind == term_kind::sign || rhs.kind == term_kind::sign)
+    return (lhs.kind == term_kind::sign ? 0 : 1) - (rhs.kind == term_kind::sign ? 0 : 1);
+  if (lhs.kind == term_kind::integer && rhs.kind == term_kind::integer)
+    return lhs.prime < rhs.prime ? -1 : (rhs.prime < lhs.prime ? 1 : 0);
+  if (lhs.value < rhs.value) return -1;
+  if (rhs.value < lhs.value) return 1;
+  if (lhs.kind != rhs.kind) return lhs.kind == term_kind::integer ? -1 : 1;
+  if (const int cmp = detail::text_order(lhs.utf8, rhs.utf8); cmp != 0) return cmp;
+  if (const int cmp = detail::text_order(lhs.basic, rhs.basic); cmp != 0) return cmp;
+  if (lhs.id != rhs.id) conflict = true;
+  return 0;
+}
+
+[[nodiscard]] consteval ratio term_exponent(const mag_term& term) { return ratio{term.num, term.den}; }
+
+enum class merge_mode : std::int8_t { product, quotient, common };
+
+// The result of `lhs * rhs`, `lhs / rhs` or `common_magnitude(lhs, rhs)` over the bases of `lhs`
+// followed by the bases of `rhs`.
+template<merge_mode Mode, std::size_t N1, std::size_t N2>
+[[nodiscard]] consteval mag_plan<N1 + N2> merge_terms(const mag_desc<N1>& lhs, const mag_desc<N2>& rhs)
+{
+  mag_plan<N1 + N2> plan{};
+  std::size_t lhs_pos = 0;
+  std::size_t rhs_pos = 0;
+  if constexpr (Mode != merge_mode::common) {
+    // two signs cancel
+    const bool lhs_negative = lhs.negative;
+    const bool rhs_negative = rhs.negative;
+    if (lhs_negative != rhs_negative) plan.push(lhs_negative ? 0 : N1, ratio{1});
+  }
+  if (lhs.negative) ++lhs_pos;
+  if (rhs.negative) ++rhs_pos;
+  const ratio zero_power{0};
+  while (lhs_pos < lhs.size || rhs_pos < rhs.size) {
+    int order = 0;
+    if (lhs_pos == lhs.size)
+      order = 1;
+    else if (rhs_pos == rhs.size)
+      order = -1;
+    else {
+      bool conflict = false;
+      order = detail::base_order(lhs.terms[lhs_pos], rhs.terms[rhs_pos], conflict);
+      if (conflict) plan.valid = false;
+    }
+    if (order < 0) {
+      const ratio power = detail::term_exponent(lhs.terms[lhs_pos]);
+      if constexpr (Mode == merge_mode::common) {
+        if (power < zero_power) plan.push(lhs_pos, power);
+      } else
+        plan.push(lhs_pos, power);
+      ++lhs_pos;
+    } else if (order > 0) {
+      const ratio power = detail::term_exponent(rhs.terms[rhs_pos]);
+      if constexpr (Mode == merge_mode::common) {
+        if (power < zero_power) plan.push(N1 + rhs_pos, power);
+      } else if constexpr (Mode == merge_mode::quotient)
+        plan.push(N1 + rhs_pos, -power);
+      else
+        plan.push(N1 + rhs_pos, power);
+      ++rhs_pos;
+    } else {
+      const ratio lhs_power = detail::term_exponent(lhs.terms[lhs_pos]);
+      const ratio rhs_power = detail::term_exponent(rhs.terms[rhs_pos]);
+      ratio power = zero_power;
+      if constexpr (Mode == merge_mode::common)
+        power = rhs_power < lhs_power ? rhs_power : lhs_power;
+      else if constexpr (Mode == merge_mode::quotient)
+        power = lhs_power - rhs_power;
+      else
+        power = lhs_power + rhs_power;
+      if (power.num != 0) plan.push(lhs_pos, power);
+      ++lhs_pos;
+      ++rhs_pos;
+    }
+  }
+  return plan;
+}
+
+enum class filter_mode : std::int8_t { numerator, denominator, rational_part, positive_constants, negative_constants };
+
+// A part of one magnitude over its own bases.
+template<filter_mode Mode, std::size_t N>
+[[nodiscard]] consteval mag_plan<N> filter_terms(const mag_desc<N>& desc)
+{
+  mag_plan<N> plan{};
+  for (std::size_t pos = 0; pos < desc.size; ++pos) {
+    const mag_term& term = desc.terms[pos];
+    if (term.kind == term_kind::sign) {
+      if (Mode == filter_mode::numerator || Mode == filter_mode::rational_part) plan.push(pos, ratio{1});
+      continue;
+    }
+    if constexpr (Mode == filter_mode::numerator || Mode == filter_mode::denominator) {
+      if (term.kind != term_kind::integer) continue;
+      // the integer part of the exponent, of its negation for the denominator
+      const std::intmax_t whole = (Mode == filter_mode::numerator ? term.num : -term.num) / term.den;
+      if (whole > 0) plan.push(pos, ratio{whole});
+    } else if constexpr (Mode == filter_mode::rational_part) {
+      if (term.kind == term_kind::integer) plan.push(pos, detail::term_exponent(term));
+    } else if constexpr (Mode == filter_mode::positive_constants) {
+      if (term.kind == term_kind::constant && term.num > 0) plan.push(pos, detail::term_exponent(term));
+    } else {
+      if (term.kind == term_kind::constant && term.num < 0) plan.push(pos, detail::term_exponent(term));
+    }
+  }
+  return plan;
+}
+
+template<merge_mode Mode, typename Lhs, typename Rhs>
+struct merge_plan {
+  static constexpr auto value = detail::merge_terms<Mode>(desc_of<Lhs>, desc_of<Rhs>);
+};
+
+template<filter_mode Mode, typename M>
+struct filter_plan {
+  static constexpr auto value = detail::filter_terms<Mode>(desc_of<M>);
+};
+
+// The prime factorization of `|num| / |den|` in lowest terms, with the sign of `num / den`: the
+// prime of an entry is `-1` for the sign.
+struct int_plan_entry {
+  std::intmax_t prime = 0;
+  int num = 0;
+};
+
+struct int_plan {
+  // at most 15 distinct primes fit in 64 bits, for each of the two terms, and the sign
+  int_plan_entry entries[32];
+  std::size_t size = 0;
+};
+
+struct prime_powers {
+  int_plan_entry entries[16];
+  std::size_t size = 0;
+};
+
+[[nodiscard]] consteval prime_powers factorize(std::uintmax_t value)
+{
+  prime_powers result{};
+  while (value > 1u) {
+    const std::uintmax_t prime = detail::find_first_factor(value);
+    int count = 0;
+    while (value % prime == 0u) {
+      value /= prime;
+      ++count;
+    }
+    result.entries[result.size++] = {static_cast<std::intmax_t>(prime), count};
+  }
+  return result;
+}
+
+[[nodiscard]] consteval int_plan factorize_ratio(std::intmax_t num, std::intmax_t den)
+{
+  const bool negative = (num < 0) != (den < 0);
+  std::uintmax_t abs_num = static_cast<std::uintmax_t>(num < 0 ? -num : num);
+  std::uintmax_t abs_den = static_cast<std::uintmax_t>(den < 0 ? -den : den);
+  const std::uintmax_t gcd = std::gcd(abs_num, abs_den);
+  abs_num /= gcd;
+  abs_den /= gcd;
+  const prime_powers num_powers = detail::factorize(abs_num);
+  const prime_powers den_powers = detail::factorize(abs_den);
+  int_plan plan{};
+  if (negative) plan.entries[plan.size++] = {-1, 1};
+  std::size_t num_pos = 0;
+  std::size_t den_pos = 0;
+  // the two factorizations are disjoint and each ascending
+  while (num_pos < num_powers.size || den_pos < den_powers.size) {
+    if (den_pos == den_powers.size ||
+        (num_pos < num_powers.size && num_powers.entries[num_pos].prime < den_powers.entries[den_pos].prime))
+      plan.entries[plan.size++] = num_powers.entries[num_pos++];
+    else {
+      plan.entries[plan.size++] = {den_powers.entries[den_pos].prime, -den_powers.entries[den_pos].num};
+      ++den_pos;
+    }
+  }
+  return plan;
+}
+
+template<std::intmax_t Num, std::intmax_t Den>
+struct ratio_factors {
+  static constexpr int_plan value = detail::factorize_ratio(Num, Den);
+};
+
+
+/////////////// MATERIALIZATION ///////////////
+
+// The indices `0` to `N - 1`. A plain list, built by the compiler builtin where there is one: the
+// `std::integer_sequence` of libc++ 22 and later derives from a base that evaluates every index again.
+template<typename T, T... Is>
+struct index_pack {};
+
+#if MP_UNITS_HAS_BUILTIN(__make_integer_seq)
+template<std::size_t N>
+using index_sequence_of = __make_integer_seq<index_pack, std::size_t, N>;
+#elif MP_UNITS_HAS_BUILTIN(__integer_pack)
+template<std::size_t N>
+using index_sequence_of = index_pack<std::size_t, __integer_pack(N)...>;
+#else
+template<std::size_t... Is>
+index_pack<std::size_t, Is...> to_index_pack(std::index_sequence<Is...>);
+
+template<std::size_t N>
+using index_sequence_of = decltype(detail::to_index_pack(std::make_index_sequence<N>{}));
+#endif
+
+template<int_plan_entry Entry>
+constexpr auto int_element = make_element<Entry.prime, Entry.num, 1>;
+
+template<>
+inline constexpr auto int_element<int_plan_entry{-1, 1}> = negative_tag{};
+
+template<typename Plan, std::size_t... Is>
+[[nodiscard]] consteval auto materialize_ints(index_pack<std::size_t, Is...>)
+{
+  return unit_magnitude<int_element<Plan::value.entries[Is]>...>{};
+}
+
+template<std::intmax_t Num, std::intmax_t Den>
+[[nodiscard]] consteval auto make_ratio_magnitude()
+{
+  using plan = ratio_factors<Num, Den>;
+  return detail::materialize_ints<plan>(index_sequence_of<plan::value.size>{});
+}
+
+// The elements of a magnitude as types, boxed once per magnitude type, so that a result can index
+// them as a type pack.
+template<auto V>
+struct value_box {
+  static constexpr auto value = V;
+};
+
+template<typename... Boxes>
+struct box_list {};
+
+template<typename M>
+struct boxed_elements;
+
+template<auto... Elements>
+struct boxed_elements<unit_magnitude<Elements...>> {
+  using type = box_list<value_box<Elements>...>;
+};
+
+// An element of a result: the base of the boxed element to the exponent `Exp`, memoized per pair.
+template<typename Box, element_exponent Exp>
+constexpr auto with_exponent = make_element<detail::base_of(Box::value), Exp.num, Exp.den>;
+
+#if MP_UNITS_HAS_BUILTIN(__type_pack_element)
+
+template<typename Plan, typename... Lhs, typename... Rhs, std::size_t... Is>
+[[nodiscard]] consteval auto materialize_from(box_list<Lhs...>, box_list<Rhs...>, index_pack<std::size_t, Is...>)
+{
+  return unit_magnitude<
+    with_exponent<__type_pack_element<Plan::value.src[Is], Lhs..., Rhs...>, Plan::value.exponents[Is]>...>{};
+}
+
+#elif MP_UNITS_HAS_PACK_INDEXING
+
+template<typename Plan, typename... Boxes, std::size_t... Is>
+[[nodiscard]] consteval auto materialize_indexed(index_pack<std::size_t, Is...>)
+{
+  return unit_magnitude<with_exponent<Boxes...[Plan::value.src[Is]], Plan::value.exponents[Is]>...>{};
+}
+
+template<typename Plan, typename... Lhs, typename... Rhs, std::size_t... Is>
+[[nodiscard]] consteval auto materialize_from(box_list<Lhs...>, box_list<Rhs...>, index_pack<std::size_t, Is...> seq)
+{
+  return detail::materialize_indexed<Plan, Lhs..., Rhs...>(seq);
+}
+
+#else
+
+// The "indexed" multiple-inheritance trick of `type_list`: overload resolution picks the leaf,
+// with no recursion.
+template<std::size_t I, typename T>
+struct box_leaf {};
+
+template<typename Seq, typename... Ts>
+struct indexed_boxes;
+
+template<std::size_t... Ks, typename... Ts>
+struct indexed_boxes<index_pack<std::size_t, Ks...>, Ts...> : box_leaf<Ks, Ts>... {};
+
+template<std::size_t I, typename T>
+T box_at(const box_leaf<I, T>&);
+
+template<typename Plan, typename... Lhs, typename... Rhs, std::size_t... Is>
+[[nodiscard]] consteval auto materialize_from(box_list<Lhs...>, box_list<Rhs...>, index_pack<std::size_t, Is...>)
+{
+  using boxes = indexed_boxes<index_sequence_of<sizeof...(Lhs) + sizeof...(Rhs)>, Lhs..., Rhs...>;
+  return unit_magnitude<
+    with_exponent<decltype(detail::box_at<Plan::value.src[Is]>(boxes{})), Plan::value.exponents[Is]>...>{};
+}
+
+#endif
+
+// The result of `Plan` over the elements of `lhs` followed by those of `rhs`.
+template<typename Plan, typename Lhs, typename Rhs>
+[[nodiscard]] consteval auto materialize(Lhs, Rhs)
+{
+  return detail::materialize_from<Plan>(typename boxed_elements<Lhs>::type{}, typename boxed_elements<Rhs>::type{},
+                                        index_sequence_of<Plan::value.size>{});
+}
+
+// An element raised to `Exp`, memoized per element and exponent. The sign stays.
+template<typename Box, element_exponent Exp>
+[[nodiscard]] consteval auto pow_element()
+{
+  if constexpr (is_negative_tag<decltype(Box::value)>)
+    return Box::value;
+  else {
+    constexpr ratio power = detail::get_exponent(Box::value) * ratio{Exp.num, Exp.den};
+    return make_element<detail::base_of(Box::value), static_cast<int>(power.num), static_cast<int>(power.den)>;
+  }
+}
+
+template<typename Box, element_exponent Exp>
+constexpr auto powered_element = detail::pow_element<Box, Exp>();
+
+template<element_exponent Exp, typename... Boxes>
+[[nodiscard]] consteval auto pow_elements(box_list<Boxes...>)
+{
+  return unit_magnitude<powered_element<Boxes, Exp>...>{};
+}
+
+// `mag<1>`, named through a dependent call in the interface below, where `unit_magnitude` is
+// still incomplete
+template<auto... Elems>
+[[nodiscard]] consteval auto magnitude_one(unit_magnitude<Elems...>);
+
+template<auto First, auto... Rest>
+[[nodiscard]] consteval auto drop_first(unit_magnitude<First, Rest...>)
+{
+  return unit_magnitude<Rest...>{};
+}
+
+// `true` for a nonzero `den`, unless `num/den` in lowest terms is an even root of a negative magnitude
+[[nodiscard]] MP_UNITS_CONSTEVAL_HACK bool valid_pow_exponent(std::intmax_t num, std::intmax_t den, bool negative)
+{
+  if (den == 0) return false;
+  if (!negative || num == 0) return true;
+  return (detail::abs(den) / std::gcd(num, den)) % 2 == 1;
+}
+
+// A variable template, so that the constraint of `pow` reads a constant instead of calling a
+// `consteval` function, which Clang 17 and 18 reject in the requires-clause of a function template.
+template<std::intmax_t Num, std::intmax_t Den, bool Negative>
+constexpr bool is_valid_pow_exponent = detail::valid_pow_exponent(Num, Den, Negative);
+
+// `true` if `num/den` and every exponent of the magnitude raised to it fit `int`.
+template<std::size_t N>
+[[nodiscard]] consteval bool pow_exponents_fit(const mag_desc<N>& desc, std::intmax_t num, std::intmax_t den)
+{
+  const ratio power{num, den};
+  if (!detail::fits_int(power)) return false;
+  for (std::size_t pos = 0; pos < desc.size; ++pos)
+    if (desc.terms[pos].kind != term_kind::sign && !detail::fits_int(detail::term_exponent(desc.terms[pos]) * power))
+      return false;
+  return true;
+}
+
+template<std::intmax_t Num, std::intmax_t Den, typename M>
+constexpr bool pow_exponents_fit_v = detail::pow_exponents_fit(desc_of<M>, Num, Den);
+
+
+/////////////// VALUES ///////////////
+
+// The value of a base raised to `num/den` in `long double`: the power by checked repeated
+// squaring, then the root by a binary search, a negative exponent as the inverse.
+[[nodiscard]] consteval std::optional<long double> base_power_value(long double base, std::intmax_t num,
+                                                                    std::intmax_t den)
+{
+  if (num < 0) {
+    const std::optional<long double> inverse = detail::base_power_value(base, -num, den);
+    if (!inverse) return std::nullopt;
+    return 1.0L / *inverse;
+  }
+  const std::optional<long double> power = detail::checked_int_pow(base, static_cast<std::uintmax_t>(num));
+  if (!power || den == 1) return power;
+  return detail::root(*power, static_cast<std::uintmax_t>(den));
+}
+
+// The value of a magnitude in `long double`, element by element, as the right fold over the pack
+// `e₁ * (e₂ * (... * (eₙ * 1)))`. The association decides the last bit of some values (`180/π`
+// among them), so changing it changes results.
+template<std::size_t N>
+[[nodiscard]] consteval std::optional<long double> magnitude_value(const mag_desc<N>& desc)
+{
+  long double result = 1.0L;
+  for (std::size_t pos = desc.size; pos > 0; --pos) {
+    const mag_term& term = desc.terms[pos - 1];
+    if (term.kind == term_kind::sign) {
+      result = -1.0L * result;
+      continue;
+    }
+    const std::optional<long double> value = detail::base_power_value(term.value, term.num, term.den);
+    if (!value) return std::nullopt;
+    // an overflow is no value, checked before the product, which some compilers reject as a constant
+    const long double abs_result = result < 0 ? -result : result;
+    if (*value > 1.0L && abs_result > std::numeric_limits<long double>::max() / *value) return std::nullopt;
+    result = *value * result;
+  }
+  return result;
+}
+
+// The value of an integral magnitude in the integral type `T`, if it is representable.
+template<typename T, std::size_t N>
+[[nodiscard]] consteval std::optional<T> magnitude_int_value(const mag_desc<N>& desc)
+{
+  if (!desc.integral) return std::nullopt;
+  if constexpr (!std::numeric_limits<T>::is_signed) {
+    if (desc.negative) return std::nullopt;
+  }
+  // a negative value is accumulated as a negative number, so that `T`'s minimum is reachable
+  T result = desc.negative ? static_cast<T>(-1) : static_cast<T>(1);
+  for (std::size_t pos = 0; pos < desc.size; ++pos) {
+    const mag_term& term = desc.terms[pos];
+    if (term.kind == term_kind::sign) continue;
+    if constexpr (std::numeric_limits<T>::digits < std::numeric_limits<std::intmax_t>::digits) {
+      if (term.prime > static_cast<std::intmax_t>(std::numeric_limits<T>::max())) return std::nullopt;
+    }
+    const auto prime = static_cast<T>(term.prime);
+    for (std::intmax_t step = 0; step < term.num; ++step) {
+      if (desc.negative) {
+        if (result < std::numeric_limits<T>::min() / prime) return std::nullopt;
+      } else if (result > std::numeric_limits<T>::max() / prime)
+        return std::nullopt;
+      result = result * prime;
+    }
+  }
+  return result;
 }
 
 template<typename M>
-[[nodiscard]] consteval auto mag_inverse(M)
+constexpr std::optional<long double> fp_value_of = detail::magnitude_value(desc_of<M>);
+
+template<typename T, typename M>
+constexpr std::optional<T> int_value_of = detail::magnitude_int_value<T>(desc_of<M>);
+
+template<typename T, typename M>
+[[nodiscard]] consteval bool value_is_representable()
 {
-  return power_v_or_T<get_base(M{}), -1 * get_exponent(M{})>();
+  if constexpr (std::numeric_limits<T>::is_integer)
+    return int_value_of<T, M>.has_value();
+  else
+    return fp_value_of<M>.has_value();
 }
 
-// `widen_t` gives the widest arithmetic type in the same category, for intermediate computations.
-template<typename T>
-using widen_t = conditional<std::is_arithmetic_v<T>,
-                            conditional<std::is_floating_point_v<T>, long double,
-                                        conditional<std::is_signed_v<T>, std::intmax_t, std::uintmax_t>>,
-                            T>;
-
-template<typename T>
-[[nodiscard]] consteval widen_t<T> compute_base_power(auto el)
-{
-  // This utility can only handle integer powers.  To compute rational powers at compile time, we'll
-  // need to write a custom function.
-  //
-  // Note that since this function should only be called at compile time, the point of these
-  // terminations is to act as "static_assert substitutes", not to actually terminate at runtime.
-
-  // The negative_tag sentinel represents the factor (-1).
-  if constexpr (is_negative_tag<decltype(get_base(el))>) {
-    static_assert(!std::is_unsigned_v<T>, "Cannot represent a negative magnitude value in an unsigned type");
-    return widen_t<T>{-1};
-  }
-
-  const auto exp = get_exponent(el);
-
-  if (exp.num < 0) {
-    if constexpr (std::is_integral_v<T>) {
-      std::abort();  // Cannot represent reciprocal as integer
-    } else {
-      return T{1} / compute_base_power<T>(mag_inverse(el));
-    }
-  }
-
-  const auto pow_result =
-    checked_int_pow(static_cast<widen_t<T>>(get_base_value(el)), static_cast<std::uintmax_t>(exp.num));
-  if (pow_result.has_value()) {
-    const auto final_result =
-      (exp.den > 1) ? root(pow_result.value(), static_cast<std::uintmax_t>(exp.den)) : pow_result;
-    if (final_result.has_value()) {
-      return final_result.value();
-    } else {
-      std::abort();  // Root computation failed.
-    }
-  } else {
-    std::abort();  // Power computation failed.
-  }
-}
+template<typename T, typename M>
+constexpr bool magnitude_value_representable = detail::value_is_representable<T, M>();
 
 /**
- * Multiply one magnitude element's contribution into an optional running product.
- *
- * Used by try_get_value.  Taking M as an NTTP (rather than a function argument) makes it a
- * constant expression on all compilers, including GCC 12.
+ * The numerator and the denominator of a positive rational magnitude, read without forming them
+ * as magnitudes
  */
-template<typename T, auto M>
-consteval void try_accumulate_element(std::optional<T>& result)
-{
-  if (!result) return;
-  if constexpr (is_negative_tag<decltype(get_base(M))>) {
-    result = std::nullopt;  // (-1) factor: not representable as unsigned
-    return;
-  }
-  const auto elem =
-    checked_int_pow(static_cast<T>(get_base_value(M)), static_cast<std::uintmax_t>(get_exponent(M).num));
-  if (!elem) {
-    result = std::nullopt;
-    return;
-  }
-  if (*result != 0 && *elem > std::numeric_limits<T>::max() / *result) {
-    result = std::nullopt;
-    return;
-  }
-  *result *= *elem;
-}
-
-// The numerator and the denominator of a rational magnitude, as values of `T`
 template<typename T>
 struct ratio_terms {
   T num;
   T den;
 };
 
-// Multiply `base` to the power `exp`, an element of a rational magnitude, into the numerator or the
-// denominator. A template on `T` only, so that magnitudes share it.
-template<typename T>
-consteval void accumulate_ratio_term(ratio_terms<T>& terms, std::intmax_t exp, T base)
+template<typename T, std::size_t N>
+[[nodiscard]] consteval ratio_terms<T> make_ratio_terms(const mag_desc<N>& desc)
 {
-  T power{1};
-  for (auto i = exp < 0 ? -exp : exp; i > 0; --i) power *= base;
-  (exp < 0 ? terms.den : terms.num) *= power;
-}
-
-[[nodiscard]] consteval bool is_rational_impl(auto element)
-{
-  if constexpr (is_negative_tag<decltype(element)>)
-    return true;  // (-1) is a rational number
-  else
-    return std::is_integral_v<decltype(get_base(element))> && get_exponent(element).den == 1;
-}
-
-[[nodiscard]] consteval bool is_integral_impl(auto element)
-{
-  if constexpr (is_negative_tag<decltype(element)>)
-    return true;  // (-1) is an integer
-  else
-    return is_rational_impl(element) && get_exponent(element).num > 0;
-}
-
-[[nodiscard]] consteval bool is_positive_integral_power_impl(auto element)
-{
-  if constexpr (is_negative_tag<decltype(element)>)
-    return false;  // (-1) is not a positive factor
-  else {
-    auto exp = get_exponent(element);
-    return exp.den == 1 && exp.num > 0;
-  }
-}
-
-////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// Magnitude product implementation.
-[[nodiscard]] consteval bool mag_less(auto lhs, auto rhs)
-{
-  // clang-arm64 raises "error: implicit conversion from 'long' to 'long double' may lose precision" so we need an
-  // explicit cast
-  using ct = std::common_type_t<decltype(get_base_value(lhs)), decltype(get_base_value(rhs))>;
-  return static_cast<ct>(get_base_value(lhs)) < static_cast<ct>(get_base_value(rhs));
-}
-
-[[nodiscard]] consteval std::intmax_t integer_part(ratio r) { return r.num / r.den; }
-
-template<MagArg auto Base, int Num, int Den = 1>
-  requires is_positive_mag_arg<Base>
-[[nodiscard]] consteval UnitMagnitude auto mag_power_lazy();
-
-// The two escape hatches of `unit_magnitude_interface` below. Friend bodies in the interface may
-// not name a concrete specialization of the still-incomplete `unit_magnitude` in a non-dependent
-// expression, and these two need to (`unit_magnitude<>`, `unit_magnitude<negative_tag{}>`), so
-// they are the only magnitude-taking functions living at namespace scope; the dependent calls
-// resolve here at instantiation, when the class is complete.
-template<auto... Ms>
-[[nodiscard]] consteval unit_magnitude<> empty_magnitude(unit_magnitude<Ms...>);
-
-template<auto... Ms>
-[[nodiscard]] consteval auto negate_magnitude(unit_magnitude<Ms...>);
-
-template<typename CharT, std::output_iterator<CharT> Out>
-[[nodiscard]] constexpr Out print_separator(Out out, const unit_symbol_formatting& fmt)
-{
-  if (fmt.separator == unit_symbol_separator::half_high_dot) {
-    if (fmt.char_set != character_set::unicode)
-      MP_UNITS_THROW(
-        std::invalid_argument("'unit_symbol_separator::half_high_dot' can be only used with 'character_set::unicode'"));
-    const std::string_view dot = "⋅" /* U+22C5 DOT OPERATOR */;
-    out = detail::copy(dot.begin(), dot.end(), out);
-  } else {
-    *out++ = ' ';
-  }
-  return out;
-}
-
-template<typename CharT, UnitMagnitude auto Num, UnitMagnitude auto Den, UnitMagnitude auto NumConstants,
-         UnitMagnitude auto DenConstants, std::intmax_t Exp10, std::output_iterator<CharT> Out>
-[[nodiscard]] constexpr Out magnitude_symbol_impl(Out out, const unit_symbol_formatting& fmt)
-{
-  bool numerator = false;
-  constexpr auto num_value = get_value<std::intmax_t>(Num);
-  if constexpr (num_value != 1) {
-    constexpr auto num = regular<num_value>();
-    out = copy_symbol<CharT>(num, fmt.char_set, false, out);
-    numerator = true;
-  }
-
-  constexpr auto num_constants_size = magnitude_list_size(NumConstants);
-  if constexpr (num_constants_size) {
-    if (numerator) out = print_separator<CharT>(out, fmt);
-    out = mag_constants_text<CharT>(out, NumConstants, fmt, false);
-    numerator = true;
-  }
-
-  using enum unit_symbol_solidus;
-  bool denominator = false;
-  constexpr auto den_value = get_value<std::intmax_t>(Den);
-  constexpr auto den_constants_size = magnitude_list_size(DenConstants);
-  constexpr auto den_size = (den_value != 1) + den_constants_size;
-  auto start_denominator = [&]() {
-    if (fmt.solidus == always || (fmt.solidus == one_denominator && den_size == 1)) {
-      if (!numerator) *out++ = '1';
-      *out++ = '/';
-      if constexpr (den_size > 1) *out++ = '(';
-    } else if (numerator) {
-      out = print_separator<CharT>(out, fmt);
-    }
-  };
-  const bool negative_power = fmt.solidus == never || (fmt.solidus == one_denominator && den_size > 1);
-  if constexpr (den_value != 1) {
-    constexpr auto den = regular<den_value>();
-    start_denominator();
-    out = copy_symbol<CharT>(den, fmt.char_set, negative_power, out);
-    denominator = true;
-  }
-
-  if constexpr (den_constants_size) {
-    if (denominator)
-      out = print_separator<CharT>(out, fmt);
+  long double num = 1.0L;
+  long double den = 1.0L;
+  for (std::size_t pos = 0; pos < desc.size; ++pos) {
+    const mag_term& term = desc.terms[pos];
+    if (term.kind != term_kind::integer) continue;
+    const auto power =
+      detail::checked_int_pow(term.value, static_cast<std::uintmax_t>(term.num < 0 ? -term.num : term.num));
+    if (!power) return {std::numeric_limits<T>::infinity(), std::numeric_limits<T>::infinity()};
+    if (term.num > 0)
+      num = num * *power;
     else
-      start_denominator();
-    out = mag_constants_text<CharT>(out, DenConstants, fmt, negative_power);
-    if (fmt.solidus == always && den_size > 1) *out++ = ')';
-    denominator = true;
+      den = den * *power;
   }
-
-  if constexpr (Exp10 != 0) {
-    if (numerator || denominator) {
-      constexpr auto mag_multiplier = symbol_text(u8" × " /* U+00D7 MULTIPLICATION SIGN */, " x ");
-      out = copy_symbol<CharT>(mag_multiplier, fmt.char_set, negative_power, out);
-    }
-    constexpr auto exp = symbol_text("10") + superscript<Exp10>();
-    out = copy_symbol<CharT>(exp, fmt.char_set, negative_power, out);
-  }
-
-  return out;
+  return {static_cast<T>(num), static_cast<T>(den)};
 }
 
-/**
- * The interface of unit magnitudes: every operation, as hidden friends.
- *
- * A hidden friend of a class template is redeclared by every specialization, and magnitude-heavy
- * code instantiates thousands of specializations per translation unit (every product materializes
- * intermediates), so hosting these functions in `unit_magnitude` itself made its instantiations
- * dominate compile times. In this non-template base they are declared exactly once per program,
- * while keeping every hidden-friend benefit: ADL finds them for every magnitude (a base class is
- * an associated class of the argument), they stay invisible to ordinary lookup, and operator
- * candidate lists in diagnostics stay short. Same pattern as `unit_interface` and
- * `quantity_spec_interface`.
- *
- * `unit_magnitude` is still incomplete here, so no body may name a concrete specialization in a
- * non-dependent expression; `empty_magnitude(m)` and `negate_magnitude(m)` keep those spellings
- * dependent.
- */
-struct unit_magnitude_interface {
-  // Negation. CODATA publishes plenty of negative constants (magnetic moments, g-factors,
-  // charge-to-mass quotients), and writing the sign where the table shows it reads better than
-  // burying it in a numerator. `negative_tag` is an ordinary base, so a second negation cancels
-  // through the same multiplication path as any other repeated factor.
-  template<UnitMagnitude M>
-  [[nodiscard]] friend consteval UnitMagnitude auto operator-(M m)
-  {
-    return mp_units::detail::negate_magnitude(m);
-  }
+template<std::size_t N>
+[[nodiscard]] consteval ratio get_power_impl(std::intmax_t prime, const mag_desc<N>& desc)
+{
+  for (std::size_t pos = 0; pos < desc.size; ++pos)
+    if (desc.terms[pos].kind == term_kind::integer && desc.terms[pos].prime == prime)
+      return detail::term_exponent(desc.terms[pos]);
+  return ratio{0};
+}
 
-  template<UnitMagnitude Lhs, UnitMagnitude Rhs>
-  [[nodiscard]] friend consteval UnitMagnitude auto operator*(Lhs lhs, Rhs rhs)
+template<std::size_t N>
+[[nodiscard]] consteval std::intmax_t extract_power_of_10_impl(const mag_desc<N>& desc)
+{
+  const ratio power_of_2 = detail::get_power_impl(2, desc);
+  const ratio power_of_5 = detail::get_power_impl(5, desc);
+  if (power_of_2.num == 0 || power_of_5.num == 0 || (power_of_2.num > 0) != (power_of_5.num > 0)) return 0;
+  const ratio smaller = detail::abs(power_of_2.num * power_of_5.den) < detail::abs(power_of_5.num * power_of_2.den)
+                          ? power_of_2
+                          : power_of_5;
+  // the integer part, truncated toward zero
+  return smaller.num / smaller.den;
+}
+
+
+/////////////// THE INTERFACE ///////////////
+
+// The identity of a magnitude type, which equality compares.
+struct magnitude_identity {
+  const void* token;
+};
+
+// The interface is a set of hidden friends of a non-template base, so that it is declared once and
+// not once per magnitude type.
+struct magnitude_base {
+  /**
+   * The product of two magnitudes
+   */
+  template<auto... Lhs, auto... Rhs>
+    requires(sizeof...(Lhs) * sizeof...(Rhs) == 0 ||
+             ((merge_plan<merge_mode::product, unit_magnitude<Lhs...>, unit_magnitude<Rhs...>>::value.valid ||
+               detail::unsatisfied<"Two different magnitude constants share a value and a symbol">()) &&
+              (!merge_plan<merge_mode::product, unit_magnitude<Lhs...>, unit_magnitude<Rhs...>>::value.overflow ||
+               detail::unsatisfied<"An exponent of the magnitude does not fit `int`">())))
+  [[nodiscard]] friend consteval auto operator*(unit_magnitude<Lhs...> lhs, unit_magnitude<Rhs...> rhs)
   {
-    if constexpr (std::is_same_v<Lhs, unit_magnitude<>>)
+    if constexpr (sizeof...(Lhs) == 0)
       return rhs;
-    else if constexpr (std::is_same_v<Rhs, unit_magnitude<>>)
+    else if constexpr (sizeof...(Rhs) == 0)
       return lhs;
     else
-      return multiply_impl(lhs, rhs);
-  }
-
-  template<UnitMagnitude Lhs, UnitMagnitude Rhs>
-  [[nodiscard]] friend consteval auto operator/(Lhs lhs, Rhs rhs)
-  {
-    return lhs * pow<-1>(rhs);
-  }
-
-  template<UnitMagnitude Lhs, UnitMagnitude Rhs>
-  [[nodiscard]] friend consteval bool operator==(Lhs, Rhs)
-  {
-    return std::is_same_v<Lhs, Rhs>;
-  }
-
-  template<auto... Ms>
-  [[nodiscard]] friend consteval bool is_integral(unit_magnitude<Ms...>)
-  {
-    return (is_integral_impl(Ms) && ...);
-  }
-
-  template<auto... Ms>
-  [[nodiscard]] friend consteval bool is_rational(unit_magnitude<Ms...>)
-  {
-    return (is_rational_impl(Ms) && ...);
-  }
-
-  template<auto... Ms>
-  [[nodiscard]] friend consteval bool is_positive_integral_power(unit_magnitude<Ms...>)
-  {
-    return (is_positive_integral_power_impl(Ms) && ...);
-  }
-
-  // Which signs the exponents of the magnitude have, its own sign aside: bit 0 is set when one is
-  // positive and bit 1 when one is negative. Bit 2 is set when the magnitude is negative. With every
-  // exponent non-negative the magnitude is a multiple of 1 in the sense of `common_magnitude` (an
-  // irrational base counts like an integer, a fractional exponent like an integer power), and with
-  // every exponent non-positive its reciprocal is.
-  template<auto... Ms>
-  [[nodiscard]] friend consteval int exponent_signs(unit_magnitude<Ms...>)
-  {
-    return (0 | ... |
-            (is_negative_tag<MP_UNITS_NONCONST_TYPE(Ms)> ? 4
-             : ratio{0} < get_exponent(Ms)               ? 1
-             : get_exponent(Ms) < ratio{0}               ? 2
-                                                         : 0));
+      return detail::materialize<merge_plan<merge_mode::product, unit_magnitude<Lhs...>, unit_magnitude<Rhs...>>>(lhs,
+                                                                                                                  rhs);
   }
 
   /**
-   * Like get_value<T> but returns std::nullopt instead of aborting on overflow.
+   * The quotient of two magnitudes
+   */
+  template<auto... Lhs, auto... Rhs>
+    requires(sizeof...(Rhs) == 0 ||
+             ((merge_plan<merge_mode::quotient, unit_magnitude<Lhs...>, unit_magnitude<Rhs...>>::value.valid ||
+               detail::unsatisfied<"Two different magnitude constants share a value and a symbol">()) &&
+              (!merge_plan<merge_mode::quotient, unit_magnitude<Lhs...>, unit_magnitude<Rhs...>>::value.overflow ||
+               detail::unsatisfied<"An exponent of the magnitude does not fit `int`">())))
+  [[nodiscard]] friend consteval auto operator/(unit_magnitude<Lhs...> lhs, unit_magnitude<Rhs...> rhs)
+  {
+    if constexpr (sizeof...(Rhs) == 0)
+      return lhs;
+    else
+      return detail::materialize<merge_plan<merge_mode::quotient, unit_magnitude<Lhs...>, unit_magnitude<Rhs...>>>(lhs,
+                                                                                                                   rhs);
+  }
+
+  /**
+   * The magnitude of the opposite sign
+   */
+  template<auto... Elems>
+  [[nodiscard]] friend consteval auto operator-(unit_magnitude<Elems...> self)
+  {
+    if constexpr (mag_is_negative<unit_magnitude<Elems...>>)
+      return detail::drop_first(self);
+    else
+      return unit_magnitude<negative_tag{}, Elems...>{};
+  }
+
+  /**
+   * Two magnitudes are equal when they are the same type
    *
-   * Useful for overflow-detection in concepts and constraints, where a hard abort would
-   * prevent the expression from being softly evaluated in a `requires` clause.
-   * Only available for unsigned integral T.
+   * Every magnitude converts to its identity, so that a comparison resolves to this one
+   * non-template function instead of deducing a function template for every pair of magnitudes.
    */
-  template<typename T, auto... Ms>
-    requires std::is_unsigned_v<T> && ((is_integral_impl(Ms) && ...))
-  [[nodiscard]] friend consteval std::optional<T> try_get_value(unit_magnitude<Ms...>)
+  [[nodiscard]] friend consteval bool operator==(magnitude_identity lhs, magnitude_identity rhs)
   {
-    std::optional<T> result{T{1}};
-    (try_accumulate_element<T, Ms>(result), ...);
-    // A disengaged optional is rebuilt rather than returned: Clang rejects copying libstdc++'s
-    // trivially copyable payload with its inactive member in constant evaluation, which turned an
-    // overflowing conversion into a hard error instead of an unsatisfied constraint.
-    if (!result) return std::nullopt;
-    return result;
+    return lhs.token == rhs.token;
   }
 
   /**
-   * The value of a Magnitude in a desired type T.
-   */
-  template<typename T, auto... Ms>
-    requires((is_integral_impl(Ms) && ...)) || treat_as_floating_point<T>
-  [[nodiscard]] friend consteval T get_value(unit_magnitude<Ms...>)
-  {
-    if constexpr (std::is_unsigned_v<T>) {
-      constexpr auto result = try_get_value<T>(unit_magnitude<Ms...>{});
-      static_assert(result.has_value(), "Magnitude value overflows the target unsigned type");
-      return *result;
-    } else {
-      // Signed integer or floating-point: use the widening fold expression via compute_base_power.
-      constexpr T result = checked_static_cast<T>((compute_base_power<T>(Ms) * ... * T{1}));
-      return result;
-    }
-  }
-
-  /**
-   * The numerator and the denominator of a rational Magnitude in a floating-point type T.
+   * A magnitude raised to the rational power `Num/Den`
    *
-   * Read from the elements in one pass, so no magnitude is formed for either of them, as `numerator`
-   * and `denominator` do. A term beyond the precision of T is rounded.
+   * An even root of a negative magnitude is not a real number, so it does not satisfy the
+   * constraint.
    */
-  template<typename T, auto... Ms>
-    requires((is_rational_impl(Ms) && !is_negative_tag<decltype(get_base(Ms))>) && ...) && treat_as_floating_point<T>
-  [[nodiscard]] friend consteval ratio_terms<T> get_ratio_terms(unit_magnitude<Ms...>)
+  template<std::intmax_t Num, std::intmax_t Den = 1, auto... Elems>
+    requires((is_valid_pow_exponent<Num, Den, mag_is_negative<unit_magnitude<Elems...>>> ||
+              detail::unsatisfied<"An even root of a negative magnitude is not a real number">()) &&
+             (pow_exponents_fit_v<Num, Den, unit_magnitude<Elems...>> ||
+              detail::unsatisfied<"An exponent of the magnitude does not fit `int`">()))
+  [[nodiscard]] friend consteval auto pow(unit_magnitude<Elems...> self)
   {
-    ratio_terms<T> terms{T{1}, T{1}};
-    (accumulate_ratio_term<T>(terms, get_exponent(Ms).num, static_cast<T>(get_base_value(Ms))), ...);
-    return terms;
-  }
-
-  // Magnitude rational powers implementation.
-  template<int Num, int Den = 1, auto... Ms>
-  [[nodiscard]] friend consteval auto pow(unit_magnitude<Ms...> m)
-  {
-    if constexpr (Num == 0) {
-      return mp_units::detail::empty_magnitude(m);
-    } else {
-      return pow_magnitude<Num, Den>(m);
-    }
-  }
-
-  // Magnitude numerator and denominator implementation.
-  template<auto... Ms>
-  [[nodiscard]] friend consteval auto numerator(unit_magnitude<Ms...> m)
-  {
-    return (integer_part(unit_magnitude<Ms>{}) * ... * mp_units::detail::empty_magnitude(m));
-  }
-
-  template<auto... Ms>
-  [[nodiscard]] friend consteval auto denominator(unit_magnitude<Ms...>)
-  {
-    return numerator(pow<-1>(abs_magnitude(unit_magnitude<Ms...>{})));
-  }
-
-  template<auto... Ms>
-  [[nodiscard]] friend consteval auto remove_positive_powers(unit_magnitude<Ms...> m)
-  {
-    return (mp_units::detail::empty_magnitude(m) * ... * remove_positive_power(unit_magnitude<Ms>{}));
-  }
-
-  template<auto... Ms>
-  [[nodiscard]] friend consteval auto extract_components(unit_magnitude<Ms...> m)
-  {
-    constexpr auto ratio =
-      (mp_units::detail::empty_magnitude(unit_magnitude<Ms...>{}) * ... * remove_mag_constants(unit_magnitude<Ms>{}));
-    if constexpr (ratio == unit_magnitude<Ms...>{})
-      return std::tuple{ratio, mp_units::detail::empty_magnitude(m), mp_units::detail::empty_magnitude(m)};
-    else {
-      constexpr auto num_constants = (mp_units::detail::empty_magnitude(unit_magnitude<Ms...>{}) * ... *
-                                      only_positive_mag_constants(unit_magnitude<Ms>{}));
-      constexpr auto den_constants = (mp_units::detail::empty_magnitude(unit_magnitude<Ms...>{}) * ... *
-                                      only_negative_mag_constants(unit_magnitude<Ms>{}));
-      return std::tuple{ratio, num_constants, den_constants};
-    }
-  }
-
-  template<typename T, auto... Ms>
-  [[nodiscard]] friend consteval ratio get_power([[maybe_unused]] T base, unit_magnitude<Ms...>)
-  {
-    [[maybe_unused]] auto is_base = [&](auto element) consteval {
-      if constexpr (is_negative_tag<decltype(element)>)
-        return false;  // (-1) is not a base, it's a special sentinel
-      else
-        return get_base_value(element) == base;
-    };
-    return ((is_base(Ms) ? get_exponent(Ms) : ratio{0}) + ... + ratio{0});
-  }
-
-  template<auto... Ms>
-  [[nodiscard]] friend consteval std::intmax_t extract_power_of_10(unit_magnitude<Ms...> mag)
-  {
-    const auto power_of_2 = get_power(2, mag);
-    const auto power_of_5 = get_power(5, mag);
-
-    if ((power_of_2 * power_of_5).num <= 0) return 0;
-
-    return integer_part((detail::abs(power_of_2) < detail::abs(power_of_5)) ? power_of_2 : power_of_5);
-  }
-
-  template<typename CharT, std::output_iterator<CharT> Out, auto... Ms>
-  [[nodiscard]] friend constexpr Out magnitude_symbol(Out out, unit_magnitude<Ms...>, const unit_symbol_formatting& fmt)
-  {
-    if constexpr (sizeof...(Ms) == 0) {
-      return out;
-    } else {
-      // If the magnitude is negative (starts with negative_tag), prepend '-' and delegate.
-      constexpr bool is_negative = sizeof...(Ms) > 0 && is_negative_tag<decltype(first_mag_arg<Ms...>())>;
-      if constexpr (is_negative) {
-        *out++ = '-';
-        constexpr UnitMagnitude auto abs_mag = abs_magnitude(unit_magnitude<Ms...>{});
-        return magnitude_symbol<CharT>(out, abs_mag, fmt);
-      } else {
-        constexpr auto extract_res = extract_components(unit_magnitude<Ms...>{});
-        constexpr UnitMagnitude auto ratio = std::get<0>(extract_res);
-        constexpr UnitMagnitude auto num_constants = std::get<1>(extract_res);
-        constexpr UnitMagnitude auto den_constants = std::get<2>(extract_res);
-        constexpr std::intmax_t exp10 = extract_power_of_10(ratio);
-        if constexpr (detail::abs(exp10) < 3) {
-          // print the value as a regular number (without exponent)
-          constexpr UnitMagnitude auto num = numerator(unit_magnitude<Ms...>{});
-          constexpr UnitMagnitude auto den = denominator(unit_magnitude<Ms...>{});
-          // TODO address the below
-          static_assert(ratio == num / den, "Printing rational powers not yet supported");
-          return magnitude_symbol_impl<CharT, num, den, num_constants, den_constants, 0>(out, fmt);
-        } else {
-          // print the value as a number with exponent
-          // if user wanted a regular number for this magnitude then probably a better scaled unit should be used
-          constexpr UnitMagnitude auto base = ratio / mp_units::detail::mag_power_lazy<10, exp10>();
-          constexpr UnitMagnitude auto num = numerator(base);
-          constexpr UnitMagnitude auto den = denominator(base);
-
-          // TODO address the below
-          static_assert(base == num / den, "Printing rational powers not yet supported");
-          return magnitude_symbol_impl<CharT, num, den, num_constants, den_constants, exp10>(out, fmt);
-        }
-      }
-    }
-  }
-
-  // The implementation helpers below take magnitudes too, so they are hidden friends as well:
-  // with nothing of these names left at namespace scope, an ADL call on a magnitude sees exactly
-  // one candidate family. Only `empty_magnitude` and `negate_magnitude` stay outside (their
-  // bodies must name concrete `unit_magnitude` specializations, which no friend body can do),
-  // together with the element/value-level utilities that do not take a magnitude at all. Empty
-  // packs cannot be spelled as `unit_magnitude<>` parameters here for the same incompleteness
-  // reason; a `std::same_as<unit_magnitude<>>` template parameter keeps those signatures
-  // dependent instead.
-
-  // The product of two non-empty magnitudes, merging the sorted packs of basis powers.
-  // `operator*` handles the empty-operand cases before delegating here.
-  template<auto H, auto... T, auto H2, auto... T2>
-  [[nodiscard]] friend consteval UnitMagnitude auto multiply_impl(unit_magnitude<H, T...>, unit_magnitude<H2, T2...>)
-  {
-    if constexpr (mag_less(H, H2)) {
-      if constexpr (sizeof...(T) == 0) {
-        // Shortcut for the "pure prepend" case, which makes it easier to implement some of the other cases.
-        return unit_magnitude<H, H2, T2...>{};
-      } else {
-        return unit_magnitude<H>{} * (unit_magnitude<T...>{} * unit_magnitude<H2, T2...>{});
-      }
-    } else if constexpr (mag_less(H2, H)) {
-      return unit_magnitude<H2>{} * (unit_magnitude<H, T...>{} * unit_magnitude<T2...>{});
-    } else {
-      if constexpr (std::is_same_v<decltype(get_base(H)), decltype(get_base(H2))>) {
-        constexpr auto partial_product = unit_magnitude<T...>{} * unit_magnitude<T2...>{};
-        if constexpr (is_negative_tag<decltype(get_base(H))>) {
-          // (-1) * (-1) = 1: two negatives cancel each other out
-          return partial_product;
-        } else if constexpr (get_exponent(H) + get_exponent(H2) == 0) {
-          return partial_product;
-        } else {
-          // Make a new power_v with the common base of H and H2, whose power is their powers' sum.
-          constexpr auto new_head = power_v_or_T<get_base(H), get_exponent(H) + get_exponent(H2)>();
-
-          if constexpr (get_exponent(new_head) == 0) {
-            return partial_product;
-          } else {
-            return unit_magnitude<new_head>{} * partial_product;
-          }
-        }
-      }
-    }
-  }
-
-  template<int Num, int Den, auto... Ms>
-  [[nodiscard]] friend consteval auto pow_magnitude(unit_magnitude<Ms...> m)
-  {
-    if constexpr (sizeof...(Ms) == 0) {
-      return m;
-    } else if constexpr (is_negative_tag<decltype(first_mag_arg<Ms...>())>) {
-      // Raising (-1) to the power Num/Den (in lowest terms):
-      //  - even denominator → taking an even root of a negative number → hard error
-      //  - even numerator   → result is positive (+1), negative_tag cancels out
-      //  - odd numerator    → result is negative (-1), negative_tag is preserved
-      static_assert(ratio{Num, Den}.den % 2 == 1, "Cannot take even root of negative magnitude");
-      constexpr auto rest_powered = pow_magnitude<Num, Den>(abs_magnitude(unit_magnitude<Ms...>{}));
-      if constexpr (ratio{Num, Den}.num % 2 == 0)
-        return rest_powered;
-      else
-        return mp_units::detail::negate_magnitude(rest_powered);
-    } else {
-      // No negative_tag at front: apply power uniformly to all elements.
-      return unit_magnitude<power_v_or_T<get_base(Ms), get_exponent(Ms) * ratio{Num, Den}>()...>{};
-    }
-  }
-
-  //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-  // Common Magnitude.
-  //
-  // The "common Magnitude" C, of two Magnitudes M1 and M2, is the largest Magnitude such that each of its inputs is
-  // expressible by only positive basis powers relative to C.  That is, both (M1 / C) and (M2 / C) contain only positive
-  // powers in the expansion on our basis.
-  //
-  // For rational Magnitudes (or, more precisely, Magnitudes that are rational _relative to each other_), this reduces
-  // to the familiar convention from the std::chrono library: it is the largest Magnitude C such that each input
-  // Magnitude is an _integer multiple_ of C.  The connection can be seen by considering the definition in the above
-  // paragraph, and recognizing that both the bases and the powers are all integers for rational Magnitudes.
-  //
-  // For relatively _irrational_ Magnitudes (whether from irrational bases, or fractional powers of integer bases), the
-  // notion of a "common type" becomes less important, because there is no way to preserve pure integer multiplication.
-  // When we go to retrieve our value, we'll be stuck with a floating point approximation no matter what choice we make.
-  // Thus, we make the _simplest_ choice which reproduces the correct convention in the rational case: namely, taking
-  // the minimum power for each base (where absent bases implicitly have a power of 0).
-  template<std::same_as<unit_magnitude<>> Empty, UnitMagnitude M>
-    requires(!std::same_as<M, unit_magnitude<>>)
-  [[nodiscard]] friend consteval auto common_magnitude(Empty, M m)
-  {
-    return remove_positive_powers(m);
-  }
-
-  template<UnitMagnitude M, std::same_as<unit_magnitude<>> Empty>
-    requires(!std::same_as<M, unit_magnitude<>>)
-  [[nodiscard]] friend consteval auto common_magnitude(M m, Empty)
-  {
-    return remove_positive_powers(m);
-  }
-
-  template<std::same_as<unit_magnitude<>> Empty1, std::same_as<unit_magnitude<>> Empty2>
-  [[nodiscard]] friend consteval auto common_magnitude(Empty1 m, Empty2)
-  {
-    return m;
-  }
-
-  template<auto H, auto... T, auto H2, auto... T2>
-  [[nodiscard]] friend consteval auto common_magnitude(unit_magnitude<H, T...>, unit_magnitude<H2, T2...>)
-  {
-    if constexpr (get_base_value(H) < get_base_value(H2)) {
-      // When H1 has the smaller base, prepend to result from recursion.
-      return remove_positive_power(unit_magnitude<H>{}) *
-             common_magnitude(unit_magnitude<T...>{}, unit_magnitude<H2, T2...>{});
-    } else if constexpr (get_base_value(H2) < get_base_value(H)) {
-      // When H2 has the smaller base, prepend to result from recursion.
-      return remove_positive_power(unit_magnitude<H2>{}) *
-             common_magnitude(unit_magnitude<H, T...>{}, unit_magnitude<T2...>{});
-    } else {
-      // When the bases are equal, pick whichever has the lower power.
-      constexpr auto common_tail = common_magnitude(unit_magnitude<T...>{}, unit_magnitude<T2...>{});
-      if constexpr (get_exponent(H) < get_exponent(H2)) {
-        return unit_magnitude<H>{} * common_tail;
-      } else {
-        return unit_magnitude<H2>{} * common_tail;
-      }
-    }
-  }
-
-  // `abs_magnitude` — strips the leading negative_tag if present, leaving the absolute value.
-  template<auto H, auto... Rest>
-  [[nodiscard]] friend consteval auto abs_magnitude(unit_magnitude<H, Rest...>)
-  {
-    if constexpr (is_negative_tag<MP_UNITS_NTTP_HACK(decltype(H))>)
-      return unit_magnitude<Rest...>{};
+    constexpr ratio power{Num, Den};
+    if constexpr (Num == 0)
+      return detail::magnitude_one(self);
+    else if constexpr (power.num == 1 && power.den == 1)
+      return self;
+    else if constexpr (mag_is_negative<unit_magnitude<Elems...>> && power.num % 2 == 0)
+      return detail::pow_elements<element_exponent{static_cast<int>(power.num), static_cast<int>(power.den)}>(
+        typename boxed_elements<decltype(detail::drop_first(self))>::type{});
     else
-      return unit_magnitude<H, Rest...>{};
+      return detail::pow_elements<element_exponent{static_cast<int>(power.num), static_cast<int>(power.den)}>(
+        typename boxed_elements<unit_magnitude<Elems...>>::type{});
   }
 
-  template<std::same_as<unit_magnitude<>> M>
-  [[nodiscard]] friend consteval auto abs_magnitude(M m)
+  /**
+   * The value of a magnitude in `T`
+   *
+   * An integral `T` takes only an integral magnitude whose value it can represent, and a negative
+   * one needs a signed `T`. A floating-point `T` takes a magnitude whose elements, their powers and
+   * the partial products all stay finite in `long double`. The result is then converted to `T`
+   * unchecked.
+   */
+  template<typename T, auto... Elems>
+    requires(magnitude_value_representable<T, unit_magnitude<Elems...>> ||
+             detail::unsatisfied<"The magnitude is not representable in the requested type">())
+  [[nodiscard]] friend constexpr T get_value(unit_magnitude<Elems...>)
   {
-    return m;
-  }
-
-  // Whether a magnitude is positive (i.e., has no negative_tag). Uses a consteval function rather
-  // than `std::is_same_v<decltype(M), decltype(abs_magnitude(M))>` because GCC 12 incorrectly
-  // evaluates the latter to `false` for genuinely positive magnitudes in some constexpr contexts.
-  template<auto H, auto... Rest>
-  [[nodiscard]] friend consteval bool check_magnitude_is_positive(unit_magnitude<H, Rest...>)
-  {
-    return !is_negative_tag<MP_UNITS_NTTP_HACK(decltype(H))>;
-  }
-
-  template<std::same_as<unit_magnitude<>> M>
-  [[nodiscard]] friend consteval bool check_magnitude_is_positive(M)
-  {
-    return true;
-  }
-
-  // The largest integer which can be extracted from any magnitude with only a single basis vector.
-  template<auto M>
-  [[nodiscard]] friend consteval auto integer_part(unit_magnitude<M> m)
-  {
-    // The negative_tag is the integer (-1): include it in the integer part.
-    // The else is required so that the rest of the body (which calls get_exponent/get_base on M)
-    // is not instantiated for negative_tag, avoiding conflicting return type deductions.
-    if constexpr (is_negative_tag<MP_UNITS_NTTP_HACK(decltype(M))>) {
-      return m;
-    } else {
-      constexpr auto power_num = get_exponent(M).num;
-      constexpr auto power_den = get_exponent(M).den;
-
-      if constexpr (std::is_integral_v<decltype(get_base(M))> && (power_num >= power_den)) {
-        // largest integer power
-        return unit_magnitude<power_v_or_T<get_base(M), power_num / power_den>()>{};  // Note: integer division intended
-      } else {
-        return mp_units::detail::empty_magnitude(m);
-      }
-    }
-  }
-
-  template<auto M>
-  [[nodiscard]] friend consteval auto remove_positive_power(unit_magnitude<M> m)
-  {
-    if constexpr (is_negative_tag<MP_UNITS_NTTP_HACK(decltype(M))>)
-      return mp_units::detail::empty_magnitude(m);  // negative_tag is a sign sentinel, not a basis element; exclude it
-    else if constexpr (get_exponent(M).num < 0) {
-      return m;
-    } else {
-      return mp_units::detail::empty_magnitude(m);
-    }
-  }
-
-  template<auto M>
-  [[nodiscard]] friend consteval auto remove_mag_constants(unit_magnitude<M> m)
-  {
-    if constexpr (is_negative_tag<MP_UNITS_NTTP_HACK(decltype(M))>)
-      return m;  // negative_tag is a sign marker, not a mag_constant; keep it in the ratio part
-    else if constexpr (is_mag_constant<decltype(get_base(M))>)
-      return mp_units::detail::empty_magnitude(m);
+    if constexpr (std::numeric_limits<T>::is_integer)
+      return *int_value_of<T, unit_magnitude<Elems...>>;
     else
-      return m;
+      return static_cast<T>(*fp_value_of<unit_magnitude<Elems...>>);
   }
 
-  template<auto M>
-  [[nodiscard]] friend consteval auto only_positive_mag_constants(unit_magnitude<M> m)
+  /**
+   * The value of a magnitude in the integral type `T`, or none when it isn't representable there
+   */
+  template<typename T, auto... Elems>
+    requires std::numeric_limits<T>::is_integer
+  [[nodiscard]] friend constexpr std::optional<T> try_get_value(unit_magnitude<Elems...>)
   {
-    if constexpr (is_negative_tag<MP_UNITS_NTTP_HACK(decltype(M))>)
-      return mp_units::detail::empty_magnitude(m);
-    else if constexpr (is_mag_constant<decltype(get_base(M))> && get_exponent(M) >= 0)
-      return m;
+    return int_value_of<T, unit_magnitude<Elems...>>;
+  }
+
+  /**
+   * The numerator and the denominator of a positive rational magnitude in the floating-point type `T`
+   */
+  template<typename T, auto... Elems>
+  [[nodiscard]] friend consteval ratio_terms<T> get_ratio_terms(unit_magnitude<Elems...>)
+  {
+    return detail::make_ratio_terms<T>(desc_of<unit_magnitude<Elems...>>);
+  }
+
+  /**
+   * `true` if the magnitude is a nonzero integer
+   */
+  template<auto... Elems>
+  [[nodiscard]] friend consteval bool is_integral(unit_magnitude<Elems...>)
+  {
+    return desc_of<unit_magnitude<Elems...>>.integral;
+  }
+
+  /**
+   * `true` if the magnitude is a nonzero rational number
+   */
+  template<auto... Elems>
+  [[nodiscard]] friend consteval bool is_rational(unit_magnitude<Elems...>)
+  {
+    return desc_of<unit_magnitude<Elems...>>.rational;
+  }
+
+  /**
+   * `true` if the magnitude is positive and every exponent, constants included, is a positive integer
+   */
+  template<auto... Elems>
+  [[nodiscard]] friend consteval bool is_positive_integral_power(unit_magnitude<Elems...>)
+  {
+    return desc_of<unit_magnitude<Elems...>>.positive_integral;
+  }
+
+  /**
+   * The signs as bits: 1 if an exponent is positive, 2 if an exponent is negative, 4 if the
+   * magnitude is negative
+   */
+  template<auto... Elems>
+  [[nodiscard]] friend consteval int exponent_signs(unit_magnitude<Elems...>)
+  {
+    return desc_of<unit_magnitude<Elems...>>.exponent_signs;
+  }
+
+  /**
+   * The sign times the integer bases to the integer part of their positive exponents
+   */
+  template<auto... Elems>
+  [[nodiscard]] friend consteval auto numerator(unit_magnitude<Elems...> self)
+  {
+    return detail::materialize<filter_plan<filter_mode::numerator, unit_magnitude<Elems...>>>(
+      self, detail::magnitude_one(self));
+  }
+
+  /**
+   * `numerator(pow<-1>(abs_magnitude(m)))`, always positive
+   */
+  template<auto... Elems>
+  [[nodiscard]] friend consteval auto denominator(unit_magnitude<Elems...> self)
+  {
+    return detail::materialize<filter_plan<filter_mode::denominator, unit_magnitude<Elems...>>>(
+      self, detail::magnitude_one(self));
+  }
+
+  /**
+   * The common magnitude of two magnitudes, on their absolute values
+   *
+   * Every base takes the smaller of its two exponents, an absent base counting as zero. For two
+   * rational magnitudes, this is their greatest common divisor.
+   */
+  template<auto... Lhs, auto... Rhs>
+    requires(merge_plan<merge_mode::common, unit_magnitude<Lhs...>, unit_magnitude<Rhs...>>::value.valid ||
+             detail::unsatisfied<"Two different magnitude constants share a value and a symbol">())
+  [[nodiscard]] friend consteval auto common_magnitude(unit_magnitude<Lhs...> lhs, unit_magnitude<Rhs...> rhs)
+  {
+    return detail::materialize<merge_plan<merge_mode::common, unit_magnitude<Lhs...>, unit_magnitude<Rhs...>>>(lhs,
+                                                                                                               rhs);
+  }
+
+  /**
+   * The magnitude without its sign
+   */
+  template<auto... Elems>
+  [[nodiscard]] friend consteval auto abs_magnitude(unit_magnitude<Elems...> self)
+  {
+    if constexpr (mag_is_negative<unit_magnitude<Elems...>>)
+      return detail::drop_first(self);
     else
-      return mp_units::detail::empty_magnitude(m);
+      return self;
   }
 
-  template<auto M>
-  [[nodiscard]] friend consteval auto only_negative_mag_constants(unit_magnitude<M> m)
+  /**
+   * `true` if the magnitude is positive, read from the first element
+   */
+  template<auto... Elems>
+  [[nodiscard]] friend consteval bool check_magnitude_is_positive(unit_magnitude<Elems...>)
   {
-    if constexpr (is_negative_tag<MP_UNITS_NTTP_HACK(decltype(M))>)
-      return mp_units::detail::empty_magnitude(m);
-    else if constexpr (is_mag_constant<decltype(get_base(M))> && get_exponent(M) < 0)
-      return m;
-    else
-      return mp_units::detail::empty_magnitude(m);
+    return !mag_is_negative<unit_magnitude<Elems...>>;
   }
 
-  template<auto... Ms>
-  [[nodiscard]] friend consteval std::size_t magnitude_list_size(unit_magnitude<Ms...>)
+  /**
+   * The exponent of the integer base `prime` in the magnitude, zero when it is absent
+   *
+   * A constant of the same value is a different base.
+   */
+  template<auto... Elems>
+  [[nodiscard]] friend consteval ratio get_power(std::intmax_t prime, unit_magnitude<Elems...>)
   {
-    return sizeof...(Ms);
+    return detail::get_power_impl(prime, desc_of<unit_magnitude<Elems...>>);
   }
 
-  template<typename CharT, std::output_iterator<CharT> Out, auto... Ms>
-    requires(sizeof...(Ms) == 0)
-  [[nodiscard]] friend constexpr auto mag_constants_text(Out out, unit_magnitude<Ms...>, const unit_symbol_formatting&,
-                                                         bool)
+  /**
+   * The power of ten in the magnitude
+   *
+   * Zero unless the exponents of 2 and 5 are both nonzero and of one sign. Then it is the integer
+   * part of the one of the smaller absolute value.
+   */
+  template<auto... Elems>
+  [[nodiscard]] friend consteval std::intmax_t extract_power_of_10(unit_magnitude<Elems...>)
   {
-    return out;
-  }
-
-  template<typename CharT, std::output_iterator<CharT> Out, auto M, auto... Rest>
-  [[nodiscard]] friend constexpr auto mag_constants_text(Out out, unit_magnitude<M, Rest...>,
-                                                         const unit_symbol_formatting& fmt, bool negative_power)
-  {
-    auto to_symbol = [&]<typename T>(T v) {
-      out = copy_symbol<CharT>(get_base(v)._symbol_, fmt.char_set, negative_power, out);
-      constexpr ratio r = get_exponent(T{});
-      return copy_symbol_exponent<CharT, detail::abs(r.num), r.den>(fmt.char_set, negative_power, out);
-    };
-    return (to_symbol(M), ..., (out = print_separator<CharT>(out, fmt), to_symbol(Rest)));
+    return detail::extract_power_of_10_impl(desc_of<unit_magnitude<Elems...>>);
   }
 };
 
-/**
- * A representation for positive real numbers which optimizes taking products and rational powers.
- *
- * Magnitudes can be treated as values.  Each type encodes exactly one value.  Users can multiply, divide, raise to
- * rational powers, and compare for equality.  The class itself is empty; the whole interface lives in the
- * non-template base as hidden friends (see above).
- */
-template<auto... Ms>
-struct unit_magnitude : unit_magnitude_interface {};
+template<auto... Elems>
+struct unit_magnitude : magnitude_base {
+  // NOLINTNEXTLINE(google-explicit-constructor, hicpp-explicit-conversions)
+  [[nodiscard]] consteval explicit(false) operator magnitude_identity() const { return {&type_token<unit_magnitude>}; }
+};
 
-template<auto... Ms>
-[[nodiscard]] consteval unit_magnitude<> empty_magnitude(unit_magnitude<Ms...>)
+template<auto... Elems>
+[[nodiscard]] consteval auto magnitude_one(unit_magnitude<Elems...>)
 {
-  return {};
+  return unit_magnitude<>{};
 }
 
-template<auto... Ms>
-[[nodiscard]] consteval auto negate_magnitude(unit_magnitude<Ms...> m)
-{
-  return unit_magnitude<negative_tag{}>{} * m;
-}
-
-// `magnitude_is_positive` — checks whether a magnitude is positive (i.e., has no negative_tag).
-// The initializer's unqualified call is found via ADL (the checker is a hidden friend).
 template<UnitMagnitude auto M>
-constexpr bool magnitude_is_positive = check_magnitude_is_positive(M);
+constexpr bool magnitude_is_positive = !mag_is_negative<decltype(M)>;
 
-////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// `mag()` implementation.
-
-// Helper to perform prime factorization at compile time.
-template<std::intmax_t N>
-  requires(N > 0)
-struct prime_factorization {
-  [[nodiscard]] static consteval std::intmax_t get_or_compute_first_factor()
-  {
-    return static_cast<std::intmax_t>(find_first_factor(static_cast<std::uintmax_t>(N)));
-  }
-
-  static constexpr std::intmax_t first_base = get_or_compute_first_factor();
-  static constexpr std::intmax_t first_power = multiplicity(first_base, N);
-  static constexpr std::intmax_t remainder = remove_power(first_base, first_power, N);
-
-  static constexpr auto value =
-    unit_magnitude<power_v_or_T<first_base, ratio{first_power}>()>{} * prime_factorization<remainder>::value;
-};
-
-// Specialization for the prime factorization of 1 (base case).
-template<>
-struct prime_factorization<1> {
-  static constexpr unit_magnitude<> value{};
-};
-
-template<std::intmax_t N>
-constexpr auto prime_factorization_v = prime_factorization<N>::value;
+// `mag<ratio{N, D}>`, deprecated in favor of `mag_ratio<N, D>`.
+template<ratio R>
+[[deprecated("2.6.0: Use `mag_ratio<N, D>` instead of `mag<ratio{N, D}>`")]] [[nodiscard]] consteval auto
+make_magnitude_from_ratio()
+{
+  return detail::make_ratio_magnitude<R.num, R.den>();
+}
 
 template<MagArg auto V>
-[[nodiscard]] consteval UnitMagnitude auto make_magnitude()
+[[nodiscard]] consteval auto make_magnitude()
 {
-  using mag_arg_type = MP_UNITS_NTTP_HACK(decltype(V));
-
-  if constexpr (is_mag_constant<mag_arg_type>)
+  if constexpr (std::integral<decltype(V)>)
+    return detail::make_ratio_magnitude<static_cast<std::intmax_t>(V), 1>();
+  else if constexpr (requires { V.den; })
+    return detail::make_magnitude_from_ratio<V>();
+  else
     return unit_magnitude<V>{};
-  else if constexpr (std::is_same_v<mag_arg_type, ratio>) {
-    // ratio{num, den}: factor out the sign, then factorize num and den
-    constexpr ratio abs_v{V.num < 0 ? -V.num : V.num, V.den};
-    constexpr bool negative = V.num < 0;
-    constexpr UnitMagnitude auto abs_mag = prime_factorization_v<abs_v.num> / prime_factorization_v<abs_v.den>;
-    if constexpr (negative)
-      return unit_magnitude<negative_tag{}>{} * abs_mag;
-    else
-      return abs_mag;
-  } else if constexpr (std::integral<mag_arg_type>) {
-    // Integer NTTP: factor out the sign, then prime-factorize the absolute value
-    constexpr auto abs_v = V < 0 ? -V : V;
-    constexpr UnitMagnitude auto abs_mag = prime_factorization_v<abs_v>;
-    if constexpr (V < 0)
-      return unit_magnitude<negative_tag{}>{} * abs_mag;
-    else
-      return abs_mag;
-  } else
-    return prime_factorization_v<V>;
 }
+
 
 }  // namespace mp_units::detail

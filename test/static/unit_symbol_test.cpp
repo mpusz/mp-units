@@ -144,15 +144,21 @@ static_assert(unit_symbol(mag_ratio<1, 18'000> * (metre / second)) == "(1/18 × 
 static_assert(unit_symbol<usf{.char_set = basic}>(mag_ratio<1, 18'000> * metre / second) == "(1/18 x 10^-3 m)/s");
 static_assert(unit_symbol<usf{.char_set = basic}>(mag_ratio<1, 18'000> * (metre / second)) == "(1/18 x 10^-3 m/s)");
 
-// TODO implement all the below
-// static_assert(unit_symbol(mag_power<2, 1, 2> * one) == "(2^(1/2))");
-// static_assert(unit_symbol<usf{.char_set = basic}>(mag_power<2, 1, 2> * one) == "(2^(1/2))");
-// static_assert(unit_symbol(mag_power<2, 1, 2> * m) == "(2^(1/2) m)");
-// static_assert(unit_symbol<usf{.char_set = basic}>(mag_power<2, 1, 2> * m) == "(2^(1/2) m)");
-// static_assert(unit_symbol(mag<1> / mag_power<2, 1, 2> * one) == "(1/2^(1/2))");
-// static_assert(unit_symbol<usf{.char_set = basic}>(mag<1> / mag_power<2, 1, 2> * one) == "(1/2^(1/2))");
-// static_assert(unit_symbol(mag<1> / mag_power<2, 1, 2> * m) == "(1/2^(1/2) m)");
-// static_assert(unit_symbol<usf{.char_set = basic}>(mag<1> / mag_power<2, 1, 2> * m) == "(1/2^(1/2) m)");
+// fractional powers of integer bases
+static_assert(unit_symbol(mag_power<2, 1, 2> * one) == "(2^(1/2))");
+static_assert(unit_symbol<usf{.char_set = basic}>(mag_power<2, 1, 2> * one) == "(2^(1/2))");
+static_assert(unit_symbol(mag_power<2, 1, 2> * metre) == "(2^(1/2) m)");
+static_assert(unit_symbol<usf{.char_set = basic}>(mag_power<2, 1, 2> * metre) == "(2^(1/2) m)");
+static_assert(unit_symbol(mag<1> / mag_power<2, 1, 2> * one) == "(1/2^(1/2))");
+static_assert(unit_symbol<usf{.char_set = basic}>(mag<1> / mag_power<2, 1, 2> * one) == "(1/2^(1/2))");
+static_assert(unit_symbol(mag<1> / mag_power<2, 1, 2> * metre) == "(1/2^(1/2) m)");
+static_assert(unit_symbol<usf{.char_set = basic}>(mag<1> / mag_power<2, 1, 2> * metre) == "(1/2^(1/2) m)");
+static_assert(unit_symbol(mag_power<2, 70> * metre) == "(2⁷⁰ m)");
+static_assert(unit_symbol<usf{.char_set = basic}>(mag_power<2, 70> * metre) == "(2^70 m)");
+// a power of ten or of one prime prints at any size, without exact digits
+static_assert(unit_symbol(mag_power<10, 331> * metre) == "(10³³¹ m)");
+static_assert(unit_symbol(mag_power<2, 826> * metre) == "(2⁸²⁶ m)");
+static_assert(unit_symbol(mag<1> / mag_power<2, 826> * metre) == "(1/2⁸²⁶ m)");
 
 // magnitude constants
 #if !MP_UNITS_HAS_FLOATING_POINT_NTTP
