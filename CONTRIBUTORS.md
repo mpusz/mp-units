@@ -70,12 +70,14 @@ intended.
 - **[HazardyKnusperkeks](https://github.com/HazardyKnusperkeks)**
 - **[hofbi](https://github.com/hofbi)**
 - **[i-ky](https://github.com/i-ky)**
+- **[isyanpcr](https://github.com/isyanpcr)**
 - **[jansende](https://github.com/jansende)**
 - **[jharwell](https://github.com/jharwell)**
 - **[jvocht](https://github.com/jvocht)**
 - **[kammce](https://github.com/kammce)**
 - **[KangarooKoala](https://github.com/KangarooKoala)**
 - **[komputerwiz](https://github.com/komputerwiz)**
+- **[KovioTools](https://github.com/KovioTools)**
 - **[kwikius](https://github.com/kwikius)**
 - **[mikeford3](https://github.com/mikeford3)**
 - **[mkrupcale](https://github.com/mkrupcale)**
@@ -98,7 +100,7 @@ intended.
 - **[uilianries](https://github.com/uilianries)**
 - **[yasamoka](https://github.com/yasamoka)**
 
-_48 people, last updated 2026-11-17._
+_50 people, last updated 2026-12-02._
 
 <!-- CONTRIBUTORS_END -->
 
