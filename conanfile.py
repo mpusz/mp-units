@@ -91,7 +91,6 @@ class MPUnitsConan(ConanFile):
     implements = ["auto_header_only"]
     exports = "LICENSE.md"
     exports_sources = (
-        "docs/*",
         "src/*",
         "test/*",
         "cmake/*",

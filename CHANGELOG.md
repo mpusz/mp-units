@@ -273,6 +273,8 @@ This page documents the version history and changes for the **mp-units** library
 - build: deprecation comments added to CMake file for `format.h` and `ostream.h`
 - build: Conan dependencies updated to Catch2 3.16.1, {fmt} 12.2.1, GLM 1.0.3,
   gsl-lite 1.1.0, and MS GSL 5.0.1
+- build: `docs` not exported with the Conan recipe, so every platform computes the same
+  recipe revision
 - ci: CI build matrix generated dynamically from a Python script
   (#767, based on original work by [@burnpanck](https://github.com/burnpanck) in #637)
 - ci: toolchain feature thresholds derived from `conanfile.py`
