@@ -1,7 +1,7 @@
 # Using a Linear Algebra Library
 
 This guide shows you how to use a linear algebra library's vector and matrix types
-(e.g. [Eigen](https://eigen.tuxfamily.org), [GLM](https://github.com/g-truc/glm),
+(e.g. [Eigen](https://libeigen.gitlab.io), [GLM](https://github.com/g-truc/glm),
 [Blaze](https://bitbucket.org/blaze-lib/blaze)) directly as **mp-units** vector and tensor
 representation types. For most mainstream libraries you do not need to write any adapter code
 at all. **mp-units** ships opt-in integration plugins that wire up the required customization
@@ -22,7 +22,7 @@ so their vector and matrix types can be used **directly** as vector/tensor repre
 <!-- markdownlint-disable MD013 -->
 | Header                            | Module                        | CMake target (module mode)     | Library                                        |
 |-----------------------------------|-------------------------------|--------------------------------|------------------------------------------------|
-| `<mp-units/integrations/eigen.h>` | `mp_units.integrations.eigen` | `mp-units::integrations-eigen` | [Eigen](https://eigen.tuxfamily.org)           |
+| `<mp-units/integrations/eigen.h>` | `mp_units.integrations.eigen` | `mp-units::integrations-eigen` | [Eigen](https://libeigen.gitlab.io)           |
 | `<mp-units/integrations/glm.h>`   | `mp_units.integrations.glm`   | `mp-units::integrations-glm`   | [GLM](https://github.com/g-truc/glm)           |
 | `<mp-units/integrations/blaze.h>` | `mp_units.integrations.blaze` | `mp-units::integrations-blaze` | [Blaze](https://bitbucket.org/blaze-lib/blaze) |
 <!-- markdownlint-enable MD013 -->

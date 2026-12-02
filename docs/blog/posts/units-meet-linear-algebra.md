@@ -12,7 +12,7 @@ comments: true
 How do units and linear algebra fit together? We get that question often. Two different
 questions hide inside it, and they have different solutions.
 The occasion for answering now is concrete: **mp-units** ships opt-in integrations that let
-mainstream linear algebra libraries ([Eigen](https://eigen.tuxfamily.org),
+mainstream linear algebra libraries ([Eigen](https://libeigen.gitlab.io),
 [GLM](https://github.com/g-truc/glm), and [Blaze](https://bitbucket.org/blaze-lib/blaze))
 act directly as the representation type of a _quantity_.
 
