@@ -261,6 +261,8 @@ This page documents the version history and changes for the **mp-units** library
   `import std;`
 - build: CMake 4.5 supported (except `import std;` with Clang 18)
 - build: deprecation comments added to CMake file for `format.h` and `ostream.h`
+- build: Conan dependencies updated to Catch2 3.16.1, {fmt} 12.2.1, GLM 1.0.3,
+  gsl-lite 1.1.0, and MS GSL 5.0.1
 - ci: CI build matrix generated dynamically from a Python script
   (#767, based on original work by [@burnpanck](https://github.com/burnpanck) in #637)
 - ci: toolchain feature thresholds derived from `conanfile.py`
@@ -269,6 +271,7 @@ This page documents the version history and changes for the **mp-units** library
 - ci: `build_policy` and CI detection support added to `check_all.sh`
 - ci: environment tests moved to `validate_environment.sh`
 - ci: released GCC 15 and 16, and arm64 Linux tested
+- ci: Conan CI removes promoted packages and `testing` packages of older releases
 - chore: persistency for conan and pipx packages added to devcontainer
 - docs: API reference generated with MrDocs
 - docs: script to compile the C++ samples in the documentation added

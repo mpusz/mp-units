@@ -34,7 +34,7 @@ class TestPackageConan(ConanFile):
     generators = "CMakeDeps"
 
     # backing libraries exercised by the linear algebra integration consumers
-    _linear_algebra_libs = ["eigen/5.0.1", "glm/1.0.1", "blaze/3.8.2"]
+    _linear_algebra_libs = ["eigen/5.0.1", "glm/1.0.3", "blaze/3.8.2"]
 
     def requirements(self):
         self.requires(self.tested_reference_str)

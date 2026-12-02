@@ -85,7 +85,7 @@ class MPUnitsConan(ConanFile):
     # library does not compile as a module with the toolchain in use).
     _linear_algebra_libs = {
         "eigen": "eigen/5.0.1",
-        "glm": "glm/1.0.1",
+        "glm": "glm/1.0.3",
         "blaze": "blaze/3.8.2",
     }
     implements = ["auto_header_only"]
@@ -251,18 +251,18 @@ class MPUnitsConan(ConanFile):
     def requirements(self):
         if not self.options.freestanding:
             if self.options.contracts == "gsl-lite":
-                self.requires("gsl-lite/1.0.1", transitive_headers=True)
+                self.requires("gsl-lite/1.1.0", transitive_headers=True)
             elif self.options.contracts == "ms-gsl":
-                self.requires("ms-gsl/4.2.0", transitive_headers=True)
+                self.requires("ms-gsl/5.0.1", transitive_headers=True)
             if not self.options.std_format:
-                self.requires("fmt/12.2.0", transitive_headers=True)
+                self.requires("fmt/12.2.1", transitive_headers=True)
 
     def build_requirements(self):
         self.tool_requires(f"cmake/[>=4.4.0 {self._cmake_upper_bound}]")
         if self.options.freestanding:
             return
         if self._build_all:
-            self.test_requires("catch2/3.11.0")
+            self.test_requires("catch2/3.16.1")
         # Make the linear algebra libraries available in the BUILD context
         # A consumer that later uses an integration pulls its library in via
         # `find_package(mp-units-integrations-<lib>)`, not via mp-units itself.
