@@ -176,6 +176,7 @@ This page documents the version history and changes for the **mp-units** library
   is in the unit of its value, as in every CODATA header
 - perf: `+`, `-`, `%`, and comparisons read an operand by reference when no conversion is
   needed (#837)
+- perf: `unit * unit` and `unit / unit` no longer compute a quantity specification
 - (!) fix: truncating conversions by an irrational factor round negative values toward zero
 - (!) fix: `non_si::dalton` uses the CODATA 2022 value, as the SI Brochure does
 - (!) fix: `exp()` of a dimensionless quantity uses its value in `one`
