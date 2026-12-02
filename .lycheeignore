@@ -1,0 +1,21 @@
+# GitHub returns 404 for unauthenticated requests to /stargazers
+^https://github\.com/mpusz/mp-units/stargazers$
+
+# Unreleased v2.6.0 tag referenced by draft/upcoming docs; remove once v2.6.0 is published
+^https://github\.com/mpusz/mp-units/releases/tag/v2\.6\.0$
+
+# Historical changelog credits in CHANGELOG.md (symlinked as docs/release_notes.md on Linux);
+# the GitHub account JohelEGP/johelegp currently returns 404
+^https://github\.com/(JohelEGP|johelegp)$
+
+# cppreference.com blocks automated requests from CI runners with HTTP 403 Forbidden
+^https://en\.cppreference\.com/
+
+# iso.org blocks automated requests from CI runners with HTTP 403 Forbidden
+^https://www\.iso\.org/
+
+# isocpp.org blocks automated requests from CI runners with HTTP 403 Forbidden
+^https://isocpp\.org/
+
+# api.star-history.com blocks automated requests from CI runners with HTTP 403 Forbidden
+^https://api\.star-history\.com/
