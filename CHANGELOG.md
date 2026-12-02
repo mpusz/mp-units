@@ -206,6 +206,7 @@ This page documents the version history and changes for the **mp-units** library
 - fix: `get_dimension()` and `get_kind()` normalized for three or more factors
 - fix: `pow()` reduces its exponent and accepts negative exponents
 - fix: `pow()` computes an odd root of a negative value instead of returning a NaN
+- (!) feat: `sqrt()` and an even root in `pow()` require a non-negative argument
 - fix: the displacement between point origins keeps a named unit
 - fix: a point converts to another origin of its absolute point origin only when its delta
   from that origin converts

@@ -819,7 +819,8 @@ TEST_CASE("'abs()' and 'sqrt()' postconditions accept what they must", "[math][n
 
   SECTION("a NaN propagates through sqrt") { REQUIRE(isnan(sqrt(nan * isq::area[m2]))); }
 
-  SECTION("sqrt of a negative gives a NaN rather than a violation") { REQUIRE(isnan(sqrt(-4.0 * isq::area[m2]))); }
+  // a negative argument violates the precondition, which reads `!(v < 0)`, so a NaN passes
+  SECTION("a NaN propagates through an even root") { REQUIRE(isnan(pow<1, 2>(nan * isq::area[m2]))); }
 
   // The predicate is made total through `detail::value_is_non_negative` rather than guarded at the
   // call site, because a declaration contract cannot be wrapped in `if constexpr`. A complex
