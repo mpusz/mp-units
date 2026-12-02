@@ -95,7 +95,7 @@ modules build, the matching `mp_units.integrations.<lib>` module:
 
 | C++ Module                    | CMake Target                   | Third-party library                            |
 |-------------------------------|--------------------------------|------------------------------------------------|
-| `mp_units.integrations.eigen` | `mp-units::integrations-eigen` | [Eigen](https://eigen.tuxfamily.org)           |
+| `mp_units.integrations.eigen` | `mp-units::integrations-eigen` | [Eigen](https://libeigen.gitlab.io)           |
 | `mp_units.integrations.glm`   | `mp-units::integrations-glm`   | [GLM](https://github.com/g-truc/glm)           |
 | `mp_units.integrations.blaze` | `mp-units::integrations-blaze` | [Blaze](https://bitbucket.org/blaze-lib/blaze) |
 
@@ -188,7 +188,7 @@ is unavailable) and has a [module counterpart](#modules) (`mp_units.integrations
 Currently these adapt linear algebra libraries, letting their vector and matrix types be
 used directly as quantity representations:
 
-- `mp-units/integrations/eigen.h` integrates [Eigen](https://eigen.tuxfamily.org),
+- `mp-units/integrations/eigen.h` integrates [Eigen](https://libeigen.gitlab.io),
 - `mp-units/integrations/glm.h` integrates [GLM](https://github.com/g-truc/glm),
 - `mp-units/integrations/blaze.h` integrates [Blaze](https://bitbucket.org/blaze-lib/blaze).
 
