@@ -114,7 +114,8 @@ template<auto R, typename Rep>
  *
  * The numerical value is computed with a floating-point exponent, also for an integral
  * representation type, and the result is converted back to `Rep`. An odd root of a negative
- * value is real, so `pow<1, 3>(-8. * m3)` is `-2 m`, and `pow<2, 3>(-8. * m3)` is `4 m²`.
+ * value is real, so `pow<1, 3>(-8. * m3)` is `-2 m`, and `pow<2, 3>(-8. * m3)` is `4 m²`. An even
+ * root of a negative value, such as `pow<1, 2>`, has no real value and violates the precondition.
  *
  * @param q the base
  * @return `q` raised to the `Num/Den` power
@@ -136,9 +137,12 @@ template<std::intmax_t Num, std::intmax_t Den = 1, auto R, typename Rep>
                ;
   }
 [[nodiscard]] constexpr quantity<pow<Num, Den>(R), Rep> pow(const quantity<R, Rep>& q) noexcept
-  MP_UNITS_POST(r : !(Num % Den == 0 && (Num / Den) % 2 == 0) ||
-                detail::value_is_non_negative(r.numerical_value_ref_in(r.unit)))
+  MP_UNITS_PRE(detail::ratio{Num, Den}.den % 2 != 0 || detail::value_is_non_negative(q.numerical_value_ref_in(q.unit)))
+    MP_UNITS_POST(r : !(Num % Den == 0 && (Num / Den) % 2 == 0) ||
+                  detail::value_is_non_negative(r.numerical_value_ref_in(r.unit)))
 {
+  MP_UNITS_EXPECTS(
+    (detail::ratio{Num, Den}.den % 2 != 0 || detail::value_is_non_negative(q.numerical_value_ref_in(q.unit))));
   if constexpr (Num == 0) {
     return {representation_values<Rep>::one(), pow<0>(R)};
   } else if constexpr (Num == Den) {
@@ -183,6 +187,9 @@ template<std::intmax_t Num, std::intmax_t Den = 1, auto R, typename Rep>
  * quantity fall_time = sqrt(2 * height / gravity);  // ≈ 2.02 s
  * @endcode
  *
+ * A negative radicand has no real square root and violates the precondition. A NaN passes, so it
+ * propagates as it does through `std::sqrt`.
+ *
  * @param q the radicand
  * @return The square root of `q`
  *
@@ -196,8 +203,10 @@ template<auto R, typename Rep>
            || requires(Rep v) { std::sqrt(v); }
 #endif
 [[nodiscard]] constexpr quantity<sqrt(R), Rep> sqrt(const quantity<R, Rep>& q) noexcept
-  MP_UNITS_POST(r : detail::value_is_non_negative(r.numerical_value_ref_in(r.unit)))
+  MP_UNITS_PRE(detail::value_is_non_negative(q.numerical_value_ref_in(q.unit)))
+    MP_UNITS_POST(r : detail::value_is_non_negative(r.numerical_value_ref_in(r.unit)))
 {
+  MP_UNITS_EXPECTS(detail::value_is_non_negative(q.numerical_value_ref_in(q.unit)));
 #if MP_UNITS_HOSTED
   using std::sqrt;
 #endif
