@@ -498,7 +498,7 @@ This page documents the version history and changes for the **mp-units** library
 - docs: examples reworked
 - docs: "Cheat Sheet" added
 - docs: "Auto-scaling of a quantity" chapter added
-- docs(ref): document most of `mp_units.core` (thanks [@JohelEGP](https://github.com/JohelEGP))
+- docs(ref): document most of `mp_units.core` (thanks @JohelEGP)
 - build: `CheckCacheVarValues` CMake module file added
 - build: `MP_UNITS_DEV_TIME_TRACE` CMake option added
 - build: `MP_UNITS_API_NO_CRTP` removed from `test_package` CMake
@@ -746,7 +746,7 @@ This page documents the version history and changes for the **mp-units** library
 - docs: St. Louis 2024 report added
 - docs: "Radians and degrees support" added
 - docs: Rework of "Getting Started" section
-- docs: "API Reference" support added (thanks [@JohelEGP](https://github.com/JohelEGP))
+- docs: "API Reference" support added (thanks @JohelEGP)
 - docs: "Generating API reference" chapter added
 - docs: minor formatting and spelling improvements to the "CONTRIBUTING.md"
 - docs: "Unit symbols" chapter added
@@ -761,7 +761,7 @@ This page documents the version history and changes for the **mp-units** library
 
 ### 2.2.0 <small>June 14, 2024</small> { id="2.2.0" }
 
-- (!) feat: C++ modules support added by [@JohelEGP](https://github.com/JohelEGP)
+- (!) feat: C++ modules support added by @JohelEGP
 - (!) feat: New formatting specification implemented
 - (!) feat: `has_unit_symbol` support removed
 - (!) feat: ABI concerns resolved with introduction of u8 strings for symbols
@@ -1055,8 +1055,8 @@ This page documents the version history and changes for the **mp-units** library
 - refactor: quantity (kind) point updated to reflect latest changes to `quantity`
 - refactor: basic concepts, `quantity` and `quantity_cast` refactored
 - refactor: `abs()` definition refactored to be more explicit about the return type
-- feat: quantity (point) kind support added (thanks [@johelegp](https://github.com/johelegp))
-- feat: quantity references support added (thanks [@johelegp](https://github.com/johelegp))
+- feat: quantity (point) kind support added (thanks @johelegp)
+- feat: quantity references support added (thanks @johelegp)
 - feat: quantity aliases support added
 - feat: interoperability with `std::chrono::duration` and other units libraries
 - feat: CTAD for dimensionless quantity added
@@ -1101,7 +1101,7 @@ This page documents the version history and changes for the **mp-units** library
 
 ### 0.6.0 <small>September 13, 2020</small> { id="0.6.0" }
 
-- feat: `quantity_point` support added (thanks [@johelegp](https://github.com/johelegp))
+- feat: `quantity_point` support added (thanks @johelegp)
 - feat: Added angle as SI base dimension (thanks [@kwikius](https://github.com/kwikius))
 - feat: `si::angular_velocity` support added (thanks [@mikeford3](https://github.com/mikeford3))
 - feat: FPS system added (thanks [@mikeford3](https://github.com/mikeford3))

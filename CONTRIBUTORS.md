@@ -7,11 +7,14 @@ design, reporting the bug that exposed a flaw, or improving the documentation.
 
 - **[Mateusz Pusz](https://github.com/mpusz)** - Creator and project lead. Core library
   design, and the C++ standardization effort behind it.
-- **[Johel Ernesto Guerrero Peña](https://github.com/JohelEGP)** - Core maintainer. API
-  design, code review, and the API Reference.
 - **[Chip Hogg](https://github.com/chiphogg)** - Core maintainer. Unit magnitudes,
   compile-time arithmetic, and bringing proven ideas from the
   [Au library](https://aurora-opensource.github.io/au).
+
+## Former Maintainers
+
+- **Johel Ernesto Guerrero Peña** - Core maintainer. API design, code review, and the API
+  Reference.
 
 ## Notable Contributions
 

@@ -30,7 +30,8 @@ DEFAULT_REPO = "mpusz/mp-units"
 CONTRIBUTORS_FILE = Path("CONTRIBUTORS.md")
 CHANGELOG_FILE = Path("CHANGELOG.md")
 
-# Listed by hand in the "Core Team" section, so kept out of the generated list
+# Listed by hand in the "Core Team" and "Former Maintainers" sections, so kept out of the
+# generated list
 CORE_TEAM = {"mpusz", "johelegp", "chiphogg"}
 
 # GitHub matches a commit to an account through the e-mail address the commit carries.
