@@ -129,7 +129,7 @@ class MPUnitsConan(ConanFile):
                 "min_cppstd": "23",
                 "compiler": {
                     "gcc": "15",
-                    "clang": "18",
+                    "clang": "20",
                     "apple-clang": "",
                     "msvc": "195",
                 },
@@ -208,19 +208,6 @@ class MPUnitsConan(ConanFile):
         return bool(self.conf.get("user.mp-units.build:all", default=False))
 
     @property
-    def _cmake_upper_bound(self):
-        # CMake 4.5 breaks linking `import std;` with Clang 18 (cmake/cmake#28352, see
-        # `import-std-setup.cmake`)
-        compiler = self.settings.compiler
-        if (
-            self.options.get_safe("import_std")
-            and compiler == "clang"
-            and Version(compiler.version) < 19
-        ):
-            return "<4.5"
-        return "<5"
-
-    @property
     def _run_clang_tidy(self):
         return bool(self.conf.get("user.mp-units.analyze:clang-tidy", default=False))
 
@@ -258,7 +245,7 @@ class MPUnitsConan(ConanFile):
                 self.requires("fmt/12.2.1", transitive_headers=True)
 
     def build_requirements(self):
-        self.tool_requires(f"cmake/[>=4.4.0 {self._cmake_upper_bound}]")
+        self.tool_requires("cmake/[>=4.4.0 <5]")
         if self.options.freestanding:
             return
         if self._build_all:
@@ -287,6 +274,8 @@ class MPUnitsConan(ConanFile):
         for key, value in self._option_feature_map.items():
             if self.options.get_safe(key) == True:
                 self._check_feature_supported(key, value)
+        if self.options.import_std:
+            self._check_feature_supported("import_std", "import_std")
         if self.options.contracts == "std":
             self._check_feature_supported("contracts", "std_contracts")
         # third-party contract libraries require a hosted implementation; C++26 contracts
@@ -461,10 +450,6 @@ class MPUnitsConan(ConanFile):
             # handle import std
             if self.options.import_std:
                 self.cpp_info.components["core"].defines.append("MP_UNITS_IMPORT_STD")
-                if compiler == "clang" and Version(compiler.version) < 19:
-                    self.cpp_info.components["core"].cxxflags.append(
-                        "-Wno-deprecated-declarations"
-                    )
                 # Ship the import-std-setup.cmake snippet that escalates the
                 # compiler-specific flags needed for `import std;` to project-wide
                 # compile options, so CMake's implicit std module BMI is built

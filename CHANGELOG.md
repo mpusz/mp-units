@@ -268,7 +268,8 @@ This page documents the version history and changes for the **mp-units** library
 - build: Apple Clang 21 supported
 - (!) build: `MP_UNITS_BUILD_IMPORT_STD` CMake option replaces `CMAKE_CXX_MODULE_STD` to enable
   `import std;`
-- build: CMake 4.5 supported (except `import std;` with Clang 18)
+- build: CMake 4.5 supported
+- (!) build: `import std;` requires Clang 20 (CMake 4.5 doesn't support Clang 18)
 - build: deprecation comments added to CMake file for `format.h` and `ostream.h`
 - build: Conan dependencies updated to Catch2 3.16.1, {fmt} 12.2.1, GLM 1.0.3,
   gsl-lite 1.1.0, and MS GSL 5.0.1

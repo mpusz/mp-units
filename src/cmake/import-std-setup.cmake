@@ -51,14 +51,6 @@ else()
             "`import std;` is not available for this toolchain: ${CMAKE_CXX_COMPILER_IMPORT_STD_ERROR_MESSAGE}"
         )
     endif()
-    # CMake 4.5 builds only the BMI of the `std` module with Clang, never its object file.
-    # Clang 18 still calls the module initializer of every imported module, so the link
-    # fails with "undefined reference to `initializer for module std'". Clang 19 and later
-    # omit the call for a module that initializes nothing.
-    # https://gitlab.kitware.com/cmake/cmake/-/issues/28352
-    if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS "19")
-        message(FATAL_ERROR "`import std;` with Clang ${CMAKE_CXX_COMPILER_VERSION} needs CMake older than 4.5")
-    endif()
 endif()
 
 if(MSVC)

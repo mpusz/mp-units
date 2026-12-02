@@ -148,6 +148,11 @@ if(MP_UNITS_BUILD_IMPORT_STD)
     if(NOT CMAKE_CXX_STANDARD OR CMAKE_CXX_STANDARD LESS 23)
         message(FATAL_ERROR "`import std;` requires at least C++23")
     endif()
+    # CMake supports `import std;` only with Clang 19 and later (cmake/cmake#28352), and mp-units
+    # doesn't support Clang 19
+    if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS "20")
+        message(FATAL_ERROR "`import std;` requires at least Clang 20")
+    endif()
     include(import-std-setup)
 endif()
 
