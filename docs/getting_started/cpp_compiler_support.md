@@ -92,7 +92,7 @@ a specific C++ feature:
   `import std;` instead of the "old-style" header includes.
 - Related build options:
     - Conan: [import_std](installation_and_usage.md#import_std)
-    - CMake: [CMAKE_CXX_MODULE_STD](https://cmake.org/cmake/help/latest/variable/CMAKE_CXX_MODULE_STD.html)
+    - CMake: [CMAKE_CXX_MODULE_STD](https://cmake.org/cmake/help/v4.4/variable/CMAKE_CXX_MODULE_STD.html)
 
 
 ## Explicit `this` parameter
