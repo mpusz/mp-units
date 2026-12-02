@@ -834,7 +834,7 @@ class SystemsParser:
                 if (
                     third_param
                     and third_param not in ("subkind", "is_kind")
-                    and third_param != "non_negative"
+                    and third_param not in ("non_negative", "possibly_negative")
                     and not third_param.startswith(
                         (
                             "quantity_character::",
@@ -854,7 +854,7 @@ class SystemsParser:
                 if (
                     third_param
                     and third_param not in ("subkind", "is_kind")
-                    and third_param != "non_negative"
+                    and third_param not in ("non_negative", "possibly_negative")
                     and not third_param.startswith(
                         (
                             "quantity_character::",
