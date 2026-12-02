@@ -90,7 +90,7 @@ inline constexpr auto kilojoule = kilo<joule>;
 // physical constant units
 inline constexpr struct standard_gravity_ final : named_constant<symbol_text{u8"g₀", "g_0"}, mag_ratio<980'665, 100'000> * metre / square(second)> {} standard_gravity;
 inline constexpr struct speed_of_light_in_vacuum_ final : named_constant<"c", mag<299'792'458> * metre / second> {} speed_of_light_in_vacuum;
-inline constexpr struct helion_g_factor final : named_constant<symbol_text{u8"𝘨ₕ", "g_h"}, mag<-ratio{4'255'250'615, 1'000'000'000}> * one> {} helion_g_factor;
+inline constexpr struct helion_g_factor final : named_constant<symbol_text{u8"𝘨ₕ", "g_h"}, -mag_ratio<4'255'250'615, 1'000'000'000> * one> {} helion_g_factor;
 
 // clang-format on
 
@@ -374,7 +374,7 @@ static_assert(is_of_type<get_canonical_unit(standard_gravity / speed_of_light_in
 // negative named constant
 static_assert(Unit<decltype(helion_g_factor)>);
 static_assert(!PrefixableUnit<decltype(helion_g_factor)>);
-static_assert(get_canonical_unit(helion_g_factor).mag == mag<-ratio{4'255'250'615, 1'000'000'000}>);
+static_assert(get_canonical_unit(helion_g_factor).mag == -mag_ratio<4'255'250'615, 1'000'000'000>);
 
 // named units require a positive canonical magnitude (only named constants may be negative)
 // object construction forces the class template to be complete, so constraint failure on every
@@ -386,7 +386,7 @@ static_assert(valid_named_unit<metre / second>);
 static_assert(valid_named_unit<mag<-1> * helion_g_factor>);  // two sign flips cancel
 static_assert(valid_named_unit<square(helion_g_factor)>);    // even power is positive
 static_assert(!valid_named_unit<mag<-1> * metre>);
-static_assert(!valid_named_unit<mag<-ratio{1, 2}> * metre>);
+static_assert(!valid_named_unit<-mag_ratio<1, 2> * metre>);
 static_assert(!valid_named_unit<helion_g_factor * metre>);
 static_assert(!valid_named_unit<one / helion_g_factor>);   // negative denominator flips the sign
 static_assert(!valid_named_unit<cubic(helion_g_factor)>);  // odd power stays negative
