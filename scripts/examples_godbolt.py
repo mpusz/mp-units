@@ -39,6 +39,13 @@ COMPILER = "clang2310"
 COMPILER_NAME = "x86-64 clang 23.1.0"
 OPTIONS = "-std=c++23 -stdlib=libc++ -O0 -Wall -Wextra -Wpedantic"
 
+# Compiler Explorer libraries an example needs besides mp-units, as (id, version) pairs. Use a released
+# version, which stays put, not `trunk`. `linear_algebra` picks the first backend it finds, so Eigen alone
+# is enough to show a third-party library; without one it falls back to `cartesian_vector`.
+EXTRA_LIBS = {
+    "linear_algebra": (("eigen", "501"),),
+}
+
 # What survives of a Rison string in the URL: `!` and `'` are Rison's own escapes and are kept literal.
 _SAFE = "-_.~/:,()!'"
 
@@ -47,7 +54,7 @@ def _rison(value: str) -> str:
     return value.replace("!", "!!").replace("'", "!'")
 
 
-def godbolt_url(source: str) -> str:
+def godbolt_url(source: str, extra_libs: tuple[tuple[str, str], ...] = ()) -> str:
     """Compiler Explorer link with the layout the maintainers use: editor on the left, compiler and
     the Output pane (the program's output, wrapped) stacked on the right.
 
@@ -55,6 +62,9 @@ def godbolt_url(source: str) -> str:
     """
     code = quote_plus(_rison(source), safe=_SAFE)
     flags = quote_plus(_rison(OPTIONS), safe=_SAFE)
+    libs = ",".join(
+        f"(name:{name},ver:{ver})" for name, ver in [("mp-units", "trunk"), *extra_libs]
+    )
     # Booleans are Rison `!t` / `!f`. The `'0'` / `'1'` strings of older share links read as truthy here,
     # which switched the assembly to binary mode and left the program unexecuted.
     filters = (
@@ -69,7 +79,9 @@ def godbolt_url(source: str) -> str:
         + ",filters:("
         + filters
         + "),"
-        "flagsViewOpen:!f,fontScale:14,fontUsePx:!t,j:1,lang:c%2B%2B,libs:!((name:mp-units,ver:trunk)),"
+        "flagsViewOpen:!f,fontScale:14,fontUsePx:!t,j:1,lang:c%2B%2B,libs:!("
+        + libs
+        + "),"
         f"options:'{flags}',overrides:!(),selection:(endColumn:1,endLineNumber:1,positionColumn:1,"
         "positionLineNumber:1,selectionStartColumn:1,selectionStartLineNumber:1,startColumn:1,"
         "startLineNumber:1),source:1),l:'5',n:'0',o:'"
@@ -103,7 +115,8 @@ def on_page_markdown(markdown, page, config, files):
     source = LEADING_COMMENT.sub(
         "", example.read_text(encoding="utf-8").replace("\r\n", "\n"), count=1
     )
+    url = godbolt_url(source, EXTRA_LIBS.get(example.stem, ()))
     return BUTTON.sub(
-        lambda m: f"[Try it live on Compiler Explorer]({godbolt_url(source)}){m.group(1)}",
+        lambda m: f"[Try it live on Compiler Explorer]({url}){m.group(1)}",
         markdown,
     )

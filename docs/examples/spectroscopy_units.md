@@ -12,8 +12,7 @@ tags:
 
 # Spectroscopy Unit Conversions with Physical Constants
 
-<!-- TODO Timeout on CE -->
-<!-- [Try it live on Compiler Explorer](https://godbolt.org/z/MvG9MKbY7){ .md-button } -->
+[Try it live on Compiler Explorer](godbolt){ .md-button }
 
 ## Overview
 

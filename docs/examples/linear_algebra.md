@@ -12,6 +12,8 @@ tags:
 
 # Using a Linear Algebra Library as the Representation
 
+[Try it live on Compiler Explorer](godbolt){ .md-button }
+
 ## Overview
 
 This example shows how a linear algebra library can be used **directly** as the
