@@ -124,9 +124,6 @@ If you obtain them differently you may need to adjust some CMake files.
         in the CMake repository for the value. _test_package/conanfile.py_ in the
         mp-units repository is a working reference for Conan consumers.
 
-        CMake 4.5 does not build the object file of the `std` module for Clang, and a
-        program built with Clang 18 needs it to link. Clang 18 needs an older CMake.
-
         On the mp-units side, **mp-units ships an `import-std-setup.cmake` snippet** that
         is automatically included by `find_package(mp-units)` (both Conan-generated and
         bundled config paths). It applies the compiler-specific compile options the

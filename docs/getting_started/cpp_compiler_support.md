@@ -18,7 +18,7 @@ a specific C++ feature:
 | **Minimum support**           |     20      | 12+  | 16+ && !19 && !22 |  15+ && !17.0  | 19.5+ |
 | **`std::format`**             |     20      | 13+  |        17+        |      16+       | 19.5+ |
 | **C++ modules**               |     20      | None |        17+        |      None      | None  |
-| **`import std;`**             |     23      | 15+  |        18+        |      None      | 19.5+ |
+| **`import std;`**             |     23      | 15+  |        20+        |      None      | 19.5+ |
 | **Explicit `this` parameter** |     23      | 14+  |        18+        |      17+       | 19.5+ |
 | **Contracts**                 |     26      | 16+  |       None        |      None      | None  |
 
@@ -93,8 +93,8 @@ a specific C++ feature:
 - Related build options:
     - Conan: [import_std](installation_and_usage.md#import_std)
     - CMake: [MP_UNITS_BUILD_IMPORT_STD](installation_and_usage.md#MP_UNITS_BUILD_IMPORT_STD)
-- CMake 4.5 does not build the object file of the `std` module for Clang, and a program
-  built with Clang 18 needs it to link. Clang 18 needs an older CMake.
+- CMake supports `import std;` only with Clang 19 and later, and mp-units doesn't support
+  Clang 19.
 
 
 ## Explicit `this` parameter
