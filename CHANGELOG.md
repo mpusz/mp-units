@@ -256,6 +256,9 @@ This page documents the version history and changes for the **mp-units** library
 - (!) build: MSVC 19.50 or newer required
 - build: Clang 22 not supported
 - build: Apple Clang 21 supported
+- (!) build: `MP_UNITS_BUILD_IMPORT_STD` CMake option replaces `CMAKE_CXX_MODULE_STD` to enable
+  `import std;`
+- build: CMake 4.5 supported (except `import std;` with Clang 18)
 - build: deprecation comments added to CMake file for `format.h` and `ostream.h`
 - ci: CI build matrix generated dynamically from a Python script
   (#767, based on original work by [@burnpanck](https://github.com/burnpanck) in #637)

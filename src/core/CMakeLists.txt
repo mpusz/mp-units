@@ -171,7 +171,7 @@ if(MP_UNITS_BUILD_CXX_MODULES)
     endif()
 endif()
 
-if(CMAKE_CXX_MODULE_STD)
+if(MP_UNITS_BUILD_IMPORT_STD)
     target_compile_definitions(mp-units-core ${MP_UNITS_TARGET_SCOPE} MP_UNITS_IMPORT_STD)
     # https://github.com/llvm/llvm-project/issues/75057
     if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 19)

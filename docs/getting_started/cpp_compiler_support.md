@@ -92,7 +92,9 @@ a specific C++ feature:
   `import std;` instead of the "old-style" header includes.
 - Related build options:
     - Conan: [import_std](installation_and_usage.md#import_std)
-    - CMake: [CMAKE_CXX_MODULE_STD](https://cmake.org/cmake/help/v4.4/variable/CMAKE_CXX_MODULE_STD.html)
+    - CMake: [MP_UNITS_BUILD_IMPORT_STD](installation_and_usage.md#MP_UNITS_BUILD_IMPORT_STD)
+- CMake 4.5 does not build the object file of the `std` module for Clang, and a program
+  built with Clang 18 needs it to link. Clang 18 needs an older CMake.
 
 
 ## Explicit `this` parameter

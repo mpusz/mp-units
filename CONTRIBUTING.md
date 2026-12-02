@@ -122,7 +122,7 @@ you pass them yourself with `-D`. Each Conan option below links to its descripti
 |---------------------------------------|---------------------------------------------------------------|
 | `compiler.cppstd` setting             | [`CMAKE_CXX_STANDARD`][v cxx standard]                        |
 | [`cxx_modules`][c modules]            | [`MP_UNITS_BUILD_CXX_MODULES=ON`][m modules], [`CMAKE_CXX_SCAN_FOR_MODULES=ON`][v scan] |
-| [`import_std`][c import std]          | [`CMAKE_CXX_SCAN_FOR_MODULES=ON`][v scan], [`CMAKE_CXX_MODULE_STD=ON`][cmake experimental], [`CMAKE_EXPERIMENTAL_CXX_IMPORT_STD=<UUID>`][cmake experimental] |
+| [`import_std`][c import std]          | [`MP_UNITS_BUILD_IMPORT_STD=ON`][m import std], [`CMAKE_CXX_SCAN_FOR_MODULES=ON`][v scan], and before CMake 4.5 [`CMAKE_CXX_MODULE_STD=ON`][cmake experimental], [`CMAKE_EXPERIMENTAL_CXX_IMPORT_STD=<UUID>`][cmake experimental] |
 | [`std_format`][c std format]          | [`MP_UNITS_API_STD_FORMAT`][m std format]                     |
 | [`no_crtp`][c no crtp]                | [`MP_UNITS_API_NO_CRTP`][m no crtp]                           |
 | [`contracts`][c contracts]            | [`MP_UNITS_API_CONTRACTS`][m contracts]                       |
@@ -138,6 +138,7 @@ you pass them yourself with `-D`. Each Conan option below links to its descripti
 [c freestanding]: https://mpusz.github.io/mp-units/latest/getting_started/installation_and_usage/#freestanding
 [c integrations]: https://mpusz.github.io/mp-units/latest/getting_started/installation_and_usage/#integration_eigen-integration_glm-integration_blaze
 [m modules]: https://mpusz.github.io/mp-units/latest/getting_started/installation_and_usage/#MP_UNITS_BUILD_CXX_MODULES
+[m import std]: https://mpusz.github.io/mp-units/latest/getting_started/installation_and_usage/#MP_UNITS_BUILD_IMPORT_STD
 [m std format]: https://mpusz.github.io/mp-units/latest/getting_started/installation_and_usage/#MP_UNITS_API_STD_FORMAT
 [m no crtp]: https://mpusz.github.io/mp-units/latest/getting_started/installation_and_usage/#MP_UNITS_API_NO_CRTP
 [m contracts]: https://mpusz.github.io/mp-units/latest/getting_started/installation_and_usage/#MP_UNITS_API_CONTRACTS
@@ -149,10 +150,11 @@ you pass them yourself with `-D`. Each Conan option below links to its descripti
 [v werror]: https://cmake.org/cmake/help/latest/variable/CMAKE_COMPILE_WARNING_AS_ERROR.html
 [v compile commands]: https://cmake.org/cmake/help/latest/variable/CMAKE_EXPORT_COMPILE_COMMANDS.html
 [v verify headers]: https://cmake.org/cmake/help/latest/variable/CMAKE_VERIFY_INTERFACE_HEADER_SETS.html
-[cmake experimental]: https://github.com/Kitware/CMake/blob/master/Help/dev/experimental.rst
+[cmake experimental]: https://github.com/Kitware/CMake/blob/v4.4.0/Help/dev/experimental.rst
 
 `<UUID>` is the value that enables `import std` in your CMake version, listed in
 CMake's [experimental features][cmake experimental]; it changes between CMake releases.
+CMake 4.5 made `import std` a regular feature and needs neither variable.
 
 The library's own variables are described in [CMake options][all cmake options], and the
 options for developer tools, such as clang-tidy, in

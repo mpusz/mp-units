@@ -26,6 +26,7 @@ from conan import ConanFile
 from conan.errors import ConanException
 from conan.tools.build import can_run
 from conan.tools.cmake import CMake, CMakeToolchain, cmake_layout
+from conan.tools.scm import Version
 
 
 class TestPackageConan(ConanFile):
@@ -41,8 +42,14 @@ class TestPackageConan(ConanFile):
             self.requires(ref)
 
     def build_requirements(self):
-        # CMake 4.5.0 breaks `import std` and the C++ module std targets with Clang; lift the pin once CMake fixes it
-        self.tool_requires("cmake/[>=4.4.0 <4.5]")
+        # CMake 4.5 breaks linking `import std;` with Clang 18 (cmake/cmake#28352, see
+        # `import-std-setup.cmake`). The options of the tested package are not known yet, so pin
+        # it for every Clang 18 build.
+        compiler = self.settings.compiler
+        if compiler == "clang" and Version(compiler.version) < 19:
+            self.tool_requires("cmake/[>=4.4.0 <4.5]")
+        else:
+            self.tool_requires("cmake/[>=4.4.0 <5]")
 
     def layout(self):
         cmake_layout(self)
@@ -62,9 +69,10 @@ class TestPackageConan(ConanFile):
             tc.cache_variables["CMAKE_CONFIGURATION_TYPES"] = str(
                 self.settings.build_type
             )
-        if opt.import_std:
+        tc.cache_variables["MP_UNITS_BUILD_IMPORT_STD"] = opt.import_std
+        if opt.import_std and self.dependencies.build["cmake"].ref.version < "4.5":
+            # `import std;` is experimental before CMake 4.5 (see `Help/dev/experimental.rst`)
             tc.cache_variables["CMAKE_CXX_MODULE_STD"] = True
-            # Current experimental support according to `Help/dev/experimental.rst`
             tc.cache_variables["CMAKE_EXPERIMENTAL_CXX_IMPORT_STD"] = (
                 "f35a9ac6-8463-4d38-8eec-5d6008153e7d"
             )

@@ -24,6 +24,7 @@ cmake_minimum_required(VERSION 3.30.5)
 project(test_package LANGUAGES CXX)
 
 message(STATUS "MP_UNITS_BUILD_CXX_MODULES: ${MP_UNITS_BUILD_CXX_MODULES}")
+message(STATUS "MP_UNITS_BUILD_IMPORT_STD: ${MP_UNITS_BUILD_IMPORT_STD}")
 
 find_package(mp-units REQUIRED)
 
@@ -44,7 +45,7 @@ else()
 endif()
 
 add_executable(test_package-headers test_package.cpp)
-target_compile_features(test_package-headers PRIVATE $<IF:$<BOOL:${CMAKE_CXX_MODULE_STD}>,cxx_std_23,cxx_std_20>)
+target_compile_features(test_package-headers PRIVATE $<IF:$<BOOL:${MP_UNITS_BUILD_IMPORT_STD}>,cxx_std_23,cxx_std_20>)
 target_link_libraries(test_package-headers PRIVATE mp-units::mp-units)
 
 # Module-mode consumer (`import mp_units;`). Only built with a single active configuration: under an
@@ -52,7 +53,7 @@ target_link_libraries(test_package-headers PRIVATE mp-units::mp-units)
 # duplicate of `test_package-headers`.
 if(MP_UNITS_BUILD_CXX_MODULES AND mp_units_single_config)
     add_executable(test_package test_package.cpp)
-    target_compile_features(test_package PRIVATE $<IF:$<BOOL:${CMAKE_CXX_MODULE_STD}>,cxx_std_23,cxx_std_20>)
+    target_compile_features(test_package PRIVATE $<IF:$<BOOL:${MP_UNITS_BUILD_IMPORT_STD}>,cxx_std_23,cxx_std_20>)
     target_compile_definitions(test_package PRIVATE MP_UNITS_MODULES)
     target_link_libraries(test_package PRIVATE mp-units::mp-units)
 endif()
@@ -78,7 +79,7 @@ function(add_integration_test_package backend dependency)
     add_executable(test_package_integration-${backend}-headers test_package_integration.cpp)
     target_compile_features(
         test_package_integration-${backend}-headers
-        PRIVATE $<IF:$<BOOL:${CMAKE_CXX_MODULE_STD}>,cxx_std_23,cxx_std_20>
+        PRIVATE $<IF:$<BOOL:${MP_UNITS_BUILD_IMPORT_STD}>,cxx_std_23,cxx_std_20>
     )
     target_link_libraries(
         test_package_integration-${backend}-headers
@@ -91,7 +92,7 @@ function(add_integration_test_package backend dependency)
             add_executable(test_package_integration-${backend} test_package_integration.cpp)
             target_compile_features(
                 test_package_integration-${backend}
-                PRIVATE $<IF:$<BOOL:${CMAKE_CXX_MODULE_STD}>,cxx_std_23,cxx_std_20>
+                PRIVATE $<IF:$<BOOL:${MP_UNITS_BUILD_IMPORT_STD}>,cxx_std_23,cxx_std_20>
             )
             target_compile_definitions(test_package_integration-${backend} PRIVATE MP_UNITS_MODULES)
             target_link_libraries(
