@@ -19,7 +19,7 @@ For background on the concepts used here, see:
 
 !!! info "The examples use Eigen"
 
-    The snippets below use [Eigen](https://eigen.tuxfamily.org) through
+    The snippets below use [Eigen](https://libeigen.gitlab.io) through
     `#include <mp-units/integrations/eigen.h>`, the common choice in robotics and rigid-body
     dynamics. The technique is backend-agnostic: it works the same with Blaze or the built-in
     `cartesian_vector` / `cartesian_tensor`.
