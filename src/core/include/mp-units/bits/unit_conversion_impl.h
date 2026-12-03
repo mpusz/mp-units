@@ -30,10 +30,10 @@
 #include <mp-units/ext/type_name.h>
 #include <mp-units/ext/type_traits.h>
 #include <mp-units/framework/customization_points.h>
+#include <mp-units/framework/measured_constants.h>
 #include <mp-units/framework/symbol_text.h>
 #include <mp-units/framework/symbolic_expression.h>
 #include <mp-units/framework/unit_concepts.h>
-#include <mp-units/framework/unit_definitions.h>
 #include <mp-units/framework/unit_magnitude.h>
 
 #ifndef MP_UNITS_IN_MODULE_INTERFACE
