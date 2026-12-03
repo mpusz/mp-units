@@ -59,9 +59,11 @@ jobs:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-24.04
     env:
-      CC: gcc-14
-      CXX: g++-14
-      # float-cast-overflow isn't a part of `undefined` in GCC
+      # Not GCC: with -fsanitize=undefined it rejects a comparison of two variable template addresses
+      # in a constant expression, which the magnitudes rely on
+      CC: clang-18
+      CXX: clang++-18
+      # float-cast-overflow isn't a part of `undefined`
       SANITIZER_FLAGS: '["-fsanitize=address,undefined,float-cast-overflow","-fno-sanitize-recover=all","-fno-omit-frame-pointer"]'
     steps:
       - uses: actions/checkout@v5
