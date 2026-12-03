@@ -87,6 +87,8 @@ jobs:
                           -c "tools.build:exelinkflags=${SANITIZER_FLAGS}"
       - name: Build runtime tests
         run: |
+          # the CMake that Conan provides: the runner's is too old for the library
+          source "$(find build/sanitizers -name conanbuild.sh | head -1)"
           toolchain=$(find build/sanitizers -name conan_toolchain.cmake | head -1)
           cmake -S . -B build/sanitizers/cmake -G "Ninja Multi-Config" -DCMAKE_TOOLCHAIN_FILE="${toolchain}"
           targets=$(cmake --build build/sanitizers/cmake --config Debug --target help |
@@ -95,4 +97,6 @@ jobs:
           # shellcheck disable=SC2086
           cmake --build build/sanitizers/cmake --config Debug --target ${targets}
       - name: Run runtime tests
-        run: ctest --test-dir build/sanitizers/cmake -C Debug --output-on-failure -j "$(nproc)"
+        run: |
+          source "$(find build/sanitizers -name conanbuild.sh | head -1)"
+          ctest --test-dir build/sanitizers/cmake -C Debug --output-on-failure -j "$(nproc)"
