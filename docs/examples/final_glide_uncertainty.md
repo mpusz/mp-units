@@ -9,6 +9,8 @@ tags:
 
 # Final Glide Uncertainty
 
+[Try it live on Compiler Explorer](godbolt){ .md-button }
+
 ## Overview
 
 It is late afternoon and the thermals are getting weaker. A glider pilot 30 km from home

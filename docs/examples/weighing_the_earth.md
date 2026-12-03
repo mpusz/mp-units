@@ -13,6 +13,8 @@ tags:
 
 # Weighing the Earth
 
+[Try it live on Compiler Explorer](godbolt){ .md-button }
+
 ## Overview
 
 This example determines the mass of the Earth from two benchtop measurements, the way the
