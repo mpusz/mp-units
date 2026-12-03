@@ -39,6 +39,7 @@ import std;
 import mp_units;
 #else
 #include <mp-units/systems/codata.h>
+#include <mp-units/systems/hep.h>
 #include <mp-units/systems/iau.h>
 #include <mp-units/systems/si.h>
 #include <mp-units/utility/uncertain.h>
@@ -51,10 +52,10 @@ using mp_units::utility::as_measurement;
 using mp_units::utility::independent;
 using mp_units::utility::measure;
 using mp_units::utility::measure_correlated;
-using mp_units::utility::measurement_of;
 using mp_units::utility::source_id;
 using mp_units::utility::source_overflow;
 using mp_units::utility::tracked;
+using mp_units::utility::tracked_uncertain;
 using mp_units::utility::uncertain;
 
 TEST_CASE("uncertain observers", "[uncertain]")
@@ -386,9 +387,9 @@ TEST_CASE("uncertain as a quantity representation type", "[uncertain]")
   }
 }
 
-TEST_CASE("measurement_of a measured constant", "[uncertain]")
+TEST_CASE("one of a measured constant as a quantity", "[uncertain]")
 {
-  const quantity G_measured = measurement_of(iau::newtonian_constant_of_gravitation);
+  const quantity G_measured = uncertain{1.0} * iau::newtonian_constant_of_gravitation;
 
   SECTION("in its own unit the constant is exactly 1")
   {
@@ -513,7 +514,7 @@ TEST_CASE("SI CODATA constants carry their adjustment's uncertainty", "[uncertai
 {
   // Until the 2019 SI the ampere was defined through mu_0, making it exactly 4*pi*1e-7 H/m.
   // Since the redefinition it is measured and departs from that in the tenth digit.
-  const quantity mu = measurement_of(codata::magnetic_constant).in(H / m);
+  const quantity mu = (uncertain{1.0} * codata::magnetic_constant).in(H / m);
   CHECK_THAT(mu.numerical_value_in(H / m).central_value(), WithinRel(1.25663706127e-6));
   // CODATA 2022 publishes 1.256 637 061 27(20) x 10^-6, and the sigma folded into the value is
   // exactly the published one, so u_r comes out as their ratio
@@ -648,7 +649,7 @@ TEST_CASE("uncertain text output", "[uncertain]")
 
     // CODATA publishes G as 6.674 30(15) × 10⁻¹¹ m³ kg⁻¹ s⁻², so the concise form reproduces
     // the notation of the source the definition was transcribed from
-    const quantity G = measurement_of(iau::newtonian_constant_of_gravitation).in(m3 / kg / s2);
+    const quantity G = (uncertain{1.0} * iau::newtonian_constant_of_gravitation).in(m3 / kg / s2);
     CHECK(MP_UNITS_STD_FMT::format("{::N[~]}", G) == "6.67430(15)e-11 m³ kg⁻¹ s⁻²");
   }
 }
@@ -886,10 +887,21 @@ TEST_CASE("tracked sources and their identities", "[uncertain][tracked]")
     CHECK(central_value(length) == 2.0 * si::metre);
     CHECK(standard_uncertainty(length) == 0.02 * si::metre);
     CHECK(expanded_uncertainty(length) == 0.04 * si::metre);
+    CHECK(relative_standard_uncertainty(length) == reading.relative_standard_uncertainty());
+    // in its own unit, so the number does not depend on the unit chosen
+    CHECK_THAT(relative_standard_uncertainty(length.in(si::milli<si::metre>)),
+               WithinRel(reading.relative_standard_uncertainty()));
 
     const quantity_point position = point<si::metre>(reading);
     CHECK(central_value(position) == point<si::metre>(2.0));
     CHECK(standard_uncertainty(position) == 0.02 * si::metre);
+    CHECK(relative_standard_uncertainty(position) == reading.relative_standard_uncertainty());
+
+    // a point measured from another origin is divided by its distance from zero: 5 kPa above the
+    // standard atmosphere is 5 kPa of 321.325 kPa, not of 220 kPa
+    const quantity_point atmosphere = point<si::pascal>(101'325.);
+    const quantity_point tyre = atmosphere + measure(220'000., 5'000.) * si::pascal;
+    CHECK_THAT(relative_standard_uncertainty(tyre), WithinRel(5'000. / 321'325.));
   }
 
   SECTION("the component of one measurement, of a value or of a quantity")
@@ -943,6 +955,71 @@ TEST_CASE("the uncertainty budget of a tracked value", "[uncertain][tracked]")
   CHECK(detached.size() == 2);
 }
 
+namespace third_party {
+
+// the recipe of "Using your own uncertainty type" in the measurement uncertainty how-to: a type
+// shaped like GNU Radio 4's `gr::UncertainValue`, with the scaling added as a hidden friend
+template<typename T>
+struct uncertain_value {
+  using value_type = T;
+  T value{};
+  T uncertainty{};
+
+  constexpr uncertain_value(T central = T{}, T sigma = T{}) : value(central), uncertainty(sigma) {}
+
+  friend constexpr auto operator<=>(const uncertain_value& lhs, const uncertain_value& rhs)
+  {
+    return lhs.value <=> rhs.value;
+  }
+  friend constexpr bool operator==(const uncertain_value& lhs, const uncertain_value& rhs)
+  {
+    return lhs.value == rhs.value;
+  }
+  friend constexpr uncertain_value operator-(const uncertain_value& arg) { return {-arg.value, arg.uncertainty}; }
+  friend uncertain_value operator+(const uncertain_value& lhs, const uncertain_value& rhs)
+  {
+    return {lhs.value + rhs.value, std::hypot(lhs.uncertainty, rhs.uncertainty)};
+  }
+  friend uncertain_value operator-(const uncertain_value& lhs, const uncertain_value& rhs)
+  {
+    return {lhs.value - rhs.value, std::hypot(lhs.uncertainty, rhs.uncertainty)};
+  }
+  friend uncertain_value operator*(const uncertain_value& lhs, const uncertain_value& rhs)
+  {
+    return {lhs.value * rhs.value, std::hypot(lhs.uncertainty * rhs.value, rhs.uncertainty * lhs.value)};
+  }
+  friend uncertain_value operator/(const uncertain_value& lhs, const uncertain_value& rhs)
+  {
+    const T ratio = lhs.value / rhs.value;
+    return {ratio, std::hypot(lhs.uncertainty, ratio * rhs.uncertainty) / std::abs(rhs.value)};
+  }
+
+  // the scaling of a unit conversion, which adds the uncertainty of a factor built from measured constants
+  template<UnitMagnitude M>
+  friend uncertain_value operator*(const uncertain_value& lhs, M factor)
+  {
+    const T scaled = scale_by_magnitude<T>(factor, lhs.value);
+    const T scaled_uncertainty = std::abs(scale_by_magnitude<T>(factor, lhs.uncertainty));
+    return {scaled, std::hypot(scaled_uncertainty, std::abs(scaled) * relative_standard_uncertainty<T>(factor))};
+  }
+};
+
+}  // namespace third_party
+
+TEST_CASE("a representation of the user's own receives the uncertainty of a conversion", "[uncertain]")
+{
+  using third_party::uncertain_value;
+  static_assert(RepresentationOf<uncertain_value<double>, quantity_field::real>);
+
+  const quantity sun = (uncertain_value<double>{1.0} * iau::solar_mass).in(kg);
+  const double ur_G = get_value<double>(get_relative_standard_uncertainty(iau::newtonian_constant_of_gravitation));
+  CHECK_THAT(sun.numerical_value_in(kg).uncertainty, WithinRel(sun.numerical_value_in(kg).value * ur_G, 1e-9));
+
+  // a zero reading keeps a finite uncertainty through a conversion that divides
+  const quantity zero_reading = (uncertain_value<double>{0.0, 0.1} * si::metre).in(si::kilo<si::metre>);
+  CHECK_THAT(zero_reading.numerical_value_in(si::kilo<si::metre>).uncertainty, WithinRel(1e-4));
+}
+
 TEST_CASE("covariance and correlation of tracked values", "[uncertain][tracked]")
 {
   const auto first_reading = measure(10.0, 2.0);
@@ -955,6 +1032,22 @@ TEST_CASE("covariance and correlation of tracked values", "[uncertain][tracked]"
   CHECK_THAT(correlation(first_reading, 3. * first_reading), WithinRel(1.0));
   CHECK_THAT(correlation(first_reading, -first_reading), WithinRel(-1.0));
   CHECK(correlation(first_reading, second_reading) == 0.0);
+
+  SECTION("of quantities, in their own units")
+  {
+    const quantity mass = measure(2.0, 0.02) * si::kilogram;
+    const quantity speed = measure(3.0, 0.1) * (si::metre / si::second);
+    const quantity energy = (0.5 * mass * speed * speed).in(si::joule);
+    const quantity momentum = mass * speed;
+    // ∂E/∂m·∂p/∂m·u(m)² + ∂E/∂v·∂p/∂v·u(v)² = 4.5·3·4e-4 + 6·2·0.01
+    CHECK_THAT(covariance(energy, momentum).numerical_value_in(si::joule * si::kilogram * si::metre / si::second),
+               WithinRel(0.1254));
+    CHECK_THAT(correlation(energy, momentum),
+               WithinRel(correlation(energy.numerical_value_in(si::joule),
+                                     momentum.numerical_value_in(si::kilogram * si::metre / si::second))));
+    // a change of unit scales both the covariance and the uncertainties, so the correlation stays
+    CHECK_THAT(correlation(energy.in(si::milli<si::joule>), momentum), WithinRel(correlation(energy, momentum)));
+  }
 }
 
 TEST_CASE("tracked measurements with a known covariance", "[uncertain][tracked]")
@@ -1017,9 +1110,85 @@ TEST_CASE("a measured constant is one source across conversions", "[uncertain][t
   CHECK_THAT((sun_ind / earth_ind).numerical_value_in(one).relative_standard_uncertainty(),
              WithinRel(std::sqrt(2.) * ur_G, 1e-9));
 
-  // `measurement_of` takes the model as well
-  const quantity G = measurement_of<double, tracked<>>(iau::newtonian_constant_of_gravitation).in(m3 / kg / s2);
+  // the tracked model, one of the constant times its unit
+  const quantity G = (tracked_uncertain<>{1.0} * iau::newtonian_constant_of_gravitation).in(m3 / kg / s2);
   CHECK_THAT(G.numerical_value_in(m3 / kg / s2).relative_standard_uncertainty(), WithinRel(ur_G, 1e-9));
+}
+
+TEST_CASE("correlated CODATA constants share their sources", "[uncertain][tracked]")
+{
+  using UT = uncertain<double, tracked<>>;
+  const double ur_alpha = get_value<double>(get_relative_standard_uncertainty(codata::fine_structure_constant));
+  const double ur_re = get_value<double>(get_relative_standard_uncertainty(codata::classical_electron_radius));
+  const double ur_a0 = get_value<double>(get_relative_standard_uncertainty(codata::bohr_radius));
+  const double ur_lc = get_value<double>(get_relative_standard_uncertainty(codata::electron_compton_wavelength));
+
+  // CODATA 2022 derives r_e, a₀ and λ_C from α and R_∞: a₀ = α / (4π R_∞), r_e = α² a₀ and
+  // λ_C = α² / (2 R_∞), where u_r(R_∞) is a hundred times below u_r(α)
+  const quantity r_e = (tracked_uncertain<>{1.0} * codata::classical_electron_radius).in(m);
+  const quantity a_0 = (tracked_uncertain<>{1.0} * codata::bohr_radius).in(m);
+  const quantity lambda_C = (tracked_uncertain<>{1.0} * codata::electron_compton_wavelength).in(m);
+  const quantity alpha = (tracked_uncertain<>{1.0} * codata::fine_structure_constant).in(one);
+
+  SECTION("each constant keeps its own uncertainty")
+  {
+    CHECK_THAT(relative_standard_uncertainty(r_e), WithinRel(ur_re, 1e-9));
+    CHECK_THAT(relative_standard_uncertainty(a_0), WithinRel(ur_a0, 1e-9));
+    // in its own unit a constant is exactly 1: the uncertainty comes with the conversion
+    CHECK(relative_standard_uncertainty(tracked_uncertain<>{1.0} * codata::classical_electron_radius) == 0.0);
+  }
+
+  SECTION("the correlation is the published one")
+  {
+    // NIST: r(r_e, a₀) = 0.99999; the decomposition keeps the correlations within 0.001
+    CHECK_THAT(correlation(r_e, a_0), WithinAbs(0.99999, 0.001));
+    // NIST: r(mₑ, α) = -0.99999
+    const quantity m_e = (tracked_uncertain<>{1.0} * codata::electron_mass).in(kg);
+    CHECK_THAT(correlation(m_e, alpha), WithinAbs(-0.99999, 0.001));
+  }
+
+  SECTION("the ratio of two of them carries the uncertainty of the constant they share")
+  {
+    // r_e / a₀ = α²: 2 u_r(α), within the rounding of the published uncertainties
+    CHECK_THAT(relative_standard_uncertainty(r_e / a_0), WithinRel(2 * ur_alpha, 0.02));
+    // in λ_C / α², α cancels, and what is left is far below u_r(λ_C)
+    CHECK(relative_standard_uncertainty(lambda_C / (alpha * alpha)) < 0.1 * ur_lc);
+  }
+
+  SECTION("a ratio of units converts with the same uncertainty in both models")
+  {
+    const quantity tracked_ratio = (UT{1.} * (codata::classical_electron_radius / codata::bohr_radius)).in(one);
+    const quantity plain_ratio = (uncertain{1.} * (codata::classical_electron_radius / codata::bohr_radius)).in(one);
+    CHECK_THAT(relative_standard_uncertainty(plain_ratio), WithinRel(2 * ur_alpha, 0.02));
+    CHECK_THAT(relative_standard_uncertainty(plain_ratio),
+               WithinRel(relative_standard_uncertainty(tracked_ratio), 1e-12));
+    // and not as if the two were independent
+    CHECK(relative_standard_uncertainty(plain_ratio) < 0.7 * std::hypot(ur_re, ur_a0));
+  }
+
+  SECTION("`hep` and `codata` share the sources of one adjustment")
+  {
+    const quantity hep_alpha = (tracked_uncertain<>{1.0} * hep::codata2022::fine_structure_constant).in(one);
+    CHECK_THAT(correlation(hep_alpha, alpha), WithinAbs(1.0, 1e-12));
+    CHECK(relative_standard_uncertainty(hep_alpha / alpha) < 1e-15);
+  }
+
+  SECTION("the library has no correlation data for CODATA 2014")
+  {
+    const quantity r_e_2014 = (tracked_uncertain<>{1.0} * codata::codata2014::classical_electron_radius).in(m);
+    const quantity a_0_2014 = (tracked_uncertain<>{1.0} * codata::codata2014::bohr_radius).in(m);
+    CHECK(correlation(r_e_2014, a_0_2014) == 0.0);
+  }
+}
+
+TEST_CASE("correlated measured constants do not lose a NaN", "[uncertain][tracked][nan]")
+{
+  const double nan = std::numeric_limits<double>::quiet_NaN();
+  const quantity tracked_ratio =
+    (uncertain<double, tracked<>>{nan} * (codata::classical_electron_radius / codata::bohr_radius)).in(one);
+  CHECK(std::isnan(tracked_ratio.numerical_value_in(one).standard_uncertainty()));
+  const quantity plain_ratio = (uncertain{nan} * (codata::classical_electron_radius / codata::bohr_radius)).in(one);
+  CHECK(std::isnan(plain_ratio.numerical_value_in(one).standard_uncertainty()));
 }
 
 TEST_CASE("tracked uncertain as a quantity representation", "[uncertain][tracked]")

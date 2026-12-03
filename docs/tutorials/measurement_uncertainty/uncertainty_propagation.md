@@ -170,8 +170,7 @@ int main()
   std::println("from the speed : {::N[.3f]}", uncertainty_component(energy, speed));  // from the speed : 0.600 J
 
   // energy and momentum come from the same two measurements, so they vary together
-  std::println("correlation    : {:.3f}",
-               correlation(energy.numerical_value_in(J), momentum.numerical_value_in(kg * m / s)));  // correlation    : 0.990
+  std::println("correlation    : {:.3f}", correlation(energy, momentum));  // correlation    : 0.990
 }
 ```
 
@@ -212,11 +211,3 @@ calculation move together.
 ✅ With `tracked`, equivalent writings of a formula give the same uncertainty  
 ✅ `uncertainty_component()` shows which measurement dominates the uncertainty  
 ✅ `correlation` tells how two results of one calculation vary together  
-
-## Next Steps
-
-- Read
-  [Working with Measurement Uncertainty](../../how_to_guides/advanced_usage/working_with_measurement_uncertainty.md)
-  for correlated inputs, measured constants, and what the models do not do
-- Follow the [Final Glide Uncertainty](../../examples/final_glide_uncertainty.md) example
-  for a complete calculation with an uncertainty budget

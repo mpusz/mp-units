@@ -47,44 +47,10 @@ import std;
 #include <cstdint>
 #include <string_view>
 #include <type_traits>
-#if defined(__cpp_impl_reflection)
-#include <meta>
-#include <string>
-#endif
 #endif
 #endif
 
 namespace mp_units::detail {
-
-#if defined(__cpp_impl_reflection) && !defined(MP_UNITS_IMPORT_STD)
-
-// The qualified name of an entity, which is the same with every compiler that supports reflection,
-// or `nullptr` when the entity or one of its enclosing scopes has no name (a template
-// specialization or an unnamed namespace) or is a function (a local class, whose name would not
-// tell the overloads of the function apart)
-consteval const char* portable_qualified_name(std::meta::info entity)
-{
-  std::string name;
-  for (; entity != ^^::; entity = std::meta::parent_of(entity)) {
-    if (std::meta::is_function(entity) || !std::meta::has_identifier(entity)) return nullptr;
-    name = name.empty() ? std::string{std::meta::identifier_of(entity)}
-                        : std::string{std::meta::identifier_of(entity)} + "::" + name;
-  }
-  return std::define_static_string(name);
-}
-
-#endif
-
-// The identity of a measured constant: its qualified name where `portable_qualified_name` provides
-// one, and otherwise the implementation-defined name of its type, which differs between compilers
-template<typename T>
-[[nodiscard]] consteval std::string_view measured_constant_identity()
-{
-#if defined(__cpp_impl_reflection) && !defined(MP_UNITS_IMPORT_STD)
-  if (const char* name = portable_qualified_name(^^T)) return name;
-#endif
-  return mp_units::detail::type_name<T>();
-}
 
 template<Unit T, auto M, typename U>
 [[nodiscard]] consteval auto get_canonical_unit_impl(T, const scaled_unit_impl<M, U>&)
@@ -121,7 +87,16 @@ template<Unit T, symbol_text Symbol, Unit auto U, auto... Args>
 template<Unit T, symbol_text Symbol, Unit auto U, auto... Args>
 [[nodiscard]] consteval auto get_canonical_unit_impl(T, const named_constant<Symbol, U, Args...>&)
 {
-  return mp_units::detail::get_canonical_unit(U);
+  if constexpr (MeasuredConstant<T>) {
+    // a measured constant stays a base of the magnitude, so that its uncertainty can be read from it
+    constexpr auto definition = mp_units::detail::get_canonical_unit(U);
+    constexpr UnitMagnitude auto base = mag<measured_constant_base<T{}>{}>;
+    if constexpr (magnitude_is_positive<definition.mag>)
+      return canonical_unit{base, definition.reference_unit};
+    else
+      return canonical_unit{-base, definition.reference_unit};
+  } else
+    return mp_units::detail::get_canonical_unit(U);
 }
 
 template<typename F, int Num, int... Den, typename... Us>
@@ -224,191 +199,6 @@ template<typename... Us>
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-// `conversion_relative_uncertainty` — the relative standard uncertainty of the conversion factor between two units,
-// derived from the measured constants appearing in their definitions.
-//
-// Both unit expression trees are walked, accumulating the net exponent of every measured constant (identified by its
-// type). A constant appearing on both sides cancels here exactly as its central value cancels in the magnitude ratio,
-// so no spurious uncertainty is reported for e.g. a solar-mass -> Earth-mass conversion where `G` contributes to both
-// units. The surviving contributions are combined in quadrature (first-order propagation) under a cross-constant
-// independence assumption; the covariances CODATA publishes between its values are not modeled.
-//
-// The same two-argument dispatch as in `get_canonical_unit_impl` is used: the first argument preserves the actual
-// derived type (needed to identify the constant and read its metadata), the second selects the overload by base.
-
-// unit expressions reference only a handful of constants; the cap is a sanity bound, not a design limit
-inline constexpr std::size_t max_measured_constants = 16;
-using measured_constant_contributions = inplace_vector<measured_constant_term, max_measured_constants>;
-
-consteval void add_measured_constant_contribution(measured_constant_contributions& out, std::string_view id,
-                                                  std::intmax_t num, std::intmax_t den, long double rel_uncertainty)
-{
-  for (measured_constant_term& contrib : out)
-    if (contrib.constant_id == id) {
-      // sum of exponents: a/b + c/d = (a*d + c*b)/(b*d); the values are tiny, no normalization needed
-      contrib.exponent_num = contrib.exponent_num * den + num * contrib.exponent_den;
-      contrib.exponent_den = contrib.exponent_den * den;
-      return;
-    }
-  out.push_back(measured_constant_term{id, num, den, rel_uncertainty});
-}
-
-template<typename T, symbol_text Symbol, auto... Args>
-consteval void collect_measured_constants(T, const named_unit<Symbol, Args...>&, measured_constant_contributions&,
-                                          std::intmax_t, std::intmax_t);
-
-template<typename T, symbol_text Symbol, Unit auto U, auto... Args>
-consteval void collect_measured_constants(T, const named_unit<Symbol, U, Args...>&, measured_constant_contributions&,
-                                          std::intmax_t, std::intmax_t);
-
-template<typename T, symbol_text Symbol, Unit auto U, auto... Args>
-consteval void collect_measured_constants(T, const named_constant<Symbol, U, Args...>&,
-                                          measured_constant_contributions&, std::intmax_t, std::intmax_t);
-
-template<typename T, typename F, int Num, int... Den>
-consteval void collect_measured_constants(T, const power<F, Num, Den...>&, measured_constant_contributions&,
-                                          std::intmax_t, std::intmax_t);
-
-template<typename... Us>
-consteval void collect_measured_constants(const type_list<Us...>&, measured_constant_contributions&, std::intmax_t,
-                                          std::intmax_t);
-
-template<typename T, typename... Expr>
-consteval void collect_measured_constants(T, const derived_unit_impl<Expr...>&, measured_constant_contributions&,
-                                          std::intmax_t, std::intmax_t);
-
-template<typename T, auto M, typename U>
-consteval void collect_measured_constants(T, const scaled_unit_impl<M, U>&, measured_constant_contributions&,
-                                          std::intmax_t, std::intmax_t);
-
-template<typename T, symbol_text Symbol, auto M, auto U>
-consteval void collect_measured_constants(T, const prefixed_unit<Symbol, M, U>&, measured_constant_contributions&,
-                                          std::intmax_t, std::intmax_t);
-
-template<typename T, typename... Us>
-consteval void collect_measured_constants(T, const common_unit<Us...>&, measured_constant_contributions&, std::intmax_t,
-                                          std::intmax_t);
-
-// base units are exact by construction
-template<typename T, symbol_text Symbol, auto... Args>
-consteval void collect_measured_constants(T, const named_unit<Symbol, Args...>&, measured_constant_contributions&,
-                                          std::intmax_t, std::intmax_t)
-{
-}
-
-template<typename T, symbol_text Symbol, Unit auto U, auto... Args>
-consteval void collect_measured_constants(T, const named_unit<Symbol, U, Args...>&,
-                                          measured_constant_contributions& out, std::intmax_t num, std::intmax_t den)
-{
-  mp_units::detail::collect_measured_constants(U, U, out, num, den);
-}
-
-template<typename T, symbol_text Symbol, Unit auto U, auto... Args>
-consteval void collect_measured_constants(T, const named_constant<Symbol, U, Args...>&,
-                                          measured_constant_contributions& out, std::intmax_t num, std::intmax_t den)
-{
-  if constexpr (MeasuredConstant<T>)
-    // the declared uncertainty covers the constant's whole published value, so nested measured
-    // constants (contributing only their central values to the magnitude) must not be added again;
-    // the accessor also derives `u_r` for constants that declare the absolute form
-    mp_units::detail::add_measured_constant_contribution(
-      out, mp_units::detail::measured_constant_identity<T>(), num, den,
-      get_value<long double>(mp_units::get_relative_standard_uncertainty(T{})));
-  else
-    // an unannotated constant may still be defined in terms of measured ones
-    mp_units::detail::collect_measured_constants(U, U, out, num, den);
-}
-
-template<typename T, typename F, int Num, int... Den>
-consteval void collect_measured_constants(T, const power<F, Num, Den...>&, measured_constant_contributions& out,
-                                          std::intmax_t num, std::intmax_t den)
-{
-  constexpr std::intmax_t denominator = (1 * ... * Den);
-  mp_units::detail::collect_measured_constants(F{}, F{}, out, num * Num, den * denominator);
-}
-
-template<typename... Us>
-consteval void collect_measured_constants(const type_list<Us...>&,
-                                          [[maybe_unused]] measured_constant_contributions& out,
-                                          [[maybe_unused]] std::intmax_t num, [[maybe_unused]] std::intmax_t den)
-{
-  (mp_units::detail::collect_measured_constants(Us{}, Us{}, out, num, den), ...);
-}
-
-template<typename T, typename... Expr>
-consteval void collect_measured_constants(T, const derived_unit_impl<Expr...>&, measured_constant_contributions& out,
-                                          std::intmax_t num, std::intmax_t den)
-{
-  mp_units::detail::collect_measured_constants(typename derived_unit<Expr...>::_num_{}, out, num, den);
-  mp_units::detail::collect_measured_constants(typename derived_unit<Expr...>::_den_{}, out, -num, den);
-}
-
-template<typename T, auto M, typename U>
-consteval void collect_measured_constants(T, const scaled_unit_impl<M, U>&, measured_constant_contributions& out,
-                                          std::intmax_t num, std::intmax_t den)
-{
-  mp_units::detail::collect_measured_constants(U{}, U{}, out, num, den);
-}
-
-template<typename T, symbol_text Symbol, auto M, auto U>
-consteval void collect_measured_constants(T, const prefixed_unit<Symbol, M, U>&, measured_constant_contributions& out,
-                                          std::intmax_t num, std::intmax_t den)
-{
-  mp_units::detail::collect_measured_constants(U, U, out, num, den);
-}
-
-template<typename T, typename... Us>
-consteval void collect_measured_constants(T, const common_unit<Us...>& u, measured_constant_contributions& out,
-                                          std::intmax_t num, std::intmax_t den)
-{
-  mp_units::detail::collect_measured_constants(u._common_unit_, u._common_unit_, out, num, den);
-}
-
-template<Unit U1, Unit U2>
-[[nodiscard]] consteval long double conversion_relative_uncertainty(U1 u1, U2 u2)
-{
-  measured_constant_contributions contributions;
-  mp_units::detail::collect_measured_constants(u1, u1, contributions, 1, 1);
-  mp_units::detail::collect_measured_constants(u2, u2, contributions, -1, 1);
-  long double sum = 0.0L;
-  for (const measured_constant_term& contrib : contributions)
-    if (contrib.exponent_num != 0) {
-      const long double weighted = static_cast<long double>(contrib.exponent_num) /
-                                   static_cast<long double>(contrib.exponent_den) * contrib.relative_uncertainty;
-      sum += weighted * weighted;
-    }
-  // `std::sqrt` is not constexpr before C++26, so the library's own compile-time root is used
-  return sum > 0.0L ? root(sum, 2).value_or(0.0L) : 0.0L;
-}
-
-// evaluated once per unit pair; the conversion engine consults it only for representation types
-// that opted into uncertainty-aware scaling
-template<Unit auto From, Unit auto To>
-constexpr long double conversion_relative_uncertainty_result = conversion_relative_uncertainty(From, To);
-
-// The same reduction, keeping the surviving constants apart, for a representation that tracks the
-// sources of its uncertainty (`fold_conversion_uncertainty(value, terms)`)
-template<Unit U1, Unit U2>
-[[nodiscard]] consteval measured_constant_contributions conversion_measured_constants(U1 u1, U2 u2)
-{
-  measured_constant_contributions all;
-  mp_units::detail::collect_measured_constants(u1, u1, all, 1, 1);
-  mp_units::detail::collect_measured_constants(u2, u2, all, -1, 1);
-  measured_constant_contributions surviving;
-  for (const measured_constant_term& contrib : all)
-    if (contrib.exponent_num != 0) surviving.push_back(contrib);
-  return surviving;
-}
-
-// an array of exactly the surviving terms, so that the public interface names no internal container
-template<Unit auto From, Unit auto To>
-constexpr auto conversion_measured_constant_terms = [] {
-  constexpr measured_constant_contributions surviving = conversion_measured_constants(From, To);
-  std::array<measured_constant_term, surviving.size()> terms{};
-  for (std::size_t i = 0; i < terms.size(); ++i) terms[i] = surviving.begin()[i];
-  return terms;
-}();
-
 // The common unit (`find_common_unit`) of a set of units. The set is the inputs with every
 // `common_unit` replaced by its members. Its minimal members are the units of the set that no other
 // member strictly divides, without the less preferred of two equivalent units, in ascending order
@@ -431,8 +221,16 @@ template<Unit Lhs, Unit Rhs>
 constexpr int unit_exponent_signs =
   exponent_signs(mp_units::detail::get_canonical_unit(Lhs{}).mag / mp_units::detail::get_canonical_unit(Rhs{}).mag);
 
+// A quotient with a measured constant relates no two units: the smaller one would carry the
+// constant into the common unit, and the exact operand would get its uncertainty on conversion.
 template<Unit Lhs, Unit Rhs>
-constexpr magnitude_relation relate_magnitudes = static_cast<magnitude_relation>(unit_exponent_signs<Lhs, Rhs> & 3);
+constexpr bool quotient_has_measured_constants =
+  desc_of<decltype(mp_units::detail::get_canonical_unit(Lhs{}).mag / mp_units::detail::get_canonical_unit(Rhs{}).mag)>.has_measured_constants;
+
+template<Unit Lhs, Unit Rhs>
+constexpr magnitude_relation relate_magnitudes =
+  quotient_has_measured_constants<Lhs, Rhs> ? magnitude_relation::unrelated
+                                            : static_cast<magnitude_relation>(unit_exponent_signs<Lhs, Rhs> & 3);
 
 // Ascending absolute magnitude. The numeric value of the quotient decides unless it is too close to
 // one to trust, and then the comparison is exact while the quotient is rational and its numerator

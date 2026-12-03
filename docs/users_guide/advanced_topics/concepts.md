@@ -120,7 +120,7 @@ than exact by definition, which are the ones defined with a `uncertainty` or a
 declares exactly one of the two, whichever form its source publishes. For such constants
 `get_standard_uncertainty(constant)` and `get_relative_standard_uncertainty(constant)`
 each return the declared form or derive the other one from it, and
-`mp_units::utility::measurement_of(constant)` yields a quantity carrying that uncertainty.
+`utility::uncertain{1.0} * constant` yields a quantity carrying that uncertainty.
 
 Constants that are exact by definition (for example, the defining constants of the SI or the
 IAU nominal values) do not satisfy this concept, so asking either function for their uncertainty

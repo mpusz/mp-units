@@ -10,7 +10,7 @@ fundamental physical constants, expressed in SI units.
 
 using namespace mp_units;
 
-quantity mu = utility::measurement_of(codata::magnetic_constant).in(si::henry / si::metre);
+quantity mu = (utility::uncertain{1.0} * codata::magnetic_constant).in(si::henry / si::metre);
 std::cout << mu << "\n";  // 1.25664e-06 ± 2e-16 H/m
 ```
 
@@ -90,8 +90,8 @@ correct value:
 
 ```cpp
 // snippet-template: codata
-quantity now = utility::measurement_of(codata::magnetic_constant);                 // current
-quantity pinned = utility::measurement_of(codata::codata2018::magnetic_constant);  // a specific one
+quantity now = utility::uncertain{1.0} * codata::magnetic_constant;                 // current
+quantity pinned = utility::uncertain{1.0} * codata::codata2018::magnetic_constant;  // a specific one
 ```
 
 The most recent adjustment is `inline`, so the unqualified name always refers to it while
@@ -129,5 +129,15 @@ its value departs from $4\pi \times 10^{-7}$ in the tenth digit.
 
 These constants are ordinary units, so they cost nothing until a conversion actually needs
 their value, and they cancel symbolically when they appear on both sides. To obtain a
-quantity that carries the uncertainty, use `measurement_of`, described in
+quantity that carries the uncertainty, multiply the constant by `utility::uncertain{1.0}`,
+as described in
 [Working with Measurement Uncertainty](../../how_to_guides/advanced_usage/working_with_measurement_uncertainty.md).
+
+CODATA derives most of its measured values in one least-squares adjustment, so they are
+correlated. For the 2018 and 2022 adjustments the library splits the constants into shared
+sources computed from the correlation coefficients NIST publishes, together with the
+matching constants of `hep`, and a conversion through two such constants combines their
+uncertainties accordingly, as
+[Conversions materialize the uncertainty](../../how_to_guides/advanced_usage/working_with_measurement_uncertainty.md#conversions-materialize-the-uncertainty)
+describes. The library has no correlation data for the 2014 adjustment, so its constants
+are independent of each other.

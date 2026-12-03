@@ -57,6 +57,21 @@ namespace codata2018 {
 
 // clang-format off
 
+// The independent sources the correlated constants share, named after the constant the
+// decomposition of the correlation matrix pivoted on: `_source` for its whole error, and
+// `_residual` for what is left of it once the earlier sources are taken out. The comment
+// gives the NIST symbol of the constant.
+namespace detail {
+
+inline constexpr struct hartree_atomic_mass_unit_relationship_residual final : measured_source {} hartree_atomic_mass_unit_relationship_residual;  // hru
+inline constexpr struct muon_mass_in_u_residual final : measured_source {} muon_mass_in_u_residual;  // mmuu
+inline constexpr struct muon_neutron_mass_ratio_residual final : measured_source {} muon_neutron_mass_ratio_residual;  // mmusmn
+inline constexpr struct neutron_relative_atomic_mass_residual final : measured_source {} neutron_relative_atomic_mass_residual;  // arn
+inline constexpr struct newtonian_constant_of_gravitation_source final : measured_source {} newtonian_constant_of_gravitation_source;  // bg
+inline constexpr struct proton_relative_atomic_mass_residual final : measured_source {} proton_relative_atomic_mass_residual;  // arp
+
+}  // namespace detail
+
 // Avogadro constant: 6.022 140 76 e23 mol^-1 (exact)
 using si::si2019::avogadro_constant;
 
@@ -179,3 +194,114 @@ inline constexpr struct stefan_boltzmann_constant final :
 }  // namespace codata2018
 
 }  // namespace mp_units::codata
+
+// The sources the constants above share with the correlated constants of CODATA 2018,
+// from the correlation coefficients NIST publishes for them
+namespace mp_units {
+
+// clang-format off
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2018::bohr_magneton> = std::array{
+  measured_constant_factor{codata::codata2018::detail::fine_structure_constant_source, 0.999961464},
+  measured_constant_factor{codata::codata2018::detail::rydberg_constant_residual, -0.00642985319},
+  measured_constant_factor{codata::codata2018::detail::electron_magnetic_moment_to_nuclear_magneton_ratio_residual, -0.00267495292},
+  measured_constant_factor{codata::codata2018::detail::hartree_atomic_mass_unit_relationship_residual, 0.0010908054},
+  measured_constant_factor{codata::codata2018::detail::muon_neutron_mass_ratio_residual, -0.00346084629},
+  measured_constant_factor{codata::codata2018::detail::electron_neutron_magnetic_moment_ratio_residual, -0.00194378609},
+  measured_constant_factor{codata::codata2018::detail::classical_electron_radius_residual, 0.00340971818}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2018::bohr_radius> = std::array{
+  measured_constant_factor{codata::codata2018::detail::fine_structure_constant_source, 0.999893466},
+  measured_constant_factor{codata::codata2018::detail::rydberg_constant_residual, -0.0128595207},
+  measured_constant_factor{codata::codata2018::detail::electron_magnetic_moment_to_nuclear_magneton_ratio_residual, -0.00214763164},
+  measured_constant_factor{codata::codata2018::detail::hartree_atomic_mass_unit_relationship_residual, -0.00102326108},
+  measured_constant_factor{codata::codata2018::detail::muon_neutron_mass_ratio_residual, -0.00435354017},
+  measured_constant_factor{codata::codata2018::detail::electron_neutron_magnetic_moment_ratio_residual, -0.00288491938},
+  measured_constant_factor{codata::codata2018::detail::classical_electron_radius_residual, -0.00384109828}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2018::electron_compton_wavelength> = std::array{
+  measured_constant_factor{codata::codata2018::detail::fine_structure_constant_source, 0.999961464},
+  measured_constant_factor{codata::codata2018::detail::rydberg_constant_residual, -0.00642985319},
+  measured_constant_factor{codata::codata2018::detail::electron_magnetic_moment_to_nuclear_magneton_ratio_residual, -0.00267495292},
+  measured_constant_factor{codata::codata2018::detail::hartree_atomic_mass_unit_relationship_residual, 0.0010908054},
+  measured_constant_factor{codata::codata2018::detail::muon_neutron_mass_ratio_residual, -0.00346084629},
+  measured_constant_factor{codata::codata2018::detail::electron_neutron_magnetic_moment_ratio_residual, -0.00194378609},
+  measured_constant_factor{codata::codata2018::detail::classical_electron_radius_residual, 0.00340971818}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2018::electron_mass> = std::array{
+  measured_constant_factor{codata::codata2018::detail::fine_structure_constant_source, -0.999961464},
+  measured_constant_factor{codata::codata2018::detail::rydberg_constant_residual, 0.00642985319},
+  measured_constant_factor{codata::codata2018::detail::electron_magnetic_moment_to_nuclear_magneton_ratio_residual, 0.00267495292},
+  measured_constant_factor{codata::codata2018::detail::hartree_atomic_mass_unit_relationship_residual, -0.0010908054},
+  measured_constant_factor{codata::codata2018::detail::muon_neutron_mass_ratio_residual, 0.00346084629},
+  measured_constant_factor{codata::codata2018::detail::electron_neutron_magnetic_moment_ratio_residual, 0.00194378609},
+  measured_constant_factor{codata::codata2018::detail::classical_electron_radius_residual, -0.00340971818}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2018::fine_structure_constant> = std::array{
+  measured_constant_factor{codata::codata2018::detail::fine_structure_constant_source, 1.0}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2018::hartree_energy> = std::array{
+  measured_constant_factor{codata::codata2018::detail::fine_structure_constant_source, 0.00207},
+  measured_constant_factor{codata::codata2018::detail::rydberg_constant_residual, 0.999997858}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2018::inverse_fine_structure_constant> = std::array{
+  measured_constant_factor{codata::codata2018::detail::fine_structure_constant_source, -1.0}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2018::muon_mass> = std::array{
+  measured_constant_factor{codata::codata2018::detail::muon_mass_in_u_residual, 0.999997283},
+  measured_constant_factor{codata::codata2018::detail::electron_magnetic_moment_to_nuclear_magneton_ratio_residual, 0.00210346232},
+  measured_constant_factor{codata::codata2018::detail::hartree_atomic_mass_unit_relationship_residual, 0.00100444489}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2018::neutron_mass> = std::array{
+  measured_constant_factor{codata::codata2018::detail::fine_structure_constant_source, -0.527086206},
+  measured_constant_factor{codata::codata2018::detail::rydberg_constant_residual, 0.0034208822},
+  measured_constant_factor{codata::codata2018::detail::electron_relative_atomic_mass_residual, -0.0509641783},
+  measured_constant_factor{codata::codata2018::detail::proton_relative_atomic_mass_residual, -0.038016623},
+  measured_constant_factor{codata::codata2018::detail::neutron_relative_atomic_mass_residual, 0.847329911},
+  measured_constant_factor{codata::codata2018::detail::electron_magnetic_moment_to_nuclear_magneton_ratio_residual, 0.00215730962},
+  measured_constant_factor{codata::codata2018::detail::muon_neutron_mass_ratio_residual, -0.00231169041},
+  measured_constant_factor{codata::codata2018::detail::classical_electron_radius_residual, 0.012159013}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2018::newtonian_constant_of_gravitation> = std::array{
+  measured_constant_factor{codata::codata2018::detail::newtonian_constant_of_gravitation_source, 1.0}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2018::nuclear_magneton> = std::array{
+  measured_constant_factor{codata::codata2018::detail::fine_structure_constant_source, 0.980559367},
+  measured_constant_factor{codata::codata2018::detail::rydberg_constant_residual, -0.00396972557},
+  measured_constant_factor{codata::codata2018::detail::electron_relative_atomic_mass_residual, 0.0948345765},
+  measured_constant_factor{codata::codata2018::detail::proton_relative_atomic_mass_residual, -0.171635962},
+  measured_constant_factor{codata::codata2018::detail::shielded_proton_magnetic_moment_to_nuclear_magneton_ratio_residual, -0.00154620192},
+  measured_constant_factor{codata::codata2018::detail::muon_neutron_mass_ratio_residual, -0.00204908455},
+  measured_constant_factor{codata::codata2018::detail::electron_neutron_magnetic_moment_ratio_residual, -0.00218558364},
+  measured_constant_factor{codata::codata2018::detail::classical_electron_radius_residual, 0.00486854151}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2018::proton_electron_mass_ratio> = std::array{
+  measured_constant_factor{codata::codata2018::detail::fine_structure_constant_source, 0.0310298471},
+  measured_constant_factor{codata::codata2018::detail::rydberg_constant_residual, -0.0121241983},
+  measured_constant_factor{codata::codata2018::detail::electron_relative_atomic_mass_residual, -0.483363813},
+  measured_constant_factor{codata::codata2018::detail::proton_relative_atomic_mass_residual, 0.874782842},
+  measured_constant_factor{codata::codata2018::detail::electron_magnetic_moment_to_nuclear_magneton_ratio_residual, -0.00198398079},
+  measured_constant_factor{codata::codata2018::detail::classical_electron_radius_residual, -0.000787697946}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2018::proton_mass> = std::array{
+  measured_constant_factor{codata::codata2018::detail::fine_structure_constant_source, -0.980559367},
+  measured_constant_factor{codata::codata2018::detail::rydberg_constant_residual, 0.00396972557},
+  measured_constant_factor{codata::codata2018::detail::electron_relative_atomic_mass_residual, -0.0948345765},
+  measured_constant_factor{codata::codata2018::detail::proton_relative_atomic_mass_residual, 0.171635962},
+  measured_constant_factor{codata::codata2018::detail::shielded_proton_magnetic_moment_to_nuclear_magneton_ratio_residual, 0.00154620192},
+  measured_constant_factor{codata::codata2018::detail::muon_neutron_mass_ratio_residual, 0.00204908455},
+  measured_constant_factor{codata::codata2018::detail::electron_neutron_magnetic_moment_ratio_residual, 0.00218558364},
+  measured_constant_factor{codata::codata2018::detail::classical_electron_radius_residual, -0.00486854151}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2018::rydberg_constant> = std::array{
+  measured_constant_factor{codata::codata2018::detail::fine_structure_constant_source, 0.00207},
+  measured_constant_factor{codata::codata2018::detail::rydberg_constant_residual, 0.999997858}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2018::vacuum_electric_permittivity> = std::array{
+  measured_constant_factor{codata::codata2018::detail::fine_structure_constant_source, -1.0}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2018::magnetic_constant> = std::array{
+  measured_constant_factor{codata::codata2018::detail::fine_structure_constant_source, 1.0}};
+// clang-format on
+
+}  // namespace mp_units

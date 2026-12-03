@@ -198,9 +198,7 @@ representation makes that uncertainty part of the result:
 // snippet-continues
 #include <mp-units/utility/uncertain.h>
 
-using mp_units::utility::measurement_of;
-
-quantity G_measured = utility::measurement_of(newtonian_constant_of_gravitation);
+quantity G_measured = utility::uncertain{1.0} * newtonian_constant_of_gravitation;
 std::println("G = {}", G_measured.in(m3 / (kg * s2)));
 ```
 

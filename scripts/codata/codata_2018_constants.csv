@@ -1,0 +1,355 @@
+symbol,quantity,value,uncertainty,unit
+mal,alpha particle mass,6.6446573357e-27,2e-36,kg
+malc2,alpha particle mass energy equivalent,5.9719201914e-10,1.8e-19,J
+malc2mev,alpha particle mass energy equivalent in MeV,3727.3794066,1.1e-06,MeV
+malu,alpha particle mass in u,4.001506179127,6.3e-11,u
+mmal,alpha particle molar mass,0.0040015061777,1.2e-12,kg/mol
+malsme,alpha particle-electron mass ratio,7294.29954142,2.4e-07,1
+malsmp,alpha particle-proton mass ratio,3.97259969009,2.2e-10,1
+angstar,Angstrom star,1.00001495e-10,9e-17,m
+u,atomic mass constant,1.6605390666e-27,5e-37,kg
+uj,atomic mass constant energy equivalent,1.4924180856e-10,4.5e-20,J
+muc2mev,atomic mass constant energy equivalent in MeV,931.49410242,2.8e-07,MeV
+Rukg,atomic mass unit-kilogram relationship,1.6605390666e-27,5e-37,kg
+auhypol,atomic unit of 1st hyperpolarizability,3.2063613061e-53,1.5e-62,C^3*m^3/J^2
+au2hypol,atomic unit of 2nd hyperpolarizability,6.2353799905e-65,3.8e-74,C^4*m^4/J^3
+Ahbar,atomic unit of action,1.054571817e-34,0,J*s
+Ae,atomic unit of charge,1.602176634e-19,0,C
+aucd,atomic unit of charge density,1081202384570,490,C/m^3
+aucur,atomic unit of current,0.00662361823751,1.3e-14,A
+auedm,atomic unit of electric dipole moment,8.4783536255e-30,1.3e-39,C*m
+auefld,atomic unit of electric field,514220674763,78,V/m
+auefg,atomic unit of electric field gradient,9.7173624292e+21,2900000000000,V/m^2
+auepol,atomic unit of electric polarizability,1.64877727436e-41,5e-51,C^2*m^2/J
+auep,atomic unit of electric potential,27.211386245988,5.3e-11,V
+aueqm,atomic unit of electric quadrupole moment,4.4865515246e-40,1.4e-49,C*m^2
+Ahr,atomic unit of energy,4.3597447222071e-18,8.5e-30,J
+auforce,atomic unit of force,8.2387234983e-08,1.2e-17,N
+Abohrrada0,atomic unit of length,5.29177210903e-11,8e-21,m
+aumdm,atomic unit of magnetic dipole moment,1.85480201566e-23,5.6e-33,J/T
+aumfd,atomic unit of magnetic flux density,235051.756758,7.1e-05,T
+aumag,atomic unit of magnetizability,7.8910366008e-29,4.8e-38,J/T^2
+Ame,atomic unit of mass,9.1093837015e-31,2.8e-40,kg
+aumom,atomic unit of momentum,1.9928519141e-24,3e-34,kg*m/s
+auperm,atomic unit of permittivity,1.11265005545e-10,1.7e-20,F/m
+aut,atomic unit of time,2.4188843265857e-17,4.7e-29,s
+auvel,atomic unit of velocity,2187691.26364,0.00033,m/s
+na,Avogadro constant,6.02214076e+23,0,1/mol
+mub,Bohr magneton,9.2740100783e-24,2.8e-33,J/T
+mubev,Bohr magneton in eV/T,5.788381806e-05,1.7e-14,eV/T
+mubshhz,Bohr magneton in Hz/T,13996244936.1,4.2,Hz/T
+mubshcminv,Bohr magneton in inverse meter per tesla,46.686447783,1.4e-08,1/m/T
+mubskk,Bohr magneton in K/T,0.67171381563,2e-10,K/T
+bohrrada0,Bohr radius,5.29177210903e-11,8e-21,m
+k,Boltzmann constant,1.380649e-23,0,J/K
+kev,Boltzmann constant in eV/K,8.617333262e-05,0,eV/K
+kshhz,Boltzmann constant in Hz/K,20836619120,0,Hz/K
+kshcminv,Boltzmann constant in inverse meter per kelvin,69.50348004,0,1/K/m
+z0,characteristic impedance of vacuum,376.730313668,5.7e-08,1
+re,classical electron radius,2.8179403262e-15,1.3e-24,m
+ecomwl,Compton wavelength,2.42631023867e-12,7.3e-22,m
+conqu2e2sh,conductance quantum,7.748091729e-05,0,S
+ampere90,conventional value of ampere-90,1.00000008887,0,A
+charge90,conventional value of coulomb-90,1.00000008887,0,C
+capacitance90,conventional value of farad-90,0.9999999822,0,F
+inductance90,conventional value of henry-90,1.00000001779,0,H
+kj90,conventional value of Josephson constant,483597900000000,0,Hz/V
+ohm90,conventional value of ohm-90,1.00000001779,0,1
+volt90,conventional value of volt-90,1.00000010666,0,V
+rk90,conventional value of von Klitzing constant,25812.807,0,1
+power90,conventional value of watt-90,1.00000019553,0,W
+xucukalph1,Copper x unit,1.00207697e-13,2.8e-20,m
+gdn,deuteron g factor,0.8574382338,2.2e-09,1
+mud,deuteron magnetic moment,4.330735094e-27,1.1e-35,J/T
+mudsmub,deuteron magnetic moment to Bohr magneton ratio,0.000466975457,1.2e-12,1
+mudsmun,deuteron magnetic moment to nuclear magneton ratio,0.8574382338,2.2e-09,1
+md,deuteron mass,3.3435837724e-27,1e-36,kg
+mdc2,deuteron mass energy equivalent,3.00506323102e-10,9.1e-20,J
+mdc2mev,deuteron mass energy equivalent in MeV,1875.61294257,5.7e-07,MeV
+mdu,deuteron mass in u,2.013553212745,4e-11,u
+mmd,deuteron molar mass,0.00201355321205,6.1e-13,kg/mol
+rd,deuteron rms charge radius,2.12799e-15,7.4e-19,m
+mudsmuem,deuteron-electron magnetic moment ratio,-0.0004664345551,1.2e-12,1
+mdsme,deuteron-electron mass ratio,3670.48296788,1.3e-07,1
+mudsmunn,deuteron-neutron magnetic moment ratio,-0.44820653,1.1e-07,1
+mudsmup,deuteron-proton magnetic moment ratio,0.30701220939,7.9e-10,1
+mdsmp,deuteron-proton mass ratio,1.99900750139,1.1e-10,1
+esme,electron charge to mass quotient,-175882001076,53,C/kg
+gem,electron g factor,-2.00231930436256,3.5e-13,1
+gammae,electron gyromagnetic ratio,176085963023,53,1/s/T
+gammaebar,electron gyromagnetic ratio in MHz/T,28024.9514242,8.5e-06,MHz/T
+muem,electron magnetic moment,-9.2847647043e-24,2.8e-33,J/T
+ae,electron magnetic moment anomaly,0.00115965218128,1.8e-13,1
+muemsmub,electron magnetic moment to Bohr magneton ratio,-1.00115965218128,1.8e-13,1
+muemsmun,electron magnetic moment to nuclear magneton ratio,-1838.28197188,1.1e-07,1
+me,electron mass,9.1093837015e-31,2.8e-40,kg
+mec2,electron mass energy equivalent,8.1871057769e-14,2.5e-23,J
+mec2mev,electron mass energy equivalent in MeV,0.51099895,1.5e-10,MeV
+meu,electron mass in u,0.000548579909065,1.6e-14,u
+mme,electron molar mass,5.4857990888e-07,1.7e-16,kg/mol
+mesmalpha,electron to alpha particle mass ratio,0.0001370933554787,4.5e-15,1
+muemsmuhp,electron to shielded helion magnetic moment ratio,864.058257,1e-05,1
+muemsmupp,electron to shielded proton magnetic moment ratio,-658.2275971,7.2e-06,1
+Revj,electron volt-joule relationship,1.602176634e-19,0,J
+muemsmud,electron-deuteron magnetic moment ratio,-2143.9234915,5.6e-06,1
+mesmd,electron-deuteron mass ratio,0.0002724437107462,9.6e-15,1
+mesmh,electron-helion mass ratio,0.0001819543074573,7.9e-15,1
+muemsmumum,electron-muon magnetic moment ratio,206.7669883,4.6e-06,1
+mesmmu,electron-muon mass ratio,0.00483633169,1.1e-10,1
+muemsmunn,electron-neutron magnetic moment ratio,960.9205,0.00023,1
+mesmn,electron-neutron mass ratio,0.00054386734424,2.6e-13,1
+muemsmup,electron-proton magnetic moment ratio,-658.21068789,2e-07,1
+mesmp,electron-proton mass ratio,0.000544617021487,3.3e-14,1
+mesmtau,electron-tau mass ratio,0.000287585,1.9e-08,1
+mesmt,electron-triton mass ratio,0.0001819200062251,9e-15,1
+e,elementary charge,1.602176634e-19,0,C
+eshbar,elementary charge over h-bar,1.519267447e+15,0,A/J
+f,Faraday constant,96485.33212,0,C/mol
+gf,Fermi coupling constant,1.1663787e-05,6e-12,1/GeV^2
+alph,fine-structure constant,0.0072973525693,1.1e-12,1
+c11strc,first radiation constant,3.741771852e-16,0,m^2*W
+c1l,first radiation constant for spectral radiance,1.191042972e-16,0,m^2*W/sr
+hr,Hartree energy,4.3597447222071e-18,8.5e-30,J
+hrev,Hartree energy in eV,27.211386245988,5.3e-11,V
+ghn,helion g factor,-4.255250615,5e-08,1
+muh,helion magnetic moment,-1.074617532e-26,1.3e-34,J/T
+muhsmub,helion magnetic moment to Bohr magneton ratio,-0.001158740958,1.4e-11,1
+muhsmun,helion magnetic moment to nuclear magneton ratio,-2.127625307,2.5e-08,1
+mh,helion mass,5.0064127796e-27,1.5e-36,kg
+mhc2,helion mass energy equivalent,4.4995394125e-10,1.4e-19,J
+mhc2mev,helion mass energy equivalent in MeV,2808.39160743,8.5e-07,MeV
+mhu,helion mass in u,3.014932247175,9.7e-11,u
+mmh,helion molar mass,0.00301493224613,9.1e-13,kg/mol
+mhsme,helion-electron mass ratio,5495.88528007,2.4e-07,1
+mhsmp,helion-proton mass ratio,2.99315267167,1.3e-10,1
+nucs,hyperfine transition frequency of Cs-133,9192631770,0,Hz
+alphinv,inverse fine-structure constant,137.035999084,2.1e-08,1
+invconqu,inverse of conductance quantum,12906.40372,0,1
+kjos,Josephson constant,483597848400000,0,Hz/V
+asil,lattice parameter of silicon,5.431020511e-10,8.9e-18,m
+d220sil,lattice spacing of ideal Si (220),1.920155716e-10,3.2e-18,m
+n0,"Loschmidt constant (273.15 K, 100 kPa)",2.651645804e+25,0,1/m^3
+n0std,"Loschmidt constant (273.15 K, 101.325 kPa)",2.686780111e+25,0,1/m^3
+kcd,luminous efficacy,683,0,lm/W
+flxquhs2e,magnetic flux quantum,2.067833848e-15,0,Wb
+r,molar gas constant,8.314462618,0,J/K/mol
+mu,molar mass constant,0.00099999999965,3e-13,kg/mol
+mm12c,molar mass of carbon-12,0.0119999999958,3.6e-12,kg/mol
+nah,molar Planck constant,3.990312712e-10,0,J/Hz/mol
+mvol,"molar volume of ideal gas (273.15 K, 100 kPa)",0.02271095464,0,m^3/mol
+mvolstd,"molar volume of ideal gas (273.15 K, 101.325 kPa)",0.02241396954,0,m^3/mol
+mvolsil,molar volume of silicon,1.205883199e-05,6e-13,m^3/mol
+xumokalph1,Molybdenum x unit,1.00209952e-13,5.3e-20,m
+mcomwl,muon Compton wavelength,1.17344411e-14,2.6e-22,m
+gmum,muon g factor,-2.0023318418,1.3e-09,1
+mumum,muon magnetic moment,-4.4904483e-26,1e-33,J/T
+amu,muon magnetic moment anomaly,0.00116592089,6.3e-10,1
+mumumsmub,muon magnetic moment to Bohr magneton ratio,-0.00484197047,1.1e-10,1
+mumumsmun,muon magnetic moment to nuclear magneton ratio,-8.89059703,2e-07,1
+mmu,muon mass,1.883531627e-28,4.2e-36,kg
+mmuc2,muon mass energy equivalent,1.692833804e-11,3.8e-19,J
+mmuc2mev,muon mass energy equivalent in MeV,105.6583755,2.3e-06,MeV
+mmuu,muon mass in u,0.1134289259,2.5e-09,u
+mmmu,muon molar mass,0.0001134289259,2.5e-12,kg/mol
+mmusme,muon-electron mass ratio,206.768283,4.6e-06,1
+mmusmn,muon-neutron mass ratio,0.112454517,2.5e-09,1
+mumumsmup,muon-proton magnetic moment ratio,-3.183345142,7.1e-08,1
+mmusmp,muon-proton mass ratio,0.1126095264,2.5e-09,1
+mmusmtau,muon-tau mass ratio,0.0594635,4e-06,1
+Nhbar,natural unit of action,1.054571817e-34,0,J*s
+Nhbarev,natural unit of action in eV s,6.582119569e-16,0,eV*s
+Nmec2,natural unit of energy,8.1871057769e-14,2.5e-23,J
+Nmec2mev,natural unit of energy in MeV,0.51099895,1.5e-10,MeV
+Necomwlbar,natural unit of length,3.8615926796e-13,1.2e-22,m
+Nme,natural unit of mass,9.1093837015e-31,2.8e-40,kg
+mec,natural unit of momentum,2.73092453075e-22,8.2e-32,kg*m/s
+mecmevsc,natural unit of momentum in MeV/c,0.51099895,1.5e-10,MeV/c
+nut,natural unit of time,1.28808866819e-21,3.9e-31,s
+Nc,natural unit of velocity,299792458,0,m/s
+ncomwl,neutron Compton wavelength,1.31959090581e-15,7.5e-25,m
+gnn,neutron g factor,-3.82608545,9e-07,1
+gamman,neutron gyromagnetic ratio,183247171,43,1/s/T
+gammanbar,neutron gyromagnetic ratio in MHz/T,29.1646931,6.9e-06,MHz/T
+munn,neutron magnetic moment,-9.6623651e-27,2.3e-33,J/T
+munsmub,neutron magnetic moment to Bohr magneton ratio,-0.00104187563,2.5e-10,1
+munsmun,neutron magnetic moment to nuclear magneton ratio,-1.91304273,4.5e-07,1
+mn,neutron mass,1.67492749804e-27,9.5e-37,kg
+mnc2,neutron mass energy equivalent,1.50534976287e-10,8.6e-20,J
+mnc2mev,neutron mass energy equivalent in MeV,939.56542052,5.4e-07,MeV
+mnu,neutron mass in u,1.00866491595,4.9e-10,u
+mmn,neutron molar mass,0.0010086649156,5.7e-13,kg/mol
+munsmupp,neutron to shielded proton magnetic moment ratio,-0.68499694,1.6e-07,1
+munsmue,neutron-electron magnetic moment ratio,0.00104066882,2.5e-10,1
+mnsme,neutron-electron mass ratio,1838.68366173,8.9e-07,1
+mnsmmu,neutron-muon mass ratio,8.89248406,2e-07,1
+munsmup,neutron-proton magnetic moment ratio,-0.68497934,1.6e-07,1
+mnmmp,neutron-proton mass difference,2.30557435e-30,8.2e-37,kg
+mnmmpc2,neutron-proton mass difference energy equivalent,2.07214689e-13,7.4e-20,J
+mnmmpc2mev,neutron-proton mass difference energy equivalent in MeV,1.29333236,4.6e-07,MeV
+mnmmpu,neutron-proton mass difference in u,0.00138844933,4.9e-10,u
+mnsmp,neutron-proton mass ratio,1.00137841931,4.9e-10,1
+mnsmtau,neutron-tau mass ratio,0.528779,3.6e-05,1
+bg,Newtonian constant of gravitation,6.6743e-11,1.5e-15,m^3/kg/s^2
+bgspu,Newtonian constant of gravitation over h-bar c,6.70883e-39,1.5e-43,c2^2/GeV^2
+mun,nuclear magneton,5.0507837461e-27,1.5e-36,J/T
+munev,nuclear magneton in eV/T,3.15245125844e-08,9.6e-18,eV/T
+munshcminv,nuclear magneton in inverse meter per tesla,0.0254262341353,7.8e-12,1/m/T
+munskk,nuclear magneton in K/T,0.00036582677756,1.1e-13,K/T
+munshhz,nuclear magneton in MHz/T,7.6225932291,2.3e-09,MHz/T
+h,Planck constant,6.62607015e-34,0,J/Hz
+hev,Planck constant in eV/Hz,4.135667696e-15,0,eV/Hz
+plkl,Planck length,1.616255e-35,1.8e-40,m
+plkm,Planck mass,2.176434e-08,2.4e-13,kg
+plkmc2gev,Planck mass energy equivalent in GeV,1.22089e+19,140000000000000,GeV
+plktmp,Planck temperature,1.416784e+32,1.6e+27,K
+plkt,Planck time,5.391247e-44,6e-49,s
+esmp,proton charge to mass quotient,95788331.56,0.029,C/kg
+pcomwl,proton Compton wavelength,1.32140985539e-15,4e-25,m
+gp,proton g factor,5.5856946893,1.6e-09,1
+gammap,proton gyromagnetic ratio,267522187.44,0.11,1/s/T
+gammapbar,proton gyromagnetic ratio in MHz/T,42.577478518,1.8e-08,MHz/T
+mup,proton magnetic moment,1.41060679736e-26,6e-36,J/T
+mupsmub,proton magnetic moment to Bohr magneton ratio,0.0015210322023,4.6e-13,1
+mupsmun,proton magnetic moment to nuclear magneton ratio,2.79284734463,8.2e-10,1
+sigmapp,proton magnetic shielding correction,2.5689e-05,1.1e-08,1
+mp,proton mass,1.67262192369e-27,5.1e-37,kg
+mpc2,proton mass energy equivalent,1.50327761598e-10,4.6e-20,J
+mpc2mev,proton mass energy equivalent in MeV,938.27208816,2.9e-07,MeV
+mpu,proton mass in u,1.007276466621,5.3e-11,u
+mmp,proton molar mass,0.00100727646627,3.1e-13,kg/mol
+rp,proton rms charge radius,8.414e-16,1.9e-18,m
+mpsme,proton-electron mass ratio,1836.15267343,1.1e-07,1
+mpsmmu,proton-muon mass ratio,8.88024337,2e-07,1
+mupsmunn,proton-neutron magnetic moment ratio,-1.45989805,3.4e-07,1
+mpsmn,proton-neutron mass ratio,0.99862347812,4.9e-10,1
+mpsmtau,proton-tau mass ratio,0.528051,3.6e-05,1
+qucirchs2me,quantum of circulation,0.00036369475516,1.1e-13,m^2/s
+hsme,quantum of circulation times 2,0.00072738951032,2.2e-13,m^2/s
+ecomwlbar,reduced Compton wavelength,3.8615926796e-13,1.2e-22,m
+mcomwlbar,reduced muon Compton wavelength,1.867594306e-15,4.2e-23,m
+ncomwlbar,reduced neutron Compton wavelength,2.1001941552e-16,1.2e-25,m
+hbar,reduced Planck constant,1.054571817e-34,0,J*s
+hbarev,reduced Planck constant in eV s,6.582119569e-16,0,eV*s
+hbcmevf,reduced Planck constant times c in MeV fm,197.3269804,0,fm*MeV
+pcomwlbar,reduced proton Compton wavelength,2.10308910336e-16,6.4e-26,m
+tcomwlbar,reduced tau Compton wavelength,1.110538e-16,7.5e-21,m
+ryd,Rydberg constant,10973731.56816,2.1e-05,1/m
+rydchz,Rydberg constant times c in Hz,3.2898419602508e+15,6400,Hz
+rydhcev,Rydberg constant times hc in eV,13.605693122994,2.6e-11,V
+rydhcj,Rydberg constant times hc in J,2.1798723611035e-18,4.2e-30,J
+s0sr,"Sackur-Tetrode constant (1 K, 100 kPa)",-1.15170753706,4.5e-10,1
+s0srstd,"Sackur-Tetrode constant (1 K, 101.325 kPa)",-1.16487052358,4.5e-10,1
+c22ndrc,second radiation constant,0.01438776877,0,K*m
+gammahp,shielded helion gyromagnetic ratio,203789456.9,2.4,1/s/T
+gammahpbar,shielded helion gyromagnetic ratio in MHz/T,32.43409942,3.8e-07,MHz/T
+muhp,shielded helion magnetic moment,-1.07455309e-26,1.3e-34,J/T
+muhpsmub,shielded helion magnetic moment to Bohr magneton ratio,-0.001158671471,1.4e-11,1
+muhpsmun,shielded helion magnetic moment to nuclear magneton ratio,-2.127497719,2.5e-08,1
+muhpsmup,shielded helion to proton magnetic moment ratio,-0.7617665618,8.9e-09,1
+muhpsmupp,shielded helion to shielded proton magnetic moment ratio,-0.7617861313,3.3e-09,1
+gammapp,shielded proton gyromagnetic ratio,267515315.1,2.9,1/s/T
+gammappbar,shielded proton gyromagnetic ratio in MHz/T,42.57638474,4.6e-07,MHz/T
+mupp,shielded proton magnetic moment,1.41057056e-26,1.5e-34,J/T
+muppsmub,shielded proton magnetic moment to Bohr magneton ratio,0.001520993128,1.7e-11,1
+muppsmun,shielded proton magnetic moment to nuclear magneton ratio,2.792775599,3e-08,1
+c0,speed of light in vacuum,299792458,0,m/s
+gn,standard acceleration of gravity,9.80665,0,m/s^2
+stdatm,standard atmosphere,101325,0,Pa
+stdspr,standard-state pressure,100000,0,Pa
+sigma0,Stefan-Boltzmann constant,5.670374419e-08,0,W/K^4/m^2
+tcomwl,tau Compton wavelength,6.97771e-16,4.7e-20,m
+mtauc2mev,tau energy equivalent,1776.86,0.12,MeV
+mtau,tau mass,3.16754e-27,2.1e-31,kg
+mtauc2,tau mass energy equivalent,2.84684e-10,1.9e-14,J
+mtauu,tau mass in u,1.90754,0.00013,u
+mmtau,tau molar mass,0.00190754,1.3e-07,kg/mol
+mtausme,tau-electron mass ratio,3477.23,0.23,1
+mtausmmu,tau-muon mass ratio,16.817,0.0011,1
+mtausmn,tau-neutron mass ratio,1.89115,0.00013,1
+mtausmp,tau-proton mass ratio,1.89376,0.00013,1
+sigmae,Thomson cross section,6.6524587321e-29,6e-38,m^2
+gtn,triton g factor,5.957924931,1.2e-08,1
+mut,triton magnetic moment,1.5046095202e-26,3e-35,J/T
+mutsmub,triton magnetic moment to Bohr magneton ratio,0.0016223936651,3.2e-12,1
+mutsmun,triton magnetic moment to nuclear magneton ratio,2.9789624656,5.9e-09,1
+mt,triton mass,5.0073567446e-27,1.5e-36,kg
+mtc2,triton mass energy equivalent,4.500387806e-10,1.4e-19,J
+mtc2mev,triton mass energy equivalent in MeV,2808.92113298,8.5e-07,MeV
+mtu,triton mass in u,3.01550071621,1.2e-10,u
+mmt,triton molar mass,0.00301550071517,9.2e-13,kg/mol
+mtsme,triton-electron mass ratio,5496.92153573,2.7e-07,1
+mtsmp,triton-proton mass ratio,2.99371703414,1.5e-10,1
+ep0,vacuum electric permittivity,8.8541878128e-12,1.3e-21,F/m
+mu0,vacuum magnetic permeability,1.25663706212e-06,1.9e-16,N/A^2
+rk,von Klitzing constant,25812.80745,0,1
+sin2th,weak mixing angle,0.2229,0.0003,1
+bpwien,Wien frequency displacement law constant,58789257570,0,Hz/K
+bwien,Wien wavelength displacement law constant,0.002897771955,0,K*m
+minvhz,inverse meter-hertz relationship,299792458,0,Hz
+minvj,inverse meter-joule relationship,1.986445857e-25,0,J
+minvk,inverse meter-kelvin relationship,0.01438776877,0,K
+minvkg,inverse meter-kilogram relationship,2.210219094e-42,0,kg
+aral,alpha particle relative atomic mass,4.001506179127,6.3e-11,1
+ju,joule-atomic mass unit relationship,6700535256.5,2,u
+jev,joule-electron volt relationship,6.241509074e+18,0,eV
+hru,hartree-atomic mass unit relationship,2.92126232205e-08,8.8e-18,u
+Rhrev,hartree-electron volt relationship,27.211386245988,5.3e-11,V
+hrhz,hartree-hertz relationship,6.579683920502e+15,13000,Hz
+hrminv,hartree-inverse meter relationship,21947463.13632,4.3e-05,1/m
+uev,atomic mass unit-electron volt relationship,931494102.42,0.28,eV
+uhr,atomic mass unit-hartree relationship,34231776.874,0.01,Eh
+uhz,atomic mass unit-hertz relationship,2.25234271871e+23,68000000000000,Hz
+uminv,atomic mass unit-inverse meter relationship,751300661040000,230000,1/m
+Ruj,atomic mass unit-joule relationship,1.4924180856e-10,4.5e-20,J
+uk,atomic mass unit-kelvin relationship,10809540191600,3300,K
+kj,kelvin-joule relationship,1.380649e-23,0,J
+kkg,kelvin-kilogram relationship,1.536179187e-40,0,kg
+evj,electron volt,1.602176634e-19,0,J
+evu,electron volt-atomic mass unit relationship,1.07354410233e-09,3.2e-19,u
+evhr,electron volt-hartree relationship,0.036749322175655,7.1e-14,Eh
+evhz,electron volt-hertz relationship,241798924200000,0,Hz
+evminv,electron volt-inverse meter relationship,806554.3937,0,1/m
+sigmah,helion shielding shift,5.996743e-05,1e-10,1
+evk,electron volt-kelvin relationship,11604.51812,0,K
+evkg,electron volt-kilogram relationship,1.782661921e-36,0,kg
+hzu,hertz-atomic mass unit relationship,4.4398216652e-24,1.3e-33,u
+hzev,hertz-electron volt relationship,4.135667696e-15,0,eV
+hzhr,hertz-hartree relationship,1.519829846057e-16,2.9e-28,Eh
+hzminv,hertz-inverse meter relationship,3.335640951e-09,0,1/m
+hzj,hertz-joule relationship,6.62607015e-34,0,J
+hzk,hertz-kelvin relationship,4.799243073e-11,0,K
+hzkg,hertz-kilogram relationship,7.372497323e-51,0,kg
+jhr,joule-hartree relationship,2.2937122783963e+17,450000,Eh
+ard,deuteron relative atomic mass,2.013553212745,4e-11,1
+minvu,inverse meter-atomic mass unit relationship,1.3310250501e-15,4e-25,u
+minvev,inverse meter-electron volt relationship,1.239841984e-06,0,eV
+minvhr,inverse meter-hartree relationship,4.556335252912e-08,8.8e-20,Eh
+arn,neutron relative atomic mass,1.00866491595,4.9e-10,1
+hrkg,hartree-kilogram relationship,4.8508702095432e-35,9.4e-47,kg
+khr,kelvin-hartree relationship,3.1668115634556e-06,6.1e-18,Eh
+are,electron relative atomic mass,0.000548579909065,1.6e-14,1
+kminv,kelvin-inverse meter relationship,69.50348004,0,1/m
+rmwmz,W to Z mass ratio,0.88153,0.00017,1
+jminv,joule-inverse meter relationship,5.034116567e+24,0,1/m
+kgu,kilogram-atomic mass unit relationship,6.0221407621e+26,1.8e+17,u
+kgev,kilogram-electron volt relationship,5.609588603e+35,0,eV
+jhz,joule-hertz relationship,1.509190179e+33,0,Hz
+ukg,unified atomic mass unit,1.6605390666e-27,5e-37,kg
+jk,joule-kelvin relationship,7.242970516e+22,0,K
+hrj,hartree-joule relationship,4.3597447222071e-18,8.5e-30,J
+hrk,hartree-kelvin relationship,315775.02480407,6.1e-07,K
+kghr,kilogram-hartree relationship,2.0614857887409e+34,4e+22,Eh
+Rkev,kelvin-electron volt relationship,8.617333262e-05,0,eV
+arh,helion relative atomic mass,3.014932247175,9.7e-11,1
+khz,kelvin-hertz relationship,20836619120,0,Hz
+kgk,kilogram-kelvin relationship,6.50965726e+39,0,K
+kghz,kilogram-hertz relationship,1.356392489e+50,0,Hz
+sdp,shielding difference of d and p in HD,2.02e-08,2e-11,1
+kgj,kilogram-joule relationship,8.987551787e+16,0,J
+kgminv,kilogram-inverse meter relationship,4.524438335e+41,0,1/m
+arp,proton relative atomic mass,1.007276466621,5.3e-11,1
+ku,kelvin-atomic mass unit relationship,9.2510873014e-14,2.8e-23,u
+stp,shielding difference of t and p in HT,2.414e-08,2e-11,1
+art,triton relative atomic mass,3.01550071621,1.2e-10,1
+jkg,joule-kilogram relationship,1.112650056e-17,0,kg
+mutsmup,triton to proton magnetic moment ratio,1.0666399191,2.1e-09,1

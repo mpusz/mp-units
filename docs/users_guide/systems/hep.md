@@ -410,11 +410,10 @@ representation, the same constant reports the precision of the release it comes 
 
 ```cpp
 // snippet-template: hep
-using mp_units::utility::measurement_of;
 using mp_units::utility::uncertain;
 
-quantity m_e_2018 = utility::measurement_of(hep::codata2018::electron_mass);
-quantity m_e_2022 = utility::measurement_of(hep::codata2022::electron_mass);
+quantity m_e_2018 = uncertain{1.0} * hep::codata2018::electron_mass;
+quantity m_e_2022 = uncertain{1.0} * hep::codata2022::electron_mass;
 
 // enough digits to see the difference: the releases agree to nine significant figures
 std::println("CODATA 2018: {::N[.11f]}", m_e_2018.in(MeV / pow<2>(hep::speed_of_light_in_vacuum)));

@@ -35,7 +35,7 @@ A pendulum is timed over many swings so that the reaction-time error is divided 
 count. Solving $T = 2\pi\sqrt{L/g}$ for the acceleration gives the first stage:
 
 ```cpp title="weighing_the_earth.cpp"
---8<-- "example/weighing_the_earth.cpp:61:72"
+--8<-- "example/weighing_the_earth.cpp:60:71"
 ```
 
 The `π` here is a
@@ -55,12 +55,13 @@ to a scalar quantity, and rightly so.
 ## Weighing the planet
 
 The second stage asks what mass a sphere must have to produce the observed surface gravity.
-`G` is a *measured* constant, so it is materialized with
-[`measurement_of`](../how_to_guides/advanced_usage/working_with_measurement_uncertainty.md#measurement_of)
-rather than used as a bare unit, and its CODATA uncertainty joins the propagation:
+`G` is a *measured* constant, so it is taken as
+[one of it](../how_to_guides/advanced_usage/working_with_measurement_uncertainty.md#one-of-a-constant)
+in an `uncertain` representation rather than used as a bare unit, and its CODATA
+uncertainty joins the propagation:
 
 ```cpp title="weighing_the_earth.cpp"
---8<-- "example/weighing_the_earth.cpp:74:79"
+--8<-- "example/weighing_the_earth.cpp:73:78"
 ```
 
 ## Running the experiment
@@ -68,7 +69,7 @@ rather than used as a bare unit, and its CODATA uncertainty joins the propagatio
 First the measured inputs, each with the uncertainty its instrument justifies:
 
 ```cpp title="weighing_the_earth.cpp"
---8<-- "example/weighing_the_earth.cpp:86:92"
+--8<-- "example/weighing_the_earth.cpp:85:91"
 ```
 
 The two _lengths_ are given strong quantity types, and that is typing which buys something.
@@ -83,7 +84,7 @@ either constraint.
 Then the two stages run and the results are printed against their published counterparts:
 
 ```cpp title="weighing_the_earth.cpp"
---8<-- "example/weighing_the_earth.cpp:94:106"
+--8<-- "example/weighing_the_earth.cpp:93:105"
 ```
 
 Finally the uncertainty budget, which is where the interesting part is. Each input
@@ -92,7 +93,7 @@ and the contributions are combined by hand so that the total can be compared aga
 the library propagated:
 
 ```cpp title="weighing_the_earth.cpp"
---8<-- "example/weighing_the_earth.cpp:108:125"
+--8<-- "example/weighing_the_earth.cpp:107:121"
 ```
 
 ```text

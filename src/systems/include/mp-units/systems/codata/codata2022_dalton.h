@@ -48,6 +48,20 @@ inline namespace codata2022 {
 
 // clang-format off
 
+// The independent sources the correlated constants share, named after the constant the
+// decomposition of the correlation matrix pivoted on: `_source` for its whole error, and
+// `_residual` for what is left of it once the earlier sources are taken out. The comment
+// gives the NIST symbol of the constant.
+namespace detail {
+
+inline constexpr struct atomic_unit_of_electric_field_gradient_residual final : measured_source {} atomic_unit_of_electric_field_gradient_residual;  // auefg
+inline constexpr struct deuteron_proton_mass_ratio_residual final : measured_source {} deuteron_proton_mass_ratio_residual;  // mdsmp
+inline constexpr struct electron_relative_atomic_mass_residual final : measured_source {} electron_relative_atomic_mass_residual;  // are
+inline constexpr struct fine_structure_constant_source final : measured_source {} fine_structure_constant_source;  // alph
+inline constexpr struct rydberg_constant_residual final : measured_source {} rydberg_constant_residual;  // ryd
+
+}  // namespace detail
+
 // atomic mass constant: 1.660 539 068 92 e-27 kg, u = 0.000 000 000 52 e-27 kg
 inline constexpr struct atomic_mass_constant final :
     named_constant<"m_u", mag_ratio<166'053'906'892, 100'000'000'000> * mag_power<10, -27> * si::kilogram, uncertainty{mag_ratio<52, 10> * mag_power<10, -37> * si::kilogram}> {} atomic_mass_constant;
@@ -59,3 +73,19 @@ inline constexpr struct dalton final : named_unit<"Da", atomic_mass_constant> {}
 }  // namespace codata2022
 
 }  // namespace mp_units::codata
+
+// The sources the constants above share with the correlated constants of CODATA 2022,
+// from the correlation coefficients NIST publishes for them
+namespace mp_units {
+
+// clang-format off
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::atomic_mass_constant> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, -0.998376912},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, 0.00562796199},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, -0.0566189998},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, -0.00229842547},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, 0.000935255132}};
+// clang-format on
+
+}  // namespace mp_units

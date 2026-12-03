@@ -49,6 +49,22 @@ namespace codata2018 {
 
 // clang-format off
 
+// The independent sources the correlated constants share, named after the constant the
+// decomposition of the correlation matrix pivoted on: `_source` for its whole error, and
+// `_residual` for what is left of it once the earlier sources are taken out. The comment
+// gives the NIST symbol of the constant.
+namespace detail {
+
+inline constexpr struct classical_electron_radius_residual final : measured_source {} classical_electron_radius_residual;  // re
+inline constexpr struct electron_magnetic_moment_to_nuclear_magneton_ratio_residual final : measured_source {} electron_magnetic_moment_to_nuclear_magneton_ratio_residual;  // muemsmun
+inline constexpr struct electron_neutron_magnetic_moment_ratio_residual final : measured_source {} electron_neutron_magnetic_moment_ratio_residual;  // muemsmunn
+inline constexpr struct electron_relative_atomic_mass_residual final : measured_source {} electron_relative_atomic_mass_residual;  // are
+inline constexpr struct fine_structure_constant_source final : measured_source {} fine_structure_constant_source;  // alph
+inline constexpr struct rydberg_constant_residual final : measured_source {} rydberg_constant_residual;  // ryd
+inline constexpr struct shielded_proton_magnetic_moment_to_nuclear_magneton_ratio_residual final : measured_source {} shielded_proton_magnetic_moment_to_nuclear_magneton_ratio_residual;  // muppsmun
+
+}  // namespace detail
+
 // atomic mass constant: 1.660 539 066 60 e-27 kg, u = 0.000 000 000 50 e-27 kg
 inline constexpr struct atomic_mass_constant final :
     named_constant<"m_u", mag_ratio<166'053'906'660, 100'000'000'000> * mag_power<10, -27> * si::kilogram, uncertainty{mag_ratio<50, 10> * mag_power<10, -37> * si::kilogram}> {} atomic_mass_constant;
@@ -60,3 +76,21 @@ inline constexpr struct dalton final : named_unit<"Da", atomic_mass_constant> {}
 }  // namespace codata2018
 
 }  // namespace mp_units::codata
+
+// The sources the constants above share with the correlated constants of CODATA 2018,
+// from the correlation coefficients NIST publishes for them
+namespace mp_units {
+
+// clang-format off
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2018::atomic_mass_constant> = std::array{
+  measured_constant_factor{codata::codata2018::detail::fine_structure_constant_source, -0.995311485},
+  measured_constant_factor{codata::codata2018::detail::rydberg_constant_residual, 0.00575016431},
+  measured_constant_factor{codata::codata2018::detail::electron_relative_atomic_mass_residual, -0.0961734133},
+  measured_constant_factor{codata::codata2018::detail::shielded_proton_magnetic_moment_to_nuclear_magneton_ratio_residual, 0.00097991907},
+  measured_constant_factor{codata::codata2018::detail::electron_magnetic_moment_to_nuclear_magneton_ratio_residual, 0.00291569508},
+  measured_constant_factor{codata::codata2018::detail::electron_neutron_magnetic_moment_ratio_residual, 0.00126729062},
+  measured_constant_factor{codata::codata2018::detail::classical_electron_radius_residual, 0.00784793034}};
+// clang-format on
+
+}  // namespace mp_units

@@ -420,33 +420,43 @@ constexpr bool mp_units::implicitly_scalable<FromUnit, my_safe_decimal, ToUnit, 
 You can use `mp_units::is_integral_scaling(from, to)` in your specialization to reuse the
 library's "is the ratio an integer?" predicate.
 
-### Step 7: Provide `fold_conversion_uncertainty` (if your type stores an uncertainty)
+### Step 7: Add the uncertainty of a conversion factor (if your type stores an uncertainty)
 
 Skip this unless your representation carries a measurement uncertainty. Most conversion
-factors are exact, but one built from *measured* constants is not: converting a solar _mass_
+factors are exact, but one built from *measured* constants isn't: converting a solar _mass_
 to kilograms goes through the CODATA value of `G`, so the factor is known only as well as
-`G` is. Provide
-[`fold_conversion_uncertainty`](../../users_guide/advanced_topics/representation_types.md#fold_conversion_uncertainty)
-as a hidden friend to receive that figure during a conversion:
+`G` is. Provide `operator*(T, UnitMagnitude)` as a hidden friend to scale the value yourself,
+and add the
+[uncertainty of the factor](../../users_guide/advanced_topics/representation_types.md#uncertainty-of-a-conversion-factor)
+to the one it carries:
 
 ```cpp
-// snippet-template: none (pseudo-code: my_uncertain's members are elided by '// ...', so central() and sigma() do not exist)
+// snippet-template: si
+template<typename T>
 class my_uncertain {
-  // ...
-  [[nodiscard]] friend constexpr my_uncertain fold_conversion_uncertainty(
-    const my_uncertain& value, long double relative_uncertainty)
+  T central_;
+  T sigma_;
+public:
+  constexpr my_uncertain(T central, T sigma) : central_(central), sigma_(sigma) {}
+  // the arithmetic and the comparisons of the representation
+
+  template<UnitMagnitude M>
+  [[nodiscard]] friend my_uncertain operator*(const my_uncertain& value, M factor)
   {
-    // combine with the uncertainty already carried, rather than replacing it
-    return my_uncertain(value.central(),
-                        std::hypot(value.sigma(), value.central() * relative_uncertainty));
+    const T scaled = scale_by_magnitude<T>(factor, value.central_);
+    const T scaled_sigma = std::abs(scale_by_magnitude<T>(factor, value.sigma_));
+    const T factor_sigma = std::abs(scaled) * relative_standard_uncertainty<T>(factor);
+    // combine with the uncertainty already carried
+    return my_uncertain(scaled, std::hypot(scaled_sigma, factor_sigma));
   }
 };
 ```
 
-The library calls it only when the factor actually carries an uncertainty, and the value
-passed is already reduced over the measured constants of both units, so a constant appearing
-in both cancels. A type that does not provide this converts exactly, and the machinery
-compiles away.
+`relative_standard_uncertainty` returns zero for an exact factor, and the constants that
+the two units share cancel before it is computed. A type without this operator receives no
+uncertainty from the factor. [Using your own uncertainty
+type](../advanced_usage/working_with_measurement_uncertainty.md#using-your-own-uncertainty-type)
+shows a complete type converted through `G`.
 
 ### Step 8: Use It with Quantities
 

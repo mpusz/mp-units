@@ -52,6 +52,9 @@ namespace mp_units::codata {
  *
  * The last regular adjustment before the 2019 SI redefinition, so the Planck constant, the
  * elementary charge, the Boltzmann constant, and the Avogadro constant are measured values here.
+ *
+ * The library has no correlation data for this adjustment, so its measured constants are
+ * independent of each other.
  */
 namespace codata2014 {
 

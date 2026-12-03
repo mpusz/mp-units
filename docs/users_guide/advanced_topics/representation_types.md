@@ -185,7 +185,11 @@ your type).
     customization point, `component_vectors`, is keyed on the **quantity spec** instead: it names the
     axes a vector quantity [decomposes into](#decomposing-a-vector-quantity). Because it
     parameterizes on the quantity rather than its representation, it is documented in
-    [its own section below](#decomposing-a-vector-quantity) rather than listed here.
+    [its own section below](#decomposing-a-vector-quantity) rather than listed here. Another one,
+    `measured_constant_factors`, is keyed on a **measured constant**: it names the sources of
+    uncertainty the constant shares with other constants, so that conversions through correlated
+    constants get the right uncertainty. It is documented with the
+    [measured constants](../../how_to_guides/advanced_usage/working_with_measurement_uncertainty.md#conversions-materialize-the-uncertainty).
 
 ### Character Determination
 
@@ -799,68 +803,6 @@ a representation type. For usage and code examples, see
 [Ensure Ultimate Safety](../../how_to_guides/advanced_usage/ultimate_safety.md).
 
 
----
-
-#### `fold_conversion_uncertainty(value, u_r)` { #fold_conversion_uncertainty }
-
-!!! note "Advanced use case"
-
-    Needed only by representation types that store a measurement uncertainty. Everything else
-    is unaffected and pays nothing.
-
-An ADL-found function letting a representation absorb the uncertainty of a *unit conversion
-factor*:
-
-```cpp
-// snippet-template: none (pseudo-code: signature of a hidden friend, outside its class)
-friend constexpr Rep fold_conversion_uncertainty(const Rep& value, long double relative_uncertainty);
-```
-
-**Purpose:** Most conversion factors are exact, but one built from
-[measured constants](../../how_to_guides/advanced_usage/working_with_measurement_uncertainty.md#measured-constants)
-is not. Converting a solar _mass_ to kilograms goes through the CODATA value of `G`, so the
-factor is known only as well as `G` is. A representation that can store an uncertainty opts
-into receiving it by providing this function, usually as a hidden friend.
-
-**Default:** Not provided. A representation that does not define it converts exactly, and
-the whole mechanism (including the derivation of the factor's uncertainty) compiles away,
-so opting out costs nothing at compile time or at run time.
-
-**Guarantees:** The library calls it only during a unit conversion, and only when the factor
-actually carries an uncertainty. Specifically:
-
-- `relative_uncertainty` is a non-negative, dimensionless relative standard uncertainty of
-  the conversion factor,
-- it is already reduced over the measured constants of *both* units, so a constant appearing
-  in both cancels. Converting a solar _mass_ to Earth _masses_ never calls this, because both
-  units are defined through `G`,
-- the function is never called when that value would be zero, so an implementation need not
-  special-case exact conversions.
-
-**Expected behavior:** Combine the incoming figure with whatever uncertainty the value already
-carries rather than replacing it. Taking the two as independent, that is
-`σ' = √(σ² + (x·u_r)²)`, which is what
-[`uncertain<T>`](../../how_to_guides/advanced_usage/working_with_measurement_uncertainty.md)
-does:
-
-```cpp
-// snippet-template: none (pseudo-code: excerpt of a hidden friend of `utility::uncertain`, outside its class)
-[[nodiscard]] friend constexpr uncertain fold_conversion_uncertainty(const uncertain& val,
-                                                                     long double factor_uncertainty)
-{
-  using std::hypot;
-  return uncertain(val.central_value(),
-                   static_cast<value_type>(hypot(static_cast<long double>(val.standard_uncertainty()),
-                                                 static_cast<long double>(val.central_value()) * factor_uncertainty)));
-}
-```
-
-**Why on the conversion:** The uncertainty of a measured constant is *relational*. In its
-own unit the constant is exactly `1`, and it is the factor between units that carries the
-uncertainty, so the hook belongs to the conversion rather than to the value. See
-[Conversions materialize the uncertainty](../../how_to_guides/advanced_usage/working_with_measurement_uncertainty.md#conversions-materialize-the-uncertainty).
-
-
 ## Character-Specific Operations
 
 A vector quantity can be multiplied with `*` only by a scalar. V2 has no quantity-level dot
@@ -1029,7 +971,8 @@ library respects that choice throughout unit conversion.
     The design preference order is therefore:
     **exact integer > exact rational > approximate irrational**.
 
-<a id="why-widened-integers-for-the-rational-path"></a>
+<!-- markdownlint-disable-next-line MD042 -->
+[](){ #why-widened-integers-for-the-rational-path }
 
 ??? question "Why widened integers for the rational path?"
 
@@ -1107,9 +1050,70 @@ magnitude's inverse is integral (e.g. degree-to-radian with π/180), it divides 
 inverse instead of multiplying, avoiding FP rounding errors.
 
 The library calls `value * M{}` in `scale_by_magnitude()` before trying the built-in
-paths. Because the return type may differ from the input, `quantity::in(unit)` propagates
+paths. When a conversion also changes the representation type and the destination type
+provides the operator, the value is converted to the destination type first and scaled
+there. Because the return type may differ from the input, `quantity::in(unit)` propagates
 the new representation type through `sudo_cast`, and the resulting `quantity` (or
 `quantity_point`) automatically uses the scaled-bounds representation.
+
+#### The uncertainty of a conversion factor { #uncertainty-of-a-conversion-factor }
+
+!!! note "Advanced use case"
+
+    Needed only by representation types that store a measurement uncertainty. Other
+    representation types don't need it and pay nothing for it.
+
+We want a value that carries an uncertainty to stay correct through a unit conversion. Most
+conversion factors are exact, but one built from a
+[measured constant](../../how_to_guides/advanced_usage/working_with_measurement_uncertainty.md#measured-constants)
+isn't. Converting a solar _mass_ to kilograms goes through the CODATA value of `G`, so the
+factor is known only as well as `G` is.
+
+A measured constant is a factor of the magnitude of every unit defined with it, the way π
+is, and `relative_standard_uncertainty(m)` returns the relative standard uncertainty of
+the magnitude `m`. It is zero for an exact magnitude. The constants that the two units of
+a conversion share cancel before it is computed, so converting solar _masses_ to Earth
+_masses_ passes an exact factor, because both units are defined through `G`. A
+representation that stores an uncertainty adds the factor's uncertainty in its
+`operator*(T, UnitMagnitude)`. Taking the two as independent, that is
+`σ' = √(σ² + (x·u_r)²)`, which is what
+[`uncertain<T>`](../../how_to_guides/advanced_usage/working_with_measurement_uncertainty.md)
+does in its `independent` model:
+
+```cpp
+// snippet-template: si
+template<typename T>
+class my_uncertain {
+  T central_;
+  T sigma_;
+public:
+  constexpr my_uncertain(T central, T sigma) : central_(central), sigma_(sigma) {}
+  // the arithmetic and the comparisons of the representation
+
+  template<UnitMagnitude M>
+  [[nodiscard]] friend my_uncertain operator*(const my_uncertain& value, M factor)
+  {
+    const T scaled = scale_by_magnitude<T>(factor, value.central_);
+    const T scaled_sigma = std::abs(scale_by_magnitude<T>(factor, value.sigma_));
+    const T factor_sigma = std::abs(scaled) * relative_standard_uncertainty<T>(factor);
+    return my_uncertain(scaled, std::hypot(scaled_sigma, factor_sigma));
+  }
+};
+```
+
+With `my_uncertain`, each conversion adds a contribution of its own, independent of every
+other one. Two quantities converted through the same constant aren't correlated through
+it, so `G` doesn't cancel in the ratio of two masses that were each converted to
+kilograms. The `tracked` model of `uncertain<T>` keeps that correlation, because it also
+reads which sources the uncertainty of the factor comes from, and the library offers no
+public interface for those.
+[Using your own uncertainty type](../../how_to_guides/advanced_usage/working_with_measurement_uncertainty.md#using-your-own-uncertainty-type)
+shows a complete type converted through `G`.
+
+**Why on the conversion:** The uncertainty of a measured constant is *relational*. In its
+own unit the constant is exactly `1`, and it is the factor between units that carries the
+uncertainty, so a value gets it when it is scaled. See
+[Conversions materialize the uncertainty](../../how_to_guides/advanced_usage/working_with_measurement_uncertainty.md#conversions-materialize-the-uncertainty).
 
 !!! note "Bounded Quantity Points"
 
@@ -1196,7 +1200,7 @@ examples.
 
 You usually do not need to wire up the customization points described above yourself for
 a mainstream third-party library. **mp-units** ships opt-in integration plugins — currently
-for [Eigen](https://libeigen.gitlab.io), [GLM](https://github.com/g-truc/glm), and
+for [Eigen](https://eigen.tuxfamily.org), [GLM](https://github.com/g-truc/glm), and
 [Blaze](https://bitbucket.org/blaze-lib/blaze) — so their vector and matrix types can be
 used **directly** as vector/tensor representations. The
 [Using a Linear Algebra Library](../../how_to_guides/integration/using_linear_algebra_libraries.md)

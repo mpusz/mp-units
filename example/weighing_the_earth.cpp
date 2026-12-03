@@ -54,7 +54,6 @@ namespace {
 
 using namespace mp_units;
 using namespace mp_units::si::unit_symbols;
-using mp_units::utility::measurement_of;
 using mp_units::utility::uncertain;
 
 // A pendulum measures the magnitude of the free-fall acceleration, which is a scalar, while
@@ -73,7 +72,7 @@ QUANTITY_SPEC(gravity_magnitude, isq::speed / isq::duration);
 [[nodiscard]] QuantityOf<isq::mass> auto sphere_mass_from_surface_gravity(
   const QuantityOf<gravity_magnitude> auto& surface_gravity, const QuantityOf<isq::radius> auto& radius)
 {
-  const quantity G = measurement_of(iau::newtonian_constant_of_gravitation);
+  const quantity G = uncertain{1.0} * iau::newtonian_constant_of_gravitation;
   return surface_gravity * pow<2>(radius) / G;
 }
 
@@ -106,12 +105,9 @@ int main()
                                         (1. * iau::terrestrial_mass).in<uncertain<double>>(kg));
 
   // each contribution is scaled by the exponent its input enters the formula with
-  const auto relative_uncertainty_of = [](const auto& quantity) {
-    return quantity.numerical_value_in(quantity.unit).relative_standard_uncertainty();
-  };
-  const auto from_length = relative_uncertainty_of(pendulum_length);
-  const auto from_period = 2 * relative_uncertainty_of(total_time);
-  const auto from_radius = 2 * relative_uncertainty_of(earth_radius);
+  const auto from_length = relative_standard_uncertainty(pendulum_length);
+  const auto from_period = 2 * relative_standard_uncertainty(total_time);
+  const auto from_radius = 2 * relative_standard_uncertainty(earth_radius);
   const auto from_G = get_value<double>(get_relative_standard_uncertainty(iau::newtonian_constant_of_gravitation));
   // independent contributions, so they combine in quadrature rather than by addition
   const auto combined = std::hypot(std::hypot(from_length, from_period), std::hypot(from_radius, from_G));
@@ -122,5 +118,6 @@ int main()
   std::cout << MP_UNITS_STD_FMT::format("  Earth radius (sq.)     = {:.1e}\n", from_radius);
   std::cout << MP_UNITS_STD_FMT::format("  G (CODATA 2018)        = {:.1e}\n", from_G);
   std::cout << MP_UNITS_STD_FMT::format("  combined in quadrature = {:.3e}\n", combined);
-  std::cout << MP_UNITS_STD_FMT::format("  reported by the result = {:.3e}\n", relative_uncertainty_of(earth_mass));
+  std::cout << MP_UNITS_STD_FMT::format("  reported by the result = {:.3e}\n",
+                                        relative_standard_uncertainty(earth_mass));
 }

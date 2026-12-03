@@ -229,6 +229,7 @@ nav:
           - "Frame Projections": tutorials/affine_space/frame_projections.md
       - "Measurement Uncertainty":
           - "Uncertainty Propagation": tutorials/measurement_uncertainty/uncertainty_propagation.md
+          - "Measured Constants": tutorials/measurement_uncertainty/measured_constants.md
   - User's Guide:
       - User's Guide: users_guide/index.md
       - Terms and Definitions: users_guide/terms_and_definitions.md

@@ -138,7 +138,8 @@ constexpr bool rounding_policy_applies =
   RoundingPolicy<Policy> && !rounding_lacks_real_scalars<Policy, FromRep, ToRep> &&
   !rounding_lacks_standard_floating_point<Policy, FromRep, ToRep> &&
   !rounding_lacks_integral_destination<Policy, ToRep> &&
-  (std::is_same_v<Policy, truncated_t> || !UsesUnitMagnitudeAwareScaling<FromRep>);
+  (std::is_same_v<Policy, truncated_t> ||
+   (!UsesUnitMagnitudeAwareScaling<FromRep> && !UsesUnitMagnitudeAwareScaling<ToRep>));
 
 template<typename Policy, typename FromRep, typename ToRep>
 concept ValidRoundingPolicyFor =
@@ -156,7 +157,10 @@ concept ValidRoundingPolicyFor =
      type_name<ToRep>())) &&
   (std::is_same_v<Policy, truncated_t> || !UsesUnitMagnitudeAwareScaling<FromRep> ||
    unsatisfied<"'{}' scales itself through 'operator*(T, UnitMagnitude)', which is given no rounding mode, so only "
-               "the 'truncated' policy applies to it">(type_name<FromRep>()));
+               "the 'truncated' policy applies to it">(type_name<FromRep>())) &&
+  (std::is_same_v<Policy, truncated_t> || !UsesUnitMagnitudeAwareScaling<ToRep> ||
+   unsatisfied<"'{}' scales itself through 'operator*(T, UnitMagnitude)', which is given no rounding mode, so only "
+               "the 'truncated' policy applies to it">(type_name<ToRep>()));
 
 }  // namespace detail
 

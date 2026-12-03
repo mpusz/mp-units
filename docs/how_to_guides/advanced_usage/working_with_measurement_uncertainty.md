@@ -43,13 +43,15 @@ them through observers. Its second template parameter, the correlation model, de
 `expanded_uncertainty` are also non-member functions, found by argument-dependent
 lookup. `central_value(q)`, `standard_uncertainty(q)`, and `expanded_uncertainty(q, k)` also
 take a measured quantity or point, and return an exact quantity in its unit, or a point for
-the central value of a point:
+the central value of a point. `relative_standard_uncertainty(q)` takes one too, and returns
+a number:
 
 ```cpp
 // snippet-template: utility
 const quantity length = utility::measure(2.0, 0.02) * m;
-std::println("{}", central_value(length));         // 2 m
-std::println("{}", standard_uncertainty(length));  // 0.02 m
+std::println("{}", central_value(length));                  // 2 m
+std::println("{}", standard_uncertainty(length));           // 0.02 m
+std::println("{}", relative_standard_uncertainty(length));  // 0.01
 ```
 
 The relative standard uncertainty divides by the *absolute* value, following GUM and the VIM:
@@ -329,6 +331,8 @@ a copy of one. `components()` returns all the components of a value, ordered by 
 
 `covariance(x, y)` and `correlation(x, y)` tell how two results of one calculation vary
 together. They matter when both results are passed on, for example to a Kalman filter.
+Both take measured quantities or points: the covariance is a quantity in the product of
+their units, and the correlation is a number.
 
 ### Correlated inputs
 
@@ -403,11 +407,11 @@ exactly `1`, and "two solar masses" is an exact statement even though `iau::sola
 defined through `G`. What is uncertain is the *conversion factor* between such a unit and
 others: how many kilograms a solar mass really is depends on how well `G` is known.
 
-This is why the conversion engine, not the value, owns the uncertainty. Whenever a
-conversion's factor is built from measured constants and the representation type can store
-an uncertainty, the factor's relative standard uncertainty is folded into the result in
-quadrature. For every other representation type the conversion stays exact, so nothing
-changes for regular code:
+Whenever a conversion's factor is built from measured constants and the representation
+type stores an uncertainty, its `operator*(T, UnitMagnitude)` adds the uncertainty of the
+factor (its relative standard uncertainty times the scaled value) as it scales the value.
+For every other representation type the conversion stays exact, so nothing changes for
+regular code:
 
 ```cpp
 // snippet-template: codata
@@ -444,44 +448,107 @@ in the conversion to Earth masses, so the reported uncertainty stays exactly zer
 too. Only in kilograms does it survive, and since the representation type can hold it, no
 explicit opt-in is needed anymore.
 
-The surviving contributions combine in quadrature under first-order propagation:
-`u_r = √(Σ (nᵢ · u_r,ᵢ)²)`. Cross-constant independence is assumed. The covariances CODATA
-publishes between its values are not modeled, so when several correlated constants survive
-into one factor the result can err in either direction, depending on the signs of their
-exponents and of the correlation. The fully correlated case that matters most, the same
-constant appearing on both sides, is not approximated at all: it cancels before the formula
-is applied.
+Two different constants in one factor aren't always independent. CODATA derives most of its
+values in one least-squares adjustment, so they share inputs. The classical electron radius
+is `r_e = α² a₀`, and both radii take nearly all of their uncertainty from the fine-structure
+constant `α`. Their ratio `r_e / a₀` is `α²`, so its relative uncertainty is `2 u_r(α)`,
+`3.01 × 10⁻¹⁰`, while adding the uncertainties of the two radii in quadrature would report
+`4.87 × 10⁻¹⁰`. The library prints `3.06e-10`, because the published uncertainties are
+rounded to two digits:
 
-## `measurement_of`
+```cpp
+// snippet-template: codata
+const quantity ratio = utility::uncertain<double>{1.0} * (codata::classical_electron_radius / codata::bohr_radius);
+std::println("{:.3}", relative_standard_uncertainty(ratio.in(one)));  // 3.06e-10
+```
 
-`measurement_of` is a factory function that turns a measured constant into a quantity with
-an uncertainty-capable representation. Its argument is constrained to the `MeasuredConstant`
-concept, so it accepts exactly the constants that declare a standard uncertainty.
-The representation's underlying numeric type defaults to `double`, consistent with the rest
-of the library, and can be chosen explicitly.
+This is why a measured constant may name the sources of its uncertainty that it shares
+with other constants, by specializing `measured_constant_factors`. A source is independent
+of every other source, and a constant gives each of its sources a weight, so that the
+weights of two constants reproduce their correlation. The engine sums the contributions to
+each source over the surviving constants and combines the sources in quadrature under
+first-order propagation: `u_r = √(Σₛ (Σᵢ nᵢ · u_r,ᵢ · wᵢ,ₛ)²)`. A constant that names no
+sources is a source of its own, and when no constant names any, the formula reduces to
+`u_r = √(Σ (nᵢ · u_r,ᵢ)²)`.
 
-It returns the quantity `1` of the constant, and, following the rule above, the uncertainty
-appears the moment the quantity leaves units in which the constant cancels:
+The constants of a program can share sources too. Two working gains calibrated against one
+reference gain share the error of the reference, so converting between them must not count
+it. A source is either another measured constant, which stands for its whole error, or a
+`measured_source` for one that the program defines no constant for, such as the comparison
+of each gain with the reference:
+
+```cpp
+// snippet-template: codata
+// a reference gain known to 0.1 %, and two gains compared with it to 0.075 % each
+inline constexpr struct reference_gain final :
+  named_constant<"G_ref", mag_ratio<1001, 1000> * one, relative_uncertainty{mag_power<10, -3>}> {} reference_gain;
+inline constexpr struct gain_a final :
+  named_constant<"G_a", mag_ratio<2003, 1000> * one, relative_uncertainty{mag_ratio<125, 100> * mag_power<10, -3>}> {} gain_a;
+inline constexpr struct gain_b final :
+  named_constant<"G_b", mag_ratio<4991, 1000> * one, relative_uncertainty{mag_ratio<125, 100> * mag_power<10, -3>}> {} gain_b;
+inline constexpr struct comparison_a final : measured_source {} comparison_a;
+inline constexpr struct comparison_b final : measured_source {} comparison_b;
+
+// of its 0.125 %, 0.1 % comes from the reference and 0.075 % from the comparison, in quadrature
+template<>
+inline constexpr auto mp_units::measured_constant_factors<gain_a> =
+  std::array{measured_constant_factor{reference_gain, 0.8}, measured_constant_factor{comparison_a, 0.6}};
+template<>
+inline constexpr auto mp_units::measured_constant_factors<gain_b> =
+  std::array{measured_constant_factor{reference_gain, 0.8}, measured_constant_factor{comparison_b, 0.6}};
+
+// 0.00177 if the two gains were independent
+const quantity reading = utility::uncertain<double>{1.0} * gain_a;
+std::println("{:.3}", relative_standard_uncertainty(reading.in(gain_b)));  // 0.00106
+```
+
+A constant named as a source is expanded into its own sources at compile time, so `gain_a`
+is also correlated with every constant `reference_gain` is correlated with. The weights of
+a constant must have a unit Euclidean norm once expanded. The specialization goes next to
+the constant's definition, outside your own namespace, because an explicit specialization
+of `mp_units::measured_constant_factors` can only be declared in a namespace that encloses
+`mp_units`. It has to be declared before the first conversion through the constant, and
+before the specialization of any constant that names it as a source.
+
+The CODATA 2018 and 2022 constants of `codata` and `hep` name their sources, computed from
+the correlation coefficients NIST publishes for every pair of them. A constant keeps five
+sources at the median in CODATA 2022, seven in 2018, and 13 at most. That reproduces the
+published coefficient of every pair to within 0.001, and the uncertainty of the ratio or the
+product of any two of them to within a factor of 2.5, wherever the five published decimals
+of the coefficient determine it. The standard uncertainty of each constant stays exact. Both
+namespaces share the sources of one adjustment, so `hep::codata2022::fine_structure_constant`
+and `codata::codata2022::fine_structure_constant` share one source. The library has no
+correlation data for the 2014 adjustment, so the constants of `codata::codata2014` and
+`hep::codata2014` stay independent of each other.
+
+The same constant on both sides of a conversion isn't approximated at all: it cancels before
+the formula is applied.
+
+## One of a constant
+
+A measured constant enters a calculation as one of it in an uncertainty-capable
+representation, `1` with no uncertainty times the constant. Following the rule above, the
+uncertainty appears in a conversion to a unit in which the constant doesn't cancel.
+`utility::tracked_uncertain` is `uncertain` with the `tracked` model:
 
 ```cpp
 #include <mp-units/systems/iau.h>
 #include <mp-units/utility/uncertain.h>
 
-using mp_units::utility::measurement_of;
-
-quantity G1 = utility::measurement_of(iau::newtonian_constant_of_gravitation);         // exactly 1 G
-quantity G2 = G1.in(m3 / kg / s2);                                                     // 6.6743e-11 ± 1.5e-15 m³ kg⁻¹ s⁻²
-quantity G3 = utility::measurement_of<float>(iau::newtonian_constant_of_gravitation);  // uncertain<float>
+quantity G1 = utility::uncertain{1.0} * iau::newtonian_constant_of_gravitation;          // exactly 1 G
+quantity G2 = G1.in(m3 / kg / s2);                                                       // 6.6743e-11 ± 1.5e-15 m³ kg⁻¹ s⁻²
+quantity G3 = utility::uncertain{1.0f} * iau::newtonian_constant_of_gravitation;         // uncertain<float>
+quantity G4 = utility::tracked_uncertain{1.0} * iau::newtonian_constant_of_gravitation;  // tracked_uncertain<double>
 ```
 
-Seeding the value with `1 ± u_r` up front would be wrong: a later conversion would fold the
-factor's `u_r` on top of the value's identical, fully correlated one and double-count it.
-The relational model avoids this by construction, and derived values compose correctly at
-the quantity level:
+Seeding the value with `1 ± u_r` up front would be wrong: a later conversion would fold
+the factor's `u_r` on top of the value's identical, fully correlated one and double-count
+it. Taking one of the constant avoids this, and derived values compose at the quantity
+level:
 
 ```cpp
 // snippet-template: codata
-const quantity G_measured = utility::measurement_of(iau::newtonian_constant_of_gravitation);
+const quantity G_measured = utility::uncertain{1.0} * iau::newtonian_constant_of_gravitation;
 const quantity solar_mass = (1. * iau::nominal_solar_mass_parameter) / G_measured;
 std::cout << solar_mass.in(kg) << "\n";  // 1.98841e+30 ± 4.46881e+25 kg
 ```
@@ -489,28 +556,87 @@ std::cout << solar_mass.in(kg) << "\n";  // 1.98841e+30 ± 4.46881e+25 kg
 The nominal mass parameter is exact by definition, so the result carries exactly `G`'s
 relative uncertainty (`1.5 × 10⁻¹⁵ / 6.6743 × 10⁻¹¹ ≈ 2.25 × 10⁻⁵`).
 
-This is where the `MeasuredConstant` constraint earns its keep. Calling `measurement_of` (or
-either uncertainty accessor) on a constant that is exact by definition does not
-compile. "Exact by definition" and "measured infinitely precisely" are different
-metrological statements, so the library refuses to return `±0` for the former.
+This is what the `MeasuredConstant` constraint is for. Calling either uncertainty accessor
+on a constant that is exact by definition doesn't compile. "Exact by definition" and
+"measured infinitely precisely" are different metrological statements, so the library
+refuses to return `±0` for the former. Multiplying `uncertain{1.0}` by an exact constant
+compiles, because it states no uncertainty, and a conversion through the constant adds none
+of its own.
 
 ### Measured constants and the `tracked` model
 
-A measured constant is a source too, with an identity taken from the constant itself. Two
-quantities converted through the same constant are correlated through it, so `G` cancels
+A measured constant is a source too, with an identity taken from the constant itself, or the
+sources it names when it shares them with other constants. Two quantities converted through
+the same constant are correlated through it, so `G` cancels
 in the ratio of two masses that were both converted to kilograms through it:
 
 ```cpp
 // snippet-template: codata
-using measured = utility::uncertain<double, utility::tracked<>>;
+using measured = utility::tracked_uncertain<>;
 const quantity sun = (measured{1.0} * iau::solar_mass).in(kg);
 const quantity earth = (measured{1.0} * iau::terrestrial_mass).in(kg);
-std::println("{:.3}", sun.numerical_value_in(kg).relative_standard_uncertainty());          // 2.25e-05
-std::println("{:.3}", (sun / earth).numerical_value_in(one).relative_standard_uncertainty());  // 0
+std::println("{:.3}", relative_standard_uncertainty(sun));          // 2.25e-05
+std::println("{:.3}", relative_standard_uncertainty(sun / earth));  // 0
 ```
 
 With the `independent` model the second line would print `3.18e-05`, the uncertainty of
 `G` counted twice.
+
+## Using your own uncertainty type
+
+A program that already carries uncertainties in a type of its own can keep it as the
+representation of its quantities. The type needs the arithmetic operators, also with its
+`value_type`, a total order on the central value, and a
+[`value_type`](../../users_guide/advanced_topics/representation_types.md#representation_underlying_type),
+like any other representation. By itself it can't receive the uncertainty of a conversion
+through measured constants, because the library performs that conversion. Converting a
+solar _mass_ to kilograms goes through `G`. A type receives that uncertainty when the
+conversion scales it, by providing `operator*(T, UnitMagnitude)` found by argument-dependent
+lookup, which adds the
+[uncertainty of the conversion factor](../../users_guide/advanced_topics/representation_types.md#uncertainty-of-a-conversion-factor)
+to its own. Here it is for a type modeled on GNU Radio 4's
+[`gr::UncertainValue`](https://github.com/fair-acc/gnuradio4/blob/main/meta/include/gnuradio-4.0/meta/UncertainValue.hpp):
+
+```cpp
+// snippet-template: none (pseudo-code: `uncertain_value` stands for the reader's type, its existing members elided)
+template<typename T>
+struct uncertain_value {
+  using value_type = T;
+  T value;
+  T uncertainty;
+  uncertain_value(T central, T sigma = T{});
+  // ... the arithmetic and the comparisons the type already has
+
+  // added for mp-units: the scaling of a unit conversion, which combines the uncertainty of a
+  // factor built from measured constants with the one the value carries
+  template<UnitMagnitude M>
+  friend uncertain_value operator*(const uncertain_value& lhs, M factor)
+  {
+    const T scaled = scale_by_magnitude<T>(factor, lhs.value);
+    const T scaled_uncertainty = std::abs(scale_by_magnitude<T>(factor, lhs.uncertainty));
+    const T factor_uncertainty = std::abs(scaled) * relative_standard_uncertainty<T>(factor);
+    return {scaled, std::hypot(scaled_uncertainty, factor_uncertainty)};
+  }
+};
+
+const quantity sun = (uncertain_value<double>{1.0} * iau::solar_mass).in(kg);
+std::println("{:.4e} ± {:.2e}", sun.numerical_value_in(kg).value, sun.numerical_value_in(kg).uncertainty);
+// 1.9884e+30 ± 4.47e+25
+```
+
+When the type can't be changed, as for a type from another library, the same operator goes
+into the namespace of the type as a function template taking
+`const gr::UncertainValue<T>&`, declared before the first conversion.
+
+Without the operator the conversion adds no uncertainty and the uncertainty prints as `0`.
+With it, each conversion adds an independent contribution, so `G` doesn't cancel between
+two quantities converted separately (see
+[Measured constants and the `tracked` model](#measured-constants-and-the-tracked-model)).
+
+`sqrt(q)`, `abs(q)`, and the other mathematical functions of the library call the function
+of the same name on the representation, found by argument-dependent lookup. A type that
+keeps its mathematical functions in a nested namespace, as GNU Radio 4 keeps them in
+`gr::math`, needs a forwarding function next to the type for each one the program uses.
 
 ## Text output
 
@@ -548,7 +674,7 @@ output reproduces the source that the definitions were transcribed from:
 
 ```cpp
 // snippet-template: codata
-quantity G = utility::measurement_of(iau::newtonian_constant_of_gravitation).in(m3 / kg / s2);
+quantity G = (utility::uncertain{1.0} * iau::newtonian_constant_of_gravitation).in(m3 / kg / s2);
 std::cout << std::format("{::N[~]}", G) << "\n";  // 6.67430(15)e-11 m³ kg⁻¹ s⁻²
 ```
 
@@ -610,9 +736,8 @@ Both forms in this library print one standard uncertainty, never an expanded one
 - **No names.** The budget identifies a source by its `source_id`. `uncertainty_component`
   finds the part that comes from a given measurement, but a report that lists the sources
   by name has to keep the names itself.
-- **Measured constants are mutually independent.** The covariances CODATA publishes
-  between its values aren't modeled. The identity of a constant is its qualified name when
-  reflection is enabled and `import std` isn't used, and otherwise a name that differs
+- **The identity of a constant depends on the build.** It is the constant's qualified name
+  when reflection is enabled and `import std` isn't used, and otherwise a name that differs
   between compilers. Constants in unnamed namespaces may share an identity.
 - **Identities don't persist.** The identities `measure()` issues depend on how many
   measurements the program created before, so tracked values can't be saved and read back

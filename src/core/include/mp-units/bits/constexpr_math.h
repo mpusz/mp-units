@@ -85,7 +85,8 @@ template<typename T>
   T result = T{1};
   while (exp > 0u) {
     if (exp % 2u == 1u) {
-      if (base > std::numeric_limits<T>::max() / result) {
+      // a factor of at most one can't overflow, and dividing by a small one could
+      if (result > T{1} && base > std::numeric_limits<T>::max() / result) {
         return std::nullopt;
       }
       result *= base;
@@ -93,7 +94,7 @@ template<typename T>
 
     exp /= 2u;
 
-    if (base > std::numeric_limits<T>::max() / base) {
+    if (base > T{1} && base > std::numeric_limits<T>::max() / base) {
       return (exp == 0u) ? std::make_optional(result) : std::nullopt;
     }
     base *= base;

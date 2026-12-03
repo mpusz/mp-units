@@ -40,6 +40,21 @@ This page documents the version history and changes for the **mp-units** library
   `tracked<N>`, which follows each measurement through a calculation as a source
 - feat: measured constants declare their standard uncertainty, propagated through unit
   conversions (#464, #820)
+- feat: `measured_constant_factors` declares the sources of uncertainty that measured
+  constants share, so that conversions through correlated constants combine them (#902)
+- feat: the measured CODATA 2018 and 2022 constants carry the correlations NIST publishes
+  (#902)
+- feat: `relative_standard_uncertainty`, `covariance`, and `correlation` take measured
+  quantities and points
+- feat: `utility::tracked_uncertain` names `uncertain` with the `tracked` model
+- feat: a measured constant stays a factor of the magnitude of every unit defined with it,
+  like π (#902)
+- feat: `relative_standard_uncertainty(m)` of a unit magnitude, for a representation type
+  that adds the uncertainty of a conversion factor in its `operator*(T, UnitMagnitude)` (#902)
+- feat: a conversion that also changes the representation type scales in the destination
+  type when that type provides `operator*(T, UnitMagnitude)`
+- (!) feat: the common unit of a unit defined with a measured constant and an exact unit
+  keeps the exact unit exact (#902)
 - feat: range-validated quantity points added (bounds policies of point origins)
 - feat: `is_within_bounds` and `try_make` added for bounded quantity points
 - feat: `zero` compares against quantities and `std::chrono::duration`, and initializes
