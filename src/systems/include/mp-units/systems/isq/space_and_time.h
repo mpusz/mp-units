@@ -69,12 +69,12 @@ QUANTITY_SPEC(radial_distance, distance);
 QUANTITY_SPEC(displacement, length, quantity_tensor_order::vector);
 QUANTITY_SPEC(position_vector, displacement);
 QUANTITY_SPEC(radius_of_curvature, radius);
-QUANTITY_SPEC(curvature, inverse(radius_of_curvature), non_negative);
-QUANTITY_SPEC(volume, pow<3>(length), non_negative);
+QUANTITY_SPEC(curvature, inverse(radius_of_curvature));
+QUANTITY_SPEC(volume, pow<3>(length));
 QUANTITY_SPEC(rotational_displacement, angular_measure, path_length / radius, possibly_negative);
 inline constexpr auto angular_displacement = rotational_displacement;
 QUANTITY_SPEC(phase_angle, angular_measure);
-QUANTITY_SPEC(speed, length / time, non_negative);        // differs from ISO 80000
+QUANTITY_SPEC(speed, length / time);                      // differs from ISO 80000
 QUANTITY_SPEC(velocity, speed, displacement / duration);  // vector  // differs from ISO 80000
 QUANTITY_SPEC(acceleration, velocity / duration);         // vector
 QUANTITY_SPEC(acceleration_of_free_fall, acceleration);   // not in ISO 80000
@@ -85,7 +85,7 @@ QUANTITY_SPEC(rotation, dimensionless);
 QUANTITY_SPEC(rotational_frequency, rotation / duration);
 QUANTITY_SPEC(angular_frequency, phase_angle* frequency);  // ω = 2π f (ISO 80000-3 defines it as dφ/dt)
 QUANTITY_SPEC(wavelength, length);
-QUANTITY_SPEC(repetency, inverse(wavelength), non_negative);
+QUANTITY_SPEC(repetency, inverse(wavelength));
 inline constexpr auto wavenumber = repetency;
 QUANTITY_SPEC(angular_repetency, phase_angle / wavelength, non_negative);  // k = 2π/λ, like angular_frequency
 inline constexpr auto angular_wavenumber = angular_repetency;
@@ -100,7 +100,7 @@ QUANTITY_SPEC(damping_coefficient, inverse(time_constant),
 QUANTITY_SPEC(logarithmic_decrement, dimensionless, damping_coefficient* period_duration);
 // γ = α + iβ (3-26.3), with α the attenuation and β the phase coefficient of a plane wave
 QUANTITY_SPEC(propagation_coefficient, inverse(length), quantity_field::complex);
-QUANTITY_SPEC(attenuation, propagation_coefficient, inverse(distance), quantity_field::real, non_negative);
+QUANTITY_SPEC(attenuation, propagation_coefficient, inverse(distance), quantity_field::real);
 inline constexpr auto extinction = attenuation;
 QUANTITY_SPEC(phase_coefficient, propagation_coefficient, phase_angle / path_length, quantity_field::real);
 

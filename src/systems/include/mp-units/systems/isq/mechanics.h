@@ -38,12 +38,12 @@ MP_UNITS_EXPORT
 namespace mp_units::isq {
 
 // `mass_density` (item 4-2) and its `density` alias live in `shared_quantities.h`
-QUANTITY_SPEC(specific_volume, inverse(mass_density), non_negative);
-QUANTITY_SPEC(relative_mass_density, mass_density / mass_density, non_negative);
+QUANTITY_SPEC(specific_volume, inverse(mass_density));
+QUANTITY_SPEC(relative_mass_density, mass_density / mass_density);
 inline constexpr auto relative_density = relative_mass_density;
-QUANTITY_SPEC(surface_mass_density, mass / area, non_negative);
+QUANTITY_SPEC(surface_mass_density, mass / area);
 inline constexpr auto surface_density = surface_mass_density;
-QUANTITY_SPEC(linear_mass_density, mass / length, non_negative);
+QUANTITY_SPEC(linear_mass_density, mass / length);
 inline constexpr auto linear_density = linear_mass_density;
 QUANTITY_SPEC(momentum, mass* velocity);                        // vector
 QUANTITY_SPEC(weight, force, mass* acceleration_of_free_fall);  // vector  // differs from ISO 80000
@@ -77,9 +77,9 @@ inline constexpr auto shear_modulus = modulus_of_rigidity;
 QUANTITY_SPEC(modulus_of_compression, pressure, pressure / relative_volume_strain);
 inline constexpr auto bulk_modulus = modulus_of_compression;
 QUANTITY_SPEC(compressibility, inverse(volume) * (volume / pressure));
-QUANTITY_SPEC(second_axial_moment_of_area, pow<2>(radial_distance) * area, non_negative);
-QUANTITY_SPEC(second_polar_moment_of_area, pow<2>(radial_distance) * area, non_negative);
-QUANTITY_SPEC(section_modulus, second_axial_moment_of_area / radial_distance, non_negative);
+QUANTITY_SPEC(second_axial_moment_of_area, pow<2>(radial_distance) * area);
+QUANTITY_SPEC(second_polar_moment_of_area, pow<2>(radial_distance) * area);
+QUANTITY_SPEC(section_modulus, second_axial_moment_of_area / radial_distance);
 QUANTITY_SPEC(static_friction_coefficient, dimensionless, static_friction_force / force, quantity_tensor_order::scalar,
               non_negative);
 inline constexpr auto static_friction_factor = static_friction_coefficient;
@@ -99,13 +99,13 @@ QUANTITY_SPEC(mechanical_power, power, force* velocity, quantity_tensor_order::s
 QUANTITY_SPEC(mechanical_work, energy, force* displacement, quantity_tensor_order::scalar);
 inline constexpr auto work = mechanical_work;
 QUANTITY_SPEC(mechanical_energy, mechanical_work, mass* pow<2>(length) / pow<2>(time),
-              possibly_negative);                                                     // differs from ISO 80000
-QUANTITY_SPEC(potential_energy, mechanical_energy);                                   // differs from ISO 80000
-QUANTITY_SPEC(kinetic_energy, mechanical_energy, mass* pow<2>(speed), non_negative);  // differs from ISO 80000
+              possibly_negative);                                       // differs from ISO 80000
+QUANTITY_SPEC(potential_energy, mechanical_energy);                     // differs from ISO 80000
+QUANTITY_SPEC(kinetic_energy, mechanical_energy, mass* pow<2>(speed));  // differs from ISO 80000
 QUANTITY_SPEC(mechanical_efficiency, mechanical_power / mechanical_power, non_negative);
 QUANTITY_SPEC(mass_flow, mass_density* velocity);  // vector
 QUANTITY_SPEC(mass_flow_rate, mass_flow* area, quantity_tensor_order::scalar);
-QUANTITY_SPEC(mass_change_rate, mass / time, non_negative);
+QUANTITY_SPEC(mass_change_rate, mass / time);
 QUANTITY_SPEC(volume_flow_rate, velocity* area, quantity_tensor_order::scalar);
 QUANTITY_SPEC(action, energy* time, non_negative);
 

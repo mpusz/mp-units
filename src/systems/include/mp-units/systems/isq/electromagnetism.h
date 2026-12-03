@@ -112,7 +112,7 @@ QUANTITY_SPEC(inductance, total_magnetic_flux / electric_current);
 inline constexpr auto self_inductance = inductance;
 QUANTITY_SPEC(mutual_inductance, inductance, total_magnetic_flux / electric_current);
 QUANTITY_SPEC(coupling_factor, dimensionless, mutual_inductance / pow<1, 2>(pow<2>(self_inductance)), non_negative);
-QUANTITY_SPEC(leakage_factor, dimensionless, pow<2>(coupling_factor), non_negative);
+QUANTITY_SPEC(leakage_factor, dimensionless, pow<2>(coupling_factor));
 QUANTITY_SPEC(conductivity, electric_current_density / electric_field_strength, quantity_tensor_order::scalar);
 QUANTITY_SPEC(resistivity, inverse(conductivity));
 QUANTITY_SPEC(electromagnetism_power, power, voltage* electric_current);  // different name than in ISQ
