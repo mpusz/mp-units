@@ -19,7 +19,7 @@ digits of a solar mass computed from a constant that guarantees four.
 
 **mp-units** now has a way to model this. This post introduces the `uncertain<T>` representation
 type, the `uncertainty` and `relative_uncertainty` metadata for measured
-constants, and the `measurement_of` helper that connects them.
+constants, and how the two meet in a calculation.
 
 <!-- more -->
 
@@ -67,13 +67,14 @@ cancellation.
 **Declared in the constant, tracked by the representation.** This is what we did, and it
 puts the two numbers in two different places. A measured constant's definition carries both
 numbers CODATA publishes: the
-central value becomes the unit's exact symbolic magnitude, and the relative standard
-uncertainty sits right next to it as metadata. The *magnitude* stays exact, which is what
-keeps unit equality and conversion-factor arithmetic working. The *constant* does not claim
+central value becomes a symbolic factor of the unit's magnitude, exact as π is, and the
+relative standard uncertainty sits right next to it as metadata. The *magnitude* stays
+exact, which is what keeps conversion-factor arithmetic working and lets a constant cancel
+between two units defined with it. The *constant* doesn't claim
 to be exact anymore: its definition now states that the value is measured, and states its
 uncertainty. Tracking that uncertainty through arithmetic is a separate job. A dedicated
-representation type does it, and the conversion engine materializes the declared
-uncertainty whenever a conversion factor depends on the constant.
+representation type does it, and it gets the declared uncertainty whenever a conversion
+factor depends on the constant.
 
 ## `uncertain<T>`
 
@@ -164,15 +165,14 @@ design. In its own unit the constant is exactly `1`. "Two
 solar masses" is an exact statement even though `iau::solar_mass` is defined through `G`,
 and it stays exact in an uncertainty-capable representation too: `uncertain<double>{2.0} *
 iau::unit_symbols::M_SUN` prints `2 ± 0 M_☉`. What is uncertain is the *conversion factor*
-between
-such a unit and others: how many kilograms a solar mass really is depends on how well `G`
-is known.
+between such a unit and others: how many kilograms a solar mass really is depends on how
+well `G` is known.
 
-This is why the conversion engine is the place where a constant's declared uncertainty
-becomes part of a value. When a conversion's factor is built from measured constants and
-the representation type can store an uncertainty, the factor's relative standard
-uncertainty is folded into the result in quadrature. For every other representation type
-nothing changes:
+This is why a conversion is the place where a constant's declared uncertainty becomes part
+of a value. When a conversion's factor is built from measured constants and the
+representation type stores an uncertainty, its `operator*(T, UnitMagnitude)` adds the
+uncertainty of the factor (its relative standard uncertainty times the scaled value) as it
+scales the value. For every other representation type nothing changes:
 
 ```cpp
 // snippet-template: codata
@@ -211,21 +211,18 @@ A value-level scheme cannot get that cancellation right. Once an uncertainty is 
 a number, propagating it through a solar-to-Earth-mass conversion double-counts what the
 symbolic form cancels.
 
-## `measurement_of`
+## One of a constant
 
-`measurement_of` is a small factory function built on the same rule. Its argument is
-constrained to the `MeasuredConstant` concept, so it accepts exactly the constants that
-declare a relative standard uncertainty and rejects everything else at compile time. For
-such a constant it returns the quantity `1` in an uncertainty-capable representation, and
-the uncertainty appears the moment the quantity leaves units in which the constant
-cancels. The underlying numeric type defaults to `double`, consistent with the rest of the
-library, and any other supported one can be selected explicitly, so a `float` codebase
-never touches a `double`:
+The same rule decides how a measured constant enters a calculation, as one of it in an
+uncertainty-capable representation (`utility::uncertain{1.0} * constant`). The uncertainty
+appears in a conversion to a unit in which the constant doesn't cancel. The element type
+can be chosen, so the result can be a `float` quantity. `float` suits only a constant whose
+relative uncertainty is well above 1e-7:
 
 ```cpp
 // snippet-template: codata
-const quantity G_measured = utility::measurement_of(iau::newtonian_constant_of_gravitation);
-const quantity G_single = utility::measurement_of<float>(iau::newtonian_constant_of_gravitation);
+const quantity G_measured = utility::uncertain{1.0} * iau::newtonian_constant_of_gravitation;
+const quantity G_single = utility::uncertain{1.0f} * iau::newtonian_constant_of_gravitation;
 static_assert(std::is_same_v<decltype(G_measured)::rep, utility::uncertain<double>>);
 static_assert(std::is_same_v<decltype(G_single)::rep, utility::uncertain<float>>);
 
@@ -245,30 +242,34 @@ The IAU defines the nominal solar mass parameter
 the result correctly reports it: `1.98841 × 10³⁰ kg`, known precisely as well as `G` itself
 and no better, which is what the IAU intended when it switched to nominal values in 2015.
 
-This is what the `MeasuredConstant` constraint is for. Asking for the measurement
-of a constant that is exact by definition does not compile:
+The `MeasuredConstant` constraint keeps the two apart. Asking for the uncertainty of a
+constant that is exact by definition doesn't compile:
 
 ```cpp
 // snippet-template: codata
-quantity c = utility::measurement_of(si::si2019::speed_of_light_in_vacuum);  // ❌ constraint not satisfied
+// auto u = get_standard_uncertainty(si::si2019::speed_of_light_in_vacuum);  // ❌ constraint not satisfied
 ```
 
 The rationale behind this is that:
 
 - "exact by definition" and "measured infinitely precisely" are different metrological
   statements, and returning `±0` would conflate them,
-- asking for the *measurement* of a defined constant is a category error, and we prefer to
+- asking for the *uncertainty* of a defined constant is a category error, and we prefer to
   break at compile time rather than at runtime.
 
 ## Limits
 
-**Cross-constant independence is assumed.** The quadrature sum `u_r = √(Σ (nᵢ · u_r,ᵢ)²)`
-treats the measured constants surviving in a conversion factor as independent. CODATA
-publishes covariances between its values, and modeling them is deliberately out of scope.
-It is the same boundary `uncertain<T>` itself draws, for the same reason: doing correlation
-properly means carrying a covariance matrix, and that is a different library. When several
-correlated constants do survive into one factor, the reported uncertainty can err in either
-direction, depending on the signs of their exponents and of the correlation between them.
+**Correlated constants are approximated.** CODATA derives most of its values in one
+adjustment and publishes the correlation coefficient of every pair of them. The library
+splits the CODATA 2018 and 2022 constants of `codata` and `hep` into sources they share, so
+a conversion factor built from several of them combines their uncertainties as correlated,
+`u_r = √(Σₛ (Σᵢ nᵢ · u_r,ᵢ · wᵢ,ₛ)²)`. The split reproduces each published coefficient to
+within 0.001. The `tracked` model of `uncertain<T>` keeps the sources across separate
+conversions too, as
+[Working with Measurement Uncertainty](../../how_to_guides/advanced_usage/working_with_measurement_uncertainty.md#conversions-materialize-the-uncertainty)
+describes. The library has no correlation data for the 2014 adjustment, so its constants
+are independent of each other, and a factor built from several correlated ones can err in
+either direction.
 
 The case where correlation matters most is not approximated at all. A constant appearing in
 both units is fully correlated with itself, and it cancels symbolically before the formula
@@ -291,7 +292,7 @@ The default text output is the `value ± σ` form, the notation engineers read e
 
 ```cpp
 // snippet-template: codata
-// snippet-setup: quantity G = utility::measurement_of(iau::newtonian_constant_of_gravitation);
+// snippet-setup: quantity G = utility::uncertain{1.0} * iau::newtonian_constant_of_gravitation;
 std::cout << G.in(m3 / kg / s2) << "\n";  // 6.6743e-11 ± 1.5e-15 m³ kg⁻¹ s⁻²
 ```
 
@@ -303,7 +304,7 @@ which is how measurement results are reported:
 
 ```cpp
 // snippet-template: codata
-// snippet-setup: quantity G = utility::measurement_of(iau::newtonian_constant_of_gravitation);
+// snippet-setup: quantity G = utility::uncertain{1.0} * iau::newtonian_constant_of_gravitation;
 std::println("{::N[~]}", G.in(m3 / kg / s2));  // 6.67430(15)e-11 m³ kg⁻¹ s⁻²
 ```
 

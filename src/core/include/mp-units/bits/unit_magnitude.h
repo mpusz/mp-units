@@ -221,6 +221,9 @@ struct mag_term {
   // cost about 2,000 constraint checks in a measured translation unit (its range constructor)
   const char8_t* utf8 = u8"";
   const char* basic = "";
+  // the qualified name of a constant that has one (`_identity_`), which orders two constants of one
+  // value and one symbol, such as `G` of two CODATA adjustments
+  const char* identity = nullptr;
   std::intmax_t num = 1;
   std::intmax_t den = 1;
 };
@@ -243,6 +246,13 @@ template<typename T>
             .value = static_cast<long double>(element)};
   else if constexpr (is_negative_tag<T>)
     return {.kind = term_kind::sign, .prime = -1};
+  else if constexpr (requires { T::_identity_; })
+    return {.kind = term_kind::constant,
+            .value = T::_value_,
+            .id = &type_token<T>,
+            .utf8 = T::_symbol_.utf8().c_str(),
+            .basic = T::_symbol_.basic().c_str(),
+            .identity = T::_identity_};
   else
     return {.kind = term_kind::constant,
             .value = T::_value_,
@@ -266,7 +276,8 @@ struct mag_desc {
   bool rational = true;           // every exponent of an integer base an integer, no constant
   bool positive_integral = true;  // every exponent a positive integer, no sign
   bool has_constants = false;
-  int exponent_signs = 0;  // bits: 1 a positive exponent, 2 a negative exponent, 4 a negative magnitude
+  bool has_measured_constants = false;  // a constant with an `_identity_`, which carries an uncertainty
+  int exponent_signs = 0;               // bits: 1 a positive exponent, 2 a negative exponent, 4 a negative magnitude
 };
 
 template<auto... Elems>
@@ -284,6 +295,7 @@ template<auto... Elems>
     desc.exponent_signs |= term.num > 0 ? 1 : 2;
     if (term.kind == term_kind::constant) {
       desc.has_constants = true;
+      if (term.identity != nullptr) desc.has_measured_constants = true;
       desc.integral = false;
       desc.rational = false;
     } else if (term.den != 1) {
@@ -363,8 +375,9 @@ template<typename CharT>
 }
 
 // The order of two bases: < 0, 0 for the same base, > 0. Integer bases compare by value, a
-// constant by its `long double` value and, on an equal value, after an integer base and then
-// by its symbol. Two different constants of equal value and symbol cannot share a magnitude.
+// constant by its `long double` value and, on an equal value, after an integer base, then by its
+// symbol, and then by its qualified name when both constants have one. Two other different
+// constants of equal value and symbol cannot share a magnitude.
 [[nodiscard]] consteval int base_order(const mag_term& lhs, const mag_term& rhs, bool& conflict)
 {
   if (lhs.kind == term_kind::sign || rhs.kind == term_kind::sign)
@@ -376,6 +389,8 @@ template<typename CharT>
   if (lhs.kind != rhs.kind) return lhs.kind == term_kind::integer ? -1 : 1;
   if (const int cmp = detail::text_order(lhs.utf8, rhs.utf8); cmp != 0) return cmp;
   if (const int cmp = detail::text_order(lhs.basic, rhs.basic); cmp != 0) return cmp;
+  if (lhs.id != rhs.id && lhs.identity != nullptr && rhs.identity != nullptr)
+    if (const int cmp = detail::text_order(lhs.identity, rhs.identity); cmp != 0) return cmp;
   if (lhs.id != rhs.id) conflict = true;
   return 0;
 }
@@ -415,14 +430,16 @@ template<merge_mode Mode, std::size_t N1, std::size_t N2>
     if (order < 0) {
       const ratio power = detail::term_exponent(lhs.terms[lhs_pos]);
       if constexpr (Mode == merge_mode::common) {
-        if (power < zero_power) plan.push(lhs_pos, power);
+        // a measured constant only one side has is left out, so that converting the other side
+        // into the common magnitude adds no uncertainty to it
+        if (power < zero_power && lhs.terms[lhs_pos].identity == nullptr) plan.push(lhs_pos, power);
       } else
         plan.push(lhs_pos, power);
       ++lhs_pos;
     } else if (order > 0) {
       const ratio power = detail::term_exponent(rhs.terms[rhs_pos]);
       if constexpr (Mode == merge_mode::common) {
-        if (power < zero_power) plan.push(N1 + rhs_pos, power);
+        if (power < zero_power && rhs.terms[rhs_pos].identity == nullptr) plan.push(N1 + rhs_pos, power);
       } else if constexpr (Mode == merge_mode::quotient)
         plan.push(N1 + rhs_pos, -power);
       else
@@ -432,9 +449,13 @@ template<merge_mode Mode, std::size_t N1, std::size_t N2>
       const ratio lhs_power = detail::term_exponent(lhs.terms[lhs_pos]);
       const ratio rhs_power = detail::term_exponent(rhs.terms[rhs_pos]);
       ratio power = zero_power;
-      if constexpr (Mode == merge_mode::common)
-        power = rhs_power < lhs_power ? rhs_power : lhs_power;
-      else if constexpr (Mode == merge_mode::quotient)
+      if constexpr (Mode == merge_mode::common) {
+        // a measured constant stays only with the same exponent on both sides, for the same reason
+        if (lhs.terms[lhs_pos].identity == nullptr)
+          power = rhs_power < lhs_power ? rhs_power : lhs_power;
+        else if (lhs_power == rhs_power)
+          power = lhs_power;
+      } else if constexpr (Mode == merge_mode::quotient)
         power = lhs_power - rhs_power;
       else
         power = lhs_power + rhs_power;

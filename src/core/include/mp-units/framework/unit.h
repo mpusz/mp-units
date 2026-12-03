@@ -27,9 +27,11 @@
 
 // The unit component:
 //  - definitions: the unit types (`named_unit`, `scaled_unit`, `derived_unit`, ...) with their algebra,
+//  - measured:    the uncertainties and correlations of measured constants, and the uncertainty of a magnitude,
 //  - conversion:  canonicalization, magnitude-sign validation, common units, and dimensionless units,
 //  - text:        unit symbol generation with the stream and formatting support.
 // IWYU pragma: begin_exports
+#include <mp-units/framework/measured_constants.h>
 #include <mp-units/framework/unit_conversion.h>
 #include <mp-units/framework/unit_definitions.h>
 #include <mp-units/framework/unit_text.h>

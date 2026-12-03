@@ -44,6 +44,11 @@
 // not repeated: constants are units in this library, so those forms are a conversion at
 // the point of use.
 //
+// The measured constants of the 2018 and 2022 adjustments are correlated, as NIST publishes
+// them. Each specializes `measured_constant_factors` with the sources it shares with the
+// others, so a conversion through two of them combines their uncertainties through those
+// sources. The 2014 constants are independent of each other.
+//
 // The most recent adjustment is `inline`, so `codata::magnetic_constant` is the current
 // value and `codata::codata2018::magnetic_constant` pins a specific one. Moving that
 // `inline` to a newer adjustment is a deliberate, documented change of the default.

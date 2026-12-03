@@ -61,7 +61,8 @@ namespace detail {
 template<detail::PointOrigin PO>
 constexpr bool is_specialization_of_natural_point_origin = false;
 
-template<detail::PointOrigin PO>
+// exported so that `utility::uncertain` can name it from its module
+MP_UNITS_EXPORT template<detail::PointOrigin PO>
 [[nodiscard]] consteval bool is_natural_point_origin(PO)
 {
   return is_specialization_of_natural_point_origin<PO>;

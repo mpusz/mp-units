@@ -34,7 +34,11 @@ import std;
 #include <compare>
 #include <complex>
 #include <concepts>
+#include <cstddef>
+#include <limits>
+#include <numbers>
 #include <string>
+#include <string_view>
 #include <type_traits>
 #include <utility>
 #endif
@@ -42,8 +46,20 @@ import std;
 namespace {
 
 using namespace mp_units;
-using mp_units::utility::measurement_of;
 using mp_units::utility::uncertain;
+
+// the factor of the conversion from `from` to `to`, and its relative standard uncertainty
+template<Unit From, Unit To>
+consteval UnitMagnitude auto conversion_factor(From from, To to)
+{
+  return detail::get_canonical_unit(from).mag / detail::get_canonical_unit(to).mag;
+}
+
+template<Unit From, Unit To>
+consteval long double factor_uncertainty(From from, To to)
+{
+  return relative_standard_uncertainty<long double>(conversion_factor(from, to));
+}
 
 // a valid representation type for scalar quantities (and their degenerate vector/tensor uses)
 static_assert(RepresentationOf<uncertain<int>, quantity_tensor_order::scalar>);
@@ -149,26 +165,19 @@ static_assert(get_relative_standard_uncertainty(iau::newtonian_constant_of_gravi
 static_assert(get_standard_uncertainty(iau::newtonian_constant_of_gravitation) ==
               mag_ratio<15, 10> * mag_power<10, -15> * cubic(si::metre) / si::kilogram / square(si::second));
 
-// `measurement_of` returns exactly 1 of the constant in an uncertainty-capable representation;
-// the uncertainty is relational and materializes only when a conversion leaves units in which
-// the constant cancels
-constexpr quantity G_measured = measurement_of(iau::newtonian_constant_of_gravitation);
+// one of a measured constant in an uncertainty-capable representation is exactly 1; the
+// uncertainty is relational and materializes only when a conversion leaves units in which the
+// constant cancels
+constexpr quantity G_measured = uncertain{1.0} * iau::newtonian_constant_of_gravitation;
 static_assert(std::is_same_v<MP_UNITS_NONCONST_TYPE(G_measured),
                              quantity<iau::newtonian_constant_of_gravitation, uncertain<double>>>);
 static_assert(G_measured.numerical_value_ref_in(G_measured.unit).central_value() == 1.0);
 static_assert(G_measured.numerical_value_ref_in(G_measured.unit).standard_uncertainty() == 0.0);
 
-constexpr quantity G_measured_float = measurement_of<float>(iau::newtonian_constant_of_gravitation);
+constexpr quantity G_measured_float = uncertain{1.0f} * iau::newtonian_constant_of_gravitation;
 static_assert(std::is_same_v<MP_UNITS_NONCONST_TYPE(G_measured_float)::rep, uncertain<float>>);
 
-// asking for the measurement of a constant that is exact by definition is a compile-time error
-template<auto C>
-concept can_be_measured = requires { measurement_of(C); };
-static_assert(can_be_measured<iau::newtonian_constant_of_gravitation>);
-static_assert(!can_be_measured<si::si2019::speed_of_light_in_vacuum>);
-static_assert(!can_be_measured<si::metre>);
-
-// likewise, there is no valid relative standard uncertainty for an exact constant
+// asking for the uncertainty of a constant that is exact by definition is a compile-time error
 template<auto C>
 concept has_relative_standard_uncertainty = requires { get_relative_standard_uncertainty(C); };
 static_assert(has_relative_standard_uncertainty<iau::newtonian_constant_of_gravitation>);
@@ -238,7 +247,7 @@ static_assert(MeasuredConstant<MP_UNITS_NONCONST_TYPE(codata::magnetic_constant)
 // units divide by G, and `M_SUN -> M_EARTH` is exact only because the very same type cancels.
 static_assert(std::is_same_v<MP_UNITS_NONCONST_TYPE(iau::newtonian_constant_of_gravitation),
                              MP_UNITS_NONCONST_TYPE(codata::newtonian_constant_of_gravitation)>);
-static_assert(detail::conversion_relative_uncertainty(iau::solar_mass, iau::terrestrial_mass) == 0.0L);
+static_assert(factor_uncertainty(iau::solar_mass, iau::terrestrial_mass) == 0.0L);
 // the unqualified name resolves through the inline namespace to the CODATA 2018 one
 static_assert(hep::permeability_of_vacuum == hep::codata2018::permeability_of_vacuum);
 
@@ -247,30 +256,61 @@ static_assert(!MeasuredConstant<MP_UNITS_NONCONST_TYPE(hep::speed_of_light_in_va
 static_assert(!MeasuredConstant<MP_UNITS_NONCONST_TYPE(hep::planck_constant)>);
 static_assert(!MeasuredConstant<MP_UNITS_NONCONST_TYPE(hep::avogadro_constant)>);
 
-// The derivation of a conversion factor's relative standard uncertainty is fully `consteval`,
-// so its rules are pinned at compile time here. The fold into `uncertain` itself goes through
-// `hypot` (not constexpr before C++26) and is covered by the runtime tests.
+// The relative standard uncertainty of a conversion factor is read from its magnitude at compile
+// time, so its rules are pinned here. The scaling of `uncertain` itself goes through `hypot` (not
+// constexpr before C++26) and is covered by the runtime tests.
 namespace conversion_uncertainty {
+
+// a measured constant is a base of the magnitude of every unit defined with it, and an exact one is not
+static_assert(detail::desc_of<decltype(conversion_factor(codata::bohr_radius, si::metre))>.has_measured_constants);
+static_assert(
+  !detail::desc_of<decltype(conversion_factor(codata::speed_of_light_in_vacuum, si::metre / si::second))>.has_constants);
+static_assert(detail::desc_of<decltype(conversion_factor(iau::solar_mass, si::kilogram))>.has_measured_constants);
+
+// the base evaluates to the published value (not bit for bit on every platform, see above)
+static_assert(approx_equal(get_value<double>(conversion_factor(codata::bohr_radius, si::metre)) * one,
+                           5.29177210544e-11 * one));
+
+// a negative constant keeps the sign outside of its positive base
+static_assert(get_value<double>(conversion_factor(codata::electron_g_factor, one)) < 0);
+static_assert(relative_standard_uncertainty(conversion_factor(codata::electron_g_factor, one)) > 0);
+
+// the same constant of two adjustments: one value and one symbol, two bases
+static_assert(get_value<double>(conversion_factor(codata::codata2018::newtonian_constant_of_gravitation,
+                                                  codata::codata2022::newtonian_constant_of_gravitation)) == 1.0);
+static_assert(!utility::equivalent(codata::codata2018::newtonian_constant_of_gravitation,
+                                   codata::codata2022::newtonian_constant_of_gravitation));
+static_assert(approx_equal(factor_uncertainty(codata::codata2018::newtonian_constant_of_gravitation,
+                                              codata::codata2022::newtonian_constant_of_gravitation) *
+                             one,
+                           std::numbers::sqrt2_v<long double> * 1.5e-15L / 6.6743e-11L * one, 1e-6));
+
+// an exact magnitude has no uncertainty, π included
+static_assert(relative_standard_uncertainty(mag<1000>) == 0);
+static_assert(relative_standard_uncertainty(mag<detail::pi_c>) == 0);
+
+// the unit an exact quantity and a measured one are added in keeps the exact one exact
+static_assert(factor_uncertainty(si::kilogram, detail::find_common_unit(iau::solar_mass, si::kilogram)) == 0.0L);
+static_assert(factor_uncertainty(iau::terrestrial_mass,
+                                 detail::find_common_unit(iau::solar_mass, iau::terrestrial_mass)) == 0.0L);
 
 // u_r(solar_mass -> kg) is exactly G's contribution: (GM)ᴺ is exact, |−1| · u_r(G), where
 // u_r(G) derives from the published absolute uncertainty as 1.5e-15 / 6.6743e-11
-static_assert(approx_equal(detail::conversion_relative_uncertainty(iau::solar_mass, si::kilogram) * one,
-                           1.5e-15L / 6.6743e-11L * one, 1e-6));
+static_assert(approx_equal(factor_uncertainty(iau::solar_mass, si::kilogram) * one, 1.5e-15L / 6.6743e-11L * one,
+                           1e-6));
 
 // a constant shared by both units cancels symbolically: (GM)☉ᴺ/G vs (GM)⊕ᴺ/G
-static_assert(detail::conversion_relative_uncertainty(iau::solar_mass, iau::terrestrial_mass) == 0.0L);
+static_assert(factor_uncertainty(iau::solar_mass, iau::terrestrial_mass) == 0.0L);
 
 // the direction of the conversion does not matter
-static_assert(detail::conversion_relative_uncertainty(si::kilogram, iau::solar_mass) ==
-              detail::conversion_relative_uncertainty(iau::solar_mass, si::kilogram));
+static_assert(factor_uncertainty(si::kilogram, iau::solar_mass) == factor_uncertainty(iau::solar_mass, si::kilogram));
 
 // units free of measured constants convert exactly
-static_assert(detail::conversion_relative_uncertainty(si::kilo<si::metre>, si::metre) == 0.0L);
+static_assert(factor_uncertainty(si::kilo<si::metre>, si::metre) == 0.0L);
 
 // a fractional power scales the constant's contribution
-static_assert(approx_equal(detail::conversion_relative_uncertainty(sqrt(iau::newtonian_constant_of_gravitation),
-                                                                   sqrt(cubic(si::metre) / si::kilogram /
-                                                                        square(si::second))) *
+static_assert(approx_equal(factor_uncertainty(sqrt(iau::newtonian_constant_of_gravitation),
+                                              sqrt(cubic(si::metre) / si::kilogram / square(si::second))) *
                              one,
                            0.5L * (1.5e-15L / 6.6743e-11L) * one, 1e-6));
 
@@ -282,27 +322,24 @@ inline constexpr struct measured_base final :
 // an unannotated constant defined in terms of a measured one inherits its uncertainty by recursion
 inline constexpr struct unannotated_wrapper final : named_constant<"tuw", mag<3> * measured_base> {
 } unannotated_wrapper;
-static_assert(approx_equal(detail::conversion_relative_uncertainty(unannotated_wrapper, si::metre) * one, 1e-3L * one,
-                           1e-6));
+static_assert(approx_equal(factor_uncertainty(unannotated_wrapper, si::metre) * one, 1e-3L * one, 1e-6));
 
 // an annotated constant is NOT recursed: its published uncertainty covers the whole value, so the
 // nested measured constant must not be double-counted (5e-3, not hypot(5e-3, 1e-3))
 inline constexpr struct annotated_wrapper final :
     named_constant<"taw", mag<3> * measured_base, relative_uncertainty{mag_ratio<5, 1> * mag_power<10, -3>}> {
 } annotated_wrapper;
-static_assert(approx_equal(detail::conversion_relative_uncertainty(annotated_wrapper, si::metre) * one, 5e-3L * one,
-                           1e-6));
+static_assert(approx_equal(factor_uncertainty(annotated_wrapper, si::metre) * one, 5e-3L * one, 1e-6));
 
 // independent measured constants combine in quadrature: u_r = √((1e-3)² + (5e-3)²) ≈ 5.0990e-3
 inline constexpr struct another_measured final :
     named_constant<"tam", mag<7> * si::second, relative_uncertainty{mag_ratio<5, 1> * mag_power<10, -3>}> {
 } another_measured;
-static_assert(
-  approx_equal(detail::conversion_relative_uncertainty(measured_base * another_measured, si::metre* si::second) * one,
-               5.0990195e-3L * one, 1e-6));
+static_assert(approx_equal(factor_uncertainty(measured_base * another_measured, si::metre* si::second) * one,
+                           5.0990195e-3L * one, 1e-6));
 
 // the same constant on both sides of a derived unit cancels within a single unit expression
-static_assert(detail::conversion_relative_uncertainty(measured_base / measured_base, one) == 0.0L);
+static_assert(factor_uncertainty(measured_base / measured_base, one) == 0.0L);
 
 }  // namespace conversion_uncertainty
 
@@ -344,8 +381,7 @@ static_assert(detail::magnitude_is_positive<get_relative_standard_uncertainty(ne
 
 // the conversion engine folds the uncertainty of an absolute-form constant exactly as it does
 // for a relative-form one
-static_assert(approx_equal(detail::conversion_relative_uncertainty(electron_magnetic_moment, si::joule / si::tesla) *
-                             one,
+static_assert(approx_equal(factor_uncertainty(electron_magnetic_moment, si::joule / si::tesla) * one,
                            2.9e-33L / 9.2847646917e-24L * one, 1e-6));
 
 // an uncertainty of a different dimension than the constant, or a non-positive one, is not a
@@ -504,6 +540,42 @@ static_assert([] {
          covariance(reading, measure(1., 1., source_id{2})) == 0.;
 }());
 
+// the quantity forms read each operand in its own unit, and return the covariance in the product
+// of the units
+static_assert([] {
+  const quantity length = measure(10., 2., source_id{1}) * si::metre;
+  const quantity duration = measure(5., 1., source_id{2}) * si::second;
+  const quantity_point position = point<si::metre>(measure(10., 2., source_id{1}));
+  const quantity<si::metre * si::metre, double> variance = covariance(length, length);
+  return variance == 4. * (si::metre * si::metre) && covariance(length, duration) == 0. * (si::metre * si::second) &&
+         covariance(position, length) == 4. * (si::metre * si::metre) && correlation(position, -length) == -1.;
+}());
+
+// only a tracked value knows what it shares with another one
+template<typename Lhs, typename Rhs>
+concept has_covariance = requires(const Lhs& lhs, const Rhs& rhs) {
+  covariance(lhs, rhs);
+  correlation(lhs, rhs);
+};
+static_assert(
+  has_covariance<quantity<si::metre, uncertain<double, tracked<>>>,
+                 quantity_point<si::second, default_point_origin(si::second), uncertain<double, tracked<>>>>);
+static_assert(!has_covariance<quantity<si::metre, uncertain<double>>, quantity<si::metre, uncertain<double>>>);
+static_assert(!has_covariance<quantity<si::metre, uncertain<double, tracked<>>>, quantity<si::metre, double>>);
+static_assert(!has_covariance<quantity<si::metre, uncertain<double, tracked<>>>,
+                              quantity<si::metre, uncertain<double, tracked<4>>>>);
+
+// a relative uncertainty needs a true zero: a point is accepted when its absolute origin is the
+// natural origin of its quantity, and not when it is a convention such as an epoch
+inline constexpr struct test_epoch final : absolute_point_origin<isq::time> {
+} test_epoch;
+template<typename Val>
+concept has_relative_uncertainty = requires(const Val& val) { relative_standard_uncertainty(val); };
+static_assert(has_relative_uncertainty<quantity<si::second, uncertain<double>>>);
+static_assert(has_relative_uncertainty<quantity_point<si::metre, default_point_origin(si::metre), uncertain<double>>>);
+static_assert(!has_relative_uncertainty<quantity_point<si::second, test_epoch, uncertain<double>>>);
+static_assert(!has_relative_uncertainty<quantity<si::second, double>>);
+
 // the component of one measurement, and zero for a measurement the value doesn't depend on
 static_assert([] {
   const auto base = measure(10., 0.1, source_id{1});
@@ -534,12 +606,210 @@ static_assert(!measurable_correlated<independent, 2>);
 // a value that exceeds its capacity is a contract violation unless folding is asked for
 static_assert(std::same_as<tracked<>, tracked<8, source_overflow::contract>>);
 
-// the measured-constant overload of the customization point is the one `tracked` provides
-static_assert(detail::FoldsMeasuredConstantTerms<uncertain<double, tracked<>>>);
-static_assert(!detail::FoldsConversionUncertainty<uncertain<double, tracked<>>>);
-static_assert(detail::FoldsConversionUncertainty<uncertain<double>>);
-static_assert(!detail::FoldsMeasuredConstantTerms<uncertain<double>>);
+// both models scale themselves, so that a conversion factor adds its uncertainty
+static_assert(detail::UsesUnitMagnitudeAwareScaling<uncertain<double, tracked<>>>);
+static_assert(detail::UsesUnitMagnitudeAwareScaling<uncertain<double>>);
 
 }  // namespace correlation_models
+
+// Constants adjusted together are correlated. `measured_constant_factors` splits a constant into
+// sources it shares with others, and a conversion factor sums the contributions to each source
+// before combining the sources in quadrature.
+namespace correlated_constants {
+
+// two gains calibrated against one reference, which carries 0.6 of the u_r of each, and one
+// calibrated on its own
+inline constexpr struct gain_a final : named_constant<"G_a", mag<2> * one, relative_uncertainty{mag_power<10, -3>}> {
+} gain_a;
+inline constexpr struct gain_b final : named_constant<"G_b", mag<5> * one, relative_uncertainty{mag_power<10, -3>}> {
+} gain_b;
+inline constexpr struct gain_c final : named_constant<"G_c", mag<7> * one, relative_uncertainty{mag_power<10, -3>}> {
+} gain_c;
+inline constexpr struct reference_calibration final : measured_source {
+} reference_calibration;
+inline constexpr struct comparison_a final : measured_source {
+} comparison_a;
+inline constexpr struct comparison_b final : measured_source {
+} comparison_b;
+
+// a reference that is a constant of its own, a gain derived from it, and a gain derived from
+// that one, so that the reference is expanded twice
+inline constexpr struct reference_gain final :
+    named_constant<"G_ref", mag<3> * one, relative_uncertainty{mag_power<10, -3>}> {
+} reference_gain;
+inline constexpr struct gain_d final : named_constant<"G_d", mag<4> * one, relative_uncertainty{mag_power<10, -3>}> {
+} gain_d;
+inline constexpr struct gain_e final : named_constant<"G_e", mag<6> * one, relative_uncertainty{mag_power<10, -3>}> {
+} gain_e;
+inline constexpr struct comparison_d final : measured_source {
+} comparison_d;
+inline constexpr struct comparison_e final : measured_source {
+} comparison_e;
+
+// specializations that break a rule
+inline constexpr struct short_norm final :
+    named_constant<"G_s", mag<2> * one, relative_uncertainty{mag_power<10, -3>}> {
+} short_norm;
+inline constexpr struct nan_weight final :
+    named_constant<"G_n", mag<2> * one, relative_uncertainty{mag_power<10, -3>}> {
+} nan_weight;
+inline constexpr struct repeated_source final :
+    named_constant<"G_r", mag<2> * one, relative_uncertainty{mag_power<10, -3>}> {
+} repeated_source;
+inline constexpr struct seventeen_sources final :
+    named_constant<"G_17", mag<2> * one, relative_uncertainty{mag_power<10, -3>}> {
+} seventeen_sources;
+inline constexpr struct norm_after_expansion final :
+    named_constant<"G_x", mag<2> * one, relative_uncertainty{mag_power<10, -3>}> {
+} norm_after_expansion;
+inline constexpr struct source_s1 final : measured_source {
+} source_s1;
+inline constexpr struct source_s2 final : measured_source {
+} source_s2;
+inline constexpr struct source_s3 final : measured_source {
+} source_s3;
+inline constexpr struct source_s4 final : measured_source {
+} source_s4;
+inline constexpr struct source_s5 final : measured_source {
+} source_s5;
+inline constexpr struct source_s6 final : measured_source {
+} source_s6;
+inline constexpr struct source_s7 final : measured_source {
+} source_s7;
+inline constexpr struct source_s8 final : measured_source {
+} source_s8;
+inline constexpr struct source_s9 final : measured_source {
+} source_s9;
+inline constexpr struct source_s10 final : measured_source {
+} source_s10;
+inline constexpr struct source_s11 final : measured_source {
+} source_s11;
+inline constexpr struct source_s12 final : measured_source {
+} source_s12;
+inline constexpr struct source_s13 final : measured_source {
+} source_s13;
+inline constexpr struct source_s14 final : measured_source {
+} source_s14;
+inline constexpr struct source_s15 final : measured_source {
+} source_s15;
+inline constexpr struct source_s16 final : measured_source {
+} source_s16;
+inline constexpr struct source_s17 final : measured_source {
+} source_s17;
+
+}  // namespace correlated_constants
+
+}  // namespace
+
+template<>
+inline constexpr auto mp_units::measured_constant_factors<correlated_constants::gain_a> =
+  std::array{measured_constant_factor{correlated_constants::reference_calibration, 0.6},
+             measured_constant_factor{correlated_constants::comparison_a, 0.8}};
+template<>
+inline constexpr auto mp_units::measured_constant_factors<correlated_constants::gain_b> =
+  std::array{measured_constant_factor{correlated_constants::reference_calibration, 0.6},
+             measured_constant_factor{correlated_constants::comparison_b, 0.8}};
+template<>
+inline constexpr auto mp_units::measured_constant_factors<correlated_constants::gain_d> =
+  std::array{measured_constant_factor{correlated_constants::reference_gain, 0.6},
+             measured_constant_factor{correlated_constants::comparison_d, 0.8}};
+template<>
+inline constexpr auto mp_units::measured_constant_factors<correlated_constants::gain_e> =
+  std::array{measured_constant_factor{correlated_constants::gain_d, 0.6},
+             measured_constant_factor{correlated_constants::comparison_e, 0.8}};
+template<>
+inline constexpr auto mp_units::measured_constant_factors<correlated_constants::short_norm> =
+  std::array{measured_constant_factor{correlated_constants::reference_calibration, 0.6},
+             measured_constant_factor{correlated_constants::comparison_a, 0.7}};
+template<>
+inline constexpr auto mp_units::measured_constant_factors<correlated_constants::nan_weight> = std::array{
+  measured_constant_factor{correlated_constants::reference_calibration, std::numeric_limits<double>::quiet_NaN()}};
+template<>
+inline constexpr auto mp_units::measured_constant_factors<correlated_constants::repeated_source> =
+  std::array{measured_constant_factor{correlated_constants::reference_calibration, 0.6},
+             measured_constant_factor{correlated_constants::reference_calibration, 0.8}};
+template<>
+inline constexpr auto mp_units::measured_constant_factors<correlated_constants::seventeen_sources> = [] {
+  using namespace correlated_constants;
+  // 17 weights of 1/√17
+  constexpr double weight = 0.24253562503633297;
+  return std::array{measured_constant_factor{source_s1, weight},  measured_constant_factor{source_s2, weight},
+                    measured_constant_factor{source_s3, weight},  measured_constant_factor{source_s4, weight},
+                    measured_constant_factor{source_s5, weight},  measured_constant_factor{source_s6, weight},
+                    measured_constant_factor{source_s7, weight},  measured_constant_factor{source_s8, weight},
+                    measured_constant_factor{source_s9, weight},  measured_constant_factor{source_s10, weight},
+                    measured_constant_factor{source_s11, weight}, measured_constant_factor{source_s12, weight},
+                    measured_constant_factor{source_s13, weight}, measured_constant_factor{source_s14, weight},
+                    measured_constant_factor{source_s15, weight}, measured_constant_factor{source_s16, weight},
+                    measured_constant_factor{source_s17, weight}};
+}();
+// distinct at the top, but `gain_d` contains the reference too: 0.6 + 0.8 · 0.6 of it, and
+// 0.8 · 0.8 of the comparison, a norm of 1.576
+template<>
+inline constexpr auto mp_units::measured_constant_factors<correlated_constants::norm_after_expansion> =
+  std::array{measured_constant_factor{correlated_constants::reference_gain, 0.6},
+             measured_constant_factor{correlated_constants::gain_d, 0.8}};
+
+namespace {
+
+namespace correlated_constants {
+
+// the weights keep a constant's own uncertainty
+static_assert(approx_equal(factor_uncertainty(gain_a, one) * one, 1e-3L * one, 1e-6));
+
+// the shared reference cancels in the ratio, √(0.8² + 0.8²) · 1e-3, and adds up in the
+// product, √(1.2² + 0.8² + 0.8²) · 1e-3
+static_assert(approx_equal(factor_uncertainty(gain_a / gain_b, one) * one, 1.1313708498984760e-3L * one, 1e-6));
+static_assert(approx_equal(factor_uncertainty(gain_a * gain_b, one) * one, 1.6492422502470643e-3L * one, 1e-6));
+// and a source that cancels is not passed on
+static_assert(detail::magnitude_uncertainty_sources<conversion_factor(gain_a / gain_b, one)>.size() == 2);
+
+// a constant without factors is independent of every other constant
+static_assert(approx_equal(factor_uncertainty(gain_a * gain_c, one) * one, 1.4142135623730950e-3L * one, 1e-6));
+
+// a constant named as a source stands for its whole error: `gain_d` shares 0.6 of its u_r with
+// the reference, √(1 − 2 · 0.6 + 1) · 1e-3 in the ratio
+static_assert(approx_equal(factor_uncertainty(gain_d / reference_gain, one) * one, 0.8944271909999159e-3L * one, 1e-6));
+// and it is expanded into its own sources: `gain_e` holds 0.36 of the reference, 0.48 of the
+// comparison of `gain_d`, and 0.8 of its own, so √(0.64² + 0.48² + 0.8²) · 1e-3 in the ratio
+static_assert(approx_equal(factor_uncertainty(gain_e / reference_gain, one) * one, 1.1313708498984760e-3L * one, 1e-6));
+static_assert(detail::checked_measured_constant_factors<gain_e>.size() == 3);
+
+// a specialization has weights of a unit norm, distinct sources, and at most 16 of them. A NaN
+// weight is rejected as well: the check is a validation, so its predicate is written in the
+// positive form on purpose
+template<auto C>
+concept factors_accepted = requires { detail::checked_measured_constant_factors<C>; };
+static_assert(factors_accepted<gain_a>);
+static_assert(factors_accepted<gain_c>);
+static_assert(!factors_accepted<short_norm>);
+static_assert(!factors_accepted<nan_weight>);
+static_assert(!factors_accepted<repeated_source>);
+static_assert(!factors_accepted<seventeen_sources>);
+static_assert(!factors_accepted<norm_after_expansion>);
+
+// CODATA 2022 derives the electron radii from the fine-structure constant: r_e = α² a₀. The
+// ratio's uncertainty is 2 u_r(α), within the rounding of the published uncertainties, not
+// the root sum of squares of those of r_e and a₀
+constexpr long double ur_alpha =
+  get_value<long double>(get_relative_standard_uncertainty(codata::fine_structure_constant));
+static_assert(approx_equal(factor_uncertainty(codata::classical_electron_radius / codata::bohr_radius, one) * one,
+                           2 * ur_alpha * one, 0.02));
+
+// the same constant from `hep` and from `codata` of one adjustment is one source
+static_assert(factor_uncertainty(hep::codata2022::fine_structure_constant / codata::codata2022::fine_structure_constant,
+                                 one) == 0.0L);
+
+// the library has no correlation data for CODATA 2014, so its constants stay independent
+constexpr long double ur_re_2014 =
+  get_value<long double>(get_relative_standard_uncertainty(codata::codata2014::classical_electron_radius));
+constexpr long double ur_a0_2014 =
+  get_value<long double>(get_relative_standard_uncertainty(codata::codata2014::bohr_radius));
+constexpr long double ur_ratio_2014 =
+  factor_uncertainty(codata::codata2014::classical_electron_radius / codata::codata2014::bohr_radius, one);
+static_assert(approx_equal(ur_ratio_2014 * ur_ratio_2014 * one,
+                           (ur_re_2014 * ur_re_2014 + ur_a0_2014 * ur_a0_2014) * one, 1e-6));
+
+}  // namespace correlated_constants
 
 }  // namespace

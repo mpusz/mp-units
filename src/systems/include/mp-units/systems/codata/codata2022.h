@@ -46,6 +46,38 @@ inline namespace codata2022 {
 
 // clang-format off
 
+// The independent sources the correlated constants share, named after the constant the
+// decomposition of the correlation matrix pivoted on: `_source` for its whole error, and
+// `_residual` for what is left of it once the earlier sources are taken out. The comment
+// gives the NIST symbol of the constant.
+namespace detail {
+
+inline constexpr struct alpha_particle_relative_atomic_mass_source final : measured_source {} alpha_particle_relative_atomic_mass_source;  // aral
+inline constexpr struct angstrom_star_source final : measured_source {} angstrom_star_source;  // angstar
+inline constexpr struct copper_x_unit_residual final : measured_source {} copper_x_unit_residual;  // xucukalph1
+inline constexpr struct deuteron_g_factor_residual final : measured_source {} deuteron_g_factor_residual;  // gdn
+inline constexpr struct deuteron_proton_magnetic_moment_ratio_residual final : measured_source {} deuteron_proton_magnetic_moment_ratio_residual;  // mudsmup
+inline constexpr struct deuteron_relative_atomic_mass_residual final : measured_source {} deuteron_relative_atomic_mass_residual;  // ard
+inline constexpr struct deuteron_rms_charge_radius_residual final : measured_source {} deuteron_rms_charge_radius_residual;  // rd
+inline constexpr struct electron_g_factor_residual final : measured_source {} electron_g_factor_residual;  // gem
+inline constexpr struct helion_relative_atomic_mass_residual final : measured_source {} helion_relative_atomic_mass_residual;  // arh
+inline constexpr struct helion_shielding_shift_source final : measured_source {} helion_shielding_shift_source;  // sigmah
+inline constexpr struct lattice_parameter_of_silicon_residual final : measured_source {} lattice_parameter_of_silicon_residual;  // asil
+inline constexpr struct molybdenum_x_unit_residual final : measured_source {} molybdenum_x_unit_residual;  // xumokalph1
+inline constexpr struct muon_g_factor_residual final : measured_source {} muon_g_factor_residual;  // gmum
+inline constexpr struct neutron_to_shielded_proton_magnetic_moment_ratio_source final : measured_source {} neutron_to_shielded_proton_magnetic_moment_ratio_source;  // munsmupp
+inline constexpr struct proton_g_factor_source final : measured_source {} proton_g_factor_source;  // gp
+inline constexpr struct proton_rms_charge_radius_residual final : measured_source {} proton_rms_charge_radius_residual;  // rp
+inline constexpr struct shielded_helion_magnetic_moment_to_nuclear_magneton_ratio_source final : measured_source {} shielded_helion_magnetic_moment_to_nuclear_magneton_ratio_source;  // muhpsmun
+inline constexpr struct shielded_helion_to_shielded_proton_magnetic_moment_ratio_residual final : measured_source {} shielded_helion_to_shielded_proton_magnetic_moment_ratio_residual;  // muhpsmupp
+inline constexpr struct shielding_difference_of_t_and_p_in_ht_source final : measured_source {} shielding_difference_of_t_and_p_in_ht_source;  // stp
+inline constexpr struct tau_mass_in_u_source final : measured_source {} tau_mass_in_u_source;  // mtauu
+inline constexpr struct triton_proton_mass_ratio_residual final : measured_source {} triton_proton_mass_ratio_residual;  // mtsmp
+inline constexpr struct triton_to_proton_magnetic_moment_ratio_residual final : measured_source {} triton_to_proton_magnetic_moment_ratio_residual;  // mutsmup
+inline constexpr struct weak_mixing_angle_source final : measured_source {} weak_mixing_angle_source;  // sin2th
+
+}  // namespace detail
+
 // alpha particle-electron mass ratio: 7294.299 541 71, u = 0.000 000 17
 inline constexpr struct alpha_particle_electron_mass_ratio final :
     named_constant<"alpha_particle_electron_mass_ratio", mag_ratio<729'429'954'171, 100'000'000> * one, uncertainty{mag_ratio<17, 10> * mag_power<10, -7> * one}> {} alpha_particle_electron_mass_ratio;
@@ -848,3 +880,1199 @@ inline constexpr auto unified_atomic_mass_unit = atomic_mass_constant;
 }  // namespace codata2022
 
 }  // namespace mp_units::codata
+
+// The sources the constants above share with the correlated constants of CODATA 2022,
+// from the correlation coefficients NIST publishes for them
+namespace mp_units {
+
+// clang-format off
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::alpha_particle_electron_mass_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, 0.0297997841},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, 0.0281325682},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, -0.749194553},
+  measured_constant_factor{codata::codata2022::detail::alpha_particle_relative_atomic_mass_source, 0.661062644},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, 0.00275995442},
+  measured_constant_factor{codata::codata2022::detail::shielded_proton_magnetic_moment_to_nuclear_magneton_ratio_residual, 0.00132602293},
+  measured_constant_factor{codata::codata2022::detail::deuteron_g_factor_residual, -0.00259344718},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, 0.00285163845}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::alpha_particle_mass> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, -0.997119139},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, 0.00562635561},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, -0.0565688932},
+  measured_constant_factor{codata::codata2022::detail::alpha_particle_relative_atomic_mass_source, 0.0499018548},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, -0.00225621394},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, 0.00422922248},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, 0.00292485493}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::alpha_particle_molar_mass> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, -0.997119139},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, 0.00562635561},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, -0.0565688932},
+  measured_constant_factor{codata::codata2022::detail::alpha_particle_relative_atomic_mass_source, 0.0499018548},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, -0.00225621394},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, 0.00422922248},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, 0.00292485493}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::alpha_particle_proton_mass_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, 0.00513996534},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, -0.00304640684},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, -0.128951671},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, -0.450517143},
+  measured_constant_factor{codata::codata2022::detail::alpha_particle_relative_atomic_mass_source, 0.883376515},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, 0.00166827194},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, -0.00292855192},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, -0.00215498699}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::alpha_particle_relative_atomic_mass> = std::array{
+  measured_constant_factor{codata::codata2022::detail::alpha_particle_relative_atomic_mass_source, 1.0}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::angstrom_star> = std::array{
+  measured_constant_factor{codata::codata2022::detail::angstrom_star_source, 1.0}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::atomic_unit_of_1st_hyperpolarizability> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, 0.999924061},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, -0.0116598524},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, -0.00141970077},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, -0.00210443909},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, -0.00307836247}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::atomic_unit_of_2nd_hyperpolarizability> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, 0.999923334},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, -0.0122398405},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, 0.000888711617},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, 0.00164984582}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::atomic_unit_of_charge_density> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, -0.999972498},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, 0.00699992795},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, -0.00114734699},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, 0.00216536441}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::atomic_unit_of_current> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, 0.00125},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, 0.999999219}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::atomic_unit_of_electric_dipole_moment> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, 0.999972498},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, -0.00699992795},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, 0.00114734699},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, -0.00216536441}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::atomic_unit_of_electric_field> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, -0.999900107},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, 0.0139898874},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, 0.00121173194},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, 0.00160937614}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::atomic_unit_of_electric_field_gradient> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, -0.999940456},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, 0.010489938},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, 0.00300750842}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::atomic_unit_of_electric_polarizability> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, 0.999940456},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, -0.010489938},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, -0.00300750842}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::atomic_unit_of_electric_potential> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, 0.00125},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, 0.999999219}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::atomic_unit_of_electric_quadrupole_moment> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, 0.999972498},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, -0.00699992795},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, 0.00114734699},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, -0.00216536441}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::atomic_unit_of_force> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, -0.999900107},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, 0.0139898874},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, 0.00121173194},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, 0.00160937614}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::atomic_unit_of_magnetic_dipole_moment> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, 0.999964267},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, -0.00349990017},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, 0.00313066794},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, -0.00541059446},
+  measured_constant_factor{codata::codata2022::detail::shielded_proton_magnetic_moment_to_nuclear_magneton_ratio_residual, 0.000950651274},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, 0.00438578547}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::atomic_unit_of_magnetic_flux_density> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, -0.999972498},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, 0.00699992795},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, -0.00114734699},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, 0.00216536441}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::atomic_unit_of_magnetizability> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, 0.999978057},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, -0.0052499289},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, -0.00177966647},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, 0.00362706345}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::atomic_unit_of_momentum> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, -0.999972498},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, 0.00699992795},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, -0.00114734699},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, 0.00216536441}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::atomic_unit_of_permittivity> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, -1.0}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::atomic_unit_of_time> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, -0.00125},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, -0.999999219}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::atomic_unit_of_velocity> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, 1.0}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::characteristic_impedance_of_vacuum> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, 1.0}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::classical_electron_radius> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, 0.99999289},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, -0.00232998525},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, -0.00155254154},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, 0.00252587705}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::copper_x_unit> = std::array{
+  measured_constant_factor{codata::codata2022::detail::neutron_relative_atomic_mass_residual, -0.00124008079},
+  measured_constant_factor{codata::codata2022::detail::copper_x_unit_residual, 0.999999231}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::deuteron_electron_magnetic_moment_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, -0.00557700267},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, 0.00288415103},
+  measured_constant_factor{codata::codata2022::detail::proton_g_factor_source, -0.107059235},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_magnetic_moment_ratio_residual, -0.994219415},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, 0.0029209817},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, 0.00140457896},
+  measured_constant_factor{codata::codata2022::detail::deuteron_g_factor_residual, -0.00217878528},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, 0.00337656623}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::deuteron_electron_mass_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, 0.036129069},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, 0.0410738112},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, -0.908678023},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, 0.351926405},
+  measured_constant_factor{codata::codata2022::detail::neutron_relative_atomic_mass_residual, 0.00408573815},
+  measured_constant_factor{codata::codata2022::detail::deuteron_relative_atomic_mass_residual, 0.217726574},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, 0.00177713611},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, -0.00345341702},
+  measured_constant_factor{codata::codata2022::detail::deuteron_g_factor_residual, -0.00391159258},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, 0.00278370525}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::deuteron_g_factor> = std::array{
+  measured_constant_factor{codata::codata2022::detail::proton_g_factor_source, 0.107059984},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_magnetic_moment_ratio_residual, 0.994249442},
+  measured_constant_factor{codata::codata2022::detail::deuteron_g_factor_residual, 0.00249135914}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::deuteron_magnetic_moment> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, 0.11911976},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, 0.00553424407},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, -0.00286126522},
+  measured_constant_factor{codata::codata2022::detail::proton_g_factor_source, 0.106300352},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_magnetic_moment_ratio_residual, 0.987152254},
+  measured_constant_factor{codata::codata2022::detail::deuteron_g_factor_residual, 0.000833778817},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, -0.00127863586}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::deuteron_magnetic_moment_to_bohr_magneton_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, 0.00557979623},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, -0.00288415398},
+  measured_constant_factor{codata::codata2022::detail::proton_g_factor_source, 0.107059472},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_magnetic_moment_ratio_residual, 0.99422161},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, 0.00114263966},
+  measured_constant_factor{codata::codata2022::detail::deuteron_g_factor_residual, 0.00261275346},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, -0.00375158799}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::deuteron_magnetic_moment_to_nuclear_magneton_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::proton_g_factor_source, 0.107059984},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_magnetic_moment_ratio_residual, 0.994249442},
+  measured_constant_factor{codata::codata2022::detail::deuteron_g_factor_residual, 0.00249135914}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::deuteron_mass> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, -0.998443816},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, 0.00577803123},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, -0.0504267731},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, 0.019529945},
+  measured_constant_factor{codata::codata2022::detail::deuteron_relative_atomic_mass_residual, 0.0120795962},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, 0.00217594365},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, -0.00102864128},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, 0.000757048315}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::deuteron_molar_mass> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, -0.998443816},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, 0.00577803123},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, -0.0504267731},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, 0.019529945},
+  measured_constant_factor{codata::codata2022::detail::deuteron_relative_atomic_mass_residual, 0.0120795962},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, 0.00217594365},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, -0.00102864128},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, 0.000757048315}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::deuteron_neutron_magnetic_moment_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::neutron_to_shielded_proton_magnetic_moment_ratio_source, -0.999786314},
+  measured_constant_factor{codata::codata2022::detail::shielded_helion_magnetic_moment_to_nuclear_magneton_ratio_source, -0.00296998803},
+  measured_constant_factor{codata::codata2022::detail::proton_g_factor_source, -0.00117999659},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_magnetic_moment_ratio_residual, -0.0109580042},
+  measured_constant_factor{codata::codata2022::detail::shielded_helion_to_shielded_proton_magnetic_moment_ratio_residual, 0.0170980046},
+  measured_constant_factor{codata::codata2022::detail::shielded_proton_magnetic_moment_to_nuclear_magneton_ratio_residual, 0.00216648798}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::deuteron_proton_magnetic_moment_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::proton_g_factor_source, -0.00661003609},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_magnetic_moment_ratio_residual, 0.999978153}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::deuteron_proton_mass_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, 0.00324},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, -0.00142405111},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, -0.0811257934},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, -0.440343613},
+  measured_constant_factor{codata::codata2022::detail::neutron_relative_atomic_mass_residual, 0.0167719128},
+  measured_constant_factor{codata::codata2022::detail::deuteron_relative_atomic_mass_residual, 0.893981841},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, 0.00433066952}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::deuteron_relative_atomic_mass> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, -0.01036},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, 0.00646295505},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, 0.25988874},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, 0.821081378},
+  measured_constant_factor{codata::codata2022::detail::neutron_relative_atomic_mass_residual, 0.00952784866},
+  measured_constant_factor{codata::codata2022::detail::deuteron_relative_atomic_mass_residual, 0.507979659}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::deuteron_rms_charge_radius> = std::array{
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, 0.609170066},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, 0.0459809541},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, -0.0226501097},
+  measured_constant_factor{codata::codata2022::detail::deuteron_relative_atomic_mass_residual, -0.00203807111},
+  measured_constant_factor{codata::codata2022::detail::proton_rms_charge_radius_residual, 0.715041398},
+  measured_constant_factor{codata::codata2022::detail::deuteron_rms_charge_radius_residual, 0.339110898}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::electron_charge_to_mass_quotient> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, -0.999964267},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, 0.00349990017},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, -0.00313066794},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, 0.00541059446},
+  measured_constant_factor{codata::codata2022::detail::shielded_proton_magnetic_moment_to_nuclear_magneton_ratio_residual, -0.000950651274},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, -0.00438578547}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::electron_deuteron_magnetic_moment_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, 0.00557700267},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, -0.00288415103},
+  measured_constant_factor{codata::codata2022::detail::proton_g_factor_source, 0.107059235},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_magnetic_moment_ratio_residual, 0.994219415},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, -0.0029209817},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, -0.00140457896},
+  measured_constant_factor{codata::codata2022::detail::deuteron_g_factor_residual, 0.00217878528},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, -0.00337656623}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::electron_deuteron_mass_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, -0.036129069},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, -0.0410738112},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, 0.908678023},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, -0.351926405},
+  measured_constant_factor{codata::codata2022::detail::neutron_relative_atomic_mass_residual, -0.00408573815},
+  measured_constant_factor{codata::codata2022::detail::deuteron_relative_atomic_mass_residual, -0.217726574},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, -0.00177713611},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, 0.00345341702},
+  measured_constant_factor{codata::codata2022::detail::deuteron_g_factor_residual, 0.00391159258},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, -0.00278370525}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::electron_g_factor> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, -0.97556},
+  measured_constant_factor{codata::codata2022::detail::electron_g_factor_residual, 0.219733215}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::electron_gyromagnetic_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, 0.999964297},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, -0.00349990027},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, 0.00312930714},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, -0.0054083986},
+  measured_constant_factor{codata::codata2022::detail::shielded_proton_magnetic_moment_to_nuclear_magneton_ratio_residual, 0.000950245507},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, 0.00438277756}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::electron_helion_mass_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, -0.0213697041},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, -0.0245429668},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, 0.537515973},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, -0.231006288},
+  measured_constant_factor{codata::codata2022::detail::neutron_relative_atomic_mass_residual, -0.00162376157},
+  measured_constant_factor{codata::codata2022::detail::deuteron_relative_atomic_mass_residual, -0.0864707608},
+  measured_constant_factor{codata::codata2022::detail::helion_relative_atomic_mass_residual, -0.805699033},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, -0.00293440927},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, 0.00107189641},
+  measured_constant_factor{codata::codata2022::detail::shielded_proton_magnetic_moment_to_nuclear_magneton_ratio_residual, -0.00228576988},
+  measured_constant_factor{codata::codata2022::detail::deuteron_g_factor_residual, 0.00203020134},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, -0.00194526669}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::electron_magnetic_moment> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, -0.999964297},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, 0.00349990027},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, -0.00312930714},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, 0.0054083986},
+  measured_constant_factor{codata::codata2022::detail::shielded_proton_magnetic_moment_to_nuclear_magneton_ratio_residual, -0.000950245507},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, -0.00438277756}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::electron_magnetic_moment_anomaly> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, 0.97556},
+  measured_constant_factor{codata::codata2022::detail::electron_g_factor_residual, -0.219733215}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::electron_magnetic_moment_to_bohr_magneton_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, -0.97556},
+  measured_constant_factor{codata::codata2022::detail::electron_g_factor_residual, 0.219733215}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::electron_magnetic_moment_to_nuclear_magneton_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, -0.0454993945},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, -0.0413226074},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, 0.886775441},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, -0.458061733},
+  measured_constant_factor{codata::codata2022::detail::electron_g_factor_residual, 0.00232148347},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, -0.0019322887},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, 0.00447180502},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, -0.00137604564}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::electron_molar_mass> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, -0.999964267},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, 0.00349990017},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, -0.00313066794},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, 0.00541059446},
+  measured_constant_factor{codata::codata2022::detail::shielded_proton_magnetic_moment_to_nuclear_magneton_ratio_residual, -0.000950651274},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, -0.00438578547}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::electron_muon_magnetic_moment_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, 0.0138892486},
+  measured_constant_factor{codata::codata2022::detail::muon_mass_in_u_residual, 0.99967974},
+  measured_constant_factor{codata::codata2022::detail::muon_g_factor_residual, 0.0183753455},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, -0.0044621392},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, 0.00130998564},
+  measured_constant_factor{codata::codata2022::detail::shielded_proton_magnetic_moment_to_nuclear_magneton_ratio_residual, -0.00281154803},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, -0.0089622476}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::electron_muon_mass_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, -0.0138793028},
+  measured_constant_factor{codata::codata2022::detail::muon_mass_in_u_residual, -0.999853751},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, 0.0044840079},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, -0.00131684006},
+  measured_constant_factor{codata::codata2022::detail::shielded_proton_magnetic_moment_to_nuclear_magneton_ratio_residual, 0.000962308066},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, 0.00877924843}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::electron_neutron_magnetic_moment_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::neutron_to_shielded_proton_magnetic_moment_ratio_source, 0.999846659},
+  measured_constant_factor{codata::codata2022::detail::shielded_helion_magnetic_moment_to_nuclear_magneton_ratio_source, 0.00296999675},
+  measured_constant_factor{codata::codata2022::detail::shielded_helion_to_shielded_proton_magnetic_moment_ratio_residual, -0.0171080617},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, -0.00184781312},
+  measured_constant_factor{codata::codata2022::detail::shielded_proton_magnetic_moment_to_nuclear_magneton_ratio_residual, 0.0010136842},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, -0.000841996501}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::electron_neutron_mass_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, -0.00342996336},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, -0.00174569522},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, 0.0399375024},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, -0.0105191165},
+  measured_constant_factor{codata::codata2022::detail::neutron_relative_atomic_mass_residual, -0.999129223},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, 0.00372522777},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, -0.00198609545},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, -0.00158300867}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::electron_proton_magnetic_moment_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, -0.00266997578},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, -0.00242664238},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, 0.0519800917},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, -0.026852728},
+  measured_constant_factor{codata::codata2022::detail::proton_g_factor_source, 0.998266268},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, -0.00214184367},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, 0.00265204093},
+  measured_constant_factor{codata::codata2022::detail::shielded_proton_magnetic_moment_to_nuclear_magneton_ratio_residual, -0.00368257401},
+  measured_constant_factor{codata::codata2022::detail::deuteron_g_factor_residual, -0.00180547161}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::electron_proton_mass_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, -0.0352695726},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, -0.0413354439},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, 0.88715291},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, -0.45825081},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, 0.00187802409},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, 0.00313389116}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::electron_relative_atomic_mass> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, -0.03972},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, -0.0374903793},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, 0.998507282}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::electron_tau_mass_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::tau_mass_in_u_source, -1.0}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::electron_to_alpha_particle_mass_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, -0.0297997841},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, -0.0281325682},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, 0.749194553},
+  measured_constant_factor{codata::codata2022::detail::alpha_particle_relative_atomic_mass_source, -0.661062644},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, -0.00275995442},
+  measured_constant_factor{codata::codata2022::detail::shielded_proton_magnetic_moment_to_nuclear_magneton_ratio_residual, -0.00132602293},
+  measured_constant_factor{codata::codata2022::detail::deuteron_g_factor_residual, 0.00259344718},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, -0.00285163845}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::electron_to_shielded_helion_magnetic_moment_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, 0.000969997483},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, 0.000878785906},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, -0.0189167138},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, 0.00976607942},
+  measured_constant_factor{codata::codata2022::detail::shielded_helion_magnetic_moment_to_nuclear_magneton_ratio_source, 0.99976957},
+  measured_constant_factor{codata::codata2022::detail::shielded_proton_magnetic_moment_to_nuclear_magneton_ratio_residual, -0.00184029082},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, -0.00157784667}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::electron_to_shielded_proton_magnetic_moment_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, 0.00323243027},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, -0.0016730314},
+  measured_constant_factor{codata::codata2022::detail::shielded_helion_magnetic_moment_to_nuclear_magneton_ratio_source, -0.170828941},
+  measured_constant_factor{codata::codata2022::detail::shielded_helion_to_shielded_proton_magnetic_moment_ratio_residual, 0.985280616},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, -0.00193856357},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, -0.00210663548},
+  measured_constant_factor{codata::codata2022::detail::shielded_proton_magnetic_moment_to_nuclear_magneton_ratio_residual, 0.00256772974},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, -0.0033975399}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::electron_triton_mass_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, -0.0164698103},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, -0.0189092095},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, 0.414130307},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, -0.177972152},
+  measured_constant_factor{codata::codata2022::detail::neutron_relative_atomic_mass_residual, -0.00125183182},
+  measured_constant_factor{codata::codata2022::detail::deuteron_relative_atomic_mass_residual, -0.0666244033},
+  measured_constant_factor{codata::codata2022::detail::helion_relative_atomic_mass_residual, -0.620743473},
+  measured_constant_factor{codata::codata2022::detail::triton_proton_mass_ratio_residual, -0.637500061},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, -0.00159222868},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, 0.00149833525},
+  measured_constant_factor{codata::codata2022::detail::shielded_proton_magnetic_moment_to_nuclear_magneton_ratio_residual, -0.00208168987},
+  measured_constant_factor{codata::codata2022::detail::deuteron_g_factor_residual, -0.00250817107},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, -0.00293600332}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::helion_electron_mass_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, 0.0213697041},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, 0.0245429668},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, -0.537515973},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, 0.231006288},
+  measured_constant_factor{codata::codata2022::detail::neutron_relative_atomic_mass_residual, 0.00162376157},
+  measured_constant_factor{codata::codata2022::detail::deuteron_relative_atomic_mass_residual, 0.0864707608},
+  measured_constant_factor{codata::codata2022::detail::helion_relative_atomic_mass_residual, 0.805699033},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, 0.00293440927},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, -0.00107189641},
+  measured_constant_factor{codata::codata2022::detail::shielded_proton_magnetic_moment_to_nuclear_magneton_ratio_residual, 0.00228576988},
+  measured_constant_factor{codata::codata2022::detail::deuteron_g_factor_residual, -0.00203020134},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, 0.00194526669}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::helion_g_factor> = std::array{
+  measured_constant_factor{codata::codata2022::detail::helion_shielding_shift_source, -0.0284398723},
+  measured_constant_factor{codata::codata2022::detail::shielded_helion_magnetic_moment_to_nuclear_magneton_ratio_source, 0.999595505}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::helion_magnetic_moment> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, -0.358867149},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, 0.00207857261},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, -0.0176425847},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, 0.0091129159},
+  measured_constant_factor{codata::codata2022::detail::helion_shielding_shift_source, -0.0265397891},
+  measured_constant_factor{codata::codata2022::detail::shielded_helion_magnetic_moment_to_nuclear_magneton_ratio_source, 0.932794608},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, 0.00133745811},
+  measured_constant_factor{codata::codata2022::detail::shielded_proton_magnetic_moment_to_nuclear_magneton_ratio_residual, 0.00164082175},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, -0.0010588027}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::helion_magnetic_moment_to_bohr_magneton_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, 0.000879058006},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, -0.0189053627},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, 0.00976031548},
+  measured_constant_factor{codata::codata2022::detail::helion_shielding_shift_source, -0.0284298324},
+  measured_constant_factor{codata::codata2022::detail::shielded_helion_magnetic_moment_to_nuclear_magneton_ratio_source, 0.999366273},
+  measured_constant_factor{codata::codata2022::detail::shielded_proton_magnetic_moment_to_nuclear_magneton_ratio_residual, 0.00198731544},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, -0.00118240153}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::helion_magnetic_moment_to_nuclear_magneton_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::helion_shielding_shift_source, -0.0284398723},
+  measured_constant_factor{codata::codata2022::detail::shielded_helion_magnetic_moment_to_nuclear_magneton_ratio_source, 0.999595505}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::helion_mass> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, -0.995664848},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, 0.00577456213},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, -0.0499257879},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, 0.0214570784},
+  measured_constant_factor{codata::codata2022::detail::deuteron_relative_atomic_mass_residual, 0.00803816297},
+  measured_constant_factor{codata::codata2022::detail::helion_relative_atomic_mass_residual, 0.0748246537},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, -0.00135428343}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::helion_molar_mass> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, -0.995664848},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, 0.00577456213},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, -0.0499257879},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, 0.0214570784},
+  measured_constant_factor{codata::codata2022::detail::deuteron_relative_atomic_mass_residual, 0.00803816297},
+  measured_constant_factor{codata::codata2022::detail::helion_relative_atomic_mass_residual, 0.0748246537},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, -0.00135428343}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::helion_proton_mass_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, -0.00967509791},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, -0.0524887705},
+  measured_constant_factor{codata::codata2022::detail::neutron_relative_atomic_mass_residual, 0.00200143594},
+  measured_constant_factor{codata::codata2022::detail::deuteron_relative_atomic_mass_residual, 0.106555167},
+  measured_constant_factor{codata::codata2022::detail::helion_relative_atomic_mass_residual, 0.9928467},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, 0.00185916344},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, 0.00672946245}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::helion_relative_atomic_mass> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, -0.00332},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, 0.00203415159},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, 0.083138493},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, 0.27319556},
+  measured_constant_factor{codata::codata2022::detail::neutron_relative_atomic_mass_residual, 0.00192169641},
+  measured_constant_factor{codata::codata2022::detail::deuteron_relative_atomic_mass_residual, 0.102271031},
+  measured_constant_factor{codata::codata2022::detail::helion_relative_atomic_mass_residual, 0.952876676}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::helion_shielding_shift> = std::array{
+  measured_constant_factor{codata::codata2022::detail::helion_shielding_shift_source, 1.0}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::lattice_parameter_of_silicon> = std::array{
+  measured_constant_factor{codata::codata2022::detail::neutron_relative_atomic_mass_residual, -0.0974063382},
+  measured_constant_factor{codata::codata2022::detail::deuteron_relative_atomic_mass_residual, 0.00182698821},
+  measured_constant_factor{codata::codata2022::detail::angstrom_star_source, 0.00810204504},
+  measured_constant_factor{codata::codata2022::detail::copper_x_unit_residual, 0.0125960247},
+  measured_constant_factor{codata::codata2022::detail::molybdenum_x_unit_residual, 0.0138309885},
+  measured_constant_factor{codata::codata2022::detail::lattice_parameter_of_silicon_residual, 0.995034205}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::lattice_spacing_of_silicon_220> = std::array{
+  measured_constant_factor{codata::codata2022::detail::neutron_relative_atomic_mass_residual, -0.0974063382},
+  measured_constant_factor{codata::codata2022::detail::deuteron_relative_atomic_mass_residual, 0.00182698821},
+  measured_constant_factor{codata::codata2022::detail::angstrom_star_source, 0.00810204504},
+  measured_constant_factor{codata::codata2022::detail::copper_x_unit_residual, 0.0125960247},
+  measured_constant_factor{codata::codata2022::detail::molybdenum_x_unit_residual, 0.0138309885},
+  measured_constant_factor{codata::codata2022::detail::lattice_parameter_of_silicon_residual, 0.995034205}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::molar_mass_constant> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, -0.998376912},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, 0.00562796199},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, -0.0566189998},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, -0.00229842547},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, 0.000935255132}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::molar_mass_of_carbon_12> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, -0.998376912},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, 0.00562796199},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, -0.0566189998},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, -0.00229842547},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, 0.000935255132}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::molar_volume_of_silicon> = std::array{
+  measured_constant_factor{codata::codata2022::detail::neutron_relative_atomic_mass_residual, -0.0974063382},
+  measured_constant_factor{codata::codata2022::detail::deuteron_relative_atomic_mass_residual, 0.00182698821},
+  measured_constant_factor{codata::codata2022::detail::angstrom_star_source, 0.00810204504},
+  measured_constant_factor{codata::codata2022::detail::copper_x_unit_residual, 0.0125960247},
+  measured_constant_factor{codata::codata2022::detail::molybdenum_x_unit_residual, 0.0138309885},
+  measured_constant_factor{codata::codata2022::detail::lattice_parameter_of_silicon_residual, 0.995034205}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::molybdenum_x_unit> = std::array{
+  measured_constant_factor{codata::codata2022::detail::neutron_relative_atomic_mass_residual, -0.00136008881},
+  measured_constant_factor{codata::codata2022::detail::angstrom_star_source, 0.000998912019},
+  measured_constant_factor{codata::codata2022::detail::molybdenum_x_unit_residual, 0.999998576}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::muon_compton_wavelength> = std::array{
+  measured_constant_factor{codata::codata2022::detail::muon_mass_in_u_residual, -0.999968197},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, 0.00269321342},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, -0.000862859958},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, 0.00745703024}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::muon_electron_mass_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, 0.0138793028},
+  measured_constant_factor{codata::codata2022::detail::muon_mass_in_u_residual, 0.999853751},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, -0.0044840079},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, 0.00131684006},
+  measured_constant_factor{codata::codata2022::detail::shielded_proton_magnetic_moment_to_nuclear_magneton_ratio_residual, -0.000962308066},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, -0.00877924843}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::muon_g_factor> = std::array{
+  measured_constant_factor{codata::codata2022::detail::muon_mass_in_u_residual, -0.0817258184},
+  measured_constant_factor{codata::codata2022::detail::shielded_helion_magnetic_moment_to_nuclear_magneton_ratio_source, 0.00198672975},
+  measured_constant_factor{codata::codata2022::detail::shielded_helion_to_shielded_proton_magnetic_moment_ratio_residual, -0.0114417574},
+  measured_constant_factor{codata::codata2022::detail::muon_g_factor_residual, 0.996587191}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::muon_magnetic_moment> = std::array{
+  measured_constant_factor{codata::codata2022::detail::muon_mass_in_u_residual, 0.999807434},
+  measured_constant_factor{codata::codata2022::detail::muon_g_factor_residual, 0.0183814849},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, -0.00267090809},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, 0.00418050421},
+  measured_constant_factor{codata::codata2022::detail::shielded_proton_magnetic_moment_to_nuclear_magneton_ratio_residual, -0.00263564245},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, -0.00395719542}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::muon_magnetic_moment_anomaly> = std::array{
+  measured_constant_factor{codata::codata2022::detail::muon_mass_in_u_residual, 0.0817258184},
+  measured_constant_factor{codata::codata2022::detail::shielded_helion_magnetic_moment_to_nuclear_magneton_ratio_source, -0.00198672975},
+  measured_constant_factor{codata::codata2022::detail::shielded_helion_to_shielded_proton_magnetic_moment_ratio_residual, 0.0114417574},
+  measured_constant_factor{codata::codata2022::detail::muon_g_factor_residual, -0.996587191}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::muon_magnetic_moment_to_bohr_magneton_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, 0.0138792492},
+  measured_constant_factor{codata::codata2022::detail::muon_mass_in_u_residual, 0.999679882},
+  measured_constant_factor{codata::codata2022::detail::muon_g_factor_residual, 0.0183753482},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, -0.00446212715},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, 0.0013101228},
+  measured_constant_factor{codata::codata2022::detail::shielded_proton_magnetic_moment_to_nuclear_magneton_ratio_residual, -0.00281155279},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, -0.0089618292}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::muon_magnetic_moment_to_nuclear_magneton_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, 0.0138496879},
+  measured_constant_factor{codata::codata2022::detail::muon_mass_in_u_residual, 0.999711313},
+  measured_constant_factor{codata::codata2022::detail::muon_g_factor_residual, 0.0183759289},
+  measured_constant_factor{codata::codata2022::detail::shielded_proton_magnetic_moment_to_nuclear_magneton_ratio_residual, -0.00197018679},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, -0.00662729531}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::muon_molar_mass> = std::array{
+  measured_constant_factor{codata::codata2022::detail::muon_mass_in_u_residual, 0.999968197},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, -0.00269321342},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, 0.000862859958},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, -0.00745703024}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::muon_neutron_mass_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, 0.0138096628},
+  measured_constant_factor{codata::codata2022::detail::neutron_relative_atomic_mass_residual, -0.0180149032},
+  measured_constant_factor{codata::codata2022::detail::muon_mass_in_u_residual, 0.999720029},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, -0.000865604986},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, -0.00662349033}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::muon_proton_magnetic_moment_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, 0.0138497126},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, 0.000681600974},
+  measured_constant_factor{codata::codata2022::detail::muon_mass_in_u_residual, 0.999623091},
+  measured_constant_factor{codata::codata2022::detail::proton_g_factor_source, 0.0132696856},
+  measured_constant_factor{codata::codata2022::detail::muon_g_factor_residual, 0.0183786776},
+  measured_constant_factor{codata::codata2022::detail::shielded_proton_magnetic_moment_to_nuclear_magneton_ratio_residual, -0.00197767037},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, -0.00660494596}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::muon_proton_mass_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, 0.0138497155},
+  measured_constant_factor{codata::codata2022::detail::muon_mass_in_u_residual, 0.999883319},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, -0.00644468772}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::muon_tau_mass_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::tau_mass_in_u_source, -1.0}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::natural_unit_of_momentum> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, -0.999964267},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, 0.00349990017},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, -0.00313066794},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, 0.00541059446},
+  measured_constant_factor{codata::codata2022::detail::shielded_proton_magnetic_moment_to_nuclear_magneton_ratio_residual, -0.000950651274},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, -0.00438578547}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::natural_unit_of_time> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, 0.999964267},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, -0.00349990017},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, 0.00313066794},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, -0.00541059446},
+  measured_constant_factor{codata::codata2022::detail::shielded_proton_magnetic_moment_to_nuclear_magneton_ratio_residual, 0.000950651274},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, 0.00438578547}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::neutron_compton_wavelength> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, 0.611980076},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, -0.0035349782},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, 0.0315824656},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, -0.00831948333},
+  measured_constant_factor{codata::codata2022::detail::neutron_relative_atomic_mass_residual, -0.79018947},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, -0.00135144784}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::neutron_electron_magnetic_moment_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::neutron_to_shielded_proton_magnetic_moment_ratio_source, -0.999846659},
+  measured_constant_factor{codata::codata2022::detail::shielded_helion_magnetic_moment_to_nuclear_magneton_ratio_source, -0.00296999675},
+  measured_constant_factor{codata::codata2022::detail::shielded_helion_to_shielded_proton_magnetic_moment_ratio_residual, 0.0171080617},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, 0.00184781312},
+  measured_constant_factor{codata::codata2022::detail::shielded_proton_magnetic_moment_to_nuclear_magneton_ratio_residual, -0.0010136842},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, 0.000841996501}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::neutron_electron_mass_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, 0.00342996336},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, 0.00174569522},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, -0.0399375024},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, 0.0105191165},
+  measured_constant_factor{codata::codata2022::detail::neutron_relative_atomic_mass_residual, 0.999129223},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, -0.00372522777},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, 0.00198609545},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, 0.00158300867}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::neutron_g_factor> = std::array{
+  measured_constant_factor{codata::codata2022::detail::neutron_to_shielded_proton_magnetic_moment_ratio_source, 0.999848238},
+  measured_constant_factor{codata::codata2022::detail::shielded_helion_magnetic_moment_to_nuclear_magneton_ratio_source, 0.00296999375},
+  measured_constant_factor{codata::codata2022::detail::shielded_helion_to_shielded_proton_magnetic_moment_ratio_residual, -0.0171080438},
+  measured_constant_factor{codata::codata2022::detail::shielded_proton_magnetic_moment_to_nuclear_magneton_ratio_residual, 0.00141231245}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::neutron_gyromagnetic_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, 0.0013199856},
+  measured_constant_factor{codata::codata2022::detail::neutron_to_shielded_proton_magnetic_moment_ratio_source, -0.999839089},
+  measured_constant_factor{codata::codata2022::detail::shielded_helion_magnetic_moment_to_nuclear_magneton_ratio_source, -0.00296997377},
+  measured_constant_factor{codata::codata2022::detail::shielded_helion_to_shielded_proton_magnetic_moment_ratio_residual, 0.0171078892},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, -0.00314455032},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, 0.0010137013},
+  measured_constant_factor{codata::codata2022::detail::shielded_proton_magnetic_moment_to_nuclear_magneton_ratio_residual, -0.00209361973},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, -0.00180385048}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::neutron_magnetic_moment> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, -0.0013199856},
+  measured_constant_factor{codata::codata2022::detail::neutron_to_shielded_proton_magnetic_moment_ratio_source, 0.999839089},
+  measured_constant_factor{codata::codata2022::detail::shielded_helion_magnetic_moment_to_nuclear_magneton_ratio_source, 0.00296997377},
+  measured_constant_factor{codata::codata2022::detail::shielded_helion_to_shielded_proton_magnetic_moment_ratio_residual, -0.0171078892},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, 0.00314455032},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, -0.0010137013},
+  measured_constant_factor{codata::codata2022::detail::shielded_proton_magnetic_moment_to_nuclear_magneton_ratio_residual, 0.00209361973},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, 0.00180385048}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::neutron_magnetic_moment_to_bohr_magneton_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::neutron_to_shielded_proton_magnetic_moment_ratio_source, 0.999846659},
+  measured_constant_factor{codata::codata2022::detail::shielded_helion_magnetic_moment_to_nuclear_magneton_ratio_source, 0.00296999675},
+  measured_constant_factor{codata::codata2022::detail::shielded_helion_to_shielded_proton_magnetic_moment_ratio_residual, -0.0171080617},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, -0.00184781312},
+  measured_constant_factor{codata::codata2022::detail::shielded_proton_magnetic_moment_to_nuclear_magneton_ratio_residual, 0.0010136842},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, -0.000841996501}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::neutron_magnetic_moment_to_nuclear_magneton_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::neutron_to_shielded_proton_magnetic_moment_ratio_source, 0.999848238},
+  measured_constant_factor{codata::codata2022::detail::shielded_helion_magnetic_moment_to_nuclear_magneton_ratio_source, 0.00296999375},
+  measured_constant_factor{codata::codata2022::detail::shielded_helion_to_shielded_proton_magnetic_moment_ratio_residual, -0.0171080438},
+  measured_constant_factor{codata::codata2022::detail::shielded_proton_magnetic_moment_to_nuclear_magneton_ratio_residual, 0.00141231245}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::neutron_molar_mass> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, -0.611980076},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, 0.0035349782},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, -0.0315824656},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, 0.00831948333},
+  measured_constant_factor{codata::codata2022::detail::neutron_relative_atomic_mass_residual, 0.79018947},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, 0.00135144784}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::neutron_muon_mass_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, -0.0138096628},
+  measured_constant_factor{codata::codata2022::detail::neutron_relative_atomic_mass_residual, 0.0180149032},
+  measured_constant_factor{codata::codata2022::detail::muon_mass_in_u_residual, -0.999720029},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, 0.000865604986},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, 0.00662349033}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::neutron_proton_magnetic_moment_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::neutron_to_shielded_proton_magnetic_moment_ratio_source, 0.999847458},
+  measured_constant_factor{codata::codata2022::detail::shielded_helion_magnetic_moment_to_nuclear_magneton_ratio_source, 0.00296999143},
+  measured_constant_factor{codata::codata2022::detail::proton_g_factor_source, 0.00124999777},
+  measured_constant_factor{codata::codata2022::detail::shielded_helion_to_shielded_proton_magnetic_moment_ratio_residual, -0.0171080304},
+  measured_constant_factor{codata::codata2022::detail::shielded_proton_magnetic_moment_to_nuclear_magneton_ratio_residual, 0.00141158608}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::neutron_proton_mass_difference> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, 0.000839995038},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, -0.0016602678},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, -0.0092614603},
+  measured_constant_factor{codata::codata2022::detail::neutron_relative_atomic_mass_residual, 0.999952017},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, -0.00229434849},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, 0.00120982082}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::neutron_proton_mass_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, 0.00190999465},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, -0.00160811989},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, -0.00928492379},
+  measured_constant_factor{codata::codata2022::detail::neutron_relative_atomic_mass_residual, 0.99995336},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, -0.000913654415}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::neutron_relative_atomic_mass> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, 0.00168000001},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, 0.00404644012},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, 0.0105323534},
+  measured_constant_factor{codata::codata2022::detail::neutron_relative_atomic_mass_residual, 0.999934935}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::neutron_tau_mass_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::tau_mass_in_u_source, -1.0}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::neutron_to_shielded_proton_magnetic_moment_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::neutron_to_shielded_proton_magnetic_moment_ratio_source, 1.0}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::planck_length> = std::array{
+  measured_constant_factor{codata::codata2022::detail::newtonian_constant_of_gravitation_source, 1.0}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::planck_mass> = std::array{
+  measured_constant_factor{codata::codata2022::detail::newtonian_constant_of_gravitation_source, -1.0}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::planck_temperature> = std::array{
+  measured_constant_factor{codata::codata2022::detail::newtonian_constant_of_gravitation_source, -1.0}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::planck_time> = std::array{
+  measured_constant_factor{codata::codata2022::detail::newtonian_constant_of_gravitation_source, 1.0}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::proton_charge_to_mass_quotient> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, 0.998411946},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, -0.00579789161},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, 0.0493329215},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, -0.0254784592},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, 0.00380124251},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, -0.00412541248},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, 0.00506102671}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::proton_compton_wavelength> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, 0.998411946},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, -0.00579789161},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, 0.0493329215},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, -0.0254784592},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, 0.00380124251},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, -0.00412541248},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, 0.00506102671}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::proton_g_factor> = std::array{
+  measured_constant_factor{codata::codata2022::detail::proton_g_factor_source, 1.0}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::proton_gyromagnetic_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, 0.725380567},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, -0.00420664059},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, 0.0357876387},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, -0.0184896332},
+  measured_constant_factor{codata::codata2022::detail::proton_g_factor_source, 0.687115259},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, -0.00427090897},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, 0.00163015242},
+  measured_constant_factor{codata::codata2022::detail::shielded_proton_magnetic_moment_to_nuclear_magneton_ratio_residual, -0.00107413649},
+  measured_constant_factor{codata::codata2022::detail::deuteron_g_factor_residual, -0.00304154275},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, -0.00490237136}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::proton_magnetic_moment> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, 0.725380567},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, -0.00420664059},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, 0.0357876387},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, -0.0184896332},
+  measured_constant_factor{codata::codata2022::detail::proton_g_factor_source, 0.687115259},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, -0.00427090897},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, 0.00163015242},
+  measured_constant_factor{codata::codata2022::detail::shielded_proton_magnetic_moment_to_nuclear_magneton_ratio_residual, -0.00107413649},
+  measured_constant_factor{codata::codata2022::detail::deuteron_g_factor_residual, -0.00304154275},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, -0.00490237136}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::proton_magnetic_moment_to_bohr_magneton_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, -0.00206996655},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, -0.00241737533},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, 0.0519839084},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, -0.0268469626},
+  measured_constant_factor{codata::codata2022::detail::proton_g_factor_source, 0.998269196},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, -0.00214345925},
+  measured_constant_factor{codata::codata2022::detail::shielded_proton_magnetic_moment_to_nuclear_magneton_ratio_residual, -0.00347432446},
+  measured_constant_factor{codata::codata2022::detail::deuteron_g_factor_residual, -0.00212682717},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, 0.00205177794}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::proton_magnetic_moment_to_nuclear_magneton_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::proton_g_factor_source, 1.0}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::proton_magnetic_shielding_correction> = std::array{
+  measured_constant_factor{codata::codata2022::detail::shielded_helion_magnetic_moment_to_nuclear_magneton_ratio_source, 0.170389706},
+  measured_constant_factor{codata::codata2022::detail::proton_g_factor_source, 0.0719399178},
+  measured_constant_factor{codata::codata2022::detail::shielded_helion_to_shielded_proton_magnetic_moment_ratio_residual, -0.982741952},
+  measured_constant_factor{codata::codata2022::detail::shielded_proton_magnetic_moment_to_nuclear_magneton_ratio_residual, -0.00304435806},
+  measured_constant_factor{codata::codata2022::detail::deuteron_g_factor_residual, 0.000991968517}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::proton_molar_mass> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, -0.998411946},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, 0.00579789161},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, -0.0493329215},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, 0.0254784592},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, -0.00380124251},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, 0.00412541248},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, -0.00506102671}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::proton_muon_mass_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, -0.0138497155},
+  measured_constant_factor{codata::codata2022::detail::muon_mass_in_u_residual, -0.999883319},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, 0.00644468772}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::proton_neutron_magnetic_moment_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::neutron_to_shielded_proton_magnetic_moment_ratio_source, -0.999847458},
+  measured_constant_factor{codata::codata2022::detail::shielded_helion_magnetic_moment_to_nuclear_magneton_ratio_source, -0.00296999143},
+  measured_constant_factor{codata::codata2022::detail::proton_g_factor_source, -0.00124999777},
+  measured_constant_factor{codata::codata2022::detail::shielded_helion_to_shielded_proton_magnetic_moment_ratio_residual, 0.0171080304},
+  measured_constant_factor{codata::codata2022::detail::shielded_proton_magnetic_moment_to_nuclear_magneton_ratio_residual, -0.00141158608}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::proton_neutron_mass_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, -0.00190999465},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, 0.00160811989},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, 0.00928492379},
+  measured_constant_factor{codata::codata2022::detail::neutron_relative_atomic_mass_residual, -0.99995336},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, 0.000913654415}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::proton_relative_atomic_mass> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, -0.01095},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, 0.0065236926},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, 0.274619571},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, 0.961468476}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::proton_rms_charge_radius> = std::array{
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, 0.515030281},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, 0.0439582701},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, -0.0205837279},
+  measured_constant_factor{codata::codata2022::detail::deuteron_relative_atomic_mass_residual, -0.00393764269},
+  measured_constant_factor{codata::codata2022::detail::proton_rms_charge_radius_residual, 0.855787523}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::proton_tau_mass_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::tau_mass_in_u_source, -1.0}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::quantum_of_circulation> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, 0.999964267},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, -0.00349990017},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, 0.00313066794},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, -0.00541059446},
+  measured_constant_factor{codata::codata2022::detail::shielded_proton_magnetic_moment_to_nuclear_magneton_ratio_residual, 0.000950651274},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, 0.00438578547}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::quantum_of_circulation_times_2> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, 0.999964267},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, -0.00349990017},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, 0.00313066794},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, -0.00541059446},
+  measured_constant_factor{codata::codata2022::detail::shielded_proton_magnetic_moment_to_nuclear_magneton_ratio_residual, 0.000950651274},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, 0.00438578547}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::reduced_electron_compton_wavelength> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, 0.999964267},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, -0.00349990017},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, 0.00313066794},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, -0.00541059446},
+  measured_constant_factor{codata::codata2022::detail::shielded_proton_magnetic_moment_to_nuclear_magneton_ratio_residual, 0.000950651274},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, 0.00438578547}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::reduced_muon_compton_wavelength> = std::array{
+  measured_constant_factor{codata::codata2022::detail::muon_mass_in_u_residual, -0.999968197},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, 0.00269321342},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, -0.000862859958},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, 0.00745703024}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::reduced_neutron_compton_wavelength> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, 0.611980076},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, -0.0035349782},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, 0.0315824656},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, -0.00831948333},
+  measured_constant_factor{codata::codata2022::detail::neutron_relative_atomic_mass_residual, -0.79018947},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, -0.00135144784}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::reduced_proton_compton_wavelength> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, 0.998411946},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, -0.00579789161},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, 0.0493329215},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, -0.0254784592},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, 0.00380124251},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, -0.00412541248},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, 0.00506102671}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::reduced_tau_compton_wavelength> = std::array{
+  measured_constant_factor{codata::codata2022::detail::tau_mass_in_u_source, -1.0}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::sackur_tetrode_constant_100_kpa> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, -0.998376912},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, 0.00562796199},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, -0.0566189998},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, -0.00229842547},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, 0.000935255132}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::sackur_tetrode_constant_101_325_kpa> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, -0.998376912},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, 0.00562796199},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, -0.0566189998},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, -0.00229842547},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, 0.000935255132}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::shielded_helion_gyromagnetic_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, 0.358999931},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, -0.00207875122},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, 0.0176579017},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, -0.00911584073},
+  measured_constant_factor{codata::codata2022::detail::shielded_helion_magnetic_moment_to_nuclear_magneton_ratio_source, -0.93312184},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, -0.00133803868},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, 0.00129255036}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::shielded_helion_magnetic_moment> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, -0.358999931},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, 0.00207875122},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, -0.0176579017},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, 0.00911584073},
+  measured_constant_factor{codata::codata2022::detail::shielded_helion_magnetic_moment_to_nuclear_magneton_ratio_source, 0.93312184},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, 0.00133803868},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, -0.00129255036}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::shielded_helion_magnetic_moment_to_bohr_magneton_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, 0.000879051151},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, -0.0189152301},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, 0.00977350047},
+  measured_constant_factor{codata::codata2022::detail::shielded_helion_magnetic_moment_to_nuclear_magneton_ratio_source, 0.999758477},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, 0.00505038444},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, -0.00139805249},
+  measured_constant_factor{codata::codata2022::detail::shielded_proton_magnetic_moment_to_nuclear_magneton_ratio_residual, -0.000861768353},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, 0.000839394318}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::shielded_helion_magnetic_moment_to_nuclear_magneton_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::shielded_helion_magnetic_moment_to_nuclear_magneton_ratio_source, 1.0}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::shielded_helion_to_proton_magnetic_moment_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::shielded_helion_magnetic_moment_to_nuclear_magneton_ratio_source, 0.939544471},
+  measured_constant_factor{codata::codata2022::detail::proton_g_factor_source, 0.34239798},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, 0.00344706393},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, -0.00109392732},
+  measured_constant_factor{codata::codata2022::detail::shielded_proton_magnetic_moment_to_nuclear_magneton_ratio_residual, -0.00209423295},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, 0.00153129849}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::shielded_helion_to_shielded_proton_magnetic_moment_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::shielded_helion_magnetic_moment_to_nuclear_magneton_ratio_source, 0.0274800734},
+  measured_constant_factor{codata::codata2022::detail::shielded_helion_to_shielded_proton_magnetic_moment_ratio_residual, 0.999622351}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::shielded_proton_gyromagnetic_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, 0.075949477},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, 0.0032259711},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, -0.0016657337},
+  measured_constant_factor{codata::codata2022::detail::shielded_helion_magnetic_moment_to_nuclear_magneton_ratio_source, -0.170339188},
+  measured_constant_factor{codata::codata2022::detail::shielded_helion_to_shielded_proton_magnetic_moment_ratio_residual, 0.982445225},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, 0.000998140526},
+  measured_constant_factor{codata::codata2022::detail::shielded_proton_magnetic_moment_to_nuclear_magneton_ratio_residual, -0.00185477675}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::shielded_proton_magnetic_moment> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, 0.075949477},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, 0.0032259711},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, -0.0016657337},
+  measured_constant_factor{codata::codata2022::detail::shielded_helion_magnetic_moment_to_nuclear_magneton_ratio_source, -0.170339188},
+  measured_constant_factor{codata::codata2022::detail::shielded_helion_to_shielded_proton_magnetic_moment_ratio_residual, 0.982445225},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, 0.000998140526},
+  measured_constant_factor{codata::codata2022::detail::shielded_proton_magnetic_moment_to_nuclear_magneton_ratio_residual, -0.00185477675}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::shielded_proton_magnetic_moment_to_bohr_magneton_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, 0.00323444195},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, -0.00167304193},
+  measured_constant_factor{codata::codata2022::detail::shielded_helion_magnetic_moment_to_nuclear_magneton_ratio_source, -0.170830265},
+  measured_constant_factor{codata::codata2022::detail::shielded_helion_to_shielded_proton_magnetic_moment_ratio_residual, 0.985288254},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, -0.00193818529},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, 0.00121694143},
+  measured_constant_factor{codata::codata2022::detail::shielded_proton_magnetic_moment_to_nuclear_magneton_ratio_residual, 0.00236184517}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::shielded_proton_magnetic_moment_to_nuclear_magneton_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::shielded_helion_magnetic_moment_to_nuclear_magneton_ratio_source, -0.170829994},
+  measured_constant_factor{codata::codata2022::detail::shielded_helion_to_shielded_proton_magnetic_moment_ratio_residual, 0.985296667},
+  measured_constant_factor{codata::codata2022::detail::shielded_proton_magnetic_moment_to_nuclear_magneton_ratio_residual, 0.00275531696}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::shielding_difference_of_t_and_p_in_ht> = std::array{
+  measured_constant_factor{codata::codata2022::detail::shielding_difference_of_t_and_p_in_ht_source, 1.0}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::tau_compton_wavelength> = std::array{
+  measured_constant_factor{codata::codata2022::detail::tau_mass_in_u_source, -1.0}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::tau_electron_mass_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::tau_mass_in_u_source, 1.0}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::tau_mass> = std::array{
+  measured_constant_factor{codata::codata2022::detail::tau_mass_in_u_source, 1.0}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::tau_molar_mass> = std::array{
+  measured_constant_factor{codata::codata2022::detail::tau_mass_in_u_source, 1.0}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::tau_muon_mass_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::tau_mass_in_u_source, 1.0}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::tau_neutron_mass_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::tau_mass_in_u_source, 1.0}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::tau_proton_mass_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::tau_mass_in_u_source, 1.0}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::thomson_cross_section> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, 0.99999289},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, -0.00232998525},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, -0.00155254154},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, 0.00252587705}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::triton_electron_mass_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, 0.0164698103},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, 0.0189092095},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, -0.414130307},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, 0.177972152},
+  measured_constant_factor{codata::codata2022::detail::neutron_relative_atomic_mass_residual, 0.00125183182},
+  measured_constant_factor{codata::codata2022::detail::deuteron_relative_atomic_mass_residual, 0.0666244033},
+  measured_constant_factor{codata::codata2022::detail::helion_relative_atomic_mass_residual, 0.620743473},
+  measured_constant_factor{codata::codata2022::detail::triton_proton_mass_ratio_residual, 0.637500061},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, 0.00159222868},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, -0.00149833525},
+  measured_constant_factor{codata::codata2022::detail::shielded_proton_magnetic_moment_to_nuclear_magneton_ratio_residual, 0.00208168987},
+  measured_constant_factor{codata::codata2022::detail::deuteron_g_factor_residual, 0.00250817107},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, 0.00293600332}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::triton_g_factor> = std::array{
+  measured_constant_factor{codata::codata2022::detail::shielding_difference_of_t_and_p_in_ht_source, 0.00099999531},
+  measured_constant_factor{codata::codata2022::detail::proton_g_factor_source, 0.147669304},
+  measured_constant_factor{codata::codata2022::detail::triton_to_proton_magnetic_moment_ratio_residual, 0.989034856},
+  measured_constant_factor{codata::codata2022::detail::deuteron_g_factor_residual, 0.00168219523}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::triton_magnetic_moment> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, 0.154028163},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, 0.00759585801},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, -0.00392472566},
+  measured_constant_factor{codata::codata2022::detail::shielding_difference_of_t_and_p_in_ht_source, 0.000989988192},
+  measured_constant_factor{codata::codata2022::detail::proton_g_factor_source, 0.145899038},
+  measured_constant_factor{codata::codata2022::detail::triton_to_proton_magnetic_moment_ratio_residual, 0.977187843},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, -0.000923667964},
+  measured_constant_factor{codata::codata2022::detail::deuteron_g_factor_residual, -0.0019091692},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, 0.00375984334}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::triton_magnetic_moment_to_bohr_magneton_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, 0.00768555549},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, -0.00397477964},
+  measured_constant_factor{codata::codata2022::detail::shielding_difference_of_t_and_p_in_ht_source, 0.000999984148},
+  measured_constant_factor{codata::codata2022::detail::proton_g_factor_source, 0.147658448},
+  measured_constant_factor{codata::codata2022::detail::triton_to_proton_magnetic_moment_ratio_residual, 0.988983816},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, -0.00402897451},
+  measured_constant_factor{codata::codata2022::detail::shielded_proton_magnetic_moment_to_nuclear_magneton_ratio_residual, -0.000800240291},
+  measured_constant_factor{codata::codata2022::detail::deuteron_g_factor_residual, 0.00171896592},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, -0.00350703407}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::triton_magnetic_moment_to_nuclear_magneton_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::shielding_difference_of_t_and_p_in_ht_source, 0.00099999531},
+  measured_constant_factor{codata::codata2022::detail::proton_g_factor_source, 0.147669304},
+  measured_constant_factor{codata::codata2022::detail::triton_to_proton_magnetic_moment_ratio_residual, 0.989034856},
+  measured_constant_factor{codata::codata2022::detail::deuteron_g_factor_residual, 0.00168219523}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::triton_mass> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, -0.992733583},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, 0.00575089232},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, -0.0497699996},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, 0.0213940983},
+  measured_constant_factor{codata::codata2022::detail::deuteron_relative_atomic_mass_residual, 0.00800208315},
+  measured_constant_factor{codata::codata2022::detail::helion_relative_atomic_mass_residual, 0.0745912721},
+  measured_constant_factor{codata::codata2022::detail::triton_proton_mass_ratio_residual, 0.0766150337},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, 0.00274369477},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, 0.0020551554},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, -0.00164105181}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::triton_molar_mass> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, -0.992733583},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, 0.00575089232},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, -0.0497699996},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, 0.0213940983},
+  measured_constant_factor{codata::codata2022::detail::deuteron_relative_atomic_mass_residual, 0.00800208315},
+  measured_constant_factor{codata::codata2022::detail::helion_relative_atomic_mass_residual, 0.0745912721},
+  measured_constant_factor{codata::codata2022::detail::triton_proton_mass_ratio_residual, 0.0766150337},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, 0.00274369477},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, 0.0020551554},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, -0.00164105181}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::triton_proton_mass_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, -0.00668376437},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, -0.0367986767},
+  measured_constant_factor{codata::codata2022::detail::neutron_relative_atomic_mass_residual, 0.00140427172},
+  measured_constant_factor{codata::codata2022::detail::deuteron_relative_atomic_mass_residual, 0.0746131033},
+  measured_constant_factor{codata::codata2022::detail::helion_relative_atomic_mass_residual, 0.6951966},
+  measured_constant_factor{codata::codata2022::detail::triton_proton_mass_ratio_residual, 0.713956431}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::triton_relative_atomic_mass> = std::array{
+  measured_constant_factor{codata::codata2022::detail::fine_structure_constant_source, -0.00236999012},
+  measured_constant_factor{codata::codata2022::detail::rydberg_constant_residual, 0.00145295758},
+  measured_constant_factor{codata::codata2022::detail::electron_relative_atomic_mass_residual, 0.0595089181},
+  measured_constant_factor{codata::codata2022::detail::proton_relative_atomic_mass_residual, 0.195254874},
+  measured_constant_factor{codata::codata2022::detail::neutron_relative_atomic_mass_residual, 0.00136662042},
+  measured_constant_factor{codata::codata2022::detail::deuteron_relative_atomic_mass_residual, 0.0731058987},
+  measured_constant_factor{codata::codata2022::detail::helion_relative_atomic_mass_residual, 0.681029062},
+  measured_constant_factor{codata::codata2022::detail::triton_proton_mass_ratio_residual, 0.699404038},
+  measured_constant_factor{codata::codata2022::detail::deuteron_proton_mass_ratio_residual, -0.00182403096},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_gradient_residual, 0.00162423204},
+  measured_constant_factor{codata::codata2022::detail::atomic_unit_of_electric_field_residual, -0.00275625882}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::triton_to_proton_magnetic_moment_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::shielding_difference_of_t_and_p_in_ht_source, 0.00101},
+  measured_constant_factor{codata::codata2022::detail::triton_to_proton_magnetic_moment_ratio_residual, 0.99999949}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::weak_mixing_angle> = std::array{
+  measured_constant_factor{codata::codata2022::detail::weak_mixing_angle_source, 1.0}};
+template<>
+inline constexpr auto measured_constant_factors<codata::codata2022::w_to_z_mass_ratio> = std::array{
+  measured_constant_factor{codata::codata2022::detail::weak_mixing_angle_source, -1.0}};
+// clang-format on
+
+}  // namespace mp_units

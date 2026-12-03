@@ -283,7 +283,9 @@ constexpr bool more_precise_floating_point = std::floating_point<To> && std::flo
   return !(value > limit);
 }
 
-template<auto M, typename T>
+// Exported only so that `utility::uncertain`, which scales itself, can scale its parts exactly as
+// the library would from its module.
+MP_UNITS_EXPORT template<auto M, typename T>
 [[nodiscard]] constexpr auto scale_fp(const T& v)
 {
   using element_t = value_type_t<T>;
@@ -633,7 +635,17 @@ template<typename To, rounding_mode Mode, UnitMagnitude M, typename From>
   requires UnitMagnitudeScalable<From>
 [[nodiscard]] constexpr auto scale_impl(M m, const From& value)
 {
-  if constexpr (requires { value * m; }) {
+  if constexpr (!std::is_same_v<From, To> && requires(const To& converted) {
+                  static_cast<To>(value);
+                  converted * m;
+                }) {
+    // The destination type scales itself, so the value is converted first: a factor that carries
+    // an uncertainty reaches a type that can hold it even when the source can't.
+    static_assert(Mode == rounding_mode::truncated,
+                  "Rounding policies are not supported for representation types providing "
+                  "a custom operator*(T, UnitMagnitude) scaling");
+    return static_cast<To>(value) * m;
+  } else if constexpr (requires { value * m; }) {
     // Type provides magnitude-aware scaling via operator*(T, UnitMagnitude).
     // The customization point has no way to communicate a rounding mode, so only the
     // status-quo truncating semantics may reach it (guaranteed by the public API constraints).
@@ -778,7 +790,8 @@ MP_UNITS_EXPORT template<typename To, UnitMagnitude M, typename From, detail::Ro
   requires detail::UnitMagnitudeScalable<From> &&
            (std::convertible_to<From, detail::value_type_t<From>> ||
             !detail::irrational_scaling_of_integer_wrapper<From, To, M{}>()) &&
-           (std::is_same_v<Policy, truncated_t> || !detail::UsesUnitMagnitudeAwareScaling<From>)
+           (std::is_same_v<Policy, truncated_t> ||
+            (!detail::UsesUnitMagnitudeAwareScaling<From> && !detail::UsesUnitMagnitudeAwareScaling<To>))
 [[nodiscard]] constexpr auto scale_by_magnitude(M m, const From& value, Policy)
 {
   return detail::scale_impl<To, detail::rounding_mode_of<Policy>>(m, value);
@@ -802,7 +815,8 @@ MP_UNITS_EXPORT template<typename To, UnitMagnitude M, typename From, detail::Ro
   requires detail::UnitMagnitudeScalable<From> &&
            (std::convertible_to<From, detail::value_type_t<From>> ||
             !detail::irrational_scaling_of_integer_wrapper<From, To, M{}>()) &&
-           (std::is_same_v<Policy, truncated_t> || !detail::UsesUnitMagnitudeAwareScaling<From>)
+           (std::is_same_v<Policy, truncated_t> ||
+            (!detail::UsesUnitMagnitudeAwareScaling<From> && !detail::UsesUnitMagnitudeAwareScaling<To>))
 [[deprecated("2.6.0: Use `scale_by_magnitude` instead")]] [[nodiscard]] constexpr auto scale(M m, const From& value,
                                                                                              Policy policy)
 {

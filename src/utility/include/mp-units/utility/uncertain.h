@@ -29,6 +29,7 @@
 
 #ifndef MP_UNITS_IN_MODULE_INTERFACE
 #include <mp-units/framework/quantity.h>
+#include <mp-units/framework/quantity_point.h>
 #include <mp-units/framework/unit.h>
 #include <mp-units/utility/format.h>
 #include <mp-units/utility/representation.h>
@@ -574,26 +575,25 @@ struct correlation_model<tracked<N, Overflow>> {
     return compress(buf);
   }
 
-  // the measured constants of a unit conversion factor, merged into `arg` scaled to `val`
+  // the sources of a unit conversion factor's uncertainty, merged into `arg` scaled to `val`
   template<typename T, std::size_t K>
-  [[nodiscard]] static constexpr state<T> fold_constants(const state<T>& arg, const T& val,
-                                                         const std::array<measured_constant_term, K>& terms)
+  [[nodiscard]] static constexpr state<T> fold_constants(
+    const state<T>& arg, const T& val, const std::array<mp_units::detail::magnitude_uncertainty_source, K>& sources)
   {
-    buffer<T, K> constants;
-    for (const measured_constant_term& term : terms) {
-      const source_id src = detail::constant_source_tag |
-                            (detail::fnv1a(detail::fnv_offset_basis, term.constant_id) & detail::derived_hash_mask);
-      // ∂(x·Π Cᵢ^eᵢ)/∂Cᵢ · u(Cᵢ) = x·eᵢ·u_r(Cᵢ)
-      const long double sensitivity = static_cast<long double>(term.exponent_num) /
-                                      static_cast<long double>(term.exponent_den) * term.relative_uncertainty;
-      constants.push(src, static_cast<T>(static_cast<long double>(val) * sensitivity));
-    }
+    // ∂(x·Π Cᵢ^eᵢ)/∂s · u(s) = x · relative_sensitivity(s); the library has already summed the
+    // contributions of every constant to one source
+    constexpr std::size_t capacity = K;
+    buffer<T, capacity> constants;
+    for (const mp_units::detail::magnitude_uncertainty_source& entry : sources)
+      constants.push(detail::constant_source_tag |
+                       (detail::fnv1a(detail::fnv_offset_basis, entry.source) & detail::derived_hash_mask),
+                     static_cast<T>(static_cast<long double>(val) * entry.relative_sensitivity));
     for (std::size_t pos = 1; pos < constants.size; ++pos)  // id order, for the merge
       for (std::size_t cur = pos; cur > 0 && constants.source[cur] < constants.source[cur - 1]; --cur) {
         std::swap(constants.source[cur], constants.source[cur - 1]);
         std::swap(constants.component[cur], constants.component[cur - 1]);
       }
-    buffer<T, N + K> buf;
+    buffer<T, N + capacity> buf;
     const auto identity = [](const T& term) { return term; };
     merge(buf, arg, identity, constants, identity);
     return compress(buf);
@@ -909,6 +909,64 @@ public:
   }
 
   /**
+   * The relative standard uncertainty of a measured quantity, as a number
+   *
+   * Relative uncertainties of inputs in different units compare directly. In a product of powers,
+   * each input contributes, to first order, its relative uncertainty times its exponent to that of
+   * the result, which tells which input is worth measuring better. For `g = 4π²L/T²` from a
+   * pendulum, the timing dominates:
+   *
+   * @code
+   * // snippet-template: utility
+   * const quantity pendulum_length = utility::measure(1.0, 5e-4) * m;
+   * const quantity time_for_50_swings = utility::measure(100.3, 0.06) * s;
+   * std::println("{:.1e}", relative_standard_uncertainty(pendulum_length));         // 5.0e-04
+   * std::println("{:.1e}", 2 * relative_standard_uncertainty(time_for_50_swings));  // 1.2e-03
+   * @endcode
+   *
+   * It is read in the unit of `val`, with no conversion. A conversion through a measured constant
+   * adds the uncertainty of that constant, so `relative_standard_uncertainty(q.in(u))` may differ
+   * from `relative_standard_uncertainty(q)`.
+   */
+  template<typename Val>
+    requires mp_units::Quantity<Val> && std::same_as<typename Val::rep, uncertain>
+  [[nodiscard]] friend constexpr value_type relative_standard_uncertainty(const Val& val)
+  {
+    return val.numerical_value_ref_in(Val::unit).relative_standard_uncertainty();
+  }
+
+  /**
+   * The relative standard uncertainty of a measured point, relative to the zero of its quantity
+   *
+   * A relative uncertainty means something only against a true zero. A pressure read on a gauge
+   * is measured from the atmosphere, but its relative uncertainty is the one of the absolute
+   * pressure, so the point is divided by its distance from the natural origin of its quantity:
+   *
+   * @code
+   * // snippet-template: utility
+   * inline constexpr struct standard_atmosphere final :
+   *   relative_point_origin<point<isq::pressure[Pa]>(101'325.)> {} standard_atmosphere;
+   *
+   * const quantity_point tyre = standard_atmosphere + utility::measure(220'000., 5'000.) * isq::pressure[Pa];
+   * // 5 kPa of 321.325 kPa, not of the 220 kPa the gauge shows
+   * std::println("{:.4f}", relative_standard_uncertainty(tyre));  // 0.0156
+   * @endcode
+   *
+   * The library can't tell an absolute origin that is a physical zero from one that is a
+   * convention, such as an epoch, so it accepts a point only when its absolute origin is the
+   * natural origin of its quantity. For any other point, name the reference explicitly:
+   * `relative_standard_uncertainty(pt.delta_from(origin))`.
+   */
+  template<typename Val>
+    requires mp_units::QuantityPoint<Val> && std::same_as<typename Val::rep, uncertain> &&
+             (mp_units::detail::is_natural_point_origin(Val::absolute_point_origin))
+  [[nodiscard]] friend constexpr value_type relative_standard_uncertainty(const Val& val)
+  {
+    const auto from_zero = val.delta_from(Val::absolute_point_origin);
+    return from_zero.numerical_value_ref_in(from_zero.unit).relative_standard_uncertainty();
+  }
+
+  /**
    * Returns the uncertainty budget: one component per source the value depends on
    *
    * The components are ordered by source id. The standard uncertainty is the root sum of their
@@ -966,6 +1024,63 @@ public:
     requires detail::is_tracked<Model>
   {
     return covariance(lhs, rhs) / (lhs.standard_uncertainty() * rhs.standard_uncertainty());
+  }
+
+  /**
+   * The covariance of two tracked quantities or points, as an exact quantity in the product of
+   * their units
+   *
+   * Two results of one calculation that are passed on together, for example to a Kalman filter or
+   * a fit, need their covariance as well as their uncertainties. Energy and momentum computed from
+   * the same mass and speed vary together:
+   *
+   * @code
+   * // snippet-template: utility
+   * const quantity mass = utility::measure(2.0, 0.02) * kg;
+   * const quantity speed = utility::measure(3.0, 0.1) * (m / s);
+   * const quantity energy = 0.5 * mass * speed * speed;
+   * const quantity momentum = mass * speed;
+   * // the off-diagonal entry of the covariance matrix the consumer receives
+   * std::println("{::N[.4f]}", covariance(energy, momentum));  // 0.1254 kg² m³/s³
+   * @endcode
+   *
+   * Each operand is read in its own unit, with no conversion. The origin of a point doesn't matter,
+   * because it is exact.
+   */
+  template<typename Lhs, typename Rhs>
+    requires(mp_units::Quantity<Lhs> || mp_units::QuantityPoint<Lhs>) && std::same_as<typename Lhs::rep, uncertain> &&
+            (mp_units::Quantity<Rhs> || mp_units::QuantityPoint<Rhs>) && std::same_as<typename Rhs::rep, uncertain> &&
+            detail::is_tracked<Model>
+  [[nodiscard]] friend constexpr mp_units::quantity<Lhs::reference * Rhs::reference, value_type> covariance(
+    const Lhs& lhs, const Rhs& rhs)
+  {
+    return {covariance(own_numerical_value(lhs), own_numerical_value(rhs)), Lhs::reference * Rhs::reference};
+  }
+
+  /**
+   * The correlation coefficient of two tracked quantities or points, in [-1, 1]
+   *
+   * It says, without a unit, how strongly two results vary together, and so whether a consumer may
+   * treat them as independent. Energy and momentum computed from the same mass and speed are almost
+   * fully correlated:
+   *
+   * @code
+   * // snippet-template: utility
+   * const quantity mass = utility::measure(2.0, 0.02) * kg;
+   * const quantity speed = utility::measure(3.0, 0.1) * (m / s);
+   * std::println("{:.3f}", correlation(0.5 * mass * speed * speed, mass * speed));  // 0.990
+   * @endcode
+   *
+   * Each operand is read in its own unit, with no conversion, so the origin of a point doesn't
+   * matter. A NaN when either operand is exact.
+   */
+  template<typename Lhs, typename Rhs>
+    requires(mp_units::Quantity<Lhs> || mp_units::QuantityPoint<Lhs>) && std::same_as<typename Lhs::rep, uncertain> &&
+            (mp_units::Quantity<Rhs> || mp_units::QuantityPoint<Rhs>) && std::same_as<typename Rhs::rep, uncertain> &&
+            detail::is_tracked<Model>
+  [[nodiscard]] friend constexpr value_type correlation(const Lhs& lhs, const Rhs& rhs)
+  {
+    return correlation(own_numerical_value(lhs), own_numerical_value(rhs));
   }
 
   // Deferred reason 1 for both overloads of `uncertainty_component`.
@@ -1499,54 +1614,52 @@ public:
   }
 
   /**
-   * Combines the uncertainty of a unit conversion factor with the value
+   * Scaling by the factor of a unit conversion
    *
-   * Implements the `fold_conversion_uncertainty` customization point for the `independent` model,
-   * which a unit conversion calls when its factor is built from measured constants. The two
-   * uncertainties are taken as independent, so they combine in quadrature: `σ' = √(σ² + (x·u_r)²)`. Because of that,
-   * converting back into the constant's own unit adds the uncertainty again instead of removing
-   * it. User code doesn't call this function. A unit conversion calls it:
+   * Scales the value as the library scales a floating-point number, and adds the uncertainty of the
+   * factor, which a factor built from measured constants has. The `independent` model takes the two
+   * as independent, so they combine in quadrature: `σ' = √(σ² + (x·u_r)²)`. Because of that,
+   * converting back into the constant's own unit adds the uncertainty again instead of removing it.
+   * The `tracked` model adds one component per source of the factor's uncertainty. A constant met in
+   * two conversions is therefore one source, and its contributions cancel in the ratio of two such
+   * values.
+   * User code doesn't need to call this operator. A unit conversion calls it:
    *
    * @code{.cpp}
    * // snippet-template: codata
    * // the gravitational parameter of a 1000 kg body
    * quantity mass = 1000. * kg;
-   * quantity parameter = utility::measurement_of(codata::newtonian_constant_of_gravitation) * mass;
+   * quantity parameter = utility::uncertain{1.0} * codata::newtonian_constant_of_gravitation * mass;
    * quantity in_si = parameter.in(m3 / s2);  // 6.6743e-08 ± 1.5e-12 m³/s²
    * @endcode
    *
-   * @param val the result of the conversion, already scaled by the factor
-   * @param factor_uncertainty the relative standard uncertainty of the conversion factor
-   * @return `val` with the uncertainty of the factor combined with its own
+   * @param lhs the value to scale
+   * @tparam M the conversion factor
+   * @return `lhs` scaled by the factor, with the uncertainty of the factor combined with its own
    *
-   * @see @ref measurement_of for a measured constant as a quantity
    * @see [Measurement Uncertainty](docs:how_to_guides/advanced_usage/working_with_measurement_uncertainty)
    */
-  [[nodiscard]] friend constexpr uncertain fold_conversion_uncertainty(const uncertain& val,
-                                                                       long double factor_uncertainty)
-    requires std::same_as<Model, independent>
+  template<UnitMagnitude M>
+  [[nodiscard]] friend constexpr uncertain operator*(const uncertain& lhs, M)
   {
-    using std::hypot;
-    return {
-      val.central_value(),
-      state_type{static_cast<value_type>(hypot(static_cast<long double>(val.standard_uncertainty()),
-                                               static_cast<long double>(val.central_value()) * factor_uncertainty))}};
-  }
-
-  /**
-   * Adds the measured constants of a unit conversion factor to the value's sources
-   *
-   * Implements the per-constant form of the `fold_conversion_uncertainty` customization point
-   * for the `tracked` model. Each constant is a source whose identity comes from the constant
-   * itself, so a constant folded into two values is one source, and it cancels where the
-   * constant cancels (the ratio of two masses both defined through `G`).
-   */
-  template<std::size_t K>
-  [[nodiscard]] friend constexpr uncertain fold_conversion_uncertainty(
-    const uncertain& val, const std::array<measured_constant_term, K>& terms)
-    requires detail::is_tracked<Model>
-  {
-    return {val.central_value(), model_traits::fold_constants(val.state_, val.central_value(), terms)};
+    const uncertain scaled = mp_units::detail::scale_fp<M{}>(lhs);
+    if constexpr (detail::is_tracked<Model>) {
+      constexpr const auto& sources = mp_units::detail::magnitude_uncertainty_sources<M{}>;
+      if constexpr (sources.size() == 0)
+        return scaled;
+      else
+        return {scaled.central_value(), model_traits::fold_constants(scaled.state_, scaled.central_value(), sources)};
+    } else {
+      constexpr long double factor_uncertainty = mp_units::relative_standard_uncertainty<long double>(M{});
+      if constexpr (factor_uncertainty == 0.0L)
+        return scaled;
+      else {
+        using std::hypot;
+        return {scaled.central_value(), state_type{static_cast<value_type>(hypot(
+                                          static_cast<long double>(scaled.standard_uncertainty()),
+                                          static_cast<long double>(scaled.central_value()) * factor_uncertainty))}};
+      }
+    }
   }
 
   /**
@@ -2031,6 +2144,16 @@ private:
 
   [[nodiscard]] constexpr uncertain(value_type val, state_type st) : value_(std::move(val)), state_(std::move(st)) {}
 
+  // the number of a measured quantity, or of a point from its own origin, in its own unit
+  template<typename Val>
+  [[nodiscard]] static constexpr const uncertain& own_numerical_value(const Val& val)
+  {
+    if constexpr (mp_units::QuantityPoint<Val>)
+      return val.quantity_ref_from(Val::point_origin).numerical_value_ref_in(Val::unit);
+    else
+      return val.numerical_value_ref_in(Val::unit);
+  }
+
   // `k·σ` of a measured quantity or point, as an exact quantity in its unit
   template<typename Val>
   [[nodiscard]] static constexpr auto expanded_quantity(const Val& val, const value_type& coverage_factor)
@@ -2292,38 +2415,25 @@ MP_UNITS_EXPORT template<typename Model = tracked<>, typename T, std::size_t K>
 }
 
 /**
- * Returns a measured constant as a quantity with an `uncertain` representation
+ * `uncertain` with the `tracked` correlation model
  *
- * The uncertainty of a measured constant is relational: expressed in its own unit the constant
- * is exactly `1`, and the uncertainty belongs to the conversion factor between that unit and
- * others. This function therefore returns `1 ± 0` of the constant in an uncertainty-capable
- * representation, and the conversion engine materializes the relative standard uncertainty the
- * moment the quantity leaves units in which the constant cancels (see
- * `fold_conversion_uncertainty`). Seeding the value with `u_r` up front would double-count it on
- * such a conversion, because the value's uncertainty and the factor's are the same, fully
- * correlated one. With the `tracked` model the constant is a source of its own, so two quantities
- * converted through the same constant are correlated through it.
+ * We want a value that knows which sources its uncertainty comes from, so that one source met in
+ * two places cancels. The masses of the Sun and of the Earth are both defined through `G`, and
+ * converting each of them to kilograms on its own still leaves their ratio exact:
  *
  * @code{.cpp}
  * // snippet-template: codata
- * quantity gravitation = utility::measurement_of(codata::newtonian_constant_of_gravitation);    // 1 ± 0 G
- * quantity single = utility::measurement_of<float>(codata::newtonian_constant_of_gravitation);  // uncertain<float>
- *
- * quantity in_si = gravitation.in(m3 / kg / s2);  // 6.6743e-11 ± 1.5e-15 m³ kg⁻¹ s⁻²
+ * const quantity sun = (utility::tracked_uncertain{1.0} * iau::solar_mass).in(kg);
+ * const quantity earth = (utility::tracked_uncertain{1.0} * iau::terrestrial_mass).in(kg);
+ * std::println("{:.3}", relative_standard_uncertainty(sun / earth));  // 0
  * @endcode
  *
- * @tparam Rep the underlying numeric type of the resulting `uncertain` representation
- * @tparam Model the correlation model of the resulting `uncertain` representation
- * @tparam C the type of the measured constant
- *
- * @see @ref fold_conversion_uncertainty for how a conversion adds the uncertainty
- * @see [Measurement Uncertainty](docs:how_to_guides/advanced_usage/working_with_measurement_uncertainty)
+ * @tparam T the element type
+ * @tparam N the most sources a value keeps
+ * @tparam Overflow what happens when a value would depend on more than `N` sources
  */
-MP_UNITS_EXPORT template<typename Rep = double, typename Model = independent, MeasuredConstant C>
-[[nodiscard]] constexpr Quantity auto measurement_of(C)
-{
-  return uncertain<Rep, Model>{Rep{1}} * C{};
-}
+MP_UNITS_EXPORT template<typename T = double, std::size_t N = 8, source_overflow Overflow = source_overflow::contract>
+using tracked_uncertain = uncertain<T, tracked<N, Overflow>>;
 
 namespace detail {
 

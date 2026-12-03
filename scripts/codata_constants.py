@@ -45,6 +45,14 @@ against the printed digits (exactly for transcribed rows, by decimal prefix for 
 truncated exact ones). That check is the point of generating rather than transcribing
 by hand.
 
+The measured constants of the 2018 and 2022 adjustments are correlated, because CODATA
+derives them in one least-squares adjustment. NIST publishes the correlation coefficient of
+every pair of them, checked in under `scripts/codata/` as CSV (see the README there). The
+generator splits each constant into a few independent sources shared with the constants
+correlated with it, and specializes `measured_constant_factors` with them, for the
+constants of `mp_units::codata` and for the measured constants of `mp_units::hep`. The
+library has no such table for the 2014 adjustment, and its constants stay independent.
+
 Usage:
     python3 scripts/codata_constants.py            # regenerate + verify
     python3 scripts/codata_constants.py --report   # per-row disposition report
@@ -54,6 +62,8 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import csv
+import math
 import re
 import sys
 from dataclasses import dataclass, field
@@ -1091,6 +1101,11 @@ UMBRELLA_HEADER = LICENSE + """\
 // not repeated: constants are units in this library, so those forms are a conversion at
 // the point of use.
 //
+// The measured constants of the 2018 and 2022 adjustments are correlated, as NIST publishes
+// them. Each specializes `measured_constant_factors` with the sources it shares with the
+// others, so a conversion through two of them combines their uncertainties through those
+// sources. The 2014 constants are independent of each other.
+//
 // The most recent adjustment is `inline`, so `codata::magnetic_constant` is the current
 // value and `codata::codata2018::magnetic_constant` pins a specific one. Moving that
 // `inline` to a newer adjustment is a deliberate, documented change of the default.
@@ -1122,7 +1137,9 @@ ADJUSTMENT_DOC = {
 NAMESPACE_DOC = {
     "2014": "/**\n * The CODATA 2014 recommended values\n *\n * The last regular adjustment"
     " before the 2019 SI redefinition, so the Planck constant, the\n * elementary charge, the"
-    " Boltzmann constant, and the Avogadro constant are measured values here.\n */",
+    " Boltzmann constant, and the Avogadro constant are measured values here.\n *\n * The"
+    " library has no correlation data for this adjustment, so its measured constants are\n *"
+    " independent of each other.\n */",
     "2018": "/**\n * The CODATA 2018 recommended values\n *\n * The first adjustment after the"
     " 2019 SI redefinition, so it takes the defining constants exactly\n * from the SI.\n */",
     "2022": "/**\n * The CODATA 2022 recommended values\n *\n * The current adjustment and the"
@@ -1148,7 +1165,14 @@ DALTON_DOC = (
 )
 
 
-def adjustment_header(adjustment: str, body: str, uses_wien: bool, tier: str) -> str:
+def adjustment_header(
+    adjustment: str,
+    body: str,
+    uses_wien: bool,
+    tier: str,
+    factors: str = "",
+    sources: str = "",
+) -> str:
     includes = ["#include <mp-units/bits/module_macros.h>"]
     if tier == "essential":
         includes.append("#include <mp-units/systems/codata/adopted_values.h>")
@@ -1187,10 +1211,12 @@ def adjustment_header(adjustment: str, body: str, uses_wien: bool, tier: str) ->
         + ("\n" + NAMESPACE_DOC[adjustment] if tier == "essential" else "")
         + f"\n{inline}namespace codata{adjustment} {{\n"
         + "\n// clang-format off"
+        + sources
         + body
         + "\n// clang-format on\n"
         + f"\n}}  // namespace codata{adjustment}\n"
         + "\n}  // namespace mp_units::codata\n"
+        + factors
     )
 
 
@@ -1252,10 +1278,16 @@ def generate() -> tuple[dict[str, str], dict[str, Disposition]]:
         "codata.h": UMBRELLA_HEADER,
     }
     dispositions: dict[str, Disposition] = {}
+    hep_factors: list[str] = []
     for adjustment in ADJUSTMENTS:
         rows = parse_table(adjustment)
         emitted, disposition = emit_adjustment(rows, adjustment)
         dispositions[adjustment] = disposition
+        factors: dict[str, list[tuple[str, float]]] = {}
+        names: dict[str, str] = {}
+        if adjustment in CORRELATED_ADJUSTMENTS:
+            factors, names = correlation_factors(adjustment, emitted)
+        defined: set[str] = set()
         for tier in ("dalton", "essential", "full"):
             entries = [e for e in emitted if e.tier == tier]
             body = "".join("\n\n" + "\n".join(entry.lines) for entry in entries)
@@ -1263,10 +1295,500 @@ def generate() -> tuple[dict[str, str], dict[str, Disposition]]:
                 body += "\n\n" + DALTON_DEFINITION
             uses_wien = "wien_x_" in body
             suffix = "" if tier == "full" else f"_{tier}"
+            specializations = [
+                factor_specialization(
+                    f"codata::codata{adjustment}::{entry.ident}",
+                    adjustment,
+                    factors[entry.ident],
+                )
+                for entry in entries
+                if entry.ident in factors
+            ]
+            # a source is defined in the first header of the chain that names it
+            used = {
+                source
+                for entry in entries
+                if entry.ident in factors
+                for source, _ in factors[entry.ident]
+            }
+            first = {name: names[name] for name in used - defined}
+            defined |= used
             files[f"codata/codata{adjustment}{suffix}.h"] = adjustment_header(
-                adjustment, body, uses_wien, tier
+                adjustment,
+                body,
+                uses_wien,
+                tier,
+                factors_block(adjustment, specializations, "the constants above"),
+                sources_block(adjustment, first),
             )
+        hep_sources = {
+            source
+            for ident in HEP_SYMBOLS
+            if (key := f"hep::{ident}") in factors
+            for source, _ in factors[key]
+        }
+        if hep_sources - defined:
+            raise ValueError(
+                f"codata{adjustment}: hep names sources no codata constant does"
+            )
+        hep_factors += [
+            factor_specialization(
+                f"hep::codata{adjustment}::{ident}", adjustment, factors[key]
+            )
+            for ident in HEP_SYMBOLS
+            if (key := f"hep::{ident}") in factors
+        ]
+    files[HEP_CONSTANTS] = with_hep_factors(
+        (SYSTEMS_DIR / HEP_CONSTANTS).read_text(), hep_factors
+    )
     return files, dispositions
+
+
+# --------------------------------------------------------------------------------------
+# Correlations between the measured constants
+# --------------------------------------------------------------------------------------
+
+# The adjustments the library has correlation coefficients for. NIST serves the coefficients
+# only one pair at a time, through a web form. scripts/codata/README.md says where the CSV comes
+# from.
+CORRELATED_ADJUSTMENTS = ("2018", "2022")
+
+# The constants that become the sources first, when the pivoted Cholesky decomposition below
+# picks them. They are the inputs of the adjustment that most other constants are derived from,
+# so a source keeps a physical meaning: the fine-structure constant, the Rydberg constant, the
+# relative atomic masses, the muon and tau masses, the Newtonian constant of gravitation and
+# the proton and deuteron radii, in this order.
+FACTOR_BASIS = (
+    "alph", "ryd", "are", "arp", "arn", "ard", "arh", "aral",
+    "mmuu", "mtauu", "bg", "rp", "rd",
+)  # fmt: skip
+
+# A constant keeps the fewest sources that carry all but this fraction of its variance. Its
+# weights are then rescaled to a unit norm, so its standard uncertainty stays exact and only
+# the correlations are approximated, with an error bounded by `CORRELATION_ERROR_BOUND`.
+FACTOR_TOLERANCE = 1e-6
+CORRELATION_ERROR_BOUND = 0.001
+RATIO_ERROR_BOUND = 2.5
+
+# `detail::max_measured_constant_sources` in `framework/unit_definitions.h`
+MAX_FACTORS = 16
+
+# The measured constants of `mp_units::hep` and the NIST symbols of their rows. The masses are
+# the "energy equivalent in MeV" rows, which are what HEP declares.
+HEP_CONSTANTS = "hep/constants.h"
+HEP_SYMBOLS = {
+    "permeability_of_vacuum": "mu0",
+    "electron_mass": "mec2mev",
+    "proton_mass": "mpc2mev",
+    "neutron_mass": "mnc2mev",
+    "atomic_mass_unit": "muc2mev",
+    "fine_structure_constant": "alph",
+    "classical_electron_radius": "re",
+    "electron_compton_wavelength": "ecomwl",
+    "bohr_radius": "bohrrada0",
+    "bohr_magneton": "mub",
+    "nuclear_magneton": "mun",
+}
+HEP_BEGIN = (
+    "// BEGIN generated by scripts/codata_constants.py: measured_constant_factors"
+)
+HEP_END = "// END generated by scripts/codata_constants.py: measured_constant_factors"
+
+
+def nist_quantity(name: str) -> str:
+    """The quantity name of an allascii row as the NIST correlation form spells it."""
+    for short, full in (
+        ("mag.", "magnetic"),
+        ("mom.", "moment"),
+        ("gyromag.", "gyromagnetic"),
+    ):
+        name = re.sub(rf"\b{re.escape(short)}", full, name)
+    return name
+
+
+@dataclass
+class CorrelationTable:
+    symbols: list[str]  # the constants with an uncertainty, in the order of the CSV
+    symbol_of: dict[str, str]  # quantity name -> symbol
+    value: dict[str, float]
+    uncertainty: dict[str, float]
+    correlation: dict[tuple[str, str], float]  # both orders, missing pairs are 0
+
+    def r(self, first: str, second: str) -> float:
+        if first == second:
+            return 1.0
+        return self.correlation.get((first, second), 0.0)
+
+
+def load_correlations(adjustment: str) -> CorrelationTable:
+    with open(DATA_DIR / f"codata_{adjustment}_constants.csv", newline="") as file:
+        constants = list(csv.DictReader(file))
+    table = CorrelationTable(
+        symbols=[c["symbol"] for c in constants if float(c["uncertainty"]) > 0],
+        symbol_of={c["quantity"]: c["symbol"] for c in constants},
+        value={c["symbol"]: float(c["value"]) for c in constants},
+        uncertainty={c["symbol"]: float(c["uncertainty"]) for c in constants},
+        correlation={},
+    )
+    with open(DATA_DIR / f"codata_{adjustment}_correlations.csv", newline="") as file:
+        for pair in csv.DictReader(file):
+            first, second = pair["symbol_1"], pair["symbol_2"]
+            coefficient = float(pair["correlation"])
+            table.correlation[(first, second)] = coefficient
+            table.correlation[(second, first)] = coefficient
+    return table
+
+
+def pivoted_cholesky(
+    table: CorrelationTable,
+) -> tuple[list[str], dict[str, list[float]]]:
+    """The sources and every constant's loadings on them.
+
+    The correlation matrix is decomposed as L Lᵀ, pivoting on a constant of `FACTOR_BASIS`
+    while one has variance left, and then on the constant with the most variance left. It
+    stops where no constant has more than 1e-8 of its variance left, which is below the
+    rounding of the published coefficients (five decimals).
+    """
+    names = table.symbols
+    count = len(names)
+    residual = [[table.r(a, b) for b in names] for a in names]
+    pivots: list[int] = []
+    columns: list[list[float]] = []
+    while True:
+        diagonal = [-1.0 if i in pivots else residual[i][i] for i in range(count)]
+        preferred = [
+            names.index(symbol)
+            for symbol in FACTOR_BASIS
+            if names.index(symbol) not in pivots
+            and diagonal[names.index(symbol)] > 1e-8
+        ]
+        pivot = (
+            preferred[0] if preferred else max(range(count), key=diagonal.__getitem__)
+        )
+        if diagonal[pivot] <= 1e-8:
+            break
+        scale = math.sqrt(residual[pivot][pivot])
+        column = [
+            0.0 if i in pivots else residual[i][pivot] / scale for i in range(count)
+        ]
+        for i in range(count):
+            if column[i] != 0.0:
+                row = residual[i]
+                for j in range(count):
+                    row[j] -= column[i] * column[j]
+        pivots.append(pivot)
+        columns.append(column)
+    loadings = {name: [column[i] for column in columns] for i, name in enumerate(names)}
+    return [names[p] for p in pivots], loadings
+
+
+def truncated_factors(
+    sources: list[str], loadings: list[float]
+) -> list[tuple[str, float]]:
+    """The fewest sources that carry all but `FACTOR_TOLERANCE` of the variance, rescaled."""
+    order = sorted(range(len(loadings)), key=lambda k: -(loadings[k] ** 2))
+    total = sum(weight**2 for weight in loadings)
+    kept: list[int] = []
+    carried = 0.0
+    for k in order:
+        kept.append(k)
+        carried += loadings[k] ** 2
+        if carried >= (1 - FACTOR_TOLERANCE) * total:
+            break
+    norm = math.sqrt(sum(loadings[k] ** 2 for k in kept))
+    return [(sources[k], loadings[k] / norm) for k in sorted(kept)]
+
+
+def correlation_factors(
+    adjustment: str, emitted: list[Emitted]
+) -> tuple[dict[str, list[tuple[str, float]]], dict[str, str]]:
+    """The factors of every measured constant of the adjustment, `codata` and `hep`, and the
+    identifiers of their sources.
+
+    The keys are the identifiers in `codata::codataYYYY` and `hep::<identifier>` for the
+    HEP constants, and each factor names its source by the identifier of a `measured_source`
+    in `codata::codataYYYY::detail`. A constant whose only source no other constant shares is
+    left out: it is independent of the others, which is what a constant without factors
+    already is.
+    """
+    table = load_correlations(adjustment)
+    measured = {
+        entry.ident: table.symbol_of[nist_quantity(entry.row.name)]
+        for entry in emitted
+        if entry.kind == "constant" and not entry.row.exact
+    }
+    measured |= {f"hep::{ident}": symbol for ident, symbol in HEP_SYMBOLS.items()}
+    sources, loadings = pivoted_cholesky(table)
+    factors = {
+        key: truncated_factors(sources, loadings[symbol])
+        for key, symbol in measured.items()
+    }
+    users: dict[str, int] = {}
+    for kept in factors.values():
+        for source, _ in kept:
+            users[source] = users.get(source, 0) + 1
+    factors = {
+        key: kept
+        for key, kept in factors.items()
+        if len(kept) > 1 or users[kept[0][0]] > 1
+    }
+    for key, kept in factors.items():
+        if len(kept) > MAX_FACTORS:
+            raise ValueError(
+                f"codata{adjustment}: {key} needs {len(kept)} sources, more than"
+                f" {MAX_FACTORS}; raise detail::max_measured_constant_sources"
+            )
+    names = source_identifiers(table, measured, sources, loadings)
+    return {
+        key: [(names[source], weight) for source, weight in kept]
+        for key, kept in factors.items()
+    }, {names[source]: source for kept in factors.values() for source, _ in kept}
+
+
+def source_identifiers(
+    table: CorrelationTable,
+    measured: dict[str, str],
+    sources: list[str],
+    loadings: dict[str, list[float]],
+) -> dict[str, str]:
+    """The C++ identifier of each source, after the constant it was pivoted on.
+
+    The first source the decomposition pivots on is the whole error of that constant, and so
+    is a later one when the constant keeps no other source. It is `<constant>_source` then.
+    Any other source is what is left of its constant's error once the earlier sources are
+    taken out, `<constant>_residual`. The constant is named by its `codata` identifier, or by
+    its NIST quantity name when the library does not define it.
+    """
+    identifier_of = {
+        symbol: key for key, symbol in measured.items() if not key.startswith("hep::")
+    }
+    quantity_of = {symbol: quantity for quantity, symbol in table.symbol_of.items()}
+    names = {}
+    for source in sources:
+        base = identifier_of.get(source) or re.sub(
+            r"[^0-9a-z]+", "_", quantity_of[source].lower()
+        ).strip("_")
+        whole = len(truncated_factors(sources, loadings[source])) == 1
+        names[source] = f"{base}_{'source' if whole else 'residual'}"
+    if len(set(names.values())) != len(names):
+        raise ValueError("two sources got the same identifier")
+    return names
+
+
+def factor_specialization(
+    constant: str, adjustment: str, factors: list[tuple[str, float]]
+) -> str:
+    def literal(weight: float) -> str:
+        text = f"{weight:.9g}"
+        return text if any(c in text for c in ".e") else text + ".0"
+
+    entries = ",\n".join(
+        f"  measured_constant_factor{{codata::codata{adjustment}::detail::{source}, {literal(weight)}}}"
+        for source, weight in factors
+    )
+    return (
+        f"template<>\ninline constexpr auto measured_constant_factors<{constant}> = std::array{{\n"
+        f"{entries}}};"
+    )
+
+
+def sources_block(adjustment: str, names: dict[str, str]) -> str:
+    """The sources a header defines first, in `codata::codataYYYY::detail`.
+
+    Each is named after the constant the decomposition of the correlation matrix pivoted on:
+    `_source` for the whole error of that constant, and `_residual` for what is left of it once
+    the earlier sources are taken out. The comment gives the NIST symbol of the constant.
+    """
+    if not names:
+        return ""
+    entries = "\n".join(
+        f"inline constexpr struct {name} final : measured_source {{}} {name};  // {symbol}"
+        for name, symbol in sorted(names.items())
+    )
+    return (
+        "\n\n// The independent sources the correlated constants share, named after the constant the"
+        "\n// decomposition of the correlation matrix pivoted on: `_source` for its whole error, and"
+        "\n// `_residual` for what is left of it once the earlier sources are taken out. The comment"
+        "\n// gives the NIST symbol of the constant.\nnamespace detail {\n\n"
+        + entries
+        + "\n\n}  // namespace detail"
+    )
+
+
+def factors_block(adjustment: str, specializations: list[str], what: str) -> str:
+    if not specializations:
+        return ""
+    return (
+        f"\n// The sources {what} share with the correlated constants of CODATA {adjustment},"
+        "\n// from the correlation coefficients NIST publishes for them\n"
+        "namespace mp_units {\n\n// clang-format off\n"
+        + "\n".join(specializations)
+        + "\n// clang-format on\n\n}  // namespace mp_units\n"
+    )
+
+
+def with_hep_factors(header: str, specializations: list[str]) -> str:
+    """`hep/constants.h` with its generated region replaced (or appended)."""
+    if HEP_BEGIN in header:
+        header = header[: header.index(HEP_BEGIN)].rstrip("\n") + "\n"
+    block = (
+        f"\n{HEP_BEGIN}\n"
+        "//\n// The sources the measured CODATA 2018 and 2022 constants above share with each"
+        " other and\n// with the constants of `mp_units::codata` of the same adjustment, from the"
+        " correlation\n// coefficients NIST publishes for them. The CODATA 2014 constants stay"
+        " independent.\n"
+        "namespace mp_units {\n\n// clang-format off\n"
+        + "\n".join(specializations)
+        + "\n// clang-format on\n\n}  // namespace mp_units\n"
+        + f"{HEP_END}\n"
+    )
+    return header + block
+
+
+SPECIALIZATION_RE = re.compile(
+    r"measured_constant_factors<(?:codata|hep)::codata(\d{4})::(\w+)> =\s*"
+    r"std::array\{(.*?)\};",
+    re.DOTALL,
+)
+FACTOR_RE = re.compile(
+    r"measured_constant_factor\{codata::codata\d{4}::detail::(\w+), ([^}]+)\}"
+)
+
+
+def magnitude_value(expr: str) -> float:
+    """The number a `mag_ratio<a, b> [* mag_power<10, e>]` prefix of a unit expression spells."""
+    match = re.match(
+        r"\s*mag_ratio<([\d']+), ([\d']+)>(?: \* mag_power<10, (-?\d+)>)?", expr
+    )
+    if match is None:
+        raise ValueError(f"no magnitude in {expr!r}")
+    numerator, denominator, exponent = match.groups()
+    value = Fraction(int(numerator.replace("'", "")), int(denominator.replace("'", "")))
+    return float(value * Fraction(10) ** int(exponent or 0))
+
+
+def verify_correlations(files: dict[str, str]) -> list[str]:
+    """Check the emitted factors against the published coefficients.
+
+    The weights of each constant have a unit norm and at most `MAX_FACTORS` entries, and the
+    correlation they imply for every pair of measured constants, the ones left without factors
+    included, is within `CORRELATION_ERROR_BOUND` of the published one. The HEP constants are
+    also checked to state the value and the uncertainty of the row they are mapped to.
+    """
+    errors = []
+    for adjustment in CORRELATED_ADJUSTMENTS:
+        table = load_correlations(adjustment)
+        rows = rows_by_identifier(adjustment)
+        symbols: dict[str, str] = {}  # qualified C++ name -> NIST symbol
+        for name in (
+            f"codata/codata{adjustment}{tier}.h"
+            for tier in ("_dalton", "_essential", "")
+        ):
+            for match in CONSTANT_RE.finditer(files[name]):
+                if "uncertainty{" in match.group(2):
+                    row = rows[match.group(1)]
+                    symbol = table.symbol_of[nist_quantity(row.name)]
+                    symbols[f"codata::{match.group(1)}"] = symbol
+                    # matched by name, so the row and the CSV must state the same constant
+                    if not math.isclose(
+                        float(number_fraction(row.value)),
+                        table.value[symbol],
+                        rel_tol=1e-12,
+                    ) or not math.isclose(
+                        float(number_fraction(row.uncertainty)),
+                        table.uncertainty[symbol],
+                        rel_tol=1e-9,
+                    ):
+                        errors.append(
+                            f"{adjustment}: {row.name!r} is not the {symbol!r} row"
+                        )
+        symbols |= {f"hep::{ident}": symbol for ident, symbol in HEP_SYMBOLS.items()}
+        weights: dict[str, dict[str, float]] = {}
+        for name, content in files.items():
+            for match in SPECIALIZATION_RE.finditer(content):
+                if match.group(1) != adjustment:
+                    continue
+                key = ("hep::" if name == HEP_CONSTANTS else "codata::") + match.group(
+                    2
+                )
+                entries = {
+                    source: float(weight)
+                    for source, weight in FACTOR_RE.findall(match.group(3))
+                }
+                norm = sum(weight**2 for weight in entries.values())
+                if (
+                    key not in symbols
+                    or len(entries) > MAX_FACTORS
+                    or abs(norm - 1) > 1e-6
+                ):
+                    errors.append(f"{adjustment}: factors of {key} (norm {norm})")
+                weights[key] = entries
+
+        # a constant without factors is a source of its own
+        def implied(first: str, second: str) -> float:
+            lhs, rhs = weights.get(first, {}), weights.get(second, {})
+            return sum(weight * rhs.get(source, 0.0) for source, weight in lhs.items())
+
+        keys = sorted(symbols)
+        worst = (0.0, "", "")
+        for i, first in enumerate(keys):
+            for second in keys[i + 1 :]:
+                published = table.r(symbols[first], symbols[second])
+                error = abs(implied(first, second) - published)
+                if error > worst[0]:
+                    worst = (error, first, second)
+        if worst[0] > CORRELATION_ERROR_BOUND:
+            errors.append(
+                f"{adjustment}: correlation of {worst[1]} and {worst[2]} is off by {worst[0]:.4f}"
+            )
+
+        # A small error in a coefficient close to ±1 is a large error in the uncertainty of
+        # the ratio (or the product) of the two constants, u_r² = u₁² + u₂² ∓ 2 r u₁ u₂. Check
+        # it wherever the five published decimals determine it, 1 − |r| ≥ 2e-5.
+        relative = {
+            symbol: table.uncertainty[symbol] / abs(table.value[symbol])
+            for symbol in set(symbols.values())
+        }
+        for i, first in enumerate(keys):
+            for second in keys[i + 1 :]:
+                lhs, rhs = relative[symbols[first]], relative[symbols[second]]
+                published = table.r(symbols[first], symbols[second])
+                for sign in (1, -1):
+                    if 1 - abs(published) < 2e-5 and sign * published > 0:
+                        continue
+                    expected = lhs**2 + rhs**2 - 2 * sign * published * lhs * rhs
+                    implied_variance = (
+                        lhs**2 + rhs**2 - 2 * sign * implied(first, second) * lhs * rhs
+                    )
+                    ratio = math.sqrt(max(implied_variance, 0) / expected)
+                    if not 1 / RATIO_ERROR_BOUND <= ratio <= RATIO_ERROR_BOUND:
+                        errors.append(
+                            f"{adjustment}: the uncertainty of {first} {'/' if sign > 0 else '*'}"
+                            f" {second} is off by a factor of {ratio:.3g}"
+                        )
+
+        # the HEP constants restate their rows
+        hep = files[HEP_CONSTANTS]
+        start = hep.index(f"namespace codata{adjustment} {{")
+        body = hep[start : hep.index(f"}}  // namespace codata{adjustment}", start)]
+        for ident, symbol in HEP_SYMBOLS.items():
+            match = re.search(
+                r'named_constant<(?:symbol_text\{[^}]*\}|"[^"]*"), (.+?), '
+                rf"uncertainty\{{(.+?)\}}> \{{\}} {ident};",
+                body,
+            )
+            if match is None:
+                errors.append(f"hep {adjustment}: no measured {ident}")
+                continue
+            value, uncertainty = (magnitude_value(group) for group in match.groups())
+            if not math.isclose(
+                value, table.value[symbol], rel_tol=1e-12
+            ) or not math.isclose(uncertainty, table.uncertainty[symbol], rel_tol=1e-9):
+                errors.append(
+                    f"hep {adjustment}: {ident} is not the {symbol!r} row"
+                    f" ({value} ± {uncertainty})"
+                )
+    return errors
 
 
 # --------------------------------------------------------------------------------------
@@ -1520,7 +2042,7 @@ def main() -> int:
                 print(f"    {name}: {reason}")
         return 0
 
-    errors = verify(files)
+    errors = verify(files) + verify_correlations(files)
     if errors:
         for error in errors:
             print(f"VERIFY: {error}", file=sys.stderr)

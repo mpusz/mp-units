@@ -110,7 +110,10 @@ static_assert(10 * non_si::unit_symbols::Å == 1 * nm);
 static_assert(100 * non_si::gal == 1 * m / s2);
 
 static_assert(is_of_type<non_si::dalton, struct codata::codata2022::dalton>);
-static_assert(utility::equivalent(non_si::dalton, mag_ratio<166'053'906'892, 100'000'000'000>* mag_power<10, -27>* kg));
+// a measured constant stays a base of its magnitude, so, like π, it is not equivalent to the number
+// it is defined with
+static_assert(!utility::equivalent(non_si::dalton,
+                                   mag_ratio<166'053'906'892, 100'000'000'000>* mag_power<10, -27>* kg));
 
 static_assert(1 * non_si::nautical_mile == 1852 * m);
 static_assert(3600 * non_si::knot == 1852 * m / s);
