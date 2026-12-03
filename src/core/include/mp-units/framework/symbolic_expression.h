@@ -86,9 +86,11 @@ concept SymbolicArg = symbolic_arg<T>;
 #else
 #define MP_UNITS_TRIVIALLY_DESTRUCTIBLE(T) std::is_trivially_destructible_v<T>
 #endif
+// NOLINTBEGIN(bugprone-macro-parentheses)
 #define MP_UNITS_SYMBOLIC_CONSTANT_TRAITS(T)                                                        \
   (__is_empty(T) && __is_trivially_constructible(T) && __is_trivially_constructible(T, const T&) && \
    __is_trivially_constructible(T, T&&) && MP_UNITS_TRIVIALLY_DESTRUCTIBLE(T))
+// NOLINTEND(bugprone-macro-parentheses)
 #else
 #define MP_UNITS_SYMBOLIC_CONSTANT_TRAITS(T)                                                                          \
   (std::is_empty_v<T> && std::is_trivially_default_constructible_v<T> && std::is_trivially_copy_constructible_v<T> && \
@@ -457,6 +459,9 @@ template<SymbolicArg OneType, typename List>
  * Divides expression template spec to numerator and denominator parts
  */
 template<SymbolicArg OneType, typename... Ts>
+// Not CRTP, although the check takes it for one: `OneType` is the neutral element, such as `one`,
+// and it derives from `expr_fractions<OneType>`.
+// NOLINTNEXTLINE(bugprone-crtp-constructor-accessibility)
 struct expr_fractions : decltype(expr_fractions_impl<OneType, type_list<Ts...>>()) {};
 
 // expr_make_spec

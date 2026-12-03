@@ -323,8 +323,8 @@ TEST_CASE("a throwing handler leaves a point unchanged", "[bounded][handler]")
 
 TEST_CASE("try_make does not invoke a throwing policy", "[bounded][try_make]")
 {
-  CHECK_NOTHROW(trim_angle_throwing::try_make(11. * deg, trim_zero));
-  CHECK_NOTHROW(trim_angle_throwing::try_make(not_a_number * deg, trim_zero));
+  CHECK_NOTHROW(static_cast<void>(trim_angle_throwing::try_make(11. * deg, trim_zero)));
+  CHECK_NOTHROW(static_cast<void>(trim_angle_throwing::try_make(not_a_number * deg, trim_zero)));
   CHECK_FALSE(trim_angle_throwing::try_make(11. * deg, trim_zero).has_value());
   CHECK_FALSE(trim_angle_throwing::try_make(not_a_number * deg, trim_zero).has_value());
   CHECK(trim_angle_throwing::try_make(10. * deg, trim_zero).has_value());
@@ -405,7 +405,7 @@ TEST_CASE("point_for reports a violation through the handler of the representati
   // The offset of proj_window is a double, which used to make the result a point of double.
   counting_policy::violations = 0;
   const quantity_point<proj_length[m], proj_tgt, counted_double> at_tgt{120. * m, proj_tgt};
-  const auto in_window = at_tgt.point_for(proj_window);
+  [[maybe_unused]] const auto in_window = at_tgt.point_for(proj_window);
   CHECK(counting_policy::violations == 1);
   CHECK(std::same_as<std::remove_cvref_t<decltype(in_window)>, proj_window_pt>);
 }

@@ -239,6 +239,12 @@ code:
     - The deliberate exception is a **validation** policy such as `check_in_range`, whose
       job is to reject a value that is in no range at all. Its NaN test pins the opposite
       direction, and says why.
+- **A function that returns a quantity or a numerical value by value isn't `noexcept`.**
+  The representation type is the user's, so copying, converting, or computing it can
+  throw, as `safe_int` does with a throwing policy, and `noexcept` turns that exception into
+  `std::terminate`. Accessors that return a reference stay `noexcept`, as do
+  `std::numeric_limits` specializations, where the standard requires it. A conditional
+  `noexcept(...)` that states what the type really guarantees is fine.
 - **Express preconditions as constraints, never as a hard `static_assert`.** A `static_assert`
   inside an instantiation hard-errors, so it cannot be SFINAE-probed and the misuse it guards
   becomes untestable. To keep a good diagnostic on a constraint, use

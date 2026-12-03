@@ -586,9 +586,11 @@ MP_UNITS_EXPORT_END
 namespace mp_units {
 // Transition compatibility shims: the random distributions now live in `mp_units::utility`;
 // deprecated to steer users to the new location, to be removed in a future release.
+// NOLINTBEGIN(bugprone-macro-parentheses)
 #define MP_UNITS_RANDOM_COMPAT(name)   \
   MP_UNITS_EXPORT template<Quantity Q> \
   using name [[deprecated("moved to mp_units::utility::" #name)]] = utility::name<Q>
+// NOLINTEND(bugprone-macro-parentheses)
 /// The former location of @ref utility::binomial_distribution
 MP_UNITS_RANDOM_COMPAT(binomial_distribution);
 /// The former location of @ref utility::cauchy_distribution

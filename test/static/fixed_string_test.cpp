@@ -121,7 +121,9 @@ static_assert(txt8.back() == 'c');
 static_assert(txt9.front() == 'c');
 static_assert(txt9.back() == 'a');
 
+// NOLINTNEXTLINE(readability-container-size-empty)
 static_assert(std::string_view(txt0.data()) == "");
+// NOLINTNEXTLINE(readability-container-size-empty)
 static_assert(std::string_view(txt0.c_str()) == "");
 static_assert(std::string_view(txt1.data()) == "a");
 static_assert(std::string_view(txt1.c_str()) == "a");

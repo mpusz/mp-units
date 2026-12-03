@@ -137,7 +137,7 @@ namespace detail {
  * @tparam From  source type (deduced)
  */
 MP_UNITS_EXPORT template<typename To, typename From>
-[[nodiscard]] constexpr To silent_cast(From value) noexcept
+[[nodiscard]] constexpr To silent_cast(const From& value)
 {
   // Narrowing between integral types wraps, which is well defined and is the whole point of the
   // name. A floating-point source with an integral target is different: if the truncated value is

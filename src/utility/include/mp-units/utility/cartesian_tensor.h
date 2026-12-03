@@ -62,6 +62,7 @@ namespace detail {
 // `cartesian_vector_from` - the result is built in place with no default-constructed intermediate
 // (`T` need not be default-constructible).
 template<typename F, std::size_t... Is>
+// NOLINTNEXTLINE(cppcoreguidelines-missing-std-forward)
 [[nodiscard]] constexpr auto cartesian_tensor_from(std::index_sequence<Is...>, F&& f)
 {
   return cartesian_tensor{f(Is)...};
@@ -336,6 +337,7 @@ private:
   // `_data_` member directly forwards the value category, so one helper would serve a move ctor too.
   template<typename V, std::size_t... Is>
   constexpr cartesian_tensor(std::index_sequence<Is...>, V&& other) :
+      // NOLINTNEXTLINE(bugprone-use-after-move)
       _data_{static_cast<T>(std::forward<V>(other)._data_[Is])...}
   {
   }
@@ -584,8 +586,7 @@ MP_UNITS_EXPORT template<typename T, std::size_t N, typename U>
 template<typename T, std::size_t N>
   requires requires { mp_units::representation_values<T>::zero(); }
 struct mp_units::representation_values<mp_units::utility::cartesian_tensor<T, N>> {
-  [[nodiscard]] static constexpr mp_units::utility::cartesian_tensor<T, N> zero() noexcept(
-    noexcept(mp_units::representation_values<T>::zero()))
+  [[nodiscard]] static constexpr mp_units::utility::cartesian_tensor<T, N> zero()
   {
     return [&]<std::size_t... Is>(std::index_sequence<Is...>) {
       return mp_units::utility::cartesian_tensor<T, N>{((void)Is, mp_units::representation_values<T>::zero())...};

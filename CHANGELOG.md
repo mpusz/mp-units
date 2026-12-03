@@ -262,6 +262,8 @@ This page documents the version history and changes for the **mp-units** library
   than the quantity of their common unit, so `0.5 * (mag_ratio<1, 2> / s) + 1 * Hz + 1 * Bq`
   is ill-formed
 - fix: the unit of `hypot(x, y, z)` doesn't depend on the order of its arguments
+- fix: functions returning a quantity or a numerical value are not `noexcept`, so an
+  exception from a representation type doesn't terminate
 - test: multiply syntax unit tests added
 - test: `unit_tests_no_exceptions` target added
 - (!) build: MSVC 19.50 or newer required

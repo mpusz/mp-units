@@ -83,6 +83,7 @@ concept ImplicitlyConvertibleScalar =
 // Build a `cartesian_vector` by evaluating `f(i)` for each i in [0, N); the element type and the
 // dimension N are deduced from the produced components via the deduction guide.
 template<typename F, std::size_t... Is>
+// NOLINTNEXTLINE(cppcoreguidelines-missing-std-forward)
 [[nodiscard]] constexpr auto cartesian_vector_from(std::index_sequence<Is...>, F&& f)
 {
   return cartesian_vector{f(Is)...};
@@ -334,6 +335,7 @@ private:
   // forwards the value category, so one helper serves both the copy and the move constructor.
   template<typename V, std::size_t... Is>
   constexpr cartesian_vector(std::index_sequence<Is...>, V&& other) :
+      // NOLINTNEXTLINE(bugprone-use-after-move)
       _coordinates_{static_cast<T>(std::forward<V>(other)._coordinates_[Is])...}
   {
   }
@@ -365,6 +367,7 @@ public:
 
   template<typename U>
     requires detail::ImplicitlyConvertibleScalar<U, T>
+  // NOLINTNEXTLINE(cppcoreguidelines-rvalue-reference-param-not-moved)
   constexpr cartesian_vector& operator=(cartesian_vector<U, N>&& other)
   {
     for (std::size_t i = 0; i < N; ++i) _coordinates_[i] = std::move(other[i]);
@@ -487,6 +490,7 @@ public:
    * @tparam Idx the index of the coordinate, `0` for x
    */
   template<std::size_t Idx>
+  // NOLINTNEXTLINE(cppcoreguidelines-rvalue-reference-param-not-moved)
   [[nodiscard]] friend constexpr T&& get(cartesian_vector&& v) noexcept
   {
     return std::move(v._coordinates_[Idx]);
@@ -652,8 +656,7 @@ using cartesian_vector [[deprecated("moved to mp_units::utility::cartesian_vecto
 template<typename T, std::size_t N>
   requires requires { mp_units::representation_values<T>::zero(); }
 struct mp_units::representation_values<mp_units::utility::cartesian_vector<T, N>> {
-  [[nodiscard]] static constexpr mp_units::utility::cartesian_vector<T, N> zero() noexcept(
-    noexcept(mp_units::representation_values<T>::zero()))
+  [[nodiscard]] static constexpr mp_units::utility::cartesian_vector<T, N> zero()
   {
     return [&]<std::size_t... Is>(std::index_sequence<Is...>) {
       return mp_units::utility::cartesian_vector<T, N>{((void)Is, mp_units::representation_values<T>::zero())...};

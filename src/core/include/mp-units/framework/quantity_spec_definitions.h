@@ -71,13 +71,6 @@ struct quantity_spec;
 template<detail::SymbolicTerm... Expr>
 struct derived_quantity_spec;
 
-namespace utility {
-
-MP_UNITS_EXPORT template<QuantitySpec From, QuantitySpec To>
-[[nodiscard]] consteval bool explicitly_convertible(From from, To to);
-
-}  // namespace utility
-
 namespace detail {
 
 #if MP_UNITS_API_NO_CRTP
@@ -514,6 +507,7 @@ template<QuantitySpec auto QS, typename FwdValue>
 #if !MP_UNITS_API_NO_CRTP
 template<typename Self>
 #endif
+// NOLINTNEXTLINE(bugprone-crtp-constructor-accessibility) - the direct derived class is `quantity_spec`, not `Self`
 struct quantity_spec_interface : quantity_spec_interface_base {
 #if MP_UNITS_API_NO_CRTP
   template<typename Self, UnitOf<Self{}> U>
@@ -541,6 +535,7 @@ struct quantity_spec_interface : quantity_spec_interface_base {
   [[nodiscard]] constexpr QuantityPoint auto operator()(this Self self, FwdQP && qp)
   {
     return quantity_point{self(std::forward<FwdQP>(qp).quantity_from_origin_is_an_implementation_detail_),
+                          // NOLINTNEXTLINE(bugprone-use-after-move)
                           qp.point_origin};
   }
 
@@ -578,7 +573,7 @@ struct quantity_spec_interface : quantity_spec_interface_base {
   [[nodiscard]] constexpr QuantityPoint auto operator()(FwdQP && qp) const
   {
     return quantity_point{Self{}(std::forward<FwdQP>(qp).quantity_from_origin_is_an_implementation_detail_),
-                          qp.point_origin};
+                          QP::point_origin};
   }
 
   template<typename FwdValue, typename Self_ = Self, RepresentationOf<Self_{}> Value = std::remove_cvref_t<FwdValue>>
@@ -1055,13 +1050,6 @@ struct derived_quantity_spec : detail::derived_quantity_spec_impl<Expr...> {};
  * Systems Reference
  */
 MP_UNITS_EXPORT QUANTITY_SPEC(dimensionless, derived_quantity_spec<>{});
-
-namespace detail {
-
-template<QuantitySpec Q>
-[[nodiscard]] consteval QuantitySpec auto get_kind_tree_root(Q q);
-
-}  // namespace detail
 
 template<QuantitySpec Q>
   requires detail::SymbolicArg<Q> && (!detail::QuantityKindSpec<Q>) && (detail::get_kind_tree_root(Q{}) == Q{})

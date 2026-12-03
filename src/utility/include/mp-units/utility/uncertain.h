@@ -326,6 +326,7 @@ struct correlation_model<tracked<N, Overflow>> {
   // a tracked operation 2.5 to 4 times slower at N = 8 to 64.
   // Constant evaluation can't leave a subobject uninitialized, so there the arrays are zeroed.
   template<typename Entries, typename Ids, typename Size>
+  // NOLINTNEXTLINE(cppcoreguidelines-special-member-functions)
   struct sized_storage {
     Entries component;
     Ids source;

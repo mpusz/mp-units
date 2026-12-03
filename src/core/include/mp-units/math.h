@@ -82,7 +82,7 @@ template<auto R, typename Rep>
 #if MP_UNITS_HOSTED || __cpp_lib_freestanding_cstdlib >= 202306L
            || requires(Rep v) { std::abs(v); }
 #endif
-[[nodiscard]] constexpr quantity<R, Rep> abs(const quantity<R, Rep>& q) noexcept
+[[nodiscard]] constexpr quantity<R, Rep> abs(const quantity<R, Rep>& q)
   MP_UNITS_POST(r : detail::value_is_non_negative(r.numerical_value_ref_in(r.unit)))
 {
 #if MP_UNITS_HOSTED || __cpp_lib_freestanding_cstdlib >= 202306L
@@ -136,7 +136,7 @@ template<std::intmax_t Num, std::intmax_t Den = 1, auto R, typename Rep>
 #endif
                ;
   }
-[[nodiscard]] constexpr quantity<pow<Num, Den>(R), Rep> pow(const quantity<R, Rep>& q) noexcept
+[[nodiscard]] constexpr quantity<pow<Num, Den>(R), Rep> pow(const quantity<R, Rep>& q)
   MP_UNITS_PRE(detail::ratio{Num, Den}.den % 2 != 0 || detail::value_is_non_negative(q.numerical_value_ref_in(q.unit)))
     MP_UNITS_POST(r : !(Num % Den == 0 && (Num / Den) % 2 == 0) ||
                   detail::value_is_non_negative(r.numerical_value_ref_in(r.unit)))
@@ -158,6 +158,7 @@ template<std::intmax_t Num, std::intmax_t Den = 1, auto R, typename Rep>
       // `std::pow` returns a NaN for a negative base and a fractional exponent, but an odd root of a
       // negative number is real: it is computed from the magnitude and takes the sign of an odd power.
       // An unsigned type is never negative, and MSVC rejects a unary minus on one (C4146).
+      // NOLINTNEXTLINE(clang-analyzer-core.UndefinedBinaryOperatorResult)
       if constexpr (reduced.den != 1 && reduced.den % 2 != 0 && !std::is_unsigned_v<Rep>) {
         if (!detail::value_is_non_negative(base)) {
           const Rep power_of_abs = static_cast<Rep>(pow(-base, exponent));
@@ -202,7 +203,7 @@ template<auto R, typename Rep>
 #if MP_UNITS_HOSTED
            || requires(Rep v) { std::sqrt(v); }
 #endif
-[[nodiscard]] constexpr quantity<sqrt(R), Rep> sqrt(const quantity<R, Rep>& q) noexcept
+[[nodiscard]] constexpr quantity<sqrt(R), Rep> sqrt(const quantity<R, Rep>& q)
   MP_UNITS_PRE(detail::value_is_non_negative(q.numerical_value_ref_in(q.unit)))
     MP_UNITS_POST(r : detail::value_is_non_negative(r.numerical_value_ref_in(r.unit)))
 {
@@ -238,7 +239,7 @@ template<auto R, typename Rep>
 #if MP_UNITS_HOSTED
            || requires(Rep v) { std::cbrt(v); }
 #endif
-[[nodiscard]] constexpr quantity<cbrt(R), Rep> cbrt(const quantity<R, Rep>& q) noexcept
+[[nodiscard]] constexpr quantity<cbrt(R), Rep> cbrt(const quantity<R, Rep>& q)
 {
 #if MP_UNITS_HOSTED
   using std::cbrt;
@@ -313,7 +314,7 @@ template<auto R, typename Rep>
 #if MP_UNITS_HOSTED
            || requires(Rep v) { std::isfinite(v); }
 #endif
-[[nodiscard]] constexpr bool isfinite(const quantity<R, Rep>& a) noexcept
+[[nodiscard]] constexpr bool isfinite(const quantity<R, Rep>& a)
 {
 #if MP_UNITS_HOSTED
   using std::isfinite;
@@ -340,7 +341,7 @@ template<auto R, typename Rep>
  */
 template<auto R, auto PO, typename Rep>
   requires requires(quantity<R, Rep> q) { isfinite(q); }
-[[nodiscard]] constexpr bool isfinite(const quantity_point<R, PO, Rep>& a) noexcept
+[[nodiscard]] constexpr bool isfinite(const quantity_point<R, PO, Rep>& a)
 {
   return isfinite(a.quantity_ref_from(a.point_origin));
 }
@@ -365,7 +366,7 @@ template<auto R, typename Rep>
 #if MP_UNITS_HOSTED
            || requires(Rep v) { std::isinf(v); }
 #endif
-[[nodiscard]] constexpr bool isinf(const quantity<R, Rep>& a) noexcept
+[[nodiscard]] constexpr bool isinf(const quantity<R, Rep>& a)
 {
 #if MP_UNITS_HOSTED
   using std::isinf;
@@ -392,7 +393,7 @@ template<auto R, typename Rep>
  */
 template<auto R, auto PO, typename Rep>
   requires requires(quantity<R, Rep> q) { isinf(q); }
-[[nodiscard]] constexpr bool isinf(const quantity_point<R, PO, Rep>& a) noexcept
+[[nodiscard]] constexpr bool isinf(const quantity_point<R, PO, Rep>& a)
 {
   return isinf(a.quantity_ref_from(a.point_origin));
 }
@@ -418,7 +419,7 @@ template<auto R, typename Rep>
 #if MP_UNITS_HOSTED
            || requires(Rep v) { std::isnan(v); }
 #endif
-[[nodiscard]] constexpr bool isnan(const quantity<R, Rep>& a) noexcept
+[[nodiscard]] constexpr bool isnan(const quantity<R, Rep>& a)
 {
 #if MP_UNITS_HOSTED
   using std::isnan;
@@ -446,7 +447,7 @@ template<auto R, typename Rep>
  */
 template<auto R, auto PO, typename Rep>
   requires requires(quantity<R, Rep> q) { isnan(q); }
-[[nodiscard]] constexpr bool isnan(const quantity_point<R, PO, Rep>& a) noexcept
+[[nodiscard]] constexpr bool isnan(const quantity_point<R, PO, Rep>& a)
 {
   return isnan(a.quantity_ref_from(a.point_origin));
 }
@@ -488,7 +489,7 @@ template<auto R, auto S, auto T, typename Rep1, typename Rep2, typename Rep3>
   decltype(std::declval<quantity<R, std::common_type_t<Rep1, Rep2, Rep3>>>() *
              std::declval<quantity<S, std::common_type_t<Rep1, Rep2, Rep3>>>() +
            std::declval<quantity<T, std::common_type_t<Rep1, Rep2, Rep3>>>())::quantity_spec> auto
-fma(const quantity<R, Rep1>& a, const quantity<S, Rep2>& x, const quantity<T, Rep3>& b) noexcept
+fma(const quantity<R, Rep1>& a, const quantity<S, Rep2>& x, const quantity<T, Rep3>& b)
 {
 #if MP_UNITS_HOSTED
   using std::fma;
@@ -534,7 +535,7 @@ template<auto R, auto S, auto T, auto Origin, typename Rep1, typename Rep2, type
   decltype(std::declval<quantity<R, std::common_type_t<Rep1, Rep2, Rep3>>>() *
              std::declval<quantity<S, std::common_type_t<Rep1, Rep2, Rep3>>>() +
            std::declval<quantity_point<T, Origin, std::common_type_t<Rep1, Rep2, Rep3>>>())::quantity_spec> auto
-fma(const quantity<R, Rep1>& a, const quantity<S, Rep2>& x, const quantity_point<T, Origin, Rep3>& b) noexcept
+fma(const quantity<R, Rep1>& a, const quantity<S, Rep2>& x, const quantity_point<T, Origin, Rep3>& b)
 {
 #if MP_UNITS_HOSTED
   using std::fma;
@@ -576,7 +577,7 @@ template<auto R1, typename Rep1, auto R2, typename Rep2>
                ;
   }
 [[nodiscard]] constexpr QuantityOf<get_quantity_spec(R1)> auto fmod(const quantity<R1, Rep1>& x,
-                                                                    const quantity<R2, Rep2>& y) noexcept
+                                                                    const quantity<R2, Rep2>& y)
 {
   constexpr auto ref = mp_units::detail::find_common_reference(R1, R2);
   constexpr auto unit = get_unit(ref);
@@ -616,7 +617,7 @@ template<auto R1, typename Rep1, auto R2, typename Rep2>
                ;
   }
 [[nodiscard]] constexpr QuantityOf<get_quantity_spec(R1)> auto remainder(const quantity<R1, Rep1>& x,
-                                                                         const quantity<R2, Rep2>& y) noexcept
+                                                                         const quantity<R2, Rep2>& y)
 {
   constexpr auto ref = mp_units::detail::find_common_reference(R1, R2);
   constexpr auto unit = get_unit(ref);
@@ -634,7 +635,7 @@ template<typename Rep, Reference R>
   requires RepresentationOf<Rep, get_quantity_spec(R{})> && requires { std::numeric_limits<Rep>::epsilon(); }
 [[deprecated(
   "2.5.0: Use `std::numeric_limits<Quantity>::epsilon()` instead")]] [[nodiscard]] constexpr quantity<R{}, Rep>
-  epsilon(R r) noexcept
+  epsilon(R r)
 {
   return {static_cast<Rep>(std::numeric_limits<Rep>::epsilon()), r};
 }
@@ -669,7 +670,7 @@ template<typename Rep, Reference R>
  * the two differ
  */
 template<Unit auto To, auto R, typename Rep>
-[[nodiscard]] constexpr quantity<detail::clone_reference_with<To>(R), Rep> floor(const quantity<R, Rep>& q) noexcept
+[[nodiscard]] constexpr quantity<detail::clone_reference_with<To>(R), Rep> floor(const quantity<R, Rep>& q)
   requires UnitOf<MP_UNITS_NTTP_HACK(decltype(To)), get_quantity_spec(R)> && requires { q.in(To, truncated); } &&
            ((treat_as_floating_point<Rep> && (requires(Rep v) { floor(v); }
 #if MP_UNITS_HOSTED
@@ -712,7 +713,7 @@ template<Unit auto To, auto R, typename Rep>
  */
 template<Unit auto To, auto R, auto PO, typename Rep>
 [[nodiscard]] constexpr QuantityPointOf<quantity_point<R, PO, Rep>::quantity_spec> auto floor(
-  const quantity_point<R, PO, Rep>& qp) noexcept
+  const quantity_point<R, PO, Rep>& qp)
   requires UnitOf<MP_UNITS_NTTP_HACK(decltype(To)), get_quantity_spec(R)> && requires { qp.in(To, truncated); } &&
            ((treat_as_floating_point<Rep> && (requires(Rep v) { floor(v); }
 #if MP_UNITS_HOSTED
@@ -769,7 +770,7 @@ template<Unit auto To, auto R, auto PO, typename Rep>
  * the two differ
  */
 template<Unit auto To, auto R, typename Rep>
-[[nodiscard]] constexpr quantity<detail::clone_reference_with<To>(R), Rep> ceil(const quantity<R, Rep>& q) noexcept
+[[nodiscard]] constexpr quantity<detail::clone_reference_with<To>(R), Rep> ceil(const quantity<R, Rep>& q)
   requires UnitOf<MP_UNITS_NTTP_HACK(decltype(To)), get_quantity_spec(R)> && requires { q.in(To, truncated); } &&
            ((treat_as_floating_point<Rep> && (requires(Rep v) { ceil(v); }
 #if MP_UNITS_HOSTED
@@ -812,7 +813,7 @@ template<Unit auto To, auto R, typename Rep>
  */
 template<Unit auto To, auto R, auto PO, typename Rep>
 [[nodiscard]] constexpr QuantityPointOf<quantity_point<R, PO, Rep>::quantity_spec> auto ceil(
-  const quantity_point<R, PO,Rep>& qp) noexcept
+  const quantity_point<R, PO,Rep>& qp)
   requires UnitOf<MP_UNITS_NTTP_HACK(decltype(To)), get_quantity_spec(R)> && requires { qp.in(To, truncated); } &&
            ((treat_as_floating_point<Rep> && (requires(Rep v) { ceil(v); }
 #if MP_UNITS_HOSTED
@@ -867,7 +868,7 @@ template<Unit auto To, auto R, auto PO, typename Rep>
  * the two differ
  */
 template<Unit auto To, auto R, typename Rep>
-[[nodiscard]] constexpr quantity<detail::clone_reference_with<To>(R), Rep> round(const quantity<R, Rep>& q) noexcept
+[[nodiscard]] constexpr quantity<detail::clone_reference_with<To>(R), Rep> round(const quantity<R, Rep>& q)
   requires UnitOf<MP_UNITS_NTTP_HACK(decltype(To)), get_quantity_spec(R)> && requires {
     mp_units::floor<To>(q);
     representation_values<Rep>::one();
@@ -915,7 +916,7 @@ template<Unit auto To, auto R, typename Rep>
  */
 template<Unit auto To, auto R, auto PO, typename Rep>
 [[nodiscard]] constexpr QuantityPointOf<quantity_point<R, PO, Rep>::quantity_spec> auto round(
-  const quantity_point<R, PO, Rep>& qp) noexcept
+  const quantity_point<R, PO, Rep>& qp)
   requires UnitOf<MP_UNITS_NTTP_HACK(decltype(To)), get_quantity_spec(R)> && requires {
     mp_units::floor<To>(qp);
     representation_values<Rep>::one();
@@ -1004,7 +1005,7 @@ template<auto R1, typename Rep1, auto R2, typename Rep2>
   }
 [[nodiscard]] constexpr QuantityOf<decltype(std::declval<quantity<R1, Rep1>>() +
                                             std::declval<quantity<R2, Rep2>>())::quantity_spec> auto
-hypot(const quantity<R1, Rep1>& x, const quantity<R2, Rep2>& y) noexcept
+hypot(const quantity<R1, Rep1>& x, const quantity<R2, Rep2>& y)
   MP_UNITS_POST(r : detail::value_is_non_negative(r.numerical_value_ref_in(r.unit)))
 {
   constexpr auto ref = decltype(std::declval<quantity<R1, Rep1>>() + std::declval<quantity<R2, Rep2>>())::reference;
@@ -1052,7 +1053,7 @@ template<auto R1, typename Rep1, auto R2, typename Rep2, auto R3, typename Rep3>
 // The common reference of all three arguments at once, whose unit doesn't depend on their order.
 // The unit of `(x + y) + z` can.
 [[nodiscard]] constexpr QuantityOf<get_quantity_spec(mp_units::detail::find_common_reference(R1, R2, R3))> auto hypot(
-  const quantity<R1, Rep1>& x, const quantity<R2, Rep2>& y, const quantity<R3, Rep3>& z) noexcept
+  const quantity<R1, Rep1>& x, const quantity<R2, Rep2>& y, const quantity<R3, Rep3>& z)
   MP_UNITS_POST(r : detail::value_is_non_negative(r.numerical_value_ref_in(r.unit)))
 {
   constexpr auto ref = mp_units::detail::find_common_reference(R1, R2, R3);
@@ -1101,7 +1102,7 @@ template<auto R1, auto Origin, typename Rep1, auto R2, typename Rep2, typename F
 // `decltype(a - b)` on the parameters crashes GCC 12 once `midpoint` spells its result the same way
 [[nodiscard]] constexpr QuantityPointOf<decltype(std::declval<quantity_point<R1, Origin, Rep1>>() -
                                                  std::declval<quantity_point<R2, Origin, Rep2>>())::quantity_spec> auto
-lerp(const quantity_point<R1, Origin, Rep1>& a, const quantity_point<R2, Origin, Rep2>& b, const Factor& t) noexcept
+lerp(const quantity_point<R1, Origin, Rep1>& a, const quantity_point<R2, Origin, Rep2>& b, const Factor& t)
 {
   constexpr auto ref = decltype(std::declval<quantity_point<R1, Origin, Rep1>>() -
                                 std::declval<quantity_point<R2, Origin, Rep2>>())::reference;
@@ -1144,7 +1145,7 @@ template<auto R1, auto Origin, typename Rep1, auto R2, typename Rep2>
   }
 [[nodiscard]] constexpr QuantityPointOf<decltype(std::declval<quantity_point<R1, Origin, Rep1>>() -
                                                  std::declval<quantity_point<R2, Origin, Rep2>>())::quantity_spec> auto
-midpoint(const quantity_point<R1, Origin, Rep1>& a, const quantity_point<R2, Origin, Rep2>& b) noexcept
+midpoint(const quantity_point<R1, Origin, Rep1>& a, const quantity_point<R2, Origin, Rep2>& b)
 {
   constexpr auto ref = decltype(std::declval<quantity_point<R1, Origin, Rep1>>() -
                                 std::declval<quantity_point<R2, Origin, Rep2>>())::reference;

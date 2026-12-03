@@ -164,6 +164,7 @@ constexpr ForwardIt2 swap_ranges(ForwardIt1 first1, ForwardIt1 last1, ForwardIt2
 }
 
 template<typename... Ts, typename F, std::size_t... Is>
+// NOLINTNEXTLINE(cppcoreguidelines-missing-std-forward)
 constexpr void for_each_impl(const std::tuple<Ts...>& t, F&& func, std::index_sequence<Is...>)
 {
   (..., func(std::get<Is>(t)));

@@ -174,6 +174,7 @@ struct fixed_point {
       --shift_;
     }
     // Round to nearest. A factor never rounds to a zero mantissa, which would lose its sign.
+    // NOLINTNEXTLINE(bugprone-incorrect-roundings)
     mantissa_ = static_cast<std::uint64_t>(scaled + 0.5L);
     if (mantissa_ == 0) mantissa_ = 1;
   }

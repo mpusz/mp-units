@@ -714,7 +714,7 @@ template<typename Rep>
 struct representation_values : std::chrono::duration_values<Rep> {
 #else
 struct representation_values {
-  static constexpr Rep min() noexcept
+  static constexpr Rep min()
     requires std::numeric_limits<Rep>::is_specialized && requires {
       { std::numeric_limits<Rep>::lowest() } -> std::same_as<Rep>;
     }
@@ -722,7 +722,7 @@ struct representation_values {
     return std::numeric_limits<Rep>::lowest();
   }
 
-  static constexpr Rep max() noexcept
+  static constexpr Rep max()
     requires std::numeric_limits<Rep>::is_specialized && requires {
       { std::numeric_limits<Rep>::max() } -> std::same_as<Rep>;
     }
@@ -734,7 +734,7 @@ struct representation_values {
   // Hides the unconstrained `zero()` of `std::chrono::duration_values` in a hosted build for a
   // vector or a tensor, but returns its value for any scalar, so a scalar type customized for
   // `std::chrono` keeps its zero.
-  static constexpr Rep zero() noexcept
+  static constexpr Rep zero()
 #if MP_UNITS_HOSTED
     requires detail::scalar_order<Rep>
 #else
@@ -748,7 +748,7 @@ struct representation_values {
 #endif
   }
 
-  static constexpr Rep one() noexcept
+  static constexpr Rep one()
     requires detail::scalar_values<Rep>
   {
     return Rep(1);

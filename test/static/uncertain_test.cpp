@@ -476,6 +476,7 @@ static_assert([] {
 // a copy is the same measurement, not a new one
 static_assert([] {
   const auto reading = measure(10., 1., source_id{1});
+  // NOLINTNEXTLINE(performance-unnecessary-copy-initialization)
   const auto copy = reading;
   return (reading - copy).standard_uncertainty() == 0.;
 }());

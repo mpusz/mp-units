@@ -1629,7 +1629,7 @@ public:
   // bounded ancestor translated into the point's frame. max() reports the highest. Neither is offered
   // when those bounds exclude that end, and without a bound on that side each reports the
   // representation's limit.
-  [[nodiscard]] static constexpr quantity_point min() noexcept
+  [[nodiscard]] static constexpr quantity_point min()
     requires(detail::limit_source<PO, quantity_type, true>() != detail::point_limit_source::none)
   {
     constexpr auto source = detail::limit_source<PO, quantity_type, true>();
@@ -1648,7 +1648,7 @@ public:
     }
   }
 
-  [[nodiscard]] static constexpr quantity_point max() noexcept
+  [[nodiscard]] static constexpr quantity_point max()
     requires(detail::limit_source<PO, quantity_type, false>() != detail::point_limit_source::none)
   {
     constexpr auto source = detail::limit_source<PO, quantity_type, false>();
@@ -1661,7 +1661,7 @@ public:
       return {quantity_type::max(), PO};
   }
 
-  [[nodiscard]] static constexpr quantity_point zero() noexcept
+  [[nodiscard]] static constexpr quantity_point zero()
     requires(PO == default_point_origin(R)) && requires { quantity_type::zero(); }
   {
     return {quantity_type::zero(), PO};
@@ -1986,7 +1986,7 @@ public:
   // `delta_from(origin).numerical_value_in(U)`.
   template<UnitOf<quantity_spec> U>
     requires(PO == default_point_origin(R)) && detail::ImplicitScaling<unit, U{}, rep>
-  [[nodiscard]] constexpr RepresentationOf<quantity_spec> auto numerical_value_in(U) const noexcept
+  [[nodiscard]] constexpr RepresentationOf<quantity_spec> auto numerical_value_in(U) const
   {
     return in(U{}).delta_from_zero().numerical_value_in(U{});
   }
@@ -1994,7 +1994,7 @@ public:
   template<UnitOf<quantity_spec> U, detail::RoundingPolicy Policy>
     requires(PO == default_point_origin(R)) && detail::UnitChangeCastable<unit, U{}, rep> &&
             detail::ValidRoundingPolicyFor<Policy, rep, rep>
-  [[nodiscard]] constexpr RepresentationOf<quantity_spec> auto numerical_value_in(U, Policy policy) const noexcept
+  [[nodiscard]] constexpr RepresentationOf<quantity_spec> auto numerical_value_in(U, Policy policy) const
   {
     return in(U{}, policy).delta_from_zero().numerical_value_in(U{});
   }
@@ -2021,7 +2021,7 @@ public:
     requires(PO == default_point_origin(R)) && detail::UnitChangeCastable<unit, U{}, rep>
   [[deprecated(
     "2.6.0: use `numerical_value_in(unit, policy)` with a rounding policy (e.g. `truncated`) "
-    "instead")]] [[nodiscard]] constexpr RepresentationOf<quantity_spec> auto force_numerical_value_in(U) const noexcept
+    "instead")]] [[nodiscard]] constexpr RepresentationOf<quantity_spec> auto force_numerical_value_in(U) const
   {
     return numerical_value_in(U{}, truncated);
   }
