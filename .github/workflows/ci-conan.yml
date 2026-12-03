@@ -313,6 +313,26 @@ jobs:
         shell: bash
         run: |
           conan remove "${{ needs.build.outputs.package_ref }}" --confirm -r conan-mpusz-ci
+      # A run cancelled by a newer push has uploaded packages that nobody promotes.
+      # Only old revisions are removed, as a tag and a master run may overlap.
+      - name: Remove stale packages from conan-mpusz-ci
+        shell: bash
+        run: |
+          conan list "mp-units/*#*" -r conan-mpusz-ci --format=json > revisions.json
+          python - <<'EOF' > stale.txt
+          import json, time
+          limit = time.time() - 2 * 24 * 60 * 60
+          with open("revisions.json") as file:
+              recipes = json.load(file)["conan-mpusz-ci"]
+          for ref, recipe in recipes.items():
+              if isinstance(recipe, dict):  # an "error" entry when nothing matches
+                  for rrev, info in recipe.get("revisions", {}).items():
+                      if info["timestamp"] < limit:
+                          print(f"{ref}#{rrev}")
+          EOF
+          while read -r ref; do
+            conan remove "${ref}" --confirm -r conan-mpusz-ci
+          done < stale.txt
       # The released version keeps its testing package until the next release,
       # so that users decide when to move to stable
       - name: Remove testing packages of older releases from conan-mpusz-oss
