@@ -167,11 +167,11 @@ template<typename Tag, QuantitySpec Q>
     return derived_quantity_spec<Tag, Q>{};
 }
 
-// Tags `q` with the sign an operation produced, unless its factors already say so
+// Tags a quantity specification with the sign an operation produced, unless its factors already say so
 template<sign_class S, QuantitySpec Q>
-[[nodiscard]] consteval QuantitySpec auto attach_sign(Q q)
+[[nodiscard]] consteval QuantitySpec auto attach_sign(Q)
 {
-  constexpr QuantitySpec auto plain = strip_sign(q);
+  constexpr QuantitySpec auto plain = strip_sign(Q{});
   using P = MP_UNITS_NONCONST_TYPE(plain);
   constexpr sign_class def = sign_of<P>();
   constexpr character_mask mask = P::_character_;

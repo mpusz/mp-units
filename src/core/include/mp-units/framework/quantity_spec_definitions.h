@@ -253,8 +253,10 @@ constexpr bool factors_are_non_negative = false;
 // trusted, because `q1 * q2` of two independent values has the type of `pow<2>(q)`.
 template<typename... Num, typename... Den>
 constexpr bool factors_are_non_negative<type_list<Num...>, type_list<Den...>> =
-  (sizeof...(Num) + sizeof...(Den) > 0) && (... && expr_type<Num>::_is_non_negative_) &&
-  (... && expr_type<Den>::_is_non_negative_);
+  (... && expr_type<Num>::_is_non_negative_) && (... && expr_type<Den>::_is_non_negative_);
+
+template<>
+inline constexpr bool factors_are_non_negative<type_list<>, type_list<>> = false;
 
 template<QuantitySpec Q>
 [[nodiscard]] consteval QuantitySpec auto get_kind_tree_root(Q);
@@ -714,19 +716,21 @@ inline constexpr struct non_negative {
     return detail::make_non_negative_spec(T{});
   }
 
+  // GCC 16 position 6, see `MP_UNITS_PRE_DEFERRED`
   template<Quantity Q>
   [[nodiscard]] constexpr Quantity auto operator()(const Q& q) const
-    MP_UNITS_PRE(detail::value_is_non_negative(q.numerical_value_ref_in(q.unit)))
+    MP_UNITS_PRE_DEFERRED(detail::value_is_non_negative(q.numerical_value_ref_in(q.unit)))
   {
-    MP_UNITS_EXPECTS(detail::value_is_non_negative(q.numerical_value_ref_in(q.unit)));
+    MP_UNITS_PRE_DEFERRED_COMPAT(detail::value_is_non_negative(q.numerical_value_ref_in(q.unit)));
     return detail::make_non_negative_spec(Q::quantity_spec)(q);
   }
 
+  // GCC 16 position 6, see `MP_UNITS_PRE_DEFERRED`
   template<RepresentationOf<quantity_character{quantity_tensor_order::scalar, quantity_field::real}> T>
   [[nodiscard]] constexpr Quantity auto operator()(const T & value) const
-    MP_UNITS_PRE(detail::value_is_non_negative(value))
+    MP_UNITS_PRE_DEFERRED(detail::value_is_non_negative(value))
   {
-    MP_UNITS_EXPECTS(detail::value_is_non_negative(value));
+    MP_UNITS_PRE_DEFERRED_COMPAT(detail::value_is_non_negative(value));
     return detail::make_non_negative_number(value);
   }
 } non_negative;

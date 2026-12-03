@@ -152,6 +152,7 @@ inline constexpr struct sample final : named_unit<"Smpl", one, kind_of<sample_co
 
 constexpr quantity samples_per_rate = 512. * sample / sampling_rate(48'000. * Hz);
 static_assert(samples_per_rate.unit == sample / Hz);
+#if MP_UNITS_HOSTED
 static_assert(decltype(abs(samples_per_rate))::unit == sample / Hz);
 static_assert(decltype(pow<2>(samples_per_rate))::unit == pow<2>(sample / Hz));
 
@@ -180,5 +181,6 @@ static_assert(decltype(pow<2>(samples_per_rate))::unit == pow<2>(sample / Hz));
   static_assert(decltype(abs(-42. * one))::reference == one);
   (void)projected;
 }
+#endif  // MP_UNITS_HOSTED
 
 }  // namespace
