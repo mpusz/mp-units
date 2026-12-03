@@ -196,6 +196,7 @@ class MP_UNITS_STD_FMT::formatter<kalman::system_state<QPs...>, Char> {
   template<std::forward_iterator It, typename Formatter>
   constexpr It parse_default_spec(It begin, It end, Formatter& f, std::string& format_str)
   {
+    // NOLINTNEXTLINE(bugprone-inc-dec-in-conditions)
     if (begin == end || *begin++ != '[')
       throw MP_UNITS_STD_FMT::format_error("`default-spec` should contain a `[` character");
     auto it = begin;
