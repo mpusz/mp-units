@@ -270,7 +270,7 @@ template<QuantitySpec QS1, QuantitySpec QS2>
 template<QuantitySpec Q>
 [[nodiscard]] consteval detail::QuantityKindSpec auto get_kind(Q)
 {
-  return kind_of<detail::get_kind_tree_root(Q{})>;
+  return kind_of<detail::get_kind_tree_root(detail::strip_sign(Q{}))>;
 }
 
 /**

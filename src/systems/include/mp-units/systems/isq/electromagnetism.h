@@ -96,7 +96,7 @@ QUANTITY_SPEC(magnetic_dipole_moment, magnetic_constant* magnetic_moment);      
 QUANTITY_SPEC(coercivity, magnetic_field_strength, quantity_tensor_order::scalar);
 inline constexpr auto coercive_field_strength = coercivity;
 QUANTITY_SPEC(electromagnetic_energy_density, energy_density, electric_field_strength* electric_flux_density,
-              quantity_tensor_order::scalar);
+              quantity_tensor_order::scalar, non_negative);
 QUANTITY_SPEC(Poynting_vector, electric_field_strength* magnetic_field_strength);  // vector
 QUANTITY_SPEC(source_voltage, voltage);
 inline constexpr auto source_tension = source_voltage;

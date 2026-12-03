@@ -773,55 +773,114 @@ models this with the `non_negative` property tag:
     QUANTITY_SPEC(electric_current, dim_electric_current);
     ```
 
-### No propagation through equations
+### Signs of quantity equations
 
-The `non_negative` property does not propagate through derived quantity equations.
-The result of a quantity equation is never `non_negative`, even when every factor in
-it is:
+We want the sign of a derived quantity to follow from the quantities it is made of, so
+that _area_ or _speed_ needs no tag of its own. A product or a quotient is non-negative
+when each of its factors is:
 
 ```cpp
-// all factors are non_negative, but the derived results are not
-static_assert(!is_non_negative(pow<2>(isq::length)));
-static_assert(!is_non_negative(isq::length / isq::duration));
-static_assert(!is_non_negative(isq::energy / isq::amount_of_substance));
+static_assert(is_non_negative(pow<2>(isq::length)));
+static_assert(is_non_negative(isq::length / isq::duration));
+static_assert(!is_non_negative(isq::energy / isq::amount_of_substance));  // energy may be negative
 ```
 
-The rationale behind this is that the sign of a named quantity cannot be determined from
-its defining equation (see [P4185](https://wg21.link/p4185) for an in-depth discussion):
-
-- _reactive power_ has all-non-negative dimensional factors (V·A) yet is physically
-  signed, because the phase angle carries the sign, and that is invisible to dimensional
-  analysis,
-- the _Massieu function_ is defined with an explicit negation (`J = -A/T`) that the
-  dimensional structure does not capture,
-- _Helmholtz energy_ and _Gibbs energy_ share the dimension of energy with
-  _kinetic energy_, yet they are possibly-negative thermodynamic potentials.
-
-Since a named quantity inherits the properties of its parent, an equation result that
-claimed `non_negative` would force the guarantee on every named quantity defined over
-that equation. This is why every named quantity that should be
-non-negative states the tag explicitly in its definition, even when all factors of its
-defining equation already carry it:
+A named quantity takes its sign from its parent and from its defining equation. When it has
+both, it is non-negative only when both are, as either one may be what makes a value
+negative. A definition that states `non_negative` or `possibly_negative` decides the sign
+itself. _Mechanical energy_ includes _potential energy_, which has no natural zero. With
+the usual zero at infinity, the gravitational potential energy of a satellite is negative.
+_Mechanical energy_ needs no tag for that, as its parent, _mechanical work_, is signed.
+_Kinetic energy_ is a _mechanical energy_, but `mass * pow<2>(speed)` can't be negative. A
+non-negative equation doesn't override a signed parent, so its definition states
+`non_negative`:
 
 ```cpp
 // snippet-template: isq_excerpt
-QUANTITY_SPEC(area, pow<2>(length), non_negative);
-QUANTITY_SPEC(speed, length / time, non_negative);
-QUANTITY_SPEC(volume, pow<3>(length), non_negative);
+QUANTITY_SPEC(area, pow<2>(length));
+QUANTITY_SPEC(volume, pow<3>(length));
+QUANTITY_SPEC(mechanical_energy, mechanical_work, mass * pow<2>(length) / pow<2>(time));
+QUANTITY_SPEC(kinetic_energy, mechanical_energy, mass * pow<2>(speed), non_negative);
 
-static_assert(is_non_negative(isq::area));
-static_assert(is_non_negative(isq::speed));
-static_assert(is_non_negative(isq::volume));
+static_assert(is_non_negative(area));
+static_assert(is_non_negative(volume));
+static_assert(!is_non_negative(mechanical_work));
+static_assert(!is_non_negative(mechanical_energy));
+static_assert(is_non_negative(kinetic_energy));
 ```
 
-A named quantity that may be negative simply omits the tag. For example,
-`electric_charge` is defined as `electric_current * time`, and `electric_current` is
-signed, so its definition does not mention `non_negative`:
+It works in the other direction too. A rate of climb is a _speed_, which is non-negative,
+but its equation, `altitude / duration`, is signed, as an aircraft also descends:
+
+```cpp
+// snippet-template: isq_excerpt
+QUANTITY_SPEC(rate_of_climb, speed, altitude / duration);
+
+static_assert(is_non_negative(speed));
+static_assert(!is_non_negative(rate_of_climb));
+```
+
+A product with a signed factor is signed too. `electric_charge` is defined as
+`electric_current * time`, and current can flow in either direction:
 
 ```cpp
 static_assert(!is_non_negative(isq::electric_current));
 static_assert(!is_non_negative(isq::electric_charge));
 ```
+
+The factors can't express every sign. _Reactive power_ has the dimension of an apparent
+power (V·A), but with the usual sign convention the phase angle makes it negative for a
+capacitive load. _Relative linear strain_ divides a change of length by a length. The
+equation writes that change as a _length_, but it is negative in compression. Such a
+definition states `possibly_negative`:
+
+```cpp
+// snippet-template: isq_excerpt
+QUANTITY_SPEC(reactive_power, mass * pow<2>(length) / pow<3>(duration), possibly_negative);
+QUANTITY_SPEC(relative_linear_strain, length / length, possibly_negative);
+
+static_assert(!is_non_negative(reactive_power));
+static_assert(!is_non_negative(relative_linear_strain));
+```
+
+`pow<2>` squares a single value, so its result is non-negative even for a signed
+quantity. A product of two _electric currents_ multiplies two values that may have
+opposite signs, so it is not:
+
+```cpp
+static_assert(is_non_negative(pow<2>(isq::electric_current)));
+static_assert(!is_non_negative(isq::electric_current * isq::electric_current));
+```
+
+A quantity kind carries no sign, as the warning in
+[Leaving the parent's domain](#leaving-the-parents-domain) explains. An equation with a
+kind among its factors is therefore not non-negative, even when the kind cancels. It
+cancels by dimension, not by value: in `t / alt * h`, with _altitude_ and _height_ given
+as simple quantities, the two lengths are different values, and the altitude may be
+negative:
+
+```cpp
+static_assert(!is_non_negative(isq::height * kind_of<isq::time>));
+static_assert(!is_non_negative(isq::duration / kind_of<isq::length> * kind_of<isq::length>));
+```
+
+The math functions mark the sign of their result. `abs()` and `hypot()` return a
+non-negative quantity, and so do `sqrt()` and `pow()` with an even numerator or an even
+denominator. `sin()`, `cos()`, and `tan()` return a dimensionless quantity that may be
+negative, so a _length_ multiplied by a cosine is signed:
+
+```cpp
+using namespace mp_units::si::unit_symbols;
+
+constexpr quantity deviation = abs(isq::voltage(-3. * V));
+static_assert(is_non_negative(deviation.quantity_spec));
+
+const quantity east = isq::length(12. * m) * si::cos(30. * deg);
+static_assert(!is_non_negative(east.quantity_spec));
+```
+
+A value of a quantity kind keeps its reference, so `sqrt(4. * m2)` is a `quantity<m>`.
+`sqrt()` checks the sign of every real argument at run time through its precondition.
 
 ### Named real-scalar children inherit from parents
 
@@ -966,3 +1025,5 @@ a quantity produces a **compile-time error**:
     ```
 
     Always use an explicit quantity specification when you need non-negative guarantees.
+    The sign check is one of the safety features that only
+    [typed quantities](simple_and_typed_quantities.md) provide.

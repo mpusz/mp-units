@@ -38,12 +38,12 @@ MP_UNITS_EXPORT
 namespace mp_units::isq {
 
 // `mass_density` (item 4-2) and its `density` alias live in `shared_quantities.h`
-QUANTITY_SPEC(specific_volume, inverse(mass_density), non_negative);
-QUANTITY_SPEC(relative_mass_density, mass_density / mass_density, non_negative);
+QUANTITY_SPEC(specific_volume, inverse(mass_density));
+QUANTITY_SPEC(relative_mass_density, mass_density / mass_density);
 inline constexpr auto relative_density = relative_mass_density;
-QUANTITY_SPEC(surface_mass_density, mass / area, non_negative);
+QUANTITY_SPEC(surface_mass_density, mass / area);
 inline constexpr auto surface_density = surface_mass_density;
-QUANTITY_SPEC(linear_mass_density, mass / length, non_negative);
+QUANTITY_SPEC(linear_mass_density, mass / length);
 inline constexpr auto linear_density = linear_mass_density;
 QUANTITY_SPEC(momentum, mass* velocity);                        // vector
 QUANTITY_SPEC(weight, force, mass* acceleration_of_free_fall);  // vector  // differs from ISO 80000
@@ -66,9 +66,9 @@ QUANTITY_SPEC(stress, pressure, quantity_tensor_order::tensor);
 QUANTITY_SPEC(normal_stress, stress, quantity_tensor_order::scalar);
 QUANTITY_SPEC(shear_stress, stress, quantity_tensor_order::scalar);
 QUANTITY_SPEC(strain, dimensionless, quantity_tensor_order::tensor);
-QUANTITY_SPEC(relative_linear_strain, length / length);
+QUANTITY_SPEC(relative_linear_strain, length / length, possibly_negative);
 QUANTITY_SPEC(shear_strain, dimensionless, displacement / thickness, quantity_tensor_order::scalar);
-QUANTITY_SPEC(relative_volume_strain, volume / volume);
+QUANTITY_SPEC(relative_volume_strain, volume / volume, possibly_negative);
 QUANTITY_SPEC(Poisson_number, dimensionless, width / length);
 QUANTITY_SPEC(modulus_of_elasticity, normal_stress, normal_stress / relative_linear_strain);
 inline constexpr auto Young_modulus = modulus_of_elasticity;
@@ -77,9 +77,9 @@ inline constexpr auto shear_modulus = modulus_of_rigidity;
 QUANTITY_SPEC(modulus_of_compression, pressure, pressure / relative_volume_strain);
 inline constexpr auto bulk_modulus = modulus_of_compression;
 QUANTITY_SPEC(compressibility, inverse(volume) * (volume / pressure));
-QUANTITY_SPEC(second_axial_moment_of_area, pow<2>(radial_distance) * area, non_negative);
-QUANTITY_SPEC(second_polar_moment_of_area, pow<2>(radial_distance) * area, non_negative);
-QUANTITY_SPEC(section_modulus, second_axial_moment_of_area / radial_distance, non_negative);
+QUANTITY_SPEC(second_axial_moment_of_area, pow<2>(radial_distance) * area);
+QUANTITY_SPEC(second_polar_moment_of_area, pow<2>(radial_distance) * area);
+QUANTITY_SPEC(section_modulus, second_axial_moment_of_area / radial_distance);
 QUANTITY_SPEC(static_friction_coefficient, dimensionless, static_friction_force / force, quantity_tensor_order::scalar,
               non_negative);
 inline constexpr auto static_friction_factor = static_friction_coefficient;
@@ -104,7 +104,7 @@ QUANTITY_SPEC(kinetic_energy, mechanical_energy, mass* pow<2>(speed), non_negati
 QUANTITY_SPEC(mechanical_efficiency, mechanical_power / mechanical_power, non_negative);
 QUANTITY_SPEC(mass_flow, mass_density* velocity);  // vector
 QUANTITY_SPEC(mass_flow_rate, mass_flow* area, quantity_tensor_order::scalar);
-QUANTITY_SPEC(mass_change_rate, mass / time, non_negative);
+QUANTITY_SPEC(mass_change_rate, mass / time);
 QUANTITY_SPEC(volume_flow_rate, velocity* area, quantity_tensor_order::scalar);
 QUANTITY_SPEC(action, energy* time, non_negative);
 

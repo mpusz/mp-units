@@ -74,7 +74,7 @@ namespace mp_units::isq_angle {
 QUANTITY_SPEC(cotes_angle_constant, angular::angle);  // 1 rad
 QUANTITY_SPEC(angular_measure, angular::angle, cotes_angle_constant* isq::arc_length / isq::radius);
 QUANTITY_SPEC(solid_angular_measure, angular::solid_angle,
-              pow<2>(cotes_angle_constant) * isq::area / pow<2>(isq::radius), non_negative);
+              pow<2>(cotes_angle_constant) * isq::area / pow<2>(isq::radius));
 QUANTITY_SPEC(rotational_displacement, angular_measure, cotes_angle_constant* isq::path_length / isq::radius);
 inline constexpr auto angular_displacement = rotational_displacement;
 QUANTITY_SPEC(phase_angle, angular_measure);
@@ -84,9 +84,9 @@ QUANTITY_SPEC(angular_frequency, phase_angle* isq::frequency);  // ω = 2π f (I
 QUANTITY_SPEC(angular_repetency, phase_angle / isq::wavelength, non_negative);
 inline constexpr auto angular_wavenumber = angular_repetency;
 QUANTITY_SPEC(wave_vector, angular_repetency, quantity_tensor_order::vector);
-QUANTITY_SPEC(phase_speed, isq::speed, angular_frequency / angular_repetency);
-QUANTITY_SPEC(group_speed, isq::speed, angular_frequency / angular_repetency,
-              possibly_negative);  // ISO: dω/dk, negative in backward-wave media
+QUANTITY_SPEC(phase_speed, isq::speed, angular_frequency / angular_repetency, non_negative);
+QUANTITY_SPEC(group_speed, isq::speed,
+              angular_frequency / angular_repetency);  // ISO: dω/dk, negative in backward-wave media
 QUANTITY_SPEC(phase_coefficient, phase_angle / isq::path_length);
 
 // mechanics
@@ -102,35 +102,31 @@ QUANTITY_SPEC(phase_difference, phase_angle);
 QUANTITY_SPEC(loss_angle, angular_measure, subkind);
 
 // light and radiation
-QUANTITY_SPEC(radiant_intensity, isq::radiant_flux / solid_angular_measure, non_negative);
-QUANTITY_SPEC(spectral_radiant_intensity, radiant_intensity / isq::wavelength, non_negative);
-QUANTITY_SPEC(radiance, radiant_intensity / isq::area, non_negative);
-QUANTITY_SPEC(spectral_radiance, radiance / isq::wavelength, non_negative);
-QUANTITY_SPEC(radiance_factor, radiance / radiance, non_negative);
-QUANTITY_SPEC(photon_intensity, isq::photon_flux / solid_angular_measure, non_negative);
-QUANTITY_SPEC(photon_radiance, photon_intensity / isq::area, non_negative);
+QUANTITY_SPEC(radiant_intensity, isq::radiant_flux / solid_angular_measure);
+QUANTITY_SPEC(spectral_radiant_intensity, radiant_intensity / isq::wavelength);
+QUANTITY_SPEC(radiance, radiant_intensity / isq::area);
+QUANTITY_SPEC(spectral_radiance, radiance / isq::wavelength);
+QUANTITY_SPEC(radiance_factor, radiance / radiance);
+QUANTITY_SPEC(photon_intensity, isq::photon_flux / solid_angular_measure);
+QUANTITY_SPEC(photon_radiance, photon_intensity / isq::area);
 
-MP_UNITS_PHOTOMETRIC_QSPEC(luminous_flux, isq::luminous_intensity_of<Condition>* solid_angular_measure, non_negative);
-MP_UNITS_PHOTOMETRIC_QSPEC(illuminance, luminous_flux_of<Condition> / isq::area, non_negative);
+MP_UNITS_PHOTOMETRIC_QSPEC(luminous_flux, isq::luminous_intensity_of<Condition>* solid_angular_measure);
+MP_UNITS_PHOTOMETRIC_QSPEC(illuminance, luminous_flux_of<Condition> / isq::area);
 MP_UNITS_PHOTOMETRIC_QSPEC(luminous_efficacy, luminous_flux_of<Condition> / isq::power, non_negative);
 MP_UNITS_PHOTOMETRIC_QSPEC(luminous_efficacy_of_radiation, luminous_efficacy_of<Condition>,
-                           luminous_flux_of<Condition> / isq::radiant_flux, subkind, non_negative);
+                           luminous_flux_of<Condition> / isq::radiant_flux, subkind);
 MP_UNITS_PHOTOMETRIC_QSPEC(spectral_luminous_efficacy, luminous_efficacy_of_radiation_of<Condition>);
 MP_UNITS_PHOTOMETRIC_QSPEC(maximum_luminous_efficacy, luminous_efficacy_of_radiation_of<Condition>);
-MP_UNITS_PHOTOMETRIC_QSPEC(luminous_efficacy_of_source, luminous_efficacy_of<Condition>, subkind, non_negative);
+MP_UNITS_PHOTOMETRIC_QSPEC(luminous_efficacy_of_source, luminous_efficacy_of<Condition>, subkind);
 MP_UNITS_PHOTOMETRIC_QSPEC(luminous_efficiency,
-                           luminous_efficacy_of_radiation_of<Condition> / luminous_efficacy_of_radiation_of<Condition>,
-                           non_negative);
+                           luminous_efficacy_of_radiation_of<Condition> / luminous_efficacy_of_radiation_of<Condition>);
 MP_UNITS_PHOTOMETRIC_QSPEC(spectral_luminous_efficiency, luminous_efficiency_of<Condition>);
-MP_UNITS_PHOTOMETRIC_QSPEC(luminous_energy, luminous_flux_of<Condition>* isq::time, non_negative);
-MP_UNITS_PHOTOMETRIC_QSPEC(luminous_exitance, luminous_flux_of<Condition> / isq::area, non_negative);
-MP_UNITS_PHOTOMETRIC_QSPEC(luminous_exposure, illuminance_of<Condition>* isq::time, non_negative);
-MP_UNITS_PHOTOMETRIC_QSPEC(luminous_absorptance, luminous_flux_of<Condition> / luminous_flux_of<Condition>,
-                           non_negative);
-MP_UNITS_PHOTOMETRIC_QSPEC(luminous_reflectance, luminous_flux_of<Condition> / luminous_flux_of<Condition>,
-                           non_negative);
-MP_UNITS_PHOTOMETRIC_QSPEC(luminous_transmittance, luminous_flux_of<Condition> / luminous_flux_of<Condition>,
-                           non_negative);
+MP_UNITS_PHOTOMETRIC_QSPEC(luminous_energy, luminous_flux_of<Condition>* isq::time);
+MP_UNITS_PHOTOMETRIC_QSPEC(luminous_exitance, luminous_flux_of<Condition> / isq::area);
+MP_UNITS_PHOTOMETRIC_QSPEC(luminous_exposure, illuminance_of<Condition>* isq::time);
+MP_UNITS_PHOTOMETRIC_QSPEC(luminous_absorptance, luminous_flux_of<Condition> / luminous_flux_of<Condition>);
+MP_UNITS_PHOTOMETRIC_QSPEC(luminous_reflectance, luminous_flux_of<Condition> / luminous_flux_of<Condition>);
+MP_UNITS_PHOTOMETRIC_QSPEC(luminous_transmittance, luminous_flux_of<Condition> / luminous_flux_of<Condition>);
 
 // condensed matter physics
 QUANTITY_SPEC(angular_reciprocal_lattice_vector, wave_vector);

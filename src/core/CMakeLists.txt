@@ -48,6 +48,7 @@ add_mp_units_module(
         include/mp-units/bits/quantity_spec_equation_conversion.h
         include/mp-units/bits/quantity_spec_hierarchy_conversion.h
         include/mp-units/bits/quantity_spec_hierarchy.h
+        include/mp-units/bits/quantity_spec_sign.h
         include/mp-units/bits/ratio.h
         include/mp-units/bits/sudo_cast.h
         include/mp-units/bits/text_tools.h

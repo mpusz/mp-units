@@ -358,6 +358,42 @@ template<Unit auto To, QuantitySpec QS, Unit U>
   return {};
 }
 
+// `R` with the quantity specification `QS`, which differs from R's own at most by a sign tag. It is
+// built as the reference operators build theirs: a reference such as `Smpl / Hz` of
+// `SampleCount / SamplingRate` is valid although `Smpl / Hz` is not a unit of that specification.
+template<QuantitySpec QS, Reference R>
+[[nodiscard]] consteval Reference auto with_quantity_spec(QS, R ref)
+{
+  if constexpr (std::is_same_v<QS, MP_UNITS_NONCONST_TYPE(get_quantity_spec(R{}))>)
+    return ref;
+  else if constexpr (requires { requires(get_quantity_spec(get_unit(R{})) == QS{}); })
+    return get_unit(R{});
+  else
+    return reference<QS, MP_UNITS_NONCONST_TYPE(get_unit(R{}))>{};
+}
+
+// `R` marked with the sign `S`. A kind carries no sign, so a reference whose quantity specification
+// is a kind, such as the `m` of `4. * m`, is returned unchanged.
+template<sign_class S, Reference R>
+[[nodiscard]] consteval Reference auto with_sign(R ref)
+{
+  if constexpr (QuantityKindSpec<MP_UNITS_NONCONST_TYPE(get_quantity_spec(R{}))>)
+    return ref;
+  else
+    return with_quantity_spec(attach_sign<S>(get_quantity_spec(R{})), ref);
+}
+
+// The reference of a result that can't be negative, such as `abs(q)`
+template<Reference auto R>
+constexpr Reference auto non_negative_reference = with_sign<sign_class::non_negative>(R);
+
+// A power of one value. An even numerator gives a square and an even denominator a
+// principal root, so neither is negative.
+template<std::intmax_t Num, std::intmax_t Den, Reference auto R>
+  requires(Den != 0)
+constexpr Reference auto pow_reference =
+  with_sign<value_pow_sign<Num, Den>(sign_of<MP_UNITS_NONCONST_TYPE(get_quantity_spec(R))>())>(pow<Num, Den>(R));
+
 }  // namespace detail
 
 }  // namespace mp_units

@@ -97,13 +97,13 @@ QUANTITY_SPEC(time_of_flight, duration);            // time for particle to trav
 // electric
 QUANTITY_SPEC(electric_current, electric_charge / duration);
 QUANTITY_SPEC(electric_potential, energy / electric_charge);
-QUANTITY_SPEC(electric_resistance, energy* duration / pow<2>(electric_charge));
+QUANTITY_SPEC(electric_resistance, energy* duration / pow<2>(electric_charge), possibly_negative);
 QUANTITY_SPEC(electric_capacitance, pow<2>(electric_charge) / energy);
 
 // magnetic
 QUANTITY_SPEC(magnetic_flux, duration* energy / electric_charge);
 QUANTITY_SPEC(magnetic_field, duration* energy / electric_charge / pow<2>(length));
-QUANTITY_SPEC(inductance, pow<2>(duration) * energy / pow<2>(electric_charge));
+QUANTITY_SPEC(inductance, pow<2>(duration) * energy / pow<2>(electric_charge), possibly_negative);
 
 // specialized energy quantities - fundamental measurements in HEP
 // Note: total_energy is parent so that kinetic_energy + rest_mass_energy naturally gives total_energy
@@ -121,18 +121,18 @@ QUANTITY_SPEC(missing_energy, energy);             // energy carried by undetect
 QUANTITY_SPEC(transverse_energy, energy);          // energy component perpendicular to beam axis
 
 // energy, power, force, pressure
-QUANTITY_SPEC(power, energy / duration);
-QUANTITY_SPEC(force, energy / length);
-QUANTITY_SPEC(pressure, energy / pow<3>(length));
+QUANTITY_SPEC(power, energy / duration, possibly_negative);
+QUANTITY_SPEC(force, energy / length, possibly_negative);
+QUANTITY_SPEC(pressure, energy / pow<3>(length), possibly_negative);
 
 // specialized mass and momentum quantities
-QUANTITY_SPEC(mass, energy* pow<2>(duration) / pow<2>(length));  // general mass
-QUANTITY_SPEC(rest_mass, mass);                                  // invariant mass of particle at rest
-QUANTITY_SPEC(invariant_mass, mass);                             // mass calculated from 4-momentum
-QUANTITY_SPEC(effective_mass, mass);                             // quasi-particle mass in medium
-QUANTITY_SPEC(reduced_mass, mass);                               // effective mass in two-body problem
-QUANTITY_SPEC(momentum, energy* duration / length);              // linear momentum
-QUANTITY_SPEC(transverse_momentum, momentum);                    // momentum perpendicular to beam axis
+QUANTITY_SPEC(mass, energy* pow<2>(duration) / pow<2>(length));         // general mass
+QUANTITY_SPEC(rest_mass, mass);                                         // invariant mass of particle at rest
+QUANTITY_SPEC(invariant_mass, mass);                                    // mass calculated from 4-momentum
+QUANTITY_SPEC(effective_mass, mass, possibly_negative);                 // quasi-particle mass in medium
+QUANTITY_SPEC(reduced_mass, mass);                                      // effective mass in two-body problem
+QUANTITY_SPEC(momentum, energy* duration / length, possibly_negative);  // linear momentum
+QUANTITY_SPEC(transverse_momentum, momentum);                           // momentum perpendicular to beam axis
 
 // specialized angular quantities
 QUANTITY_SPEC(scattering_angle, angle);        // deflection angle in collision

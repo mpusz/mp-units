@@ -98,7 +98,8 @@ static_assert(is_of_type<(kind_of<length> / kind_of<time>)[metre / second], deri
 static_assert(is_of_type<42 * metre, quantity<metre, int>>);
 static_assert(quantity<metre, int>::quantity_spec == kind_of<length>);
 static_assert(is_of_type<42 * square(metre), quantity<square(metre), int>>);
-static_assert(quantity<square(metre), int>::quantity_spec == kind_of<pow<2>(length)>);
+// A unit carries no sign, while `pow<2>` of a signed quantity is marked non-negative
+static_assert(quantity<square(metre), int>::quantity_spec == detail::strip_sign(kind_of<pow<2>(length)>));
 static_assert(is_of_type<42 * metre / second, quantity<metre / second, int>>);
 static_assert(quantity<metre / second, int>::quantity_spec == kind_of<length / time>);
 static_assert(is_of_type<42 * newton, quantity<newton, int>>);
@@ -168,11 +169,15 @@ static_assert(
 static_assert(
   is_of_type<1 * time[second] * second,
              quantity<reference<derived_quantity_spec<time_, kind_of_<time_>>, decltype(pow<2>(second))>{}, int>>);
-static_assert(is_of_type<1 * time[second] * time[second],
-                         quantity<reference<decltype(pow<2>(time)), decltype(pow<2>(second))>{}, int>>);
+// A product of two values of a signed quantity is not a square, which `pow<2>` tags
+static_assert(
+  is_of_type<1 * time[second] * time[second],
+             quantity<reference<derived_quantity_spec<mp_units::power<time_, 2>>, decltype(pow<2>(second))>{}, int>>);
 static_assert(is_of_type<1 * time[second] / second,
                          quantity<reference<derived_quantity_spec<time_, per<kind_of_<time_>>>, one_>{}, int>>);
-static_assert(is_of_type<1 * time[second] / time[second], quantity<reference<dimensionless_, one_>{}, int>>);
+// A ratio of two values of a signed quantity may be negative
+static_assert(is_of_type<1 * time[second] / time[second],
+                         quantity<reference<derived_quantity_spec<struct mp_units::possibly_negative>, one_>{}, int>>);
 
 static_assert(
   is_of_type<
