@@ -21,7 +21,8 @@ on:
       - "cmake/**"
       - "CMakeLists.txt"
       - "conanfile.py"
-      - ".github/workflows/codeql.yml"
+      - "scripts/**"
+      - ".github/**"
   pull_request:
     # The branches below must be a subset of the branches above
     branches: ["master"]
@@ -32,7 +33,8 @@ on:
       - "cmake/**"
       - "CMakeLists.txt"
       - "conanfile.py"
-      - ".github/workflows/codeql.yml"
+      - "scripts/**"
+      - ".github/**"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -63,7 +65,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language: ["cpp", "python"]
+        language: ["actions", "cpp", "python"]
         # CodeQL supports [ 'cpp', 'csharp', 'go', 'java', 'javascript', 'python', 'ruby', 'swift' ]
         # Use only 'java' to analyze code written in Java, Kotlin or both
         # Use only 'javascript' to analyze code written in JavaScript, TypeScript or both
@@ -78,18 +80,8 @@ jobs:
         uses: github/codeql-action/init@v4
         with:
           languages: ${{ matrix.language }}
-          # If you wish to specify custom queries, you can do so here or in a config file.
-          # By default, queries listed here will override any specified in a config file.
-          # Prefix the list here with "+" to use these queries and those in the config file.
-
-          # For more details on CodeQL's query packs, refer to: https://docs.github.com/en/code-security/code-scanning/automatically-scanning-your-code-for-vulnerabilities-and-errors/configuring-code-scanning#using-queries-in-ql-packs
-          # queries: security-extended,security-and-quality
-
-      # Autobuild attempts to build any compiled languages (C/C++, C#, Go, Java, or Swift).
-      # If this step fails, then you should remove it and run the build manually (see below)
-      - name: Autobuild
-        if: matrix.language != 'cpp'
-        uses: github/codeql-action/autobuild@v4
+          # none of this code parses untrusted input, so the default (security only) suite finds little
+          queries: security-and-quality
 
       # ℹ️ Command-line programs to run using the OS shell.
       # 📚 See https://docs.github.com/en/actions/using-workflows/workflow-syntax-for-github-actions#jobsjob_idstepsrun

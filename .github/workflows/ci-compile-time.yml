@@ -121,7 +121,7 @@ jobs:
           {
             echo "| measured | value |"
             echo "|---|---|"
-            echo "| this tree | \`${{ github.ref_name }}\` @ $(git describe --tags --always --dirty) |"
+            echo "| this tree | \`${GITHUB_REF_NAME}\` @ $(git describe --tags --always --dirty) |"
             echo "| library version | $(sed -nE 's/.*VERSION[[:space:]]+([0-9]+\.[0-9]+\.[0-9]+).*/\1/p' src/CMakeLists.txt | head -1) |"
             echo "| benchmark suite | \`${BENCH_REF}\` @ $(git -C benchmarks rev-parse --short HEAD) |"
             echo "| corpus | $(ls benchmarks/workflows/*/*.cpp | wc -l) workflows |"
