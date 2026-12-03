@@ -44,23 +44,31 @@ namespace mp_units::detail {
 // The operators that combine a number or a quantity with a reference. Units and `reference` both
 // derive from this class, so argument-dependent lookup finds the operators only when a reference is
 // an operand, and they don't take part in overload resolution of any other expression.
+//
+// `representation_enabled` repeats the first atom of `RepresentationOf` on purpose: it is false for a
+// unit or a reference, so in `unit * unit` and `unit / unit` these candidates fail before
+// `get_quantity_spec(R{})` is computed (68 of the 172 instantiations of a five-factor unit product,
+// clang 23).
 struct reference_operators {
-  template<typename FwdRep, Reference R, RepresentationOf<get_quantity_spec(R{})> Rep = std::remove_cvref_t<FwdRep>>
-    requires(!OffsetUnit<decltype(get_unit(R{}))>)
+  template<typename FwdRep, Reference R, typename Rep = std::remove_cvref_t<FwdRep>>
+    requires detail::representation_enabled<Rep> && RepresentationOf<Rep, get_quantity_spec(R{})> &&
+             (!OffsetUnit<decltype(get_unit(R{}))>)
   [[nodiscard]] friend constexpr quantity<R{}, Rep> operator*(FwdRep && lhs, R r)
   {
     return quantity{std::forward<FwdRep>(lhs), r};
   }
 
-  template<typename FwdRep, Reference R, RepresentationOf<get_quantity_spec(R{})> Rep = std::remove_cvref_t<FwdRep>>
-    requires(!OffsetUnit<decltype(get_unit(R{}))>)
+  template<typename FwdRep, Reference R, typename Rep = std::remove_cvref_t<FwdRep>>
+    requires detail::representation_enabled<Rep> && RepresentationOf<Rep, get_quantity_spec(R{})> &&
+             (!OffsetUnit<decltype(get_unit(R{}))>)
   [[nodiscard]] friend constexpr Quantity auto operator/(FwdRep && lhs, R)
   {
     return quantity{std::forward<FwdRep>(lhs), inverse(R{})};
   }
 
-  template<typename FwdRep, Reference R, RepresentationOf<get_quantity_spec(R{})> Rep = std::remove_cvref_t<FwdRep>>
-    requires OffsetUnit<decltype(get_unit(R{}))>
+  template<typename FwdRep, Reference R, typename Rep = std::remove_cvref_t<FwdRep>>
+    requires detail::representation_enabled<Rep> && RepresentationOf<Rep, get_quantity_spec(R{})> &&
+             OffsetUnit<decltype(get_unit(R{}))>
   [[deprecated(
     "2.3.0: References using offset units (e.g., temperatures) should be constructed with the `delta` or `point` "
     "helpers")]] friend constexpr auto operator*(FwdRep && lhs, R r)
@@ -68,8 +76,9 @@ struct reference_operators {
     return quantity{std::forward<FwdRep>(lhs), r};
   }
 
-  template<typename FwdRep, Reference R, RepresentationOf<get_quantity_spec(R{})> Rep = std::remove_cvref_t<FwdRep>>
-    requires OffsetUnit<decltype(get_unit(R{}))>
+  template<typename FwdRep, Reference R, typename Rep = std::remove_cvref_t<FwdRep>>
+    requires detail::representation_enabled<Rep> && RepresentationOf<Rep, get_quantity_spec(R{})> &&
+             OffsetUnit<decltype(get_unit(R{}))>
   [[deprecated(
     "2.3.0: References using offset units (e.g., temperatures) should be constructed with the `delta` or `point` "
     "helpers")]] friend constexpr auto operator/(FwdRep && lhs, R)
@@ -78,7 +87,8 @@ struct reference_operators {
   }
 
   template<Reference R, typename Rep>
-    requires RepresentationOf<std::remove_cvref_t<Rep>, get_quantity_spec(R{})>
+    requires detail::representation_enabled<std::remove_cvref_t<Rep>> &&
+               RepresentationOf<std::remove_cvref_t<Rep>, get_quantity_spec(R{})>
   // NOLINTNEXTLINE(cppcoreguidelines-missing-std-forward)
   friend constexpr auto operator*(R, Rep&&)
 #if MP_UNITS_HAS_DELETED_FUNCTION_MESSAGE
@@ -88,7 +98,8 @@ struct reference_operators {
 #endif
 
   template<Reference R, typename Rep>
-    requires RepresentationOf<std::remove_cvref_t<Rep>, get_quantity_spec(R{})>
+    requires detail::representation_enabled<std::remove_cvref_t<Rep>> &&
+               RepresentationOf<std::remove_cvref_t<Rep>, get_quantity_spec(R{})>
   // NOLINTNEXTLINE(cppcoreguidelines-missing-std-forward)
   friend constexpr auto operator/(R, Rep&&)
 #if MP_UNITS_HAS_DELETED_FUNCTION_MESSAGE
