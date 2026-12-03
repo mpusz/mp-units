@@ -42,7 +42,7 @@ QUANTITY_SPEC(radius, width);  // differs from ISO 80000
 QUANTITY_SPEC(path_length, length);
 inline constexpr auto arc_length = path_length;
 QUANTITY_SPEC(area, pow<2>(length), non_negative);
-QUANTITY_SPEC(angular_measure, dimensionless, arc_length / radius, subkind);
+QUANTITY_SPEC(angular_measure, dimensionless, arc_length / radius, subkind, possibly_negative);
 QUANTITY_SPEC(solid_angular_measure, dimensionless, area / pow<2>(radius), subkind, non_negative);
 QUANTITY_SPEC(period_duration, duration);
 inline constexpr auto period = period_duration;
@@ -61,7 +61,7 @@ QUANTITY_SPEC(capacitance, electric_current* time / electric_potential, non_nega
 QUANTITY_SPEC(impedance, electric_potential / electric_current, quantity_field::complex);  // complex
 QUANTITY_SPEC(admittance, inverse(impedance), quantity_field::complex);                    // complex
 QUANTITY_SPEC(magnetic_flux_density, mass / (electric_current * pow<2>(time)), quantity_tensor_order::vector);
-QUANTITY_SPEC(reactive_power, mass* pow<2>(length) / pow<3>(duration));  // separate kind; signed
+QUANTITY_SPEC(reactive_power, mass* pow<2>(length) / pow<3>(duration), possibly_negative);  // separate kind; signed
 
 // light_and_radiation
 MP_UNITS_PHOTOMETRIC_QSPEC(luminous_flux, luminous_intensity_of<Condition>* solid_angular_measure, non_negative);

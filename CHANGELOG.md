@@ -23,6 +23,8 @@ This page documents the version history and changes for the **mp-units** library
 - (!) feat: `hep` system refactored into an independent system of quantities
 - (!) feat: photometric conditions of ISO 80000-7 modeled
 - (!) feat: non-negative quantities support added (`non_negative` and `possibly_negative`)
+- (!) feat: the sign of a quantity equation is derived from its factors, and a named
+  quantity is non-negative when its equation is
 - (!) feat: `qp.in(unit)` of a point at its default origin moves to an offset unit's origin
 - (!) feat: `si::katal` has the kind of catalytic activity
 - (!) feat: `dim_angle` text symbol changed to `α`

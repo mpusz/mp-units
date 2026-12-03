@@ -212,6 +212,50 @@ constexpr bool kinds_per_factor =
 template<QuantitySpec Q>
 [[nodiscard]] consteval auto remove_kind(Q q);
 
+// An expression may carry a leading sign tag. Operators strip it before computing and attach it
+// again afterwards, so it never cancels and is never raised to a power.
+template<typename Q>
+[[nodiscard]] consteval bool has_sign_flag();
+
+template<QuantitySpec Q>
+[[nodiscard]] consteval QuantitySpec auto strip_sign(Q q);
+
+// `unknown` is the sign of a quantity kind: it stands for a whole tree, so it says nothing, and an
+// operation on it adds no sign tag
+enum class sign_class : signed char { non_negative, neutral, possibly_negative, unknown };
+
+template<QuantitySpec Q>
+[[nodiscard]] consteval sign_class sign_of();
+
+[[nodiscard]] consteval sign_class combine_mul(sign_class lhs, sign_class rhs);
+[[nodiscard]] consteval sign_class combine_add(sign_class lhs, sign_class rhs);
+
+template<std::intmax_t Num, std::intmax_t Den>
+[[nodiscard]] consteval sign_class pow_sign(sign_class base);
+
+template<sign_class S, QuantitySpec Q>
+[[nodiscard]] consteval QuantitySpec auto attach_sign(Q q);
+
+template<typename T>
+[[nodiscard]] constexpr auto make_possibly_negative(const T& t);
+
+template<QuantitySpec Q>
+[[nodiscard]] consteval QuantitySpec auto make_non_negative_spec(Q q);
+
+template<typename T>
+[[nodiscard]] constexpr auto make_non_negative_number(const T& value);
+
+template<typename Num, typename Den>
+constexpr bool factors_are_non_negative = false;
+
+// An equation is non-negative iff it has at least one factor and every factor is non-negative,
+// raised to any power. The empty product (dimensionless) is signed, and an even power is not
+// trusted, because `q1 * q2` of two independent values has the type of `pow<2>(q)`.
+template<typename... Num, typename... Den>
+constexpr bool factors_are_non_negative<type_list<Num...>, type_list<Den...>> =
+  (sizeof...(Num) + sizeof...(Den) > 0) && (... && expr_type<Num>::_is_non_negative_) &&
+  (... && expr_type<Den>::_is_non_negative_);
+
 template<QuantitySpec Q>
 [[nodiscard]] consteval QuantitySpec auto get_kind_tree_root(Q);
 
@@ -327,27 +371,33 @@ struct quantity_spec_interface_base {
   template<QuantitySpec Lhs, QuantitySpec Rhs>
   [[nodiscard]] friend consteval QuantitySpec auto operator*(Lhs lhs, Rhs rhs)
   {
-    if constexpr (detail::kinds_per_factor<Lhs, Rhs>)
-      return detail::close_kinds<Lhs, Rhs>(
+    constexpr detail::sign_class sign = detail::combine_mul(detail::sign_of<Lhs>(), detail::sign_of<Rhs>());
+    if constexpr (detail::has_sign_flag<Lhs>() || detail::has_sign_flag<Rhs>())
+      return detail::attach_sign<sign>(detail::strip_sign(lhs) * detail::strip_sign(rhs));
+    else if constexpr (detail::kinds_per_factor<Lhs, Rhs>)
+      return detail::attach_sign<sign>(detail::close_kinds<Lhs, Rhs>(
         detail::expr_multiply<derived_quantity_spec, dimensionless, type_list_of_quantity_spec_less>(
-          detail::open_kinds(lhs), detail::open_kinds(rhs)));
+          detail::open_kinds(lhs), detail::open_kinds(rhs))));
     else
-      return detail::clone_kind_of<Lhs, Rhs>(
+      return detail::attach_sign<sign>(detail::clone_kind_of<Lhs, Rhs>(
         detail::expr_multiply<derived_quantity_spec, dimensionless, type_list_of_quantity_spec_less>(
-          detail::remove_kind(lhs), detail::remove_kind(rhs)));
+          detail::remove_kind(lhs), detail::remove_kind(rhs))));
   }
 
   template<QuantitySpec Lhs, QuantitySpec Rhs>
   [[nodiscard]] friend consteval QuantitySpec auto operator/(Lhs lhs, Rhs rhs)
   {
-    if constexpr (detail::kinds_per_factor<Lhs, Rhs>)
-      return detail::close_kinds<Lhs, Rhs>(
+    constexpr detail::sign_class sign = detail::combine_mul(detail::sign_of<Lhs>(), detail::sign_of<Rhs>());
+    if constexpr (detail::has_sign_flag<Lhs>() || detail::has_sign_flag<Rhs>())
+      return detail::attach_sign<sign>(detail::strip_sign(lhs) / detail::strip_sign(rhs));
+    else if constexpr (detail::kinds_per_factor<Lhs, Rhs>)
+      return detail::attach_sign<sign>(detail::close_kinds<Lhs, Rhs>(
         detail::expr_divide<derived_quantity_spec, dimensionless, type_list_of_quantity_spec_less>(
-          detail::open_kinds(lhs), detail::open_kinds(rhs)));
+          detail::open_kinds(lhs), detail::open_kinds(rhs))));
     else
-      return detail::clone_kind_of<Lhs, Rhs>(
+      return detail::attach_sign<sign>(detail::clone_kind_of<Lhs, Rhs>(
         detail::expr_divide<derived_quantity_spec, dimensionless, type_list_of_quantity_spec_less>(
-          detail::remove_kind(lhs), detail::remove_kind(rhs)));
+          detail::remove_kind(lhs), detail::remove_kind(rhs))));
   }
 
   template<QuantitySpec Lhs, QuantitySpec Rhs>
@@ -397,13 +447,17 @@ struct quantity_spec_interface_base {
     requires(Den != 0)
   [[nodiscard]] friend consteval QuantitySpec auto pow(Q q)
   {
-    if constexpr (detail::kinds_per_factor<Q>)
-      return detail::close_kinds<Q>(detail::expr_pow<Num, Den, derived_quantity_spec, struct dimensionless,
-                                                     detail::type_list_of_quantity_spec_less>(detail::open_kinds(q)));
+    constexpr detail::sign_class sign = detail::pow_sign<Num, Den>(detail::sign_of<Q>());
+    if constexpr (detail::has_sign_flag<Q>())
+      return detail::attach_sign<sign>(pow<Num, Den>(detail::strip_sign(q)));
+    else if constexpr (detail::kinds_per_factor<Q>)
+      return detail::attach_sign<sign>(
+        detail::close_kinds<Q>(detail::expr_pow<Num, Den, derived_quantity_spec, struct dimensionless,
+                                                detail::type_list_of_quantity_spec_less>(detail::open_kinds(q))));
     else
-      return detail::clone_kind_of<Q>(
-        detail::expr_pow<Num, Den, derived_quantity_spec, struct dimensionless,
-                         detail::type_list_of_quantity_spec_less>(detail::remove_kind(q)));
+      return detail::attach_sign<sign>(
+        detail::clone_kind_of<Q>(detail::expr_pow<Num, Den, derived_quantity_spec, struct dimensionless,
+                                                  detail::type_list_of_quantity_spec_less>(detail::remove_kind(q))));
   }
 
   /**
@@ -418,14 +472,17 @@ struct quantity_spec_interface_base {
   template<std::intmax_t Num, QuantitySpec Q>
   [[nodiscard]] friend consteval QuantitySpec auto pow(Q q)
   {
-    if constexpr (detail::kinds_per_factor<Q>)
-      return detail::close_kinds<Q>(
+    constexpr detail::sign_class sign = detail::pow_sign<Num, 1>(detail::sign_of<Q>());
+    if constexpr (detail::has_sign_flag<Q>())
+      return detail::attach_sign<sign>(pow<Num>(detail::strip_sign(q)));
+    else if constexpr (detail::kinds_per_factor<Q>)
+      return detail::attach_sign<sign>(detail::close_kinds<Q>(
         detail::expr_pow<Num, 1, derived_quantity_spec, struct dimensionless, detail::type_list_of_quantity_spec_less>(
-          detail::open_kinds(q)));
+          detail::open_kinds(q))));
     else
-      return detail::clone_kind_of<Q>(
+      return detail::attach_sign<sign>(detail::clone_kind_of<Q>(
         detail::expr_pow<Num, 1, derived_quantity_spec, struct dimensionless, detail::type_list_of_quantity_spec_less>(
-          detail::remove_kind(q)));
+          detail::remove_kind(q))));
   }
 
   /**
@@ -492,11 +549,15 @@ struct quantity_spec_interface_base {
   template<QuantitySpec Q>
   [[nodiscard]] friend consteval QuantitySpec auto inverse(Q q)
   {
-    if constexpr (detail::kinds_per_factor<Q>)
-      return detail::close_kinds<Q>(detail::expr_invert<derived_quantity_spec, dimensionless>(detail::open_kinds(q)));
+    constexpr detail::sign_class sign = detail::sign_of<Q>();
+    if constexpr (detail::has_sign_flag<Q>())
+      return detail::attach_sign<sign>(inverse(detail::strip_sign(q)));
+    else if constexpr (detail::kinds_per_factor<Q>)
+      return detail::attach_sign<sign>(
+        detail::close_kinds<Q>(detail::expr_invert<derived_quantity_spec, dimensionless>(detail::open_kinds(q))));
     else
-      return detail::clone_kind_of<Q>(
-        detail::expr_invert<derived_quantity_spec, dimensionless>(detail::remove_kind(q)));
+      return detail::attach_sign<sign>(
+        detail::clone_kind_of<Q>(detail::expr_invert<derived_quantity_spec, dimensionless>(detail::remove_kind(q))));
   }
 };
 
@@ -630,21 +691,44 @@ inline constexpr struct subkind {
  * Marks a quantity that is never negative
  *
  * A point measured from the @ref natural_point_origin of such a quantity is checked not to lie
- * below zero. A child quantity of real scalar character inherits the mark, unless it is defined
- * with @ref possibly_negative. The result of a quantity equation never carries it, because the
- * sign of a quantity can't be read from its defining equation. A quantity defined only by an
- * equation states it explicitly:
+ * below zero. A quantity equation is non-negative when each of its factors is. A quantity of
+ * real scalar character is non-negative when its parent or its defining equation is, unless it
+ * is defined with @ref possibly_negative. The mark is stated where the factors are signed and
+ * the quantity is not:
  *
  * @code{.cpp}
- * // litres per 100 km, which no engine runs below zero
- * inline constexpr struct fuel_consumption :
- *   quantity_spec<isq::volume / isq::length, non_negative> {} fuel_consumption;
+ * // the charge on a capacitor and the voltage across it have the same sign
+ * inline constexpr struct capacitance :
+ *   quantity_spec<isq::electric_charge / isq::voltage, non_negative> {} capacitance;
  * @endcode
  *
  * @see [Systems of Quantities](docs:users_guide/framework_basics/systems_of_quantities#non-negative-quantities)
  * in the User's Guide
  */
 inline constexpr struct non_negative {
+  // States that an expression, a quantity, or a raw number is non-negative. A value is
+  // checked once, here, and its quantity specification then says so.
+  template<QuantitySpec T>
+  [[nodiscard]] consteval QuantitySpec auto operator()(T) const
+  {
+    return detail::make_non_negative_spec(T{});
+  }
+
+  template<Quantity Q>
+  [[nodiscard]] constexpr Quantity auto operator()(const Q& q) const
+    MP_UNITS_PRE(detail::value_is_non_negative(q.numerical_value_ref_in(q.unit)))
+  {
+    MP_UNITS_EXPECTS(detail::value_is_non_negative(q.numerical_value_ref_in(q.unit)));
+    return detail::make_non_negative_spec(Q::quantity_spec)(q);
+  }
+
+  template<RepresentationOf<quantity_character{quantity_tensor_order::scalar, quantity_field::real}> T>
+  [[nodiscard]] constexpr Quantity auto operator()(const T & value) const
+    MP_UNITS_PRE(detail::value_is_non_negative(value))
+  {
+    MP_UNITS_EXPECTS(detail::value_is_non_negative(value));
+    return detail::make_non_negative_number(value);
+  }
 } non_negative;
 
 // Cancels the `non_negative` a real-scalar child would otherwise inherit from its parent. Needed
@@ -665,6 +749,12 @@ inline constexpr struct non_negative {
  * in the User's Guide
  */
 inline constexpr struct possibly_negative {
+  // Also marks an expression, a quantity, or a raw number as possibly negative
+  template<typename T>
+  [[nodiscard]] constexpr auto operator()(const T& t) const
+  {
+    return detail::make_possibly_negative(t);
+  }
 } possibly_negative;
 
 /**
@@ -695,6 +785,38 @@ template<typename Self, auto... Args>
 struct quantity_spec;
 
 MP_UNITS_EXPORT_END
+
+namespace detail {
+
+template<typename Q>
+constexpr bool is_sign_tagged = false;
+template<typename... E>
+constexpr bool is_sign_tagged<derived_quantity_spec<struct mp_units::non_negative, E...>> = true;
+template<typename... E>
+constexpr bool is_sign_tagged<derived_quantity_spec<struct mp_units::possibly_negative, E...>> = true;
+// a kind keeps the sign tag of its expression inside: `kind_of<derived_quantity_spec<non_negative>>`
+template<typename Q>
+constexpr bool is_sign_tagged<kind_of_<Q>> = is_sign_tagged<Q>;
+
+template<typename Q>
+struct untagged_derived;
+
+// A named quantity keeps its equation without the sign tag
+template<auto Eq>
+constexpr auto untagged_equation = Eq;
+template<auto Eq>
+  requires is_sign_tagged<MP_UNITS_NONCONST_TYPE(Eq)>
+constexpr auto untagged_equation<Eq> = strip_sign(Eq);
+
+template<typename... Expr>
+constexpr auto dimension_of<derived_quantity_spec<struct mp_units::non_negative, Expr...>> =
+  dimension_of<derived_quantity_spec<Expr...>>;
+
+template<typename... Expr>
+constexpr auto dimension_of<derived_quantity_spec<struct mp_units::possibly_negative, Expr...>> =
+  dimension_of<derived_quantity_spec<Expr...>>;
+
+}  // namespace detail
 
 /**
  * Specialization defining a base quantity
@@ -787,13 +909,16 @@ struct quantity_spec<Self, Dim, Args...> : detail::quantity_spec_interface<Self>
  */
 #if MP_UNITS_API_NO_CRTP
 template<detail::DerivedQuantitySpec auto Eq, detail::QSProperty auto... Args>
+  requires(!detail::is_sign_tagged<MP_UNITS_NONCONST_TYPE(Eq)>)
 struct quantity_spec<Eq, Args...> : detail::quantity_spec_interface {
 #else
 template<typename Self, detail::DerivedQuantitySpec auto Eq, detail::QSProperty auto... Args>
+  requires(!detail::is_sign_tagged<MP_UNITS_NONCONST_TYPE(Eq)>)
 struct quantity_spec<Self, Eq, Args...> : detail::quantity_spec_interface<Self> {
 #endif
   using _base_type_ = quantity_spec;
-  static constexpr decltype(Eq) _equation_ = Eq;
+  // The equation is kept without a sign tag. The tag is read from `Eq` itself.
+  static constexpr decltype(detail::untagged_equation<Eq>) _equation_ = detail::untagged_equation<Eq>;
 
   static constexpr detail::character_mask _character_ = detail::quantity_character_init<Args...>(Eq._character_);
   static_assert(!mp_units::contains<struct non_negative, Args...>() || detail::is_real_scalar(_character_),
@@ -801,7 +926,9 @@ struct quantity_spec<Self, Eq, Args...> : detail::quantity_spec_interface<Self> 
   static_assert(!(mp_units::contains<struct non_negative, Args...>() &&
                   mp_units::contains<struct possibly_negative, Args...>()),
                 "non_negative and possibly_negative are mutually exclusive");
-  static constexpr bool _is_non_negative_ = mp_units::contains<struct non_negative, Args...>();
+  static constexpr bool _is_non_negative_ =
+    mp_units::contains<struct non_negative, Args...>() || (!mp_units::contains<struct possibly_negative, Args...>() &&
+                                                           detail::is_real_scalar(_character_) && Eq._is_non_negative_);
 
   [[deprecated("2.6.0: use `get_dimension(qs)` instead")]] static constexpr Dimension auto dimension =
     detail::dimension_of<MP_UNITS_NONCONST_TYPE(Eq)>;
@@ -811,6 +938,72 @@ struct quantity_spec<Self, Eq, Args...> : detail::quantity_spec_interface<Self> 
     "instead")]] static constexpr quantity_character character = detail::definite_character<_character_>();
 #endif
 };
+
+// An equation with a sign tag defines the same quantity as the equation without it, with
+// the tag as a property of the same name, unless the definition states one itself. So the tag never
+// changes which kind of definition is selected: `pressure / pressure` stays a child of dimensionless.
+namespace detail {
+
+template<auto Eq, auto... Args>
+constexpr bool forward_sign_tag = !mp_units::contains<struct mp_units::non_negative, Args...>() &&
+                                  !mp_units::contains<struct mp_units::possibly_negative, Args...>();
+
+template<auto Eq>
+constexpr bool tagged_non_negative =
+  std::is_same_v<typename untagged_derived<MP_UNITS_NONCONST_TYPE(Eq)>::tag, struct mp_units::non_negative>;
+
+}  // namespace detail
+
+namespace detail {
+
+template<auto Eq, auto... Args>
+constexpr int sign_forward_mode = !forward_sign_tag<Eq, Args...> ? 0 : (tagged_non_negative<Eq> ? 1 : 2);
+
+// chosen lazily, so that only the selected base is ever named
+template<int Mode, typename Self, auto Eq, auto... Args>
+struct sign_forward_base;
+
+#if MP_UNITS_API_NO_CRTP
+template<typename Self, auto Eq, auto... Args>
+struct sign_forward_base<0, Self, Eq, Args...> {
+  using type = quantity_spec<untagged_equation<Eq>, Args...>;
+};
+template<typename Self, auto Eq, auto... Args>
+struct sign_forward_base<1, Self, Eq, Args...> {
+  using type = quantity_spec<untagged_equation<Eq>, Args..., mp_units::non_negative>;
+};
+template<typename Self, auto Eq, auto... Args>
+struct sign_forward_base<2, Self, Eq, Args...> {
+  using type = quantity_spec<untagged_equation<Eq>, Args..., mp_units::possibly_negative>;
+};
+#else
+template<typename Self, auto Eq, auto... Args>
+struct sign_forward_base<0, Self, Eq, Args...> {
+  using type = quantity_spec<Self, untagged_equation<Eq>, Args...>;
+};
+template<typename Self, auto Eq, auto... Args>
+struct sign_forward_base<1, Self, Eq, Args...> {
+  using type = quantity_spec<Self, untagged_equation<Eq>, Args..., mp_units::non_negative>;
+};
+template<typename Self, auto Eq, auto... Args>
+struct sign_forward_base<2, Self, Eq, Args...> {
+  using type = quantity_spec<Self, untagged_equation<Eq>, Args..., mp_units::possibly_negative>;
+};
+#endif
+
+}  // namespace detail
+
+#if MP_UNITS_API_NO_CRTP
+template<detail::DerivedQuantitySpec auto Eq, detail::QSProperty auto... Args>
+  requires detail::is_sign_tagged<MP_UNITS_NONCONST_TYPE(Eq)>
+struct quantity_spec<Eq, Args...> :
+    detail::sign_forward_base<detail::sign_forward_mode<Eq, Args...>, void, Eq, Args...>::type {};
+#else
+template<typename Self, detail::DerivedQuantitySpec auto Eq, detail::QSProperty auto... Args>
+  requires detail::is_sign_tagged<MP_UNITS_NONCONST_TYPE(Eq)>
+struct quantity_spec<Self, Eq, Args...> :
+    detail::sign_forward_base<detail::sign_forward_mode<Eq, Args...>, Self, Eq, Args...>::type {};
+#endif
 
 namespace detail {
 
@@ -924,7 +1117,8 @@ struct quantity_spec<Self, QS, Eq, Args...> : detail::quantity_spec_interface<Se
 #endif
   using _base_type_ = quantity_spec;
   static constexpr decltype(QS) _parent_ = QS;
-  static constexpr decltype(Eq) _equation_ = Eq;
+  // The equation is kept without a sign tag. The tag is read from `Eq` itself.
+  static constexpr decltype(detail::untagged_equation<Eq>) _equation_ = detail::untagged_equation<Eq>;
 
   static constexpr detail::character_mask _character_ = detail::quantity_character_init<Args...>(Eq._character_);
   static_assert(!mp_units::contains<struct non_negative, Args...>() || detail::is_real_scalar(_character_),
@@ -933,8 +1127,9 @@ struct quantity_spec<Self, QS, Eq, Args...> : detail::quantity_spec_interface<Se
                   mp_units::contains<struct possibly_negative, Args...>()),
                 "non_negative and possibly_negative are mutually exclusive");
   static constexpr bool _is_non_negative_ =
-    mp_units::contains<struct non_negative, Args...>() || (!mp_units::contains<struct possibly_negative, Args...>() &&
-                                                           detail::is_real_scalar(_character_) && QS._is_non_negative_);
+    mp_units::contains<struct non_negative, Args...>() ||
+    (!mp_units::contains<struct possibly_negative, Args...>() && detail::is_real_scalar(_character_) &&
+     (QS._is_non_negative_ || Eq._is_non_negative_));
 
   [[deprecated("2.6.0: use `get_dimension(qs)` instead")]] static constexpr Dimension auto dimension =
     detail::dimension_of<MP_UNITS_NONCONST_TYPE(QS)>;
@@ -947,20 +1142,22 @@ struct quantity_spec<Self, QS, Eq, Args...> : detail::quantity_spec_interface<Se
 
 namespace detail {
 
-template<typename... Expr>
-struct derived_quantity_spec_impl :
+// `Tag` is `void`, or the sign tag that leads the arguments of a derived specification
+template<typename Self, typename Tag, typename... Expr>
+struct derived_quantity_spec_core :
 #if MP_UNITS_API_NO_CRTP
     quantity_spec_interface,
 #else
-    quantity_spec_interface<derived_quantity_spec<Expr...>>,
+    quantity_spec_interface<Self>,
 #endif
     expr_fractions<dimensionless, Expr...> {
-  using _base_type_ = derived_quantity_spec_impl;
   using _base_ = expr_fractions<dimensionless, Expr...>;
 
   static constexpr detail::character_mask _character_ =
     detail::derived_quantity_character(typename _base_::_num_{}, typename _base_::_den_{});
-  static constexpr bool _is_non_negative_ = false;
+  static constexpr bool _is_non_negative_ =
+    std::is_void_v<Tag> ? detail::factors_are_non_negative<typename _base_::_num_, typename _base_::_den_>
+                        : std::is_same_v<Tag, struct mp_units::non_negative>;
 
   // A specification with a kind factor admits several characters, like a quantity kind, so its
   // member is ill-formed on use like a kind's, and the MSVC hack omits it for the same reason
@@ -969,6 +1166,25 @@ struct derived_quantity_spec_impl :
     "2.6.0: character is no longer part of the public interface; ask the named quantity concepts "
     "instead")]] static constexpr quantity_character character = detail::definite_character<_character_>();
 #endif
+};
+
+template<typename... Expr>
+struct derived_quantity_spec_impl : derived_quantity_spec_core<derived_quantity_spec<Expr...>, void, Expr...> {
+  using _base_type_ = derived_quantity_spec_impl;
+};
+
+template<typename... Expr>
+struct derived_quantity_spec_impl<struct mp_units::non_negative, Expr...> :
+    derived_quantity_spec_core<derived_quantity_spec<struct mp_units::non_negative, Expr...>,
+                               struct mp_units::non_negative, Expr...> {
+  using _base_type_ = derived_quantity_spec_impl;
+};
+
+template<typename... Expr>
+struct derived_quantity_spec_impl<struct mp_units::possibly_negative, Expr...> :
+    derived_quantity_spec_core<derived_quantity_spec<struct mp_units::possibly_negative, Expr...>,
+                               struct mp_units::possibly_negative, Expr...> {
+  using _base_type_ = derived_quantity_spec_impl;
 };
 
 }  // namespace detail
@@ -1052,7 +1268,8 @@ struct derived_quantity_spec : detail::derived_quantity_spec_impl<Expr...> {};
 MP_UNITS_EXPORT QUANTITY_SPEC(dimensionless, derived_quantity_spec<>{});
 
 template<QuantitySpec Q>
-  requires detail::SymbolicArg<Q> && (!detail::QuantityKindSpec<Q>) && (detail::get_kind_tree_root(Q{}) == Q{})
+  requires detail::SymbolicArg<Q> && (!detail::QuantityKindSpec<Q>) &&
+           (detail::get_kind_tree_root(detail::strip_sign(Q{})) == detail::strip_sign(Q{}))
 #if MP_UNITS_API_NO_CRTP
 // TODO Restore `final` in V3
 struct kind_of_<Q> : Q::_base_type_ {
@@ -1061,10 +1278,9 @@ struct kind_of_<Q> : quantity_spec<kind_of_<Q>, Q{}>::_base_type_ {
 #endif
   using _base_type_ = kind_of_;
   static constexpr Q _quantity_spec_{};
-  // A kind encompasses the *entire* quantity tree — including vector quantities and signed
-  // coordinates (e.g. displacement, altitude, depth) — so it can never be universally
-  // non-negative, even when the tree root carries a non_negative tag.
-  static constexpr bool _is_non_negative_ = false;
+  // A kind stands for its whole tree, and a signed member of the tree converts to it implicitly, so a
+  // kind is non-negative only when the user marked a value so, as `non_negative(2. * A)` does.
+  static constexpr bool _is_non_negative_ = detail::is_sign_tagged<Q> && Q::_is_non_negative_;
   // The tree can't tell which orders a kind's quantities hold, as a simple quantity of a kind may store
   // any representation. A kind admits every flag on both axes, and only the representation can restrict it.
   static constexpr detail::character_mask _character_{detail::any_order, detail::any_field};
@@ -1103,7 +1319,7 @@ MP_UNITS_EXPORT template<auto Q>
   requires QuantitySpec<decltype(Q)> && requires { typename kind_of_<decltype(Q)>; }
 #else
 MP_UNITS_EXPORT template<QuantitySpec auto Q>
-  requires requires { typename kind_of_<decltype(Q)>; }
+  requires requires { typename kind_of_<MP_UNITS_NONCONST_TYPE(Q)>; }
 #endif
 constexpr kind_of_<MP_UNITS_NTTP_HACK(decltype(Q))> kind_of;
 

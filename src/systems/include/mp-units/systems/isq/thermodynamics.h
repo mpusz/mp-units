@@ -39,9 +39,10 @@ namespace mp_units::isq {
 
 // Celsius_temperature is defined in ISQ but explicitly not supported (depends on SI units, breaks non-negativity)
 // QUANTITY_SPEC(Celsius_temperature, thermodynamic_temperature);
-QUANTITY_SPEC(linear_expansion_coefficient, inverse(length) * (length / thermodynamic_temperature));
-QUANTITY_SPEC(cubic_expansion_coefficient, inverse(volume) * (volume / thermodynamic_temperature));
-QUANTITY_SPEC(relative_pressure_coefficient, inverse(pressure) * (pressure / thermodynamic_temperature));
+QUANTITY_SPEC(linear_expansion_coefficient, inverse(length) * (length / thermodynamic_temperature), possibly_negative);
+QUANTITY_SPEC(cubic_expansion_coefficient, inverse(volume) * (volume / thermodynamic_temperature), possibly_negative);
+QUANTITY_SPEC(relative_pressure_coefficient, inverse(pressure) * (pressure / thermodynamic_temperature),
+              possibly_negative);
 QUANTITY_SPEC(pressure_coefficient, pressure / thermodynamic_temperature);
 QUANTITY_SPEC(isothermal_compressibility, compressibility,
               inverse(volume) * (volume / pressure));  // TODO how to handle "negative" part

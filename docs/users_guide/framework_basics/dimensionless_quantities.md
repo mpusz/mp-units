@@ -45,10 +45,14 @@ In such a case, we end up with a dimensionless quantity that has the following p
 
 ```cpp
 // snippet-continues
-static_assert(q.quantity_spec == dimensionless);
+static_assert(q.quantity_spec == non_negative(dimensionless));
 static_assert(q.dimension == dimension_one);
 static_assert(q.unit == one);
 ```
+
+A ratio of two heights can't be negative, so its quantity specification is
+[non-negative](systems_of_quantities.md#signs-of-quantity-equations). It converts to
+`dimensionless` implicitly.
 
 In case we would like to print its value, we would see a raw value of `4` in the output
 with no unit being printed.

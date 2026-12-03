@@ -72,10 +72,11 @@ namespace mp_units::isq_angle {
 
 // space and time
 QUANTITY_SPEC(cotes_angle_constant, angular::angle);  // 1 rad
-QUANTITY_SPEC(angular_measure, angular::angle, cotes_angle_constant* isq::arc_length / isq::radius);
+QUANTITY_SPEC(angular_measure, angular::angle, cotes_angle_constant* isq::arc_length / isq::radius, possibly_negative);
 QUANTITY_SPEC(solid_angular_measure, angular::solid_angle,
               pow<2>(cotes_angle_constant) * isq::area / pow<2>(isq::radius), non_negative);
-QUANTITY_SPEC(rotational_displacement, angular_measure, cotes_angle_constant* isq::path_length / isq::radius);
+QUANTITY_SPEC(rotational_displacement, angular_measure, cotes_angle_constant* isq::path_length / isq::radius,
+              possibly_negative);
 inline constexpr auto angular_displacement = rotational_displacement;
 QUANTITY_SPEC(phase_angle, angular_measure);
 QUANTITY_SPEC(angular_velocity, angular_displacement / isq::duration, quantity_tensor_order::vector);

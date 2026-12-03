@@ -25,6 +25,7 @@
 #include <mp-units/bits/quantity_spec_equation_conversion.h>
 #include <mp-units/bits/quantity_spec_hierarchy.h>
 #include <mp-units/bits/quantity_spec_hierarchy_conversion.h>
+#include <mp-units/bits/quantity_spec_sign.h>
 #include <mp-units/bits/ratio.h>
 #include <mp-units/bits/type_list.h>
 #include <mp-units/compat_macros.h>
@@ -54,6 +55,10 @@ template<QuantitySpec From, QuantitySpec To, kind_source Source = quantity_kind>
   using enum conversion_rank;
   if constexpr (std::is_same_v<From, To>)
     return implicit;
+  else if constexpr (detail::has_sign_flag<From>() || detail::has_sign_flag<To>())
+    // The sign tag is transparent to conversions. The domain is checked on a value.
+    return detail::convertible<decltype(detail::strip_sign(From{})), decltype(detail::strip_sign(To{})), Source>(
+      detail::strip_sign(From{}), detail::strip_sign(To{}));
   else if constexpr (!std::is_same_v<MP_UNITS_NONCONST_TYPE(dimension_of<From>),
                                      MP_UNITS_NONCONST_TYPE(dimension_of<To>)>)
     return none;
@@ -866,8 +871,16 @@ template<QuantitySpec Q1, QuantitySpec Q2>
 {
   if constexpr (std::is_same_v<Q1, Q2>)
     return Q1{};
-  else if constexpr (!std::is_same_v<MP_UNITS_NONCONST_TYPE(dimension_of<Q1>),
-                                     MP_UNITS_NONCONST_TYPE(dimension_of<Q2>)>)
+  else if constexpr (detail::has_sign_flag<Q1>() || detail::has_sign_flag<Q2>()) {
+    // The common specification of the unflagged ones, flagged again
+    using res = decltype(detail::common_quantity_spec_impl<decltype(detail::strip_sign(Q1{})),
+                                                           decltype(detail::strip_sign(Q2{}))>());
+    if constexpr (std::is_same_v<res, no_common_quantity_spec>)
+      return res{};
+    else
+      return detail::attach_sign<detail::combine_add(detail::sign_of<Q1>(), detail::sign_of<Q2>())>(res{});
+  } else if constexpr (!std::is_same_v<MP_UNITS_NONCONST_TYPE(dimension_of<Q1>),
+                                       MP_UNITS_NONCONST_TYPE(dimension_of<Q2>)>)
     return no_common_quantity_spec{};
   else if constexpr (NamedQuantitySpec<Q1> && NamedQuantitySpec<Q2>) {
     // Two named quantities: every candidate lies on their parent chains, so the most specific one both

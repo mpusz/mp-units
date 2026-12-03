@@ -38,6 +38,7 @@ MP_UNITS_EXPORT
 namespace mp_units::isq {
 
 QUANTITY_SPEC(speed_of_light_in_a_medium, speed);
+// c0 / c of a phase speed, so non-negative. A negative index is a sign convention outside ISO 80000-7.
 QUANTITY_SPEC(refractive_index, dimensionless, speed_of_light_in_vacuum / speed_of_light_in_a_medium);
 QUANTITY_SPEC(radiant_energy, energy, non_negative);
 QUANTITY_SPEC(spectral_radiant_energy, radiant_energy / wavelength, non_negative);

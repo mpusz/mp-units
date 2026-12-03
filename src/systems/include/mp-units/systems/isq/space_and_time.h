@@ -71,7 +71,7 @@ QUANTITY_SPEC(position_vector, displacement);
 QUANTITY_SPEC(radius_of_curvature, radius);
 QUANTITY_SPEC(curvature, inverse(radius_of_curvature), non_negative);
 QUANTITY_SPEC(volume, pow<3>(length), non_negative);
-QUANTITY_SPEC(rotational_displacement, angular_measure, path_length / radius);
+QUANTITY_SPEC(rotational_displacement, angular_measure, path_length / radius, possibly_negative);
 inline constexpr auto angular_displacement = rotational_displacement;
 QUANTITY_SPEC(phase_angle, angular_measure);
 QUANTITY_SPEC(speed, length / time, non_negative);        // differs from ISO 80000
@@ -95,7 +95,8 @@ QUANTITY_SPEC(wave_vector, angular_repetency, quantity_tensor_order::vector);
 QUANTITY_SPEC(phase_speed, speed, angular_frequency / angular_repetency);
 QUANTITY_SPEC(group_speed, speed, angular_frequency / angular_repetency,
               possibly_negative);  // ISO: dω/dk, negative in backward-wave media
-QUANTITY_SPEC(damping_coefficient, inverse(time_constant), non_negative);
+QUANTITY_SPEC(damping_coefficient, inverse(time_constant),
+              possibly_negative);  // negative for self-excited oscillations
 QUANTITY_SPEC(logarithmic_decrement, dimensionless, damping_coefficient* period_duration);
 // γ = α + iβ (3-26.3), with α the attenuation and β the phase coefficient of a plane wave
 QUANTITY_SPEC(propagation_coefficient, inverse(length), quantity_field::complex);

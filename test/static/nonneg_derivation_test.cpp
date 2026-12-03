@@ -1,0 +1,145 @@
+// The MIT License (MIT)
+//
+// Copyright (c) 2018 Mateusz Pusz
+//
+// Permission is hereby granted, free of charge, to any person obtaining a copy
+// of this software and associated documentation files (the "Software"), to deal
+// in the Software without restriction, including without limitation the rights
+// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+// copies of the Software, and to permit persons to whom the Software is
+// furnished to do so, subject to the following conditions:
+//
+// The above copyright notice and this permission notice shall be included in all
+// copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+// SOFTWARE.
+
+// Non-negativity derived from expressions, and the leading sign tag of a derived
+// quantity specification
+
+#include <mp-units/math.h>
+#include <mp-units/systems/hep.h>
+#include <mp-units/systems/isq.h>
+#include <mp-units/systems/natural.h>
+#include <mp-units/systems/si.h>
+
+namespace {
+
+using namespace mp_units;
+using namespace mp_units::si::unit_symbols;
+
+constexpr auto I = isq::electric_current;
+
+// `q` carries the sign tag `Tag` over the equation `plain`
+template<typename Tag, QuantitySpec Q, QuantitySpec P>
+consteval bool tagged_as(Q q, P plain)
+{
+  if constexpr (detail::is_sign_tagged<Q>)
+    return std::is_same_v<typename detail::untagged_derived<Q>::tag, Tag> && detail::strip_sign(q) == plain;
+  else
+    return false;
+}
+
+// an equation of non-negative factors is non-negative; the empty product is not
+static_assert(is_non_negative(isq::length / isq::time));
+static_assert(is_non_negative(isq::mass / isq::volume));
+static_assert(!is_non_negative(isq::length * I));
+static_assert(!is_non_negative(dimensionless));
+
+// a kind stands for its whole tree, signed members included, so it carries no sign
+static_assert(!is_non_negative(kind_of<isq::length>));
+static_assert(!is_non_negative(get_quantity_spec(m)));
+static_assert(!is_non_negative(get_quantity_spec(m / s)));
+static_assert(!is_non_negative(get_quantity_spec(A)));
+
+// a kind cancels by dimension, not by value: in `t / alt * h` the two lengths differ
+static_assert(!is_non_negative(isq::duration / kind_of<isq::length> * kind_of<isq::length>));
+static_assert(!is_non_negative((isq::duration(10. * s) / (-5. * m) * (2. * m)).quantity_spec));
+// a unit power is a product of values, not a square of one
+static_assert(!is_non_negative(get_quantity_spec(m2)));
+
+// the tag leads the arguments and is not a factor
+constexpr auto pn_speed = possibly_negative(isq::length / isq::time);
+static_assert(tagged_as<struct mp_units::possibly_negative>(pn_speed, isq::length / isq::time));
+static_assert(!is_non_negative(pn_speed));
+static_assert(get_dimension(pn_speed) == get_dimension(isq::length / isq::time));
+static_assert(tagged_as<struct mp_units::possibly_negative>(possibly_negative(isq::speed), isq::speed));
+
+// the tag appears only where it differs from what the factors say
+static_assert(possibly_negative(isq::altitude) == isq::altitude);
+static_assert(possibly_negative(I) == I);
+static_assert(tagged_as<struct mp_units::possibly_negative>(possibly_negative(dimensionless), dimensionless));
+
+// an operation knows more than the factors: a square is not a product of two values
+static_assert(tagged_as<struct mp_units::non_negative>(pow<2>(I), I* I));
+static_assert(is_non_negative(pow<2>(I)));
+static_assert(!is_non_negative(I * I));
+static_assert(is_non_negative(sqrt(pow<2>(I))));
+static_assert(is_non_negative(pow<2>(I) * isq::length));
+static_assert(!is_non_negative(pow<2>(I) * I));
+static_assert(!is_non_negative(pow<3>(I)));
+static_assert(is_non_negative(pow<2>(pn_speed)));
+
+// the tag is computed again by every operation, so it never cancels
+static_assert(!is_non_negative(pn_speed / possibly_negative(isq::length)));
+static_assert(!is_non_negative(I / I));
+static_assert(tagged_as<struct mp_units::possibly_negative>(I / I, dimensionless));
+static_assert(!is_non_negative(I * isq::time / I));
+
+// a plain dimensionless operand scales like a raw number
+static_assert(isq::length * dimensionless == isq::length);
+static_assert(isq::length * (isq::length / isq::length) == isq::length);
+
+// conversions ignore the tag
+static_assert(utility::implicitly_convertible(pn_speed, isq::speed));
+static_assert(utility::implicitly_convertible(isq::speed, pn_speed));
+static_assert(utility::interconvertible(pow<2>(I), I* I));
+static_assert(get_kind(possibly_negative(isq::speed)) == get_kind(isq::speed));
+
+// values
+constexpr quantity len = isq::length(2. * m);
+static_assert((-2. * len).quantity_spec == isq::length);
+static_assert((-2. * one * len).quantity_spec == isq::length);
+static_assert(!is_non_negative((len * possibly_negative(-2.)).quantity_spec));
+static_assert(!is_non_negative(possibly_negative(len).quantity_spec));
+static_assert(!is_non_negative(possibly_negative(3. * (m / s)).quantity_spec));
+[[maybe_unused]] constexpr quantity<isq::length[m]> back = possibly_negative(len);
+
+// a ratio of non-negative quantities stays non-negative, also when the dimensions cancel
+static_assert(is_non_negative(isq::length / isq::length));
+static_assert(detail::strip_sign(isq::length / isq::length) == dimensionless);
+static_assert(!is_non_negative(dimensionless));
+
+// `non_negative(x)` states the sign: a spec is marked, a value is checked once and marked
+static_assert(is_non_negative(non_negative(I)));
+static_assert(is_non_negative(non_negative(dimensionless)));
+static_assert(non_negative(isq::length) == isq::length);
+static_assert(is_non_negative(non_negative(isq::electric_current(2. * A)).quantity_spec));
+static_assert(is_non_negative(non_negative(2. * A).quantity_spec));
+static_assert(is_non_negative(non_negative(2.).quantity_spec));
+static_assert(non_negative(2. * A).numerical_value_in(A) == 2.);
+
+// the sign of the named result follows its equation
+static_assert(is_non_negative(isq::kinetic_energy));
+static_assert(!is_non_negative(isq::energy));
+static_assert(!is_non_negative(isq::damping_coefficient));
+static_assert(!is_non_negative(isq::logarithmic_decrement));
+
+// other systems of quantities agree with the ISQ on the sign of the same quantity
+static_assert(is_non_negative(hep::speed));
+static_assert(is_non_negative(hep::mass));
+static_assert(!is_non_negative(hep::effective_mass));
+static_assert(!is_non_negative(hep::momentum));
+static_assert(!is_non_negative(hep::force));
+static_assert(!is_non_negative(hep::pressure));
+static_assert(is_non_negative(natural::speed));
+static_assert(!is_non_negative(natural::velocity));
+static_assert(!is_non_negative(natural::force));
+
+}  // namespace

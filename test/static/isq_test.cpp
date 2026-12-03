@@ -106,7 +106,7 @@ static_assert(verify(isq::wave_vector, vector, one / m));
 static_assert(verify(isq::angular_wavenumber, scalar, non_negative, one / m));
 static_assert(verify(isq::phase_speed, scalar, non_negative, m / s));
 static_assert(verify(isq::group_speed, scalar, m / s));
-static_assert(verify(isq::damping_coefficient, scalar, non_negative, one / s));
+static_assert(verify(isq::damping_coefficient, scalar, one / s));
 static_assert(verify(isq::logarithmic_decrement, scalar, one));
 static_assert(verify(isq::attenuation, scalar, non_negative, one / m));
 static_assert(verify(isq::extinction, scalar, non_negative, one / m));
@@ -356,12 +356,12 @@ static_assert(verify(isq::apparent_power, scalar, V* A, kg* m2 / s3));
 static_assert(verify(isq::power_factor, scalar, one));
 static_assert(verify(isq::complex_power, complex_scalar, V* A, kg* m2 / s3));
 static_assert(verify(isq::reactive_power, scalar, var, V* A, kg* m2 / s3));
-static_assert(verify(isq::non_active_power, scalar, V* A, kg* m2 / s3));
+static_assert(verify(isq::non_active_power, scalar, non_negative, V* A, kg* m2 / s3));  // a principal root
 static_assert(verify(isq::active_energy, scalar, J, W* s, kg* m2 / s2));
 
 // light and radiation
 static_assert(verify(isq::speed_of_light_in_a_medium, scalar, non_negative, m / s));
-static_assert(verify(isq::refractive_index, scalar, one));
+static_assert(verify(isq::refractive_index, scalar, non_negative, one));
 static_assert(verify(isq::radiant_energy, scalar, non_negative, J, kg* m2 / s2));
 static_assert(verify(isq::spectral_radiant_energy, scalar, non_negative, J / nm, kg* m / s2));
 static_assert(verify(isq::radiant_energy_density, scalar, non_negative, J / m3, kg / m / s2));
@@ -528,7 +528,7 @@ static_assert(verify(isq::Curie_temperature, scalar, non_negative, K));
 static_assert(verify(isq::Neel_temperature, scalar, non_negative, K));
 static_assert(verify(isq::superconduction_transition_temperature, scalar, non_negative, K));
 static_assert(verify(isq::critical_magnetic_flux_density, scalar, T));
-static_assert(verify(isq::thermodynamic_critical_magnetic_flux_density, scalar, T));
+static_assert(verify(isq::thermodynamic_critical_magnetic_flux_density, scalar, non_negative, T));  // a principal root
 static_assert(verify(isq::lower_critical_magnetic_flux_density, scalar, T));
 static_assert(verify(isq::upper_critical_magnetic_flux_density, scalar, T));
 static_assert(verify(isq::superconductor_energy_gap, scalar, non_negative, J));

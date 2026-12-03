@@ -222,8 +222,8 @@ static_assert(!detail::DerivedQuantitySpec<dimensionless_>);
 static_assert(!detail::QuantityKindSpec<dimensionless_>);
 
 static_assert(QuantitySpec<decltype(length / length)>);
-static_assert(detail::NamedQuantitySpec<decltype(length / length)>);
-static_assert(!detail::DerivedQuantitySpec<decltype(length / length)>);
+static_assert(detail::NamedQuantitySpec<decltype(detail::strip_sign(length / length))>);
+static_assert(!detail::DerivedQuantitySpec<decltype(detail::strip_sign(length / length))>);
 static_assert(!detail::QuantityKindSpec<decltype(length / length)>);
 
 static_assert(QuantitySpec<decltype(width / length)>);
@@ -233,7 +233,7 @@ static_assert(!detail::QuantityKindSpec<decltype(width / length)>);
 
 static_assert(QuantitySpec<decltype(kind_of<length> / kind_of<length>)>);
 static_assert(!detail::NamedQuantitySpec<decltype(kind_of<length> / kind_of<length>)>);
-static_assert(!detail::DerivedQuantitySpec<decltype(kind_of<length> / kind_of<length>)>);
+static_assert(!detail::DerivedQuantitySpec<decltype(detail::strip_sign(kind_of<length> / kind_of<length>))>);
 static_assert(detail::QuantityKindSpec<decltype(kind_of<length> / kind_of<length>)>);
 
 // a kind factor and a typed factor of one tree are different factors, like `width / length`
@@ -266,14 +266,14 @@ static_assert(is_of_type<time * dimensionless, time_>);
 static_assert(is_of_type<dimensionless*(inverse(time)), derived_quantity_spec<dimensionless_, per<time_>>>);
 static_assert(is_of_type<inverse(time) * dimensionless, derived_quantity_spec<dimensionless_, per<time_>>>);
 
-static_assert(is_of_type<length / length, dimensionless_>);
-static_assert(is_of_type<pow<2>(length / length), dimensionless_>);
+static_assert(is_of_type<detail::strip_sign(length / length), dimensionless_>);
+static_assert(is_of_type<detail::strip_sign(pow<2>(length / length)), dimensionless_>);
 static_assert(is_of_type<pow<-1>(time), derived_quantity_spec<dimensionless_, per<time_>>>);
 static_assert(is_of_type<pow<-1>(length / time), derived_quantity_spec<time_, per<length_>>>);
 static_assert(is_of_type<pow<-1>(pow<-1>(time)), time_>);
 static_assert(std::is_same_v<decltype(pow<-1>(time)), decltype(inverse(time))>);
 static_assert(pow<-1>(kind_of<length>) == kind_of<dimensionless / length>);
-static_assert(is_of_type<pow<2>(length) / pow<2>(length), dimensionless_>);
+static_assert(is_of_type<detail::strip_sign(pow<2>(length) / pow<2>(length)), dimensionless_>);
 
 static_assert(is_of_type<pow<2>(length) / length, length_>);
 static_assert(is_of_type<length / pow<2>(length), derived_quantity_spec<dimensionless_, per<length_>>>);
@@ -293,7 +293,7 @@ static_assert(is_of_type<time*(length* length), derived_quantity_spec<mp_units::
 
 static_assert(is_of_type<inverse(time) * length, derived_quantity_spec<length_, per<time_>>>);
 static_assert(is_of_type<length * inverse(time), derived_quantity_spec<length_, per<time_>>>);
-static_assert(is_of_type<inverse(time) * time, dimensionless_>);
+static_assert(is_of_type<detail::strip_sign(inverse(time) * time), dimensionless_>);
 
 static_assert(is_of_type<inverse(length) / inverse(width), derived_quantity_spec<width_, per<length_>>>);
 static_assert(is_of_type<dimensionless / (time / length), derived_quantity_spec<length_, per<time_>>>);
@@ -311,7 +311,7 @@ static_assert(
   is_of_type<length / time * inverse(time), derived_quantity_spec<length_, per<mp_units::power<time_, 2>>>>);
 static_assert(is_of_type<length / time*(length / time),
                          derived_quantity_spec<mp_units::power<length_, 2>, per<mp_units::power<time_, 2>>>>);
-static_assert(is_of_type<length / time*(time / length), dimensionless_>);
+static_assert(is_of_type<detail::strip_sign(length / time * (time / length)), dimensionless_>);
 
 static_assert(is_of_type<speed / acceleration, derived_quantity_spec<speed_, per<acceleration_>>>);
 static_assert(is_of_type<get_dimension(speed / acceleration), dim_time_>);
@@ -533,8 +533,10 @@ static_assert(
 static_assert(
   is_of_type<kind_of<length>*(height / length), derived_quantity_spec<height_, kind_of_<length_>, per<length_>>>);
 static_assert(is_of_type<(height * kind_of<time>) / time, derived_quantity_spec<height_, kind_of_<time_>, per<time_>>>);
-static_assert(is_of_type<(kind_of<length> / time) * (time / kind_of<length>), dimensionless_>);
-static_assert(is_of_type<(height / kind_of<time>)*kind_of<time>, height_>);
+static_assert(is_of_type<detail::strip_sign((kind_of<length> / time) * (time / kind_of<length>)), dimensionless_>);
+// a kind cancels by dimension, not by value, so the result is not non-negative
+static_assert(is_of_type<detail::strip_sign((height / kind_of<time>)*kind_of<time>), height_>);
+static_assert(!is_non_negative((height / kind_of<time>)*kind_of<time>));
 static_assert(is_of_type<pow<2>(height / kind_of<time>),
                          derived_quantity_spec<mp_units::power<height_, 2>, per<mp_units::power<kind_of_<time_>, 2>>>>);
 // all factors open: the kind of the product, as two kinds multiplied have always produced
@@ -557,7 +559,7 @@ static_assert(length == length);
 static_assert(speed == speed);
 
 // comparisons of equivalent dimensions (named vs unnamed/derived)
-static_assert(length / length == dimensionless);
+static_assert(detail::strip_sign(length / length) == dimensionless);
 
 // two spellings of the same quantity convert both ways, a child and its parent only one way
 static_assert(utility::interconvertible(speed, length / time));
@@ -1466,14 +1468,14 @@ static_assert(is_non_negative(nn_mass));
 static_assert(is_non_negative(nn_time));
 static_assert(!is_non_negative(signed_current));
 
-// Spec-2 quantities without explicit non_negative are NOT non_negative, regardless of factor signs
-static_assert(!is_non_negative(nn_area));
-static_assert(!is_non_negative(nn_speed));
-static_assert(!is_non_negative(nn_density));
+// An equation of non-negative factors infers non_negative
+static_assert(is_non_negative(nn_area));
+static_assert(is_non_negative(nn_speed));
+static_assert(is_non_negative(nn_density));
 static_assert(!is_non_negative(mixed_quantity));
 
 // Named child with equation inherits from parent; parent (nn_speed) has no explicit tag → not non_negative
-static_assert(!is_non_negative(nn_velocity));
+static_assert(is_non_negative(nn_velocity));
 
 // Named child without equation inherits non_negative from parent
 static_assert(is_non_negative(nn_child_no_tag));
@@ -1560,7 +1562,7 @@ static_assert(is_non_negative(solid_angular_measure));
 static_assert(!is_non_negative(kind_of<solid_angular_measure>));
 
 // spec-2 expressions derived from non_negative quantities are NOT non_negative without explicit tag
-static_assert(!is_non_negative(solid_angular_measure_rate));  // solid_angular_measure / time
+static_assert(is_non_negative(solid_angular_measure_rate));  // solid_angular_measure / time
 
 // energy chain: non_negative propagates down through the named-child hierarchy
 static_assert(is_non_negative(energy));
