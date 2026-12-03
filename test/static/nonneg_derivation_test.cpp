@@ -142,4 +142,43 @@ static_assert(is_non_negative(natural::speed));
 static_assert(!is_non_negative(natural::velocity));
 static_assert(!is_non_negative(natural::force));
 
+// The sign helpers build a reference as the reference operators do. `Smpl / Hz` is not a unit of
+// `sample_count / sampling_rate`, while `512 * Smpl / sampling_rate(48 kHz)` is a valid quantity.
+QUANTITY_SPEC(sample_count, dimensionless, subkind);
+QUANTITY_SPEC(sample_duration, isq::period_duration);
+QUANTITY_SPEC(sampling_rate, isq::frequency, sample_count / sample_duration);
+inline constexpr struct sample final : named_unit<"Smpl", one, kind_of<sample_count>> {
+} sample;
+
+constexpr quantity samples_per_rate = 512. * sample / sampling_rate(48'000. * Hz);
+static_assert(samples_per_rate.unit == sample / Hz);
+static_assert(decltype(abs(samples_per_rate))::unit == sample / Hz);
+static_assert(decltype(pow<2>(samples_per_rate))::unit == pow<2>(sample / Hz));
+
+[[maybe_unused]] void runtime_cases()
+{
+  quantity phi = 30. * deg;
+  quantity q = isq::voltage(230. * V) * isq::electric_current(10. * A) * si::sin(phi);
+  static_assert(!is_non_negative(q.quantity_spec));
+  quantity east = isq::speed(12. * (m / s)) * si::cos(phi);
+  static_assert(!is_non_negative(east.quantity_spec));
+  quantity<isq::speed[m / s]> projected = east;  // still implicit
+  static_assert(!is_non_negative(decltype(si::sin(phi))::quantity_spec));
+  static_assert(is_non_negative(decltype(abs(isq::voltage(-3. * V)))::quantity_spec));
+  static_assert(is_non_negative(decltype(abs(si::sin(phi)))::quantity_spec));
+  static_assert(is_non_negative(decltype(hypot(I(3. * A), I(4. * A)))::quantity_spec));
+  // a power of one value: an even numerator or an even denominator is non-negative
+  static_assert(is_non_negative(decltype(pow<2>(isq::electric_current(3. * A)))::quantity_spec));
+  static_assert(!is_non_negative(decltype(pow<3>(isq::electric_current(3. * A)))::quantity_spec));
+  static_assert(is_non_negative(decltype(sqrt(isq::area(4. * m2)))::quantity_spec));
+  static_assert(is_non_negative(decltype(pow<2>(dimensionless(-3. * one)))::quantity_spec));
+  static_assert(!is_non_negative(decltype(pow<3>(dimensionless(-3. * one)))::quantity_spec));
+  // a value of a kind keeps its reference: the precondition of `sqrt` checks its sign at run time
+  static_assert(decltype(pow<2>(3. * A))::reference == pow<2>(A));
+  static_assert(decltype(sqrt(4. * m2))::reference == m);
+  static_assert(decltype(abs(-3. * V))::reference == V);
+  static_assert(decltype(abs(-42. * one))::reference == one);
+  (void)projected;
+}
+
 }  // namespace

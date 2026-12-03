@@ -116,6 +116,16 @@ template<std::intmax_t Num, std::intmax_t Den>
   return (exponent.num % 2 == 0 || exponent.den % 2 == 0) ? sign_class::non_negative : sign_class::possibly_negative;
 }
 
+// A power of one value. Whatever the sign of the value, its square and its principal root are
+// non-negative, as `abs()` of it is. An odd power keeps the sign of a plain number or a kind.
+template<std::intmax_t Num, std::intmax_t Den>
+[[nodiscard]] consteval sign_class value_pow_sign(sign_class base)
+{
+  if (base == sign_class::non_negative || base == sign_class::possibly_negative) return pow_sign<Num, Den>(base);
+  return pow_sign<Num, Den>(sign_class::possibly_negative) == sign_class::non_negative ? sign_class::non_negative
+                                                                                       : pow_sign<Num, Den>(base);
+}
+
 template<QuantitySpec Q>
 [[nodiscard]] consteval sign_class sign_of()
 {

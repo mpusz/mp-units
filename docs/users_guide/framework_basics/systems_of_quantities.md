@@ -849,6 +849,24 @@ static_assert(!is_non_negative(isq::height * kind_of<isq::time>));
 static_assert(!is_non_negative(isq::duration / kind_of<isq::length> * kind_of<isq::length>));
 ```
 
+The math functions mark the sign of their result. `abs()` and `hypot()` return a
+non-negative quantity, and so do `sqrt()` and `pow()` with an even numerator or an even
+denominator. `sin()`, `cos()`, and `tan()` return a dimensionless quantity that may be
+negative, so a _length_ multiplied by a cosine is signed:
+
+```cpp
+using namespace mp_units::si::unit_symbols;
+
+constexpr quantity deviation = abs(isq::voltage(-3. * V));
+static_assert(is_non_negative(deviation.quantity_spec));
+
+const quantity east = isq::length(12. * m) * si::cos(30. * deg);
+static_assert(!is_non_negative(east.quantity_spec));
+```
+
+A value of a quantity kind keeps its reference, so `sqrt(4. * m2)` is a `quantity<m>`.
+`sqrt()` checks the sign of every real argument at run time through its precondition.
+
 ### Named real-scalar children inherit from parents
 
 A named child quantity automatically inherits `non_negative` from its parent, as long as the

@@ -79,9 +79,9 @@ template<ReferenceOf<isq::angular_measure> auto R, typename Rep>
     // check what is the return type when called with the integral value
     using rep = decltype(sin(q.numerical_value_in(radian, truncated)));
     // use this type ahead of calling the function to prevent narrowing if a unit conversion is needed
-    return quantity{sin(value_cast<rep>(q).numerical_value_in(radian)), one};
+    return quantity{sin(value_cast<rep>(q).numerical_value_in(radian)), possibly_negative(dimensionless)[one]};
   } else
-    return quantity{sin(q.numerical_value_in(radian)), one};
+    return quantity{sin(q.numerical_value_in(radian)), possibly_negative(dimensionless)[one]};
 }
 
 /**
@@ -119,9 +119,9 @@ template<ReferenceOf<isq::angular_measure> auto R, typename Rep>
     // check what is the return type when called with the integral value
     using rep = decltype(cos(q.numerical_value_in(radian, truncated)));
     // use this type ahead of calling the function to prevent narrowing if a unit conversion is needed
-    return quantity{cos(value_cast<rep>(q).numerical_value_in(radian)), one};
+    return quantity{cos(value_cast<rep>(q).numerical_value_in(radian)), possibly_negative(dimensionless)[one]};
   } else
-    return quantity{cos(q.numerical_value_in(radian)), one};
+    return quantity{cos(q.numerical_value_in(radian)), possibly_negative(dimensionless)[one]};
 }
 
 /**
@@ -158,9 +158,9 @@ template<ReferenceOf<isq::angular_measure> auto R, typename Rep>
     // check what is the return type when called with the integral value
     using rep = decltype(tan(q.numerical_value_in(radian, truncated)));
     // use this type ahead of calling the function to prevent narrowing if a unit conversion is needed
-    return quantity{tan(value_cast<rep>(q).numerical_value_in(radian)), one};
+    return quantity{tan(value_cast<rep>(q).numerical_value_in(radian)), possibly_negative(dimensionless)[one]};
   } else
-    return quantity{tan(q.numerical_value_in(radian)), one};
+    return quantity{tan(q.numerical_value_in(radian)), possibly_negative(dimensionless)[one]};
 }
 
 /**

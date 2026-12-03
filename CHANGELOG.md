@@ -25,6 +25,8 @@ This page documents the version history and changes for the **mp-units** library
 - (!) feat: non-negative quantities support added (`non_negative` and `possibly_negative`)
 - (!) feat: the sign of a quantity equation is derived from its factors, and a named
   quantity is non-negative when its equation is
+- (!) feat: `abs()`, `hypot()`, `sqrt()`, and `pow()` with an even numerator or denominator
+  return a non-negative quantity, and `sin()`, `cos()`, and `tan()` a possibly negative one
 - (!) feat: `qp.in(unit)` of a point at its default origin moves to an offset unit's origin
 - (!) feat: `si::katal` has the kind of catalytic activity
 - (!) feat: `dim_angle` text symbol changed to `α`

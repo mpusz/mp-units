@@ -82,7 +82,7 @@ template<auto R, typename Rep>
 #if MP_UNITS_HOSTED || __cpp_lib_freestanding_cstdlib >= 202306L
            || requires(Rep v) { std::abs(v); }
 #endif
-[[nodiscard]] constexpr quantity<R, Rep> abs(const quantity<R, Rep>& q)
+[[nodiscard]] constexpr quantity<detail::non_negative_reference<R>, Rep> abs(const quantity<R, Rep>& q)
   MP_UNITS_POST(r : detail::value_is_non_negative(r.numerical_value_ref_in(r.unit)))
 {
 #if MP_UNITS_HOSTED || __cpp_lib_freestanding_cstdlib >= 202306L
@@ -92,7 +92,7 @@ template<auto R, typename Rep>
   // and a `numerical_value_ref_in` instantiation for every result type, even where the check is empty.
   const Rep value = static_cast<Rep>(abs(q.numerical_value_ref_in(q.unit)));
   MP_UNITS_POST_COMPAT(detail::value_is_non_negative(value));
-  return {value, R};
+  return {value, detail::non_negative_reference<R>};
 }
 
 /**
@@ -136,7 +136,7 @@ template<std::intmax_t Num, std::intmax_t Den = 1, auto R, typename Rep>
 #endif
                ;
   }
-[[nodiscard]] constexpr quantity<pow<Num, Den>(R), Rep> pow(const quantity<R, Rep>& q)
+[[nodiscard]] constexpr quantity<detail::pow_reference<Num, Den, R>, Rep> pow(const quantity<R, Rep>& q)
   MP_UNITS_PRE(detail::ratio{Num, Den}.den % 2 != 0 || detail::value_is_non_negative(q.numerical_value_ref_in(q.unit)))
     MP_UNITS_POST(r : !(Num % Den == 0 && (Num / Den) % 2 == 0) ||
                   detail::value_is_non_negative(r.numerical_value_ref_in(r.unit)))
@@ -144,9 +144,9 @@ template<std::intmax_t Num, std::intmax_t Den = 1, auto R, typename Rep>
   MP_UNITS_EXPECTS(
     (detail::ratio{Num, Den}.den % 2 != 0 || detail::value_is_non_negative(q.numerical_value_ref_in(q.unit))));
   if constexpr (Num == 0) {
-    return {representation_values<Rep>::one(), pow<0>(R)};
+    return {representation_values<Rep>::one(), detail::pow_reference<Num, Den, R>};
   } else if constexpr (Num == Den) {
-    return q;
+    return {q.numerical_value_ref_in(q.unit), detail::pow_reference<Num, Den, R>};
   } else {
 #if MP_UNITS_HOSTED
     using std::pow;
@@ -171,7 +171,7 @@ template<std::intmax_t Num, std::intmax_t Den = 1, auto R, typename Rep>
       return static_cast<Rep>(pow(base, exponent));
     }();
     MP_UNITS_POST_COMPAT(!(Num % Den == 0 && (Num / Den) % 2 == 0) || detail::value_is_non_negative(value));
-    return {value, pow<Num, Den>(R)};
+    return {value, detail::pow_reference<Num, Den, R>};
   }
 }
 
@@ -203,7 +203,7 @@ template<auto R, typename Rep>
 #if MP_UNITS_HOSTED
            || requires(Rep v) { std::sqrt(v); }
 #endif
-[[nodiscard]] constexpr quantity<sqrt(R), Rep> sqrt(const quantity<R, Rep>& q)
+[[nodiscard]] constexpr quantity<detail::pow_reference<1, 2, R>, Rep> sqrt(const quantity<R, Rep>& q)
   MP_UNITS_PRE(detail::value_is_non_negative(q.numerical_value_ref_in(q.unit)))
     MP_UNITS_POST(r : detail::value_is_non_negative(r.numerical_value_ref_in(r.unit)))
 {
@@ -213,7 +213,7 @@ template<auto R, typename Rep>
 #endif
   const Rep value = static_cast<Rep>(sqrt(q.numerical_value_ref_in(q.unit)));
   MP_UNITS_POST_COMPAT(detail::value_is_non_negative(value));
-  return {value, sqrt(R)};
+  return {value, detail::pow_reference<1, 2, R>};
 }
 
 /**
@@ -1015,7 +1015,7 @@ hypot(const quantity<R1, Rep1>& x, const quantity<R2, Rep2>& y)
 #endif
   const auto value = hypot(x.numerical_value_in(unit), y.numerical_value_in(unit));
   MP_UNITS_POST_COMPAT(detail::value_is_non_negative(value));
-  return quantity{value, ref};
+  return quantity{value, detail::non_negative_reference<ref>};
 }
 
 /**
@@ -1063,7 +1063,7 @@ template<auto R1, typename Rep1, auto R2, typename Rep2, auto R3, typename Rep3>
 #endif
   const auto value = hypot(x.numerical_value_in(unit), y.numerical_value_in(unit), z.numerical_value_in(unit));
   MP_UNITS_POST_COMPAT(detail::value_is_non_negative(value));
-  return quantity{value, ref};
+  return quantity{value, detail::non_negative_reference<ref>};
 }
 
 /**
