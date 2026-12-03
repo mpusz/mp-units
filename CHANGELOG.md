@@ -285,6 +285,7 @@ This page documents the version history and changes for the **mp-units** library
 - ci: environment tests moved to `validate_environment.sh`
 - ci: released GCC 15 and 16, and arm64 Linux tested
 - ci: Conan CI removes promoted packages and `testing` packages of older releases
+- ci: Conan CI removes stale packages left on `conan-ci` by cancelled runs
 - chore: persistency for conan and pipx packages added to devcontainer
 - docs: API reference generated with MrDocs
 - docs: script to compile the C++ samples in the documentation added
