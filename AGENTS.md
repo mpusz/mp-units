@@ -175,6 +175,12 @@ code:
   Pipe it into `grep -xE 'name1|name2'` with your names, and any output is a collision. Use
   descriptive names, and `lhs`/`rhs` for the two sides of a binary operator. Single-uppercase
   template parameters (`T`, `Rep`, `To`) are idiomatic and fine.
+- **Never initialize a `constexpr` local from a function parameter, even an empty one.**
+  Quantity specifications, units, and references are passed by value as empty objects, so
+  `constexpr auto plain = strip_sign(q);` looks natural in this library. GCC and Clang
+  accept it, while MSVC rejects it with C2131 ("expression did not evaluate to a
+  constant"), so it builds locally and fails first in CI. Name the value through its type
+  instead: `strip_sign(Q{})`.
 - **A contract goes on the declaration.** `MP_UNITS_PRE(...)` / `MP_UNITS_POST(r: ...)` on
   the signature is the primary spelling, and the body then carries
   `MP_UNITS_PRE_COMPAT` / `MP_UNITS_POST_COMPAT` with the same predicate, which check only
