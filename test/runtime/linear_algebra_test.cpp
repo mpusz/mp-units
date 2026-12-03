@@ -359,6 +359,24 @@ TEST_CASE("linear algebra type as a quantity representation")
   }
 }
 
+TEST_CASE("vector quantity compared against zero")
+{
+  INFO("backend: " << backend);
+
+  CHECK(representation_values<vec3>::zero() == make_vec3(0, 0, 0));
+
+  const quantity at_rest = make_vec3(0, 0, 0) * isq::velocity[m / s];
+  CHECK(at_rest == zero);
+  CHECK(make_vec3(1, 0, 0) * isq::velocity[m / s] != zero);
+
+  const velocity_vec3 initialized = zero;
+  CHECK(initialized.numerical_value_in(m / s) == make_vec3(0, 0, 0));
+  CHECK(velocity_vec3::zero() == zero);
+}
+
+// Backend-specific tests stay at the end of the file. Catch2 names each test function with
+// `__COUNTER__`, so a test after this block would get another name in the cartesian build than in
+// the others, and gcovr refuses to merge the coverage of the builds of this file.
 #if defined(MP_UNITS_LA_CARTESIAN)
 
 // The built-in `cartesian_vector` supports integral representations and `constexpr` evaluation,
@@ -418,18 +436,3 @@ static_assert(cross(make_vec3i(3, 0, 0) * isq::position_vector[m], make_vec3i(0,
                 .numerical_value_in(N * m) == vec3i{0, 0, 30});
 
 #endif  // MP_UNITS_LA_CARTESIAN
-
-TEST_CASE("vector quantity compared against zero")
-{
-  INFO("backend: " << backend);
-
-  CHECK(representation_values<vec3>::zero() == make_vec3(0, 0, 0));
-
-  const quantity at_rest = make_vec3(0, 0, 0) * isq::velocity[m / s];
-  CHECK(at_rest == zero);
-  CHECK(make_vec3(1, 0, 0) * isq::velocity[m / s] != zero);
-
-  const velocity_vec3 initialized = zero;
-  CHECK(initialized.numerical_value_in(m / s) == make_vec3(0, 0, 0));
-  CHECK(velocity_vec3::zero() == zero);
-}
