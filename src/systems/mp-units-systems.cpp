@@ -52,19 +52,26 @@ import std;
 #include <mp-units/systems/usc.h>
 #include <mp-units/systems/yard_pound.h>
 
-// Unit conversions need the canonical units of the units involved. Computing them here for the SI
-// base units, the SI units with special names and a few common derived units puts them in the BMI,
-// where an importer finds them instead of instantiating them itself (measured with Clang).
+// Unit conversions need the canonical units of the units involved, and `value * unit` needs the
+// quantity specification of the unit. Computing both here for the SI base units, the SI units with
+// special names, and the units most used in everyday, automotive and engineering code puts them in
+// the BMI, where an importer finds them instead of instantiating them itself (measured with Clang).
+// The list is kept short on purpose: an entry costs every build of the BMI, and a niche unit is
+// better computed by the few TUs that use it.
 namespace mp_units::detail {
 
 template<Unit auto... Us>
-constexpr bool warm_canonical_units = (((void)mp_units::detail::get_canonical_unit(Us), ...), true);
+constexpr bool warm_units = (((void)mp_units::detail::get_canonical_unit(Us), (void)get_quantity_spec(Us)), ..., true);
 
 static_assert(
-  warm_canonical_units<si::metre, si::kilogram, si::second, si::ampere, si::kelvin, si::mole, si::candela, si::radian,
-                       si::steradian, si::hertz, si::newton, si::pascal, si::joule, si::watt, si::coulomb, si::volt,
-                       si::farad, si::ohm, si::siemens, si::weber, si::tesla, si::henry, si::lumen, si::lux,
-                       si::becquerel, si::gray, si::sievert, si::katal, square(si::metre), cubic(si::metre),
-                       si::metre / si::second, si::metre / square(si::second)>);
+  warm_units<si::metre, si::kilogram, si::second, si::ampere, si::kelvin, si::mole, si::candela, si::radian,
+             si::steradian, si::hertz, si::newton, si::pascal, si::joule, si::watt, si::coulomb, si::volt, si::farad,
+             si::ohm, si::siemens, si::weber, si::tesla, si::henry, si::lumen, si::lux, si::becquerel, si::gray,
+             si::sievert, si::katal, square(si::metre), cubic(si::metre), si::metre / si::second,
+             si::metre / square(si::second), si::kilo<si::metre>, si::centi<si::metre>, si::milli<si::metre>,
+             yard_pound::mile, yard_pound::inch, si::gram, si::tonne, si::milli<si::second>, si::minute, si::hour,
+             si::day, si::litre, si::milli<si::litre>, si::kilo<si::metre> / si::hour, yard_pound::mile / si::hour,
+             si::kilo<si::watt>, si::kilo<si::watt> * si::hour, si::kilo<si::pascal>, si::mega<si::pascal>, si::bar,
+             si::newton * si::metre, si::degree_Celsius, si::degree>);
 
 }  // namespace mp_units::detail
