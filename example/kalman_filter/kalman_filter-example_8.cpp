@@ -44,7 +44,7 @@ using namespace mp_units;
 template<QuantityPoint QP>
 void print_header(kalman::system_state_estimate<QP> initial)
 {
-  std::cout << MP_UNITS_STD_FMT::format("Initial: {}\n", initial.state(), initial.variance());
+  std::cout << MP_UNITS_STD_FMT::format("Initial: {} {}\n", initial.state(), initial.variance());
   std::cout << MP_UNITS_STD_FMT::format("{:>2} | {:>10} | {:>7} | {:>22} | {:>22}\n", "N", "Measured", "Gain",
                                         "Curr. Estimate", "Next Estimate");
 }

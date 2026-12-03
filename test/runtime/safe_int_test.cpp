@@ -21,6 +21,7 @@
 // SOFTWARE.
 
 #include <catch2/catch_test_macros.hpp>
+#include <mp-units/math.h>
 #include <mp-units/systems/isq/space_and_time.h>
 #include <mp-units/systems/si.h>
 #include <mp-units/systems/yard_pound.h>
@@ -248,6 +249,25 @@ TEST_CASE("safe_int as quantity representation", "[safe_int][quantity]")
   {
     quantity<isq::length[m], safe_int<int>> dist = safe_int{std::numeric_limits<int>::max()} * m;
     REQUIRE_THROWS_AS(dist * 2, std::overflow_error);
+  }
+
+  SECTION("numerical_value_in(unit) overflow throws")
+  {
+    quantity<isq::length[m], safe_i32> dist = safe_i32{2'200'000} * m;
+    REQUIRE_THROWS_AS(dist.numerical_value_in(um), std::overflow_error);
+    REQUIRE_THROWS_AS(dist.numerical_value_in(um, truncated), std::overflow_error);
+
+    const quantity_point pt{dist};
+    REQUIRE_THROWS_AS(pt.numerical_value_in(um), std::overflow_error);
+    REQUIRE_THROWS_AS(pt.numerical_value_in(um, truncated), std::overflow_error);
+  }
+
+  SECTION("math function overflow throws")
+  {
+    // 3,000,000 km don't fit `int32_t` metres
+    quantity<isq::length[km], safe_i32> dist = safe_i32{3'000'000} * km;
+    REQUIRE_THROWS_AS(floor<si::metre>(dist), std::overflow_error);
+    REQUIRE_THROWS_AS(ceil<si::metre>(dist), std::overflow_error);
   }
 
   SECTION(".in(unit) overflow throws")

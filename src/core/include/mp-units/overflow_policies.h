@@ -559,37 +559,37 @@ namespace detail {
 struct zero_quantity_t {
   // zero + q = q  (additive identity, for nesting-check arithmetic)
   template<Quantity Q>
-  [[nodiscard]] friend constexpr Q operator+(zero_quantity_t, Q q) noexcept
+  [[nodiscard]] friend constexpr Q operator+(zero_quantity_t, Q q)
   {
     return q;
   }
 
   template<Quantity Q>
-  [[nodiscard]] friend constexpr Q operator+(Q q, zero_quantity_t) noexcept
+  [[nodiscard]] friend constexpr Q operator+(Q q, zero_quantity_t)
   {
     return q;
   }
 
   template<Quantity Q>
-  [[nodiscard]] friend constexpr Q operator-(zero_quantity_t, Q q) noexcept
+  [[nodiscard]] friend constexpr Q operator-(zero_quantity_t, Q q)
   {
     return -q;
   }
 
   template<Quantity Q>
-  [[nodiscard]] friend constexpr Q operator-(Q q, zero_quantity_t) noexcept
+  [[nodiscard]] friend constexpr Q operator-(Q q, zero_quantity_t)
   {
     return q;
   }
 
   template<Quantity Q>
-  [[nodiscard]] friend constexpr auto operator==(Q q, zero_quantity_t) noexcept
+  [[nodiscard]] friend constexpr auto operator==(Q q, zero_quantity_t)
   {
     return q == Q::zero();
   }
 
   template<Quantity Q>
-  [[nodiscard]] friend constexpr auto operator<=>(Q q, zero_quantity_t) noexcept
+  [[nodiscard]] friend constexpr auto operator<=>(Q q, zero_quantity_t)
   {
     return q <=> Q::zero();
   }

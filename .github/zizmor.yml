@@ -1,0 +1,11 @@
+rules:
+  # Actions are referenced by tag. Pinning them to commit hashes is a separate decision.
+  unpinned-uses:
+    disable: true
+  # Not yet fixed. Both need a change to the publishing jobs, which can't be tried before they reach `master`.
+  excessive-permissions:
+    ignore:
+      - documentation.yml
+  cache-poisoning:
+    ignore:
+      - documentation.yml

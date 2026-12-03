@@ -105,6 +105,7 @@ template<QuantitySpec auto ToQS, typename FwdQP, QuantityPoint QP = std::remove_
 [[nodiscard]] constexpr QuantityPoint auto quantity_cast(FwdQP&& qp)
 {
   return quantity_point{quantity_cast<ToQS>(std::forward<FwdQP>(qp).quantity_from_origin_is_an_implementation_detail_),
+                        // NOLINTNEXTLINE(bugprone-use-after-move)
                         qp.point_origin};
 }
 

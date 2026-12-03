@@ -20,7 +20,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// NOLINTBEGIN(bugprone-reserved-identifier, cppcoreguidelines-macro-usage)
+// NOLINTBEGIN(bugprone-reserved-identifier, cppcoreguidelines-macro-usage, bugprone-std-namespace-modification)
 #pragma once
 
 #include <mp-units/bits/compiler.h>
@@ -223,4 +223,4 @@ inline constexpr from_range_t from_range{};
 
 #endif
 
-// NOLINTEND(bugprone-reserved-identifier, cppcoreguidelines-macro-usage)
+// NOLINTEND(bugprone-reserved-identifier, cppcoreguidelines-macro-usage, bugprone-std-namespace-modification)

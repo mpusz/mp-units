@@ -370,20 +370,30 @@ def main():
                 ),
                 key=lambda tc: tc.compiler.version,
             )
-            # Guarantee import_std and no_crtp API coverage before random sampling
-            _guarantee_api_coverage(collector, rgen, [latest_clang], freestanding=False)
-            collector.sample_combinations(
-                rgen=rgen,
-                min_samples_per_value=1,
+            # Two fixed configurations, so that findings don't depend on a random seed.
+            # They differ in every option that changes which code is analyzed. Modules,
+            # `import std;` and the choice of a GSL library don't.
+            base = dict(
                 toolchain=latest_clang,
-                # exclude contract backends the toolchain does not support so the
-                # sampler is not asked for unsatisfiable combinations
-                contracts=[
-                    c
-                    for c in ConanOptions.full_matrix()["contracts"]
-                    if c != "std" or latest_clang.feature_support.std_contracts
-                ],
+                cxx_modules=False,
+                import_std=False,
                 freestanding=False,
+            )
+            collector.all_combinations(
+                **base,
+                std=20,
+                std_format=False,
+                no_crtp=False,
+                contracts="gsl-lite",
+                build_type="Debug",
+            )
+            collector.all_combinations(
+                **base,
+                std=26,
+                std_format=True,
+                no_crtp=True,
+                contracts="none",
+                build_type="Release",
             )
         case "all-freestanding":
             collector.all_combinations(

@@ -82,6 +82,7 @@ struct fixed_string_iface {
     CharT txt[N + N2];
     CharT* it = txt;
     for (CharT ch : lhs) *it++ = ch;
+    // NOLINTNEXTLINE(clang-analyzer-security.ArrayBound)
     for (CharT ch : rhs) *it++ = ch;
     return fixed_string_iface::concat<CharT, N + N2>(txt);
   }
@@ -216,6 +217,7 @@ namespace mp_units {
  * @tparam N The size of the string
  */
 template<typename CharT, std::size_t N>
+// NOLINTNEXTLINE(cppcoreguidelines-special-member-functions)
 class basic_fixed_string : public detail::fixed_string_iface {
 public:
   CharT data_[N + 1] = {};  // exposition only

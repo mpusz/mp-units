@@ -132,7 +132,7 @@ struct fmt_arg_ref {
     constexpr value() {}
     constexpr explicit value(int idx) : index(idx) {}
 #if MP_UNITS_USE_FMTLIB
-    constexpr value(std::basic_string_view<Char> n) : name(n) {}
+    constexpr explicit value(std::basic_string_view<Char> n) : name(n) {}
 #endif
   } val{};
 

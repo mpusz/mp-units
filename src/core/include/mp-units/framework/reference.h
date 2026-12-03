@@ -286,10 +286,12 @@ MP_UNITS_EXPORT_END
 
 namespace detail {
 
+// NOLINTBEGIN(readability-redundant-declaration): not redundant for every include order
 [[nodiscard]] consteval Unit auto find_common_unit(Unit auto u);
 
 template<Unit U1, UnitConvertibleTo<U1{}> U2>
 [[nodiscard]] consteval Unit auto find_common_unit(U1 u1, U2 u2);
+// NOLINTEND(readability-redundant-declaration)
 
 // The common reference of a set of references. When every argument is a unit, it is the common
 // unit alone if the common quantity specification is that unit's own, and otherwise keeps the

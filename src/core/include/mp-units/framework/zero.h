@@ -102,6 +102,7 @@ struct zero_t {
   // representation type: `zero` would then reach a function that takes a plain number.
   template<auto R, typename Rep>
     requires requires { representation_values<Rep>::zero(); }
+  // NOLINTNEXTLINE(google-explicit-constructor)
   [[nodiscard]] constexpr explicit(false) operator quantity<R, Rep>() const
   {
     return quantity{representation_values<Rep>::zero(), R};
@@ -109,6 +110,7 @@ struct zero_t {
 
   template<detail::QuantityLike T>
     requires requires { representation_values<typename quantity_like_traits<T>::rep>::zero(); }
+  // NOLINTNEXTLINE(google-explicit-constructor)
   [[nodiscard]] constexpr explicit(quantity_like_traits<T>::explicit_export) operator T() const
   {
     return quantity_like_traits<T>::from_numerical_value(

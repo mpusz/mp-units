@@ -190,7 +190,7 @@ static_assert(mul_mod_via_chunking(9'223'372'036'854'775'807u, 9'223'372'036'854
 // potential, 27.211 386 245 988 V).
 static_assert(find_first_factor(323'945'074'357u) == 531'871u, "Semiprime of two ~5*10^5 primes");
 static_assert(find_first_factor(614'889'782'588'491'410u) == 2u, "Primorial: smallest factor first");
-static_assert(find_first_factor(3'233u * 4'933u) == 53u, "53 * 61 * 4933: smallest prime returned");
+static_assert(find_first_factor(std::uintmax_t{3'233u} * 4'933u) == 53u, "53 * 61 * 4933: smallest prime returned");
 static_assert(find_first_factor(225'653'407'801u) == 225'653'407'801u, "Large prime returns itself");
 static_assert(find_first_factor(334'524'384'739u * 2u) == 2u, "Small factor found by trial division");
 static_assert(find_first_factor(600'851'475'143u) == 71u, "Composite with several mid-size factors");

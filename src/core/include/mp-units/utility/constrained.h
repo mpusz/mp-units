@@ -221,11 +221,12 @@ public:
   using error_policy = ErrorPolicy;
 
   [[nodiscard]] constrained() = default;
-  [[nodiscard]] constexpr explicit(false) constrained(T v) noexcept : value_(v) {}
+  [[nodiscard]] constexpr explicit(false) constrained(T v) : value_(v) {}
 
-  [[nodiscard]] constexpr explicit(false) operator T() const noexcept { return value_; }
+  // NOLINTNEXTLINE(google-explicit-constructor)
+  [[nodiscard]] constexpr explicit(false) operator T() const { return value_; }
 
-  [[nodiscard]] constexpr T value() const noexcept { return value_; }
+  [[nodiscard]] constexpr T value() const { return value_; }
 
   // -- Unary arithmetic --
   [[nodiscard]] friend constexpr auto operator+(const constrained& x)

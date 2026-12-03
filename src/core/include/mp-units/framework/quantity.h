@@ -535,6 +535,7 @@ struct quantity_iface {
   [[nodiscard]] friend constexpr Quantity auto operator/(const quantity<R1, Rep1>& lhs, const quantity<R2, Rep2>& rhs)
   {
     MP_UNITS_PRECONDITION_DEBUG(rhs != mp_units::zero);
+    // NOLINTNEXTLINE(clang-analyzer-core.DivideZero) - a zero divisor violates the precondition above
     return quantity{lhs.numerical_value_ref_in(get_unit(R1)) / rhs.numerical_value_ref_in(get_unit(R2)), R1 / R2};
   }
 
@@ -824,19 +825,19 @@ public:
   using rep = Rep;
 
   // static member functions
-  [[nodiscard]] static constexpr quantity zero() noexcept
+  [[nodiscard]] static constexpr quantity zero()
     requires requires { representation_values<rep>::zero(); }
   {
     return {representation_values<rep>::zero(), reference};
   }
 
-  [[nodiscard]] static constexpr quantity min() noexcept
+  [[nodiscard]] static constexpr quantity min()
     requires requires { representation_values<rep>::min(); }
   {
     return {representation_values<rep>::min(), reference};
   }
 
-  [[nodiscard]] static constexpr quantity max() noexcept
+  [[nodiscard]] static constexpr quantity max()
     requires requires { representation_values<rep>::max(); }
   {
     return {representation_values<rep>::max(), reference};
@@ -847,6 +848,7 @@ public:
 
   template<Reference R2>
     requires(mp_units::utility::equivalent(unit, get_unit(R2{})))
+  // NOLINTNEXTLINE(performance-unnecessary-value-param)
   [[nodiscard]] constexpr quantity(rep val, R2) : numerical_value_is_an_implementation_detail_(std::move(val))
   {
   }
@@ -902,7 +904,7 @@ public:
   // least two arguments, so this never competes with the one-argument constructors above.
   template<typename... Qs>
     requires detail::ComposableFrom<reference, rep, Qs...>
-  [[nodiscard]] constexpr quantity(const Qs&... qs) :
+  [[nodiscard]] constexpr explicit(false) quantity(const Qs&... qs) :
       numerical_value_is_an_implementation_detail_(
         detail::compose_representation<reference, rep>(std::index_sequence_for<Qs...>{}, qs...))
   {
@@ -1083,14 +1085,14 @@ public:
 
   template<UnitOf<quantity_spec> U>
     requires detail::ImplicitScaling<unit, U{}, rep>
-  [[nodiscard]] constexpr RepresentationOf<quantity_spec> auto numerical_value_in(U) const noexcept
+  [[nodiscard]] constexpr RepresentationOf<quantity_spec> auto numerical_value_in(U) const
   {
     return in(U{}).numerical_value_is_an_implementation_detail_;
   }
 
   template<UnitOf<quantity_spec> U, detail::RoundingPolicy Policy>
     requires detail::UnitChangeCastable<unit, U{}, rep> && detail::ValidRoundingPolicyFor<Policy, rep, rep>
-  [[nodiscard]] constexpr RepresentationOf<quantity_spec> auto numerical_value_in(U, Policy policy) const noexcept
+  [[nodiscard]] constexpr RepresentationOf<quantity_spec> auto numerical_value_in(U, Policy policy) const
   {
     return in(U{}, policy).numerical_value_is_an_implementation_detail_;
   }
@@ -1116,7 +1118,7 @@ public:
     requires detail::UnitChangeCastable<unit, U{}, rep>
   [[deprecated(
     "2.6.0: use `numerical_value_in(unit, policy)` with a rounding policy (e.g. `truncated`) "
-    "instead")]] [[nodiscard]] constexpr RepresentationOf<quantity_spec> auto force_numerical_value_in(U) const noexcept
+    "instead")]] [[nodiscard]] constexpr RepresentationOf<quantity_spec> auto force_numerical_value_in(U) const
   {
     return numerical_value_in(U{}, truncated);
   }
@@ -1124,7 +1126,7 @@ public:
   // conversion operators
   template<typename V_, std::constructible_from<rep> Value = std::remove_cvref_t<V_>>
     requires detail::ExplicitFromNumber<reference>
-  [[nodiscard]] explicit constexpr operator V_() const& noexcept
+  [[nodiscard]] explicit constexpr operator V_() const&
   {
     return numerical_value_is_an_implementation_detail_;
   }

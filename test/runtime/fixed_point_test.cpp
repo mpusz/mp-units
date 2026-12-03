@@ -91,11 +91,13 @@ auto combine_bits(Hi hi, Lo lo)
 }
 
 template<std::integral T, typename V>
+// NOLINTNEXTLINE(cppcoreguidelines-missing-std-forward)
 void check(double_width_int<T> value, V&& visitor)
 {
   using DT = double_width_int_for_t<T>;
-  auto as_standard_int = static_cast<DT>(value);
-  auto expected = visitor(as_standard_int);
+  // computed unsigned: `double_width_int` wraps, and a signed `DT` would overflow
+  const auto as_unsigned_int = static_cast<std::make_unsigned_t<DT>>(static_cast<DT>(value));
+  auto expected = static_cast<DT>(visitor(as_unsigned_int));
   auto actual = visitor(value);
   auto actual_as_standard = static_cast<DT>(actual);
   REQUIRE(actual_as_standard == expected);

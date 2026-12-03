@@ -72,7 +72,7 @@ template<ReferenceOf<isq::angular_measure> auto R, typename Rep>
     q.numerical_value_in(radian, truncated);
     requires requires { sin(v); } || requires { std::sin(v); };
   }
-[[nodiscard]] inline QuantityOf<dimensionless> auto sin(const quantity<R, Rep>& q) noexcept
+[[nodiscard]] inline QuantityOf<dimensionless> auto sin(const quantity<R, Rep>& q)
 {
   using std::sin;
   if constexpr (!treat_as_floating_point<Rep>) {
@@ -112,7 +112,7 @@ template<ReferenceOf<isq::angular_measure> auto R, typename Rep>
     q.numerical_value_in(radian, truncated);
     requires requires { cos(v); } || requires { std::cos(v); };
   }
-[[nodiscard]] inline QuantityOf<dimensionless> auto cos(const quantity<R, Rep>& q) noexcept
+[[nodiscard]] inline QuantityOf<dimensionless> auto cos(const quantity<R, Rep>& q)
 {
   using std::cos;
   if constexpr (!treat_as_floating_point<Rep>) {
@@ -151,7 +151,7 @@ template<ReferenceOf<isq::angular_measure> auto R, typename Rep>
     q.numerical_value_in(radian, truncated);
     requires requires { tan(v); } || requires { std::tan(v); };
   }
-[[nodiscard]] inline QuantityOf<dimensionless> auto tan(const quantity<R, Rep>& q) noexcept
+[[nodiscard]] inline QuantityOf<dimensionless> auto tan(const quantity<R, Rep>& q)
 {
   using std::tan;
   if constexpr (!treat_as_floating_point<Rep>) {
@@ -187,7 +187,7 @@ template<ReferenceOf<isq::angular_measure> auto R, typename Rep>
  */
 template<ReferenceOf<dimensionless> auto R, typename Rep>
   requires requires(Rep v) { asin(v); } || requires(Rep v) { std::asin(v); }
-[[nodiscard]] inline QuantityOf<isq::angular_measure> auto asin(const quantity<R, Rep>& q) noexcept
+[[nodiscard]] inline QuantityOf<isq::angular_measure> auto asin(const quantity<R, Rep>& q)
 {
   using std::asin;
   if constexpr (!treat_as_floating_point<Rep>) {
@@ -223,7 +223,7 @@ template<ReferenceOf<dimensionless> auto R, typename Rep>
  */
 template<ReferenceOf<dimensionless> auto R, typename Rep>
   requires requires(Rep v) { acos(v); } || requires(Rep v) { std::acos(v); }
-[[nodiscard]] inline QuantityOf<isq::angular_measure> auto acos(const quantity<R, Rep>& q) noexcept
+[[nodiscard]] inline QuantityOf<isq::angular_measure> auto acos(const quantity<R, Rep>& q)
 {
   using std::acos;
   if constexpr (!treat_as_floating_point<Rep>) {
@@ -259,7 +259,7 @@ template<ReferenceOf<dimensionless> auto R, typename Rep>
  */
 template<ReferenceOf<dimensionless> auto R, typename Rep>
   requires requires(Rep v) { atan(v); } || requires(Rep v) { std::atan(v); }
-[[nodiscard]] inline QuantityOf<isq::angular_measure> auto atan(const quantity<R, Rep>& q) noexcept
+[[nodiscard]] inline QuantityOf<isq::angular_measure> auto atan(const quantity<R, Rep>& q)
 {
   using std::atan;
   if constexpr (!treat_as_floating_point<Rep>) {
@@ -301,7 +301,7 @@ template<auto R1, typename Rep1, auto R2, typename Rep2>
     requires requires { atan2(v1, v2); } || requires { std::atan2(v1, v2); };
   }
 [[nodiscard]] inline QuantityOf<isq::angular_measure> auto atan2(const quantity<R1, Rep1>& y,
-                                                                 const quantity<R2, Rep2>& x) noexcept
+                                                                 const quantity<R2, Rep2>& x)
 {
   constexpr auto ref = std::common_type_t<quantity<R1, Rep1>, quantity<R2, Rep2>>::reference;
   constexpr auto unit = get_unit(ref);

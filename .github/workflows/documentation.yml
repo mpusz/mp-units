@@ -322,12 +322,12 @@ jobs:
           if [ "${{ job.status }}" = "success" ]; then
             echo "✅ **Documentation successfully built and deployed**" >> $GITHUB_STEP_SUMMARY
             echo "" >> $GITHUB_STEP_SUMMARY
-            if [[ "${{ github.event.ref }}" == refs/tags/v* ]]; then
+            if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
               echo "🏷️ **Release Documentation**: Published version-specific docs" >> $GITHUB_STEP_SUMMARY
               echo "📅 **Version**: \`$(conan inspect . | sed -n -r 's/version: ([0-9]+.[0-9]+).[0-9]+/\1/p')\`" >> $GITHUB_STEP_SUMMARY
             else
               echo "🚀 **Development Documentation**: Published to 'latest'" >> $GITHUB_STEP_SUMMARY
-              echo "🔗 **Branch**: \`${{ github.ref_name }}\`" >> $GITHUB_STEP_SUMMARY
+              echo "🔗 **Branch**: \`${GITHUB_REF_NAME}\`" >> $GITHUB_STEP_SUMMARY
             fi
             echo "" >> $GITHUB_STEP_SUMMARY
             echo "🌐 **Live Documentation**: https://mpusz.github.io/units/" >> $GITHUB_STEP_SUMMARY

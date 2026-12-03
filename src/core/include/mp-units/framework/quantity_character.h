@@ -35,6 +35,10 @@ import std;
 #include <compare>
 #include <concepts>
 #include <cstdint>
+#include <cstdlib>
+#if MP_UNITS_HOSTED
+#include <stdexcept>
+#endif
 #endif  // MP_UNITS_IMPORT_STD
 #endif  // MP_UNITS_IN_MODULE_INTERFACE
 
@@ -278,11 +282,11 @@ MP_UNITS_EXPORT struct quantity_character {
       order(tensor_order), field(numeric_field)
   {
   }
-  consteval quantity_character(quantity_tensor_order tensor_order) : order(tensor_order) {}
-  consteval quantity_character(quantity_field numeric_field) : field(numeric_field) {}
+  consteval explicit(false) quantity_character(quantity_tensor_order tensor_order) : order(tensor_order) {}
+  consteval explicit(false) quantity_character(quantity_field numeric_field) : field(numeric_field) {}
   MP_UNITS_DIAGNOSTIC_PUSH
   MP_UNITS_DIAGNOSTIC_IGNORE_DEPRECATED
-  consteval quantity_character(quantity_character_legacy legacy)
+  consteval explicit(false) quantity_character(quantity_character_legacy legacy)
   {
     switch (legacy) {
       case real_scalar:
@@ -372,9 +376,13 @@ template<character_mask Mask>
   // Only has to make the evaluation non-constant, so that the initializer of the `constexpr` member
   // is ill-formed. `MP_UNITS_THROW` because a core header also has to build with exceptions disabled.
   if constexpr (!is_definite(Mask.order) || !is_definite(Mask.field))
+#if MP_UNITS_HOSTED
     MP_UNITS_THROW(
-      "a quantity kind admits every character, so it has none to report; ask "
-      "QuantityOf<Q, quantity_tensor_order::vector> or another character instead");
+      std::logic_error("a quantity kind admits every character, so it has none to report; ask "
+                       "QuantityOf<Q, quantity_tensor_order::vector> or another character instead"));
+#else
+    std::abort();  // a quantity kind admits every character, so it has none to report
+#endif
   else
     return quantity_character{highest_order(Mask.order), highest_field(Mask.field)};
 }
