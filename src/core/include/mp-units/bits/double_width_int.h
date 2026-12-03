@@ -44,6 +44,8 @@ namespace mp_units::detail {
 // instantiated on (u)int64_t; the operator set is therefore comprehensive enough for it to
 // stand in for a real 128-bit integer.  See issue #795 for the original report from the
 // MSVC team about missing operators.
+// The high half is computed in `Tl`, so a result that doesn't fit in `width` bits wraps instead
+// of overflowing a signed type.
 template<std::integral T>
 struct double_width_int {
   static constexpr bool is_signed = std::is_signed_v<T>;
@@ -152,7 +154,8 @@ struct double_width_int {
     auto lo_prod = double_width_int<RT>::wide_product_of(rhs, lhs.lo_);
     // Normal C++ rules; with respect to signedness, the wider type always wins.
     using ret_t = double_width_int<Th>;
-    return ret_t{static_cast<Th>(lo_prod.hi_) + lhs.hi_ * static_cast<Th>(rhs), lo_prod.lo_};
+    const Tl hi = static_cast<Tl>(lo_prod.hi_) + static_cast<Tl>(lhs.hi_) * static_cast<Tl>(rhs);
+    return ret_t{static_cast<Th>(hi), lo_prod.lo_};
   }
 
   template<std::integral Lhs>
@@ -259,7 +262,7 @@ struct double_width_int {
     requires(std::numeric_limits<Rhs>::digits <= base_width)
   [[nodiscard]] friend constexpr double_width_int operator+(const double_width_int& lhs, Rhs rhs)
   {
-    Th rhi = lhs.hi_;
+    Tl rhi = static_cast<Tl>(lhs.hi_);
     Tl rlo = lhs.lo_;
     if constexpr (std::is_signed_v<Rhs>) {
       // sign extension; no matter if lhs is signed, negative rhs sign extend
@@ -270,7 +273,7 @@ struct double_width_int {
       // carry bit
       ++rhi;
     }
-    return {rhi, rlo};
+    return {static_cast<Th>(rhi), rlo};
   }
 
   template<std::integral Lhs>
@@ -282,16 +285,16 @@ struct double_width_int {
   [[nodiscard]] friend constexpr double_width_int operator+(const double_width_int& lhs, const double_width_int& rhs)
   {
     const Tl rlo = lhs.lo_ + rhs.lo_;
-    Th rhi = lhs.hi_ + rhs.hi_;
+    Tl rhi = static_cast<Tl>(lhs.hi_) + static_cast<Tl>(rhs.hi_);
     if (rlo < lhs.lo_) ++rhi;  // carry
-    return {rhi, rlo};
+    return {static_cast<Th>(rhi), rlo};
   }
 
   template<std::integral Rhs>
     requires(std::numeric_limits<Rhs>::digits <= base_width)
   [[nodiscard]] friend constexpr double_width_int operator-(const double_width_int& lhs, Rhs rhs)
   {
-    Th rhi = lhs.hi_;
+    Tl rhi = static_cast<Tl>(lhs.hi_);
     Tl rlo = lhs.lo_;
     if constexpr (std::is_signed_v<Rhs>) {
       // sign extension; no matter if lhs is signed, negative rhs sign extend
@@ -302,38 +305,39 @@ struct double_width_int {
       // carry bit
       --rhi;
     }
-    return {rhi, rlo};
+    return {static_cast<Th>(rhi), rlo};
   }
 
   template<std::integral Lhs>
   [[nodiscard]] friend constexpr double_width_int operator-(Lhs lhs, const double_width_int& rhs)
   {
-    Th rhi = 0;
+    Tl rhi = 0;
     Tl rlo = static_cast<Tl>(lhs);
     if constexpr (std::is_signed_v<Lhs>) {
       // sign extension; no matter if rhs is signed, negative lhs sign extend
       if (lhs < 0) --rhi;
     }
-    rhi -= rhs.hi_;
+    rhi -= static_cast<Tl>(rhs.hi_);
     if (rhs.lo_ > rlo) {
       // carry bit
       --rhi;
     }
     rlo -= rhs.lo_;
-    return {rhi, rlo};
+    return {static_cast<Th>(rhi), rlo};
   }
 
   [[nodiscard]] friend constexpr double_width_int operator-(const double_width_int& lhs, const double_width_int& rhs)
   {
     const Tl rlo = lhs.lo_ - rhs.lo_;
-    Th rhi = lhs.hi_ - rhs.hi_;
+    Tl rhi = static_cast<Tl>(lhs.hi_) - static_cast<Tl>(rhs.hi_);
     if (rlo > lhs.lo_) --rhi;  // borrow
-    return {rhi, rlo};
+    return {static_cast<Th>(rhi), rlo};
   }
 
   [[nodiscard]] constexpr double_width_int operator-() const
   {
-    return {(lo_ > 0 ? static_cast<Th>(-1) : Th{0}) - hi_, Tl{0} - lo_};
+    const Tl hi = (lo_ > 0 ? static_cast<Tl>(-1) : Tl{0}) - static_cast<Tl>(hi_);
+    return {static_cast<Th>(hi), Tl{0} - lo_};
   }
 
   [[nodiscard]] constexpr double_width_int operator>>(unsigned n) const
@@ -349,7 +353,8 @@ struct double_width_int {
     if (n >= base_width) {
       return {static_cast<Th>(lo_ << (n - base_width)), 0};
     }
-    return {(hi_ << n) + static_cast<Th>(lo_ >> (base_width - n)), lo_ << n};
+    const Tl hi = (static_cast<Tl>(hi_) << n) + (lo_ >> (base_width - n));
+    return {static_cast<Th>(hi), lo_ << n};
   }
 
   // Bitwise operators (treat the value as a 2*base_width bit pattern).
