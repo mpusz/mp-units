@@ -71,7 +71,7 @@ QUANTITY_SPEC(position_vector, displacement);
 QUANTITY_SPEC(radius_of_curvature, radius);
 QUANTITY_SPEC(curvature, inverse(radius_of_curvature));
 QUANTITY_SPEC(volume, pow<3>(length));
-QUANTITY_SPEC(rotational_displacement, angular_measure, path_length / radius, possibly_negative);
+QUANTITY_SPEC(rotational_displacement, angular_measure, path_length / radius);
 inline constexpr auto angular_displacement = rotational_displacement;
 QUANTITY_SPEC(phase_angle, angular_measure);
 QUANTITY_SPEC(speed, length / time);                      // differs from ISO 80000
@@ -92,15 +92,15 @@ inline constexpr auto angular_wavenumber = angular_repetency;
 // ISO 80000-3 defines the wave vector twice (item 3-21 roots it in repetency, item 3-22 in angular
 // repetency). ISO 80000-12 item 12-9.1 and the relation k = p/ħ side with 3-22, so we root it there.
 QUANTITY_SPEC(wave_vector, angular_repetency, quantity_tensor_order::vector);
-QUANTITY_SPEC(phase_speed, speed, angular_frequency / angular_repetency);
-QUANTITY_SPEC(group_speed, speed, angular_frequency / angular_repetency,
-              possibly_negative);  // ISO: dω/dk, negative in backward-wave media
+QUANTITY_SPEC(phase_speed, speed, angular_frequency / angular_repetency, non_negative);
+QUANTITY_SPEC(group_speed, speed,
+              angular_frequency / angular_repetency);  // ISO: dω/dk, negative in backward-wave media
 QUANTITY_SPEC(damping_coefficient, inverse(time_constant),
               possibly_negative);  // negative for self-excited oscillations
 QUANTITY_SPEC(logarithmic_decrement, dimensionless, damping_coefficient* period_duration);
 // γ = α + iβ (3-26.3), with α the attenuation and β the phase coefficient of a plane wave
 QUANTITY_SPEC(propagation_coefficient, inverse(length), quantity_field::complex);
-QUANTITY_SPEC(attenuation, propagation_coefficient, inverse(distance), quantity_field::real);
+QUANTITY_SPEC(attenuation, propagation_coefficient, inverse(distance), quantity_field::real, non_negative);
 inline constexpr auto extinction = attenuation;
 QUANTITY_SPEC(phase_coefficient, propagation_coefficient, phase_angle / path_length, quantity_field::real);
 

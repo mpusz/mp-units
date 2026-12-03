@@ -131,6 +131,16 @@ static_assert(!is_non_negative(isq::energy));
 static_assert(!is_non_negative(isq::damping_coefficient));
 static_assert(!is_non_negative(isq::logarithmic_decrement));
 
+// with a parent and an equation, a quantity is non-negative only when both are, unless it states
+// its sign: either one may admit a negative value
+QUANTITY_SPEC(climb_rate, isq::speed, isq::altitude / isq::duration);
+static_assert(!is_non_negative(climb_rate));         // a signed equation under a non-negative parent
+static_assert(!is_non_negative(natural::momentum));  // `mass * velocity` under `energy`
+QUANTITY_SPEC(stored_energy, isq::mechanical_energy, isq::mass* pow<2>(isq::speed));
+QUANTITY_SPEC(stored_energy_magnitude, isq::mechanical_energy, isq::mass* pow<2>(isq::speed), non_negative);
+static_assert(!is_non_negative(stored_energy));
+static_assert(is_non_negative(stored_energy_magnitude));
+
 // other systems of quantities agree with the ISQ on the sign of the same quantity
 static_assert(is_non_negative(hep::speed));
 static_assert(is_non_negative(hep::mass));

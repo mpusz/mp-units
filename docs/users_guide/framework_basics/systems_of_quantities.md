@@ -785,24 +785,39 @@ static_assert(is_non_negative(isq::length / isq::duration));
 static_assert(!is_non_negative(isq::energy / isq::amount_of_substance));  // energy may be negative
 ```
 
-A named quantity is non-negative when its defining equation or its parent is. _Mechanical
-energy_ includes _potential energy_, which has no natural zero. With the usual zero at
-infinity, the gravitational potential energy of a satellite is negative, so the definition
-of _mechanical energy_ states `possibly_negative`, as described below. _Kinetic energy_ is
-a _mechanical energy_, but `mass * pow<2>(speed)` can't be negative:
+A named quantity takes its sign from its parent and from its defining equation. When it has
+both, it is non-negative only when both are, as either one may be what makes a value
+negative. A definition that states `non_negative` or `possibly_negative` decides the sign
+itself. _Mechanical energy_ includes _potential energy_, which has no natural zero. With
+the usual zero at infinity, the gravitational potential energy of a satellite is negative.
+_Mechanical energy_ needs no tag for that, as its parent, _mechanical work_, is signed.
+_Kinetic energy_ is a _mechanical energy_, but `mass * pow<2>(speed)` can't be negative. A
+non-negative equation doesn't override a signed parent, so its definition states
+`non_negative`:
 
 ```cpp
 // snippet-template: isq_excerpt
 QUANTITY_SPEC(area, pow<2>(length));
 QUANTITY_SPEC(volume, pow<3>(length));
-QUANTITY_SPEC(mechanical_energy, mechanical_work, mass * pow<2>(length) / pow<2>(time),
-              possibly_negative);
-QUANTITY_SPEC(kinetic_energy, mechanical_energy, mass * pow<2>(speed));
+QUANTITY_SPEC(mechanical_energy, mechanical_work, mass * pow<2>(length) / pow<2>(time));
+QUANTITY_SPEC(kinetic_energy, mechanical_energy, mass * pow<2>(speed), non_negative);
 
 static_assert(is_non_negative(area));
 static_assert(is_non_negative(volume));
+static_assert(!is_non_negative(mechanical_work));
 static_assert(!is_non_negative(mechanical_energy));
 static_assert(is_non_negative(kinetic_energy));
+```
+
+It works in the other direction too. A rate of climb is a _speed_, which is non-negative,
+but its equation, `altitude / duration`, is signed, as an aircraft also descends:
+
+```cpp
+// snippet-template: isq_excerpt
+QUANTITY_SPEC(rate_of_climb, speed, altitude / duration);
+
+static_assert(is_non_negative(speed));
+static_assert(!is_non_negative(rate_of_climb));
 ```
 
 A product with a signed factor is signed too. `electric_charge` is defined as

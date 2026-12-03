@@ -137,7 +137,7 @@ QUANTITY_SPEC(Neel_temperature, critical_thermodynamic_temperature);            
 QUANTITY_SPEC(superconduction_transition_temperature, critical_thermodynamic_temperature);  // 12-35.3
 QUANTITY_SPEC(critical_magnetic_flux_density, magnetic_flux_density, quantity_tensor_order::scalar);
 QUANTITY_SPEC(thermodynamic_critical_magnetic_flux_density, critical_magnetic_flux_density,
-              pow<1, 2>(magnetic_constant* Gibbs_energy / volume));                   // 12-36.1
+              pow<1, 2>(magnetic_constant* Gibbs_energy / volume), non_negative);     // 12-36.1
 QUANTITY_SPEC(lower_critical_magnetic_flux_density, critical_magnetic_flux_density);  // 12-36.2
 QUANTITY_SPEC(upper_critical_magnetic_flux_density, critical_magnetic_flux_density);  // 12-36.3
 QUANTITY_SPEC(superconductor_energy_gap, gap_energy);                                 // 12-37

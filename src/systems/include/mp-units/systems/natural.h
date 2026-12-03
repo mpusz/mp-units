@@ -76,14 +76,14 @@ QUANTITY_SPEC(energy_squared, pow<2>(energy));
 // speed: β = v/c, a plain ratio (not a kind) and the root of the velocity hierarchy
 // velocity: directional speed
 // angular_measure: θ = arc/radius; separate kind — angles are not speeds
-QUANTITY_SPEC(speed,           dimensionless,  length / duration);            // v = l/t, a plain ratio (beta)
+QUANTITY_SPEC(speed,           dimensionless,  length / duration, non_negative);            // v = l/t, a plain ratio (beta)
 QUANTITY_SPEC(velocity,        speed,          possibly_negative);
 QUANTITY_SPEC(angular_measure, dimensionless, subkind);
 
 // Derived quantities with explicit quantity equations
 QUANTITY_SPEC(momentum,     energy,         mass * velocity);                         // p = mv
 QUANTITY_SPEC(acceleration, energy,         velocity / duration);                     // a = dv/dt
-QUANTITY_SPEC(force,        energy_squared, mass * acceleration, possibly_negative);  // F = ma
+QUANTITY_SPEC(force,        energy_squared, mass * acceleration);  // F = ma
 
 // units
 inline constexpr struct electronvolt final : named_unit<"eV", kind_of<energy>> {} electronvolt;

@@ -69,7 +69,7 @@ QUANTITY_SPEC(strain, dimensionless, quantity_tensor_order::tensor);
 QUANTITY_SPEC(relative_linear_strain, length / length, possibly_negative);
 QUANTITY_SPEC(shear_strain, dimensionless, displacement / thickness, quantity_tensor_order::scalar);
 QUANTITY_SPEC(relative_volume_strain, volume / volume, possibly_negative);
-QUANTITY_SPEC(Poisson_number, dimensionless, width / length, possibly_negative);
+QUANTITY_SPEC(Poisson_number, dimensionless, width / length);
 QUANTITY_SPEC(modulus_of_elasticity, normal_stress, normal_stress / relative_linear_strain);
 inline constexpr auto Young_modulus = modulus_of_elasticity;
 QUANTITY_SPEC(modulus_of_rigidity, shear_stress, shear_stress / shear_strain);
@@ -98,10 +98,9 @@ QUANTITY_SPEC(surface_tension, force / length,
 QUANTITY_SPEC(mechanical_power, power, force* velocity, quantity_tensor_order::scalar);
 QUANTITY_SPEC(mechanical_work, energy, force* displacement, quantity_tensor_order::scalar);
 inline constexpr auto work = mechanical_work;
-QUANTITY_SPEC(mechanical_energy, mechanical_work, mass* pow<2>(length) / pow<2>(time),
-              possibly_negative);                                       // differs from ISO 80000
-QUANTITY_SPEC(potential_energy, mechanical_energy);                     // differs from ISO 80000
-QUANTITY_SPEC(kinetic_energy, mechanical_energy, mass* pow<2>(speed));  // differs from ISO 80000
+QUANTITY_SPEC(mechanical_energy, mechanical_work, mass* pow<2>(length) / pow<2>(time));  // differs from ISO 80000
+QUANTITY_SPEC(potential_energy, mechanical_energy);                                      // differs from ISO 80000
+QUANTITY_SPEC(kinetic_energy, mechanical_energy, mass* pow<2>(speed), non_negative);     // differs from ISO 80000
 QUANTITY_SPEC(mechanical_efficiency, mechanical_power / mechanical_power, non_negative);
 QUANTITY_SPEC(mass_flow, mass_density* velocity);  // vector
 QUANTITY_SPEC(mass_flow_rate, mass_flow* area, quantity_tensor_order::scalar);

@@ -39,13 +39,13 @@ namespace mp_units::isq {
 
 QUANTITY_SPEC(speed_of_light_in_a_medium, speed);
 // c0 / c of a phase speed, so non-negative. A negative index is a sign convention outside ISO 80000-7.
-QUANTITY_SPEC(refractive_index, dimensionless, speed_of_light_in_vacuum / speed_of_light_in_a_medium);
+QUANTITY_SPEC(refractive_index, dimensionless, speed_of_light_in_vacuum / speed_of_light_in_a_medium, non_negative);
 QUANTITY_SPEC(radiant_energy, energy, non_negative);
 QUANTITY_SPEC(spectral_radiant_energy, radiant_energy / wavelength);
 QUANTITY_SPEC(radiant_energy_density, energy_density, radiant_energy / volume);
 QUANTITY_SPEC(spectral_radiant_energy_density_in_terms_of_wavelength, radiant_energy_density / wavelength);
 QUANTITY_SPEC(spectral_radiant_energy_density_in_terms_of_wavenumber, radiant_energy_density / wavenumber);
-QUANTITY_SPEC(radiant_flux, power, radiant_energy / time);
+QUANTITY_SPEC(radiant_flux, power, radiant_energy / time, non_negative);
 inline constexpr auto radiant_power = radiant_flux;
 QUANTITY_SPEC(spectral_radiant_flux, radiant_flux / wavelength);
 inline constexpr auto spectral_radiant_power = spectral_radiant_flux;

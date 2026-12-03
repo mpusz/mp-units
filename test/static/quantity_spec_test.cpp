@@ -1564,18 +1564,18 @@ static_assert(!is_non_negative(kind_of<solid_angular_measure>));
 // spec-2 expressions derived from non_negative quantities are NOT non_negative without explicit tag
 static_assert(is_non_negative(solid_angular_measure_rate));  // solid_angular_measure / time
 
-// energy chain: non_negative propagates down through the named-child hierarchy
+// energy chain: a child with an equation is non-negative only when its parent and its equation are
 static_assert(is_non_negative(energy));
-// mechanical_work: real_scalar named child of energy → inherits
-static_assert(is_non_negative(mechanical_work));
-// mechanical_energy: real_scalar named child of mechanical_work → inherits
-static_assert(is_non_negative(mechanical_energy));
-// potential_energy: named child (no equation) of mechanical_energy → inherits
-static_assert(is_non_negative(potential_energy));
-// kinetic_energy and both GPE siblings: named children of non_negative parent → inherit
-static_assert(is_non_negative(kinetic_energy));
-static_assert(is_non_negative(gravitational_potential_energy));
-static_assert(is_non_negative(newtonian_gravitational_potential_energy));
+// mechanical_work: `force * displacement` is signed, so the child is signed under a non-negative parent
+static_assert(!is_non_negative(mechanical_work));
+// mechanical_energy: a non-negative equation doesn't override a signed parent
+static_assert(!is_non_negative(mechanical_energy));
+// potential_energy: named child (no equation) of mechanical_energy → inherits the sign
+static_assert(!is_non_negative(potential_energy));
+// kinetic_energy and both GPE siblings: children of a signed parent stay signed without a tag
+static_assert(!is_non_negative(kinetic_energy));
+static_assert(!is_non_negative(gravitational_potential_energy));
+static_assert(!is_non_negative(newtonian_gravitational_potential_energy));
 
 // force is a spec-2 expression without an explicit non_negative tag → NOT non_negative,
 // so weight (named child of force) is also NOT non_negative

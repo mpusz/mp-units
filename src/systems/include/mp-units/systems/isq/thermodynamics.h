@@ -41,8 +41,7 @@ namespace mp_units::isq {
 // QUANTITY_SPEC(Celsius_temperature, thermodynamic_temperature);
 QUANTITY_SPEC(linear_expansion_coefficient, inverse(length) * (length / thermodynamic_temperature), possibly_negative);
 QUANTITY_SPEC(cubic_expansion_coefficient, inverse(volume) * (volume / thermodynamic_temperature), possibly_negative);
-QUANTITY_SPEC(relative_pressure_coefficient, inverse(pressure) * (pressure / thermodynamic_temperature),
-              possibly_negative);
+QUANTITY_SPEC(relative_pressure_coefficient, inverse(pressure) * (pressure / thermodynamic_temperature));
 QUANTITY_SPEC(pressure_coefficient, pressure / thermodynamic_temperature);
 QUANTITY_SPEC(isothermal_compressibility, compressibility,
               inverse(volume) * (volume / pressure));  // TODO how to handle "negative" part
@@ -69,7 +68,7 @@ QUANTITY_SPEC(specific_heat_capacity_at_constant_volume, specific_heat_capacity)
 QUANTITY_SPEC(specific_heat_capacity_at_saturated_vapour_pressure, specific_heat_capacity);
 QUANTITY_SPEC(thermal_diffusivity, thermal_conductivity / (mass_density * specific_heat_capacity_at_constant_pressure));
 QUANTITY_SPEC(ratio_of_specific_heat_capacities, dimensionless,
-              specific_heat_capacity_at_constant_pressure / specific_heat_capacity_at_constant_volume);
+              specific_heat_capacity_at_constant_pressure / specific_heat_capacity_at_constant_volume, non_negative);
 QUANTITY_SPEC(isentropic_exponent,
               volume / pressure * (pressure / volume));  // TODO how to handle "negative" part
 inline constexpr auto isentropic_expansion_factor = isentropic_exponent;
@@ -81,7 +80,7 @@ QUANTITY_SPEC(Helmholtz_energy, internal_energy);
 inline constexpr auto Helmholtz_function = Helmholtz_energy;
 QUANTITY_SPEC(Gibbs_energy, enthalpy);
 inline constexpr auto Gibbs_function = Gibbs_energy;
-QUANTITY_SPEC(specific_energy, energy / mass, non_negative);
+QUANTITY_SPEC(specific_energy, energy / mass);
 QUANTITY_SPEC(specific_internal_energy, specific_energy, internal_energy / mass);
 inline constexpr auto specific_thermodynamic_energy = specific_internal_energy;
 QUANTITY_SPEC(specific_enthalpy, specific_internal_energy, enthalpy / mass);

@@ -96,7 +96,7 @@ QUANTITY_SPEC(magnetic_dipole_moment, magnetic_constant* magnetic_moment);      
 QUANTITY_SPEC(coercivity, magnetic_field_strength, quantity_tensor_order::scalar);
 inline constexpr auto coercive_field_strength = coercivity;
 QUANTITY_SPEC(electromagnetic_energy_density, energy_density, electric_field_strength* electric_flux_density,
-              quantity_tensor_order::scalar);
+              quantity_tensor_order::scalar, non_negative);
 QUANTITY_SPEC(Poynting_vector, electric_field_strength* magnetic_field_strength);  // vector
 QUANTITY_SPEC(source_voltage, voltage);
 inline constexpr auto source_tension = source_voltage;
@@ -112,7 +112,7 @@ QUANTITY_SPEC(inductance, total_magnetic_flux / electric_current);
 inline constexpr auto self_inductance = inductance;
 QUANTITY_SPEC(mutual_inductance, inductance, total_magnetic_flux / electric_current);
 QUANTITY_SPEC(coupling_factor, dimensionless, mutual_inductance / pow<1, 2>(pow<2>(self_inductance)), non_negative);
-QUANTITY_SPEC(leakage_factor, dimensionless, pow<2>(coupling_factor));
+QUANTITY_SPEC(leakage_factor, dimensionless, pow<2>(coupling_factor), non_negative);
 QUANTITY_SPEC(conductivity, electric_current_density / electric_field_strength, quantity_tensor_order::scalar);
 QUANTITY_SPEC(resistivity, inverse(conductivity));
 QUANTITY_SPEC(electromagnetism_power, power, voltage* electric_current);  // different name than in ISQ

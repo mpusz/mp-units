@@ -65,7 +65,7 @@ QUANTITY_SPEC(modulation_rate, inverse(duration));
 inline constexpr auto line_digit_rate = modulation_rate;
 QUANTITY_SPEC(quantizing_distortion_power, power, non_negative);
 QUANTITY_SPEC(carrier_power, power, non_negative);
-QUANTITY_SPEC(signal_energy_per_binary_digit, energy, carrier_power* period_of_binary_digits);
+QUANTITY_SPEC(signal_energy_per_binary_digit, energy, carrier_power* period_of_binary_digits, non_negative);
 QUANTITY_SPEC(error_probability, dimensionless, non_negative);
 QUANTITY_SPEC(Hamming_distance, dimensionless, non_negative);
 QUANTITY_SPEC(clock_frequency, frequency);

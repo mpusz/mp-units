@@ -694,9 +694,9 @@ inline constexpr struct subkind {
  *
  * A point measured from the @ref natural_point_origin of such a quantity is checked not to lie
  * below zero. A quantity equation is non-negative when each of its factors is. A quantity of
- * real scalar character is non-negative when its parent or its defining equation is, unless it
- * is defined with @ref possibly_negative. The mark is stated where the factors are signed and
- * the quantity is not:
+ * real scalar character is non-negative when all it is defined from is: its parent, its defining
+ * equation, or both. A definition with this mark or with @ref possibly_negative states the sign
+ * instead. The mark is stated where the factors or the parent are signed and the quantity is not:
  *
  * @code{.cpp}
  * // the charge on a capacitor and the voltage across it have the same sign
@@ -1133,7 +1133,7 @@ struct quantity_spec<Self, QS, Eq, Args...> : detail::quantity_spec_interface<Se
   static constexpr bool _is_non_negative_ =
     mp_units::contains<struct non_negative, Args...>() ||
     (!mp_units::contains<struct possibly_negative, Args...>() && detail::is_real_scalar(_character_) &&
-     (QS._is_non_negative_ || Eq._is_non_negative_));
+     (QS._is_non_negative_ && Eq._is_non_negative_));
 
   [[deprecated("2.6.0: use `get_dimension(qs)` instead")]] static constexpr Dimension auto dimension =
     detail::dimension_of<MP_UNITS_NONCONST_TYPE(QS)>;
