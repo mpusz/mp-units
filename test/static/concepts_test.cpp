@@ -27,6 +27,7 @@
 #include <mp-units/systems/iec.h>
 #include <mp-units/systems/isq.h>
 #include <mp-units/systems/si.h>
+#include <mp-units/utility/representation.h>
 #if MP_UNITS_HOSTED
 #include <mp-units/utility/cartesian_tensor.h>
 #include <mp-units/utility/cartesian_vector.h>
@@ -598,19 +599,12 @@ static_assert(!RepresentationOf<utility::cartesian_tensor<quantity<si::metre>>, 
 // a tensor-character ISQ quantity accepts a second-order tensor representation
 static_assert(Quantity<quantity<isq::stress[si::pascal], utility::cartesian_tensor<double>>>);
 
-// `VectorRepresentation` subsumes `TensorRepresentation` (the latter is defined as the former plus
-// the order-2 case), so a VectorRepresentation-constrained overload is preferred over a
-// TensorRepresentation-constrained one for vector representations, while a genuine tensor matches
-// only the TensorRepresentation overload. This locks the subsumption ordering that a user's overload
-// set would rely on.
-//
-// clang 21 needs 6 to 16 minutes for this namespace depending on -std, clang 20 under a minute.
-// clang 22 and 23 show the same growth on a reduced reproducer. The subsumption check normalizes
-// the three-deep nested disjunctions of the representation concepts, and from clang 21 on the cost
-// grows about twentyfold for every ten atomic constraints (a 71-line reproducer without includes
-// shows it). Nothing in the library ranks overloads by these concepts, so the lock is kept for the
-// other compilers.
-#if !(MP_UNITS_COMP_CLANG >= 21 && MP_UNITS_COMP_CLANG <= 23)
+// The order rule is a refinement chain: `ScalarRepresentation` subsumes `VectorRepresentation`, which
+// subsumes `TensorRepresentation`, so the overload for the lowest order a type fills wins, and a
+// genuine tensor matches only the `TensorRepresentation` overload. This locks the ranking that a
+// user's overload set would rely on, on every compiler. The chain has a normal form of a few atoms, so
+// ranking it stays cheap where clang 21 took minutes to rank nested disjunctions
+// (llvm/llvm-project#248700).
 namespace subsumption_check {
 template<detail::TensorRepresentation>
 consteval int grade()
@@ -631,8 +625,42 @@ static_assert(grade<utility::cartesian_tensor<double>>() == 2);  // only TensorR
 static_assert(grade<utility::cartesian_vector<double>>() == 1);  // VectorRepresentation wins (subsumes Tensor)
 static_assert(grade<double>() == 0);                             // ScalarRepresentation wins (subsumes Vector)
 static_assert(grade<std::complex<double>>() == 0);               // a complex scalar is order 0 too
+
+// The same ranking on the public character concepts, which classify without asking for validity
+template<utility::Tensor T>
+consteval int order_of(T)
+{
+  return 2;
+}
+template<utility::Vector T>
+consteval int order_of(T)
+{
+  return 1;
+}
+template<utility::Scalar T>
+consteval int order_of(T)
+{
+  return 0;
+}
+static_assert(order_of(utility::cartesian_tensor<double>{}) == 2);
+static_assert(order_of(utility::cartesian_vector<double>{}) == 1);
+static_assert(order_of(1.) == 0);
+static_assert(order_of(std::complex<double>{}) == 0);
+
+template<utility::Tensor T>
+consteval int vector_or_tensor(T)
+{
+  return 2;
+}
+template<utility::Vector T>
+consteval int vector_or_tensor(T)
+{
+  return 1;
+}
+static_assert(vector_or_tensor(utility::cartesian_tensor<double>{}) == 2);
+static_assert(vector_or_tensor(utility::cartesian_vector<double>{}) == 1);
+static_assert(vector_or_tensor(1.) == 1);
 }  // namespace subsumption_check
-#endif
 
 // cartesian_vector whose element is a quantity must not be a representation
 static_assert(!RepresentationOf<utility::cartesian_vector<quantity<si::metre>>, quantity_tensor_order::vector>);
@@ -708,6 +736,11 @@ static_assert(!RepresentationOf<utility::cartesian_vector<double>, quantity_fiel
 // stay consistent with `RepresentationOf` above: the field axis (`Real` / `Complex`) is exact and
 // the order axis (`Scalar` / `Vector` / `Tensor`) is rank-ordered (a lower order fills a higher
 // slot), with each `XxxRepresentation` being its character plus representation validity.
+
+// A 128-bit integer has the magnitude of any other integer, also where it is not arithmetic (GCC with
+// -std=c++NN) or `std::abs` is ambiguous for it (libc++)
+static_assert(detail::HasMagnitude<detail::int128_t>);
+static_assert(magnitude(detail::int128_t{-3}) == detail::int128_t{3});
 
 // real scalar -> real field; scalar, and (degenerate) vector and tensor
 static_assert(detail::Real<double> && !detail::Complex<double>);
@@ -947,6 +980,13 @@ static_assert(!detail::UsesIntegerScaling<utility::cartesian_vector<double>>);
 // utility::cartesian_vector<int>: integral element → UsesIntegerScaling
 static_assert(!detail::UsesFloatingPointScaling<utility::cartesian_vector<int>>);
 static_assert(detail::UsesIntegerScaling<utility::cartesian_vector<int>>);
+
+// A reference is not scalable, and the scaling concepts answer that instead of
+// failing to compile, so they can be asked about any type
+static_assert(!detail::UsesFloatingPointScaling<double&>);
+static_assert(!detail::UsesIntegerScaling<int&>);
+static_assert(!detail::UnitMagnitudeScalable<int&>);
+static_assert(!detail::UnitMagnitudeScalable<const double&>);
 
 #endif
 

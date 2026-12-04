@@ -58,6 +58,10 @@ namespace mp_units::utility {
 // scalar kinds, and the tensor order. The algebra primitives, scaling engine, and representation
 // concepts that drive them remain implementation detail.
 
+// The order concepts below (`Scalar`, `Vector`, `Tensor`) are chains of cached per-type slot values rather than nested
+// disjunctions, which clang 21 took more than 25 minutes to rank in a set of three overloads
+// (llvm/llvm-project#248700).
+
 /// A real-field representation type.
 MP_UNITS_EXPORT template<typename T>
 concept Real = ::mp_units::detail::Real<T>;
@@ -75,10 +79,11 @@ MP_UNITS_EXPORT template<typename T>
 concept ComplexScalar = ::mp_units::detail::ComplexScalar<T>;
 
 /// A scalar (real or complex, tensor order 0) - the element type a vector/tensor is built from.
+/// Refines `Vector`.
 MP_UNITS_EXPORT template<typename T>
 concept Scalar = ::mp_units::detail::Scalar<T>;
 
-/// A vector (a scalar, or a magnitude-bearing tensor-order-1 type).
+/// A vector (a scalar, or a magnitude-bearing tensor-order-1 type). Refines `Tensor`.
 MP_UNITS_EXPORT template<typename T>
 concept Vector = ::mp_units::detail::Vector<T>;
 
