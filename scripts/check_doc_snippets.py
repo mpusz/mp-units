@@ -49,8 +49,8 @@ checked sample fails.
 
 The outcome of every compile is kept in ~/.cache with the files it read, and reused
 while none of them changed. A second run over unchanged sources compiles again only a
-sample whose `#include` isn't found. A precompiled header whose checkout is gone, or that
-no run has used for a week, is deleted.
+sample whose `#include` isn't found. Precompiled headers are not kept: a run builds the
+ones worth building in its temporary directory.
 """
 
 import argparse
@@ -871,25 +871,6 @@ def split_preamble(template):
     return "".join(lines[:cut]), "".join(lines[cut:])
 
 
-def fingerprint(files):
-    """The contents of the files a precompiled header was built from.
-
-    GCC doesn't reject a precompiled header when one of them changes. It uses the
-    stale one. Wherever the translation unit includes the changed file again, GCC
-    reads it a second time, because a `#pragma once` file with different contents is
-    a different file to it. So every byte counts, comments included.
-    """
-    digest = hashlib.sha256()
-    for name in sorted(files):
-        path = Path(name)
-        digest.update(
-            name.encode()
-            + b"\0"
-            + (path.read_bytes() if path.exists() else b"<missing>")
-        )
-    return digest.hexdigest()
-
-
 # The tokens that `code_only` has to recognize to tell a comment from the inside of a literal, and
 # the gaps between them. A number is matched whole, so that a digit separator in `1'000` doesn't
 # start a character literal.
@@ -921,8 +902,8 @@ def code_only(text):
     return "\n".join(s for line in lines if (s := line.strip()))
 
 
-def pch_cache():
-    """Where the precompiled headers are kept between runs."""
+def result_cache():
+    """Where the outcomes of the compiles are kept between runs."""
     root = (
         Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache"))
         / "mp-units"
@@ -932,53 +913,34 @@ def pch_cache():
     return root
 
 
-# A precompiled header takes about 300 MB, and every checkout builds its own.
-PCH_MAX_AGE_DAYS = 7
+def remove_kept_pchs(cache_dir):
+    """Deletes the precompiled headers that earlier versions of this script kept.
 
-
-def prune_pch_cache(pch_dir):
-    """Deletes the precompiled headers no run can use any more. Returns how many.
-
-    A header is deleted when the checkout it was built from is gone, or when no run has
-    used it for a week. A run that needs one refreshes its time, so a header that a run
-    is compiling with is never old. Leftovers of interrupted builds are deleted after a
-    day.
+    Those used in the last day stay, as a checkout of an older branch may need them.
     """
-    now, removed = time.time(), 0
-    for deps in pch_dir.glob("pre_*.h.deps"):
-        h = deps.with_suffix("")
-        gch = Path(f"{h}.gch")
+    day_ago = time.time() - 86400
+    for p in cache_dir.glob("pre_*"):
+        gch = cache_dir / f"{p.name.split('.h')[0]}.h.gch"
         try:
-            files = deps.read_text(encoding="utf-8").splitlines()[1:]
-            used = (gch if gch.exists() else deps).stat().st_mtime
-        except OSError:
-            continue
-        # the checkout's own files: every template includes headers from both directories
-        checkout = [
-            f
-            for f in files
-            if "/scripts/snippet_templates/" in f or "/src/core/include/" in f
-        ]
-        gone = checkout and not any(Path(f).exists() for f in checkout)
-        if gone or now - used > PCH_MAX_AGE_DAYS * 86400:
-            for p in (gch, deps, h):
+            if (gch if gch.exists() else p).stat().st_mtime < day_ago:
                 p.unlink(missing_ok=True)
-            removed += 1
-    for p in pch_dir.glob("pre_*"):
-        try:
-            age = now - p.stat().st_mtime
         except OSError:
-            continue
-        unbuilt_stub = (
-            p.suffix == ".h"
-            and not Path(f"{p}.gch").exists()
-            and not Path(f"{p}.deps").exists()
-        )
-        if p.suffix in (".tmp", ".d", ".stub") and age > 86400:
-            p.unlink(missing_ok=True)
-        elif unbuilt_stub and age > PCH_MAX_AGE_DAYS * 86400:
-            p.unlink(missing_ok=True)
-    return removed
+            pass
+
+
+def remove_abandoned_runs(parent):
+    """Deletes the directories of runs that were killed before they could clean up."""
+    day_ago = time.time() - 86400
+    for p in Path(parent).glob("mp-units-snippets-*"):
+        try:
+            if p.stat().st_mtime < day_ago:
+                shutil.rmtree(p, ignore_errors=True)
+        except OSError:
+            pass
+
+
+# A precompiled header costs about as much to build as it saves on this many compiles.
+PCH_MIN_COMPILES = 4
 
 
 class ResultCache:
@@ -1001,12 +963,14 @@ class ResultCache:
 
     SRC = "\0SRC\0"  # stands in for the generated source's path, which differs between runs
     ROOT = "\0ROOT\0"  # stands in for the repository, which differs between checkouts
+    WORK = "\0WORK\0"  # stands in for the run's directory, which differs between runs
     # a precompiled header's stub, whose name holds a hash of this checkout's paths
     PCH_NAME = re.compile(r"\bpre_(\w+?)_[0-9a-f]{16}\.h\b")
     MAX_AGE_DAYS = 30
     MAX_VARIANTS = 8  # the outcomes kept for one entry, the latest first
 
-    def __init__(self, root, cxx):
+    def __init__(self, root, work, cxx):
+        self.work = work
         self.root = root / "results"
         self.root.mkdir(exist_ok=True)
         stale = time.time() - self.MAX_AGE_DAYS * 86400
@@ -1022,10 +986,10 @@ class ResultCache:
         self.lock = threading.Lock()  # for the counts, updated from every worker
 
     def portable(self, text):
-        return text.replace(str(ROOT), self.ROOT)
+        return text.replace(str(self.work), self.WORK).replace(str(ROOT), self.ROOT)
 
     def local(self, text):
-        return text.replace(self.ROOT, str(ROOT))
+        return text.replace(self.WORK, str(self.work)).replace(self.ROOT, str(ROOT))
 
     def digest(self, name):
         """One file's contents, read once per run. `name` is a portable path.
@@ -1112,14 +1076,17 @@ class ResultCache:
                 .split()
             ) - {str(src)}
             depfile.unlink()
-            if pch:
+            # absent while the header is not precompiled, and the depfile is complete then
+            if pch and Path(f"{pch}.deps").exists():
                 deps.update(
-                    Path(f"{pch}.deps").read_text(encoding="utf-8").splitlines()[1:]
+                    Path(f"{pch}.deps").read_text(encoding="utf-8").splitlines()
                 )
             # The precompiled header's own record lists its stub, whose name differs between
             # checkouts. Its contents are in the key already, so nothing in the cache counts.
-            cached = f"{self.root.parent}{os.sep}"
-            deps = sorted({self.portable(d) for d in deps if not d.startswith(cached)})
+            generated = f"{self.work}{os.sep}"
+            deps = sorted(
+                {self.portable(d) for d in deps if not d.startswith(generated)}
+            )
             new = {
                 "returncode": r.returncode,
                 "stderr": self.portable(r.stderr.replace(str(src), self.SRC)),
@@ -1178,54 +1145,38 @@ def build(args, work, selected):
         (tpl, s.std) for s in roots if not s.template for tpl in ("si", "isq")
     }
     wanted = {(tpl, std) for tpl, std in wanted if tpl in templates}
-    pch_dir = pch_cache() if not args.no_cache else work
-    if not args.no_cache and (pruned := prune_pch_cache(pch_dir)):
-        print(f"pruned {pruned} unused precompiled headers", flush=True)
+    if not args.no_cache:
+        remove_kept_pchs(result_cache())
     preamble, stubs = {}, {}
-
-    def write_stub(h):
-        if h.exists():
-            os.utime(h)  # in use, so pruning leaves it alone
-        else:
-            partial = pch_dir / f"{h.name}.{os.getpid()}.stub"
-            partial.write_text(stubs[h], encoding="utf-8")
-            os.replace(partial, h)
 
     for name, std in wanted:
         precompiled, rest = split_preamble(templates[name])
         key = hashlib.sha256(
             "\0".join([*flags(std), precompiled]).encode()
         ).hexdigest()[:16]
-        h = pch_dir / f"pre_{name}{std}_{key}.h"
+        h = work / f"pre_{name}{std}_{key}.h"
         preamble[name, std] = (f'#include "{h.name}"', rest, h)
         stubs[h] = precompiled
-        write_stub(h)
+        h.write_text(precompiled, encoding="utf-8")
+        # one left in a reused --workdir would be used even though the headers changed
+        Path(f"{h}.gch").unlink(missing_ok=True)
+        Path(f"{h}.deps").unlink(missing_ok=True)
 
-    # A precompiled header is built only when a compile that uses it isn't in the cache,
-    # so a run whose every result is cached builds none of them.
+    # A header is precompiled once enough compiles that missed the cache have asked for it.
+    # The ones before that include it as text.
     pch_locks = {h: threading.Lock() for _, _, h in preamble.values()}
-    pch_ready = set()
+    pch_requests = dict.fromkeys(pch_locks, 0)
 
     def precompile(name, std):
         h = preamble[name, std][2]
         with pch_locks[h]:
-            if h not in pch_ready:
+            pch_requests[h] += 1
+            if pch_requests[h] == PCH_MIN_COMPILES:
                 build_pch(name, std, h)
-                pch_ready.add(h)
 
     def build_pch(name, std, h):
-        write_stub(h)  # another run may have pruned it since this one started
-        gch, deps = Path(f"{h}.gch"), Path(f"{h}.deps")
-        if not args.no_cache and gch.exists() and deps.exists():
-            recorded, *files = deps.read_text(encoding="utf-8").splitlines()
-            if fingerprint(files) == recorded:
-                os.utime(gch)  # in use, so pruning leaves it alone
-                return
-        # moved in place only once complete, so a concurrent run never reads half of one
-        partial, depfile = (
-            pch_dir / f"{h.name}.{os.getpid()}.tmp",
-            pch_dir / f"{h.name}.{os.getpid()}.d",
-        )
+        # moved in place only once complete, so a compile never reads half of one
+        partial, depfile = Path(f"{h}.tmp"), Path(f"{h}.d")
         r = subprocess.run(
             [
                 *flags(std),
@@ -1242,8 +1193,6 @@ def build(args, work, selected):
             text=True,
         )
         if r.returncode != 0 or DEPRECATED.search(r.stderr):
-            partial.unlink(missing_ok=True)
-            depfile.unlink(missing_ok=True)
             sys.exit(f"template '{name}' does not compile as C++{std}:\n{r.stderr}")
         files = sorted(
             set(
@@ -1254,13 +1203,14 @@ def build(args, work, selected):
             )
         )
         depfile.unlink()
-        os.replace(partial, gch)
-        deps.write_text(fingerprint(files) + "\n" + "\n".join(files), encoding="utf-8")
+        # written first: a compile that sees the header has to see what it was built from
+        Path(f"{h}.deps").write_text("\n".join(files), encoding="utf-8")
+        os.replace(partial, f"{h}.gch")
 
-    cache = None if args.no_cache else ResultCache(pch_dir, args.cxx)
+    cache = None if args.no_cache else ResultCache(result_cache(), work, args.cxx)
 
     def compile_one(src, text, std, tpl, pch):
-        cmd = [*flags(std), f"-I{pch_dir}", "-fsyntax-only"]
+        cmd = [*flags(std), f"-I{work}", "-fsyntax-only"]
         prepare = (lambda: precompile(tpl, std)) if pch else (lambda: None)
         if cache:
             return cache.compile(cmd, src, text, pch, stubs.get(pch), prepare)
@@ -1270,7 +1220,7 @@ def build(args, work, selected):
 
     def run_one(src, text, std, tpl, pch):
         """Compiles, links and runs `text`. The result's stdout is what the program printed."""
-        cmd = [*flags(std), f"-I{pch_dir}"]
+        cmd = [*flags(std), f"-I{work}"]
         exe = src.with_suffix("")
 
         def execute(full):
@@ -1553,7 +1503,7 @@ def main():
     ap.add_argument(
         "--no-cache",
         action="store_true",
-        help="build the precompiled headers and compile every sample afresh, rather than reuse ~/.cache",
+        help="compile every sample afresh, rather than reuse ~/.cache",
     )
     ap.add_argument("--only", help="only samples whose path starts with this prefix")
     ap.add_argument("--limit", type=int, help="stop after N samples (smoke test)")
@@ -1603,7 +1553,10 @@ def main():
         work.mkdir(parents=True, exist_ok=True)
         results = build(args, work, selected)
     else:
-        with tempfile.TemporaryDirectory(prefix="mp-units-snippets-") as tmp:
+        # not /tmp, which is often held in memory, and precompiled headers take gigabytes
+        disk = "/var/tmp" if os.path.isdir("/var/tmp") else None
+        remove_abandoned_runs(disk or tempfile.gettempdir())
+        with tempfile.TemporaryDirectory(prefix="mp-units-snippets-", dir=disk) as tmp:
             results = build(args, Path(tmp), selected)
     elapsed = time.monotonic() - began
     collected, _, all_opted_out = collect()
