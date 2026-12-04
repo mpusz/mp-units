@@ -660,6 +660,27 @@ consteval int vector_or_tensor(T)
 static_assert(vector_or_tensor(utility::cartesian_tensor<double>{}) == 2);
 static_assert(vector_or_tensor(utility::cartesian_vector<double>{}) == 1);
 static_assert(vector_or_tensor(1.) == 1);
+
+// `RealScalar` and `ComplexScalar` refine `Scalar`, so the field-specific overload is more constrained
+// than one that takes any scalar
+template<utility::Scalar T>
+consteval int scalar_kind(T)
+{
+  return 0;
+}
+template<utility::RealScalar T>
+consteval int scalar_kind(T)
+{
+  return 1;
+}
+template<utility::ComplexScalar T>
+consteval int scalar_kind(T)
+{
+  return 2;
+}
+static_assert(scalar_kind(1.) == 1);
+static_assert(scalar_kind(1) == 1);
+static_assert(scalar_kind(std::complex<double>{}) == 2);
 }  // namespace subsumption_check
 
 // cartesian_vector whose element is a quantity must not be a representation
@@ -736,6 +757,36 @@ static_assert(!RepresentationOf<utility::cartesian_vector<double>, quantity_fiel
 // stay consistent with `RepresentationOf` above: the field axis (`Real` / `Complex`) is exact and
 // the order axis (`Scalar` / `Vector` / `Tensor`) is rank-ordered (a lower order fills a higher
 // slot), with each `XxxRepresentation` being its character plus representation validity.
+
+// A real scalar has order 0. A type with the real scalar algebra and an `operator[]` has the order
+// of a vector, so it is neither a scalar nor a real scalar, and without a magnitude not a vector either.
+struct indexed_real_number {
+  double value;
+  constexpr double operator[](std::size_t) const { return value; }
+  constexpr indexed_real_number operator-() const { return {-value}; }
+  [[maybe_unused]] friend constexpr indexed_real_number operator+(indexed_real_number lhs, indexed_real_number rhs)
+  {
+    return {lhs.value + rhs.value};
+  }
+  [[maybe_unused]] friend constexpr indexed_real_number operator-(indexed_real_number lhs, indexed_real_number rhs)
+  {
+    return {lhs.value - rhs.value};
+  }
+  [[maybe_unused]] friend constexpr indexed_real_number operator*(indexed_real_number lhs, indexed_real_number rhs)
+  {
+    return {lhs.value * rhs.value};
+  }
+  [[maybe_unused]] friend constexpr indexed_real_number operator/(indexed_real_number lhs, indexed_real_number rhs)
+  {
+    return {lhs.value / rhs.value};
+  }
+  [[maybe_unused]] friend constexpr auto operator<=>(indexed_real_number, indexed_real_number) = default;
+};
+static_assert(tensor_order<indexed_real_number> == 1);
+static_assert(detail::Real<indexed_real_number>);
+static_assert(!detail::Scalar<indexed_real_number>);
+static_assert(!utility::RealScalar<indexed_real_number>);
+static_assert(!detail::Vector<indexed_real_number>);
 
 // A 128-bit integer has the magnitude of any other integer, also where it is not arithmetic (GCC with
 // -std=c++NN) or `std::abs` is ambiguous for it (libc++)

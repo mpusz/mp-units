@@ -154,7 +154,8 @@ concept Complex = (numeric_field<T> == quantity_field::complex);
 // quantities. Both clauses exclude `std::complex`.
 //
 // `representable_character` is computed from this and the other `Detected*` concepts below, and the
-// order concepts (`Scalar`, `Vector`, `Tensor`) read that value.
+// character concepts (`Scalar`, `RealScalar`, ...) read that value. This one does not ask for order 0.
+// `RealScalar` adds it by refining `Scalar`.
 template<typename T>
 concept DetectedRealScalar = Real<T> && BaseScalar<T> && std::totally_ordered<T>;
 
@@ -689,11 +690,16 @@ concept Scalar =
     { std::type_identity<T>{} } -> ExplainScalar;
   });
 
+// A real scalar is a `Scalar` whose field is real. The scalar slot already holds the algebra of
+// `DetectedRealScalar` for a real field, the total order included, so the field atom is all that is
+// left to ask, and a `RealScalar` subsumes a `Scalar`. `Real` comes first so that a complex type never
+// asks for its own character here.
 template<typename T>
-concept RealScalar = DetectedRealScalar<T>;
+concept RealScalar = Real<T> && Scalar<T>;
 
+// Likewise for a complex field and `DetectedComplexScalar`.
 template<typename T>
-concept ComplexScalar = DetectedComplexScalar<T>;
+concept ComplexScalar = Complex<T> && Scalar<T>;
 
 // A representation is a cv-unqualified object type. A `const` one cannot be assigned, a `volatile` one
 // would put every arithmetic operation of the quantity on a volatile object, where C++20 deprecates
