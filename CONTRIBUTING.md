@@ -643,6 +643,11 @@ python3 scripts/check_doc_snippets.py docs/users_guide/framework_basics/the_affi
 python3 scripts/check_doc_snippets.py      # every sample
 ```
 
+The cached results live in _~/.cache/mp-units/doc-snippets_ (under `$XDG_CACHE_HOME` when
+it is set) and take about 50 MB. Deleting that directory is safe. The next run compiles
+every sample again, which takes a few minutes. A run also builds precompiled headers, but
+only in a temporary directory that it removes when it ends, so nothing else stays on disk.
+
 The check wraps each sample in a template from _scripts/snippet_templates/_, which
 supplies the includes and the usual using-directives. An unmarked sample tries the `si`
 template, then `isq`. The sample goes into the body of `main`, at namespace scope, or is
