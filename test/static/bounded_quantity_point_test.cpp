@@ -27,12 +27,16 @@
 #include <mp-units/systems/isq/space_and_time.h>
 #include <mp-units/systems/si.h>
 #include <mp-units/systems/yard_pound.h>
-#include <mp-units/utility/cartesian_vector.h>
 #include <mp-units/utility/constrained.h>
+#if MP_UNITS_HOSTED
+#include <mp-units/utility/cartesian_vector.h>
+#endif
 #ifdef MP_UNITS_IMPORT_STD
 import std;
 #else
+#if MP_UNITS_HOSTED
 #include <complex>
+#endif
 #include <concepts>
 #include <limits>
 #include <type_traits>
@@ -702,6 +706,7 @@ static_assert(mp_units::detail::HasQuantityBounds<decltype(kind_patrol_radius)>)
 static_assert((kind_patrol_radius + 30.0 * m).delta_from(kind_patrol_radius) == 20.0 * m);
 static_assert((kind_patrol_radius - 25.0 * m).delta_from(kind_patrol_radius) == -20.0 * m);
 
+#if MP_UNITS_HOSTED
 // A bounds policy orders the value against its bounds, so a point whose origin has bounds needs an
 // ordered representation. A kind admits a complex or a vector value, and such a point is refused.
 static_assert(!std::constructible_from<quantity_point<si::metre, kind_patrol_radius, std::complex<double>>,
@@ -717,6 +722,7 @@ static_assert(std::constructible_from<quantity_point<si::metre, default_point_or
 static_assert(std::constructible_from<
               quantity_point<si::metre, default_point_origin(si::metre), mp_units::utility::cartesian_vector<double>>,
               quantity<si::metre, mp_units::utility::cartesian_vector<double>>>);
+#endif
 
 // A value marked non-negative carries a non-negative kind, and a point of it is checked at its natural origin.
 using non_negative_current_pt = decltype(quantity_point{non_negative(2. * A)});
