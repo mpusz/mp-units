@@ -1192,6 +1192,7 @@ namespace detail {
 
 // The members of a derived specification whose arguments are led by the sign tag `Tag`
 template<typename Self, typename Tag, typename... Expr>
+// NOLINTNEXTLINE(bugprone-crtp-constructor-accessibility) - the direct derived class is `derived_quantity_spec_impl`, not `Self`
 struct derived_quantity_spec_core :
 #if MP_UNITS_API_NO_CRTP
     quantity_spec_interface,
