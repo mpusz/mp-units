@@ -29,6 +29,7 @@ on:
     paths:
       - "src/**"
       - "test/**"
+      - "example/**"
       - "cmake/**"
       - "CMakeLists.txt"
       - "conanfile.py"
@@ -39,6 +40,7 @@ on:
     paths:
       - "src/**"
       - "test/**"
+      - "example/**"
       - "cmake/**"
       - "CMakeLists.txt"
       - "conanfile.py"
@@ -54,17 +56,31 @@ concurrency:
 
 jobs:
   asan-ubsan:
-    name: "ASan + UBSan (runtime tests)"
+    name: "ASan + UBSan (${{ matrix.compiler }}, runtime tests and examples)"
     # A PR whose head branch lives in this repository is already covered by the `push` event above.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - compiler: clang-18
+            cc: clang-18
+            cxx: clang++-18
+            # float-cast-overflow isn't a part of `undefined`
+            flags: '["-fsanitize=address,undefined,float-cast-overflow","-fno-sanitize-recover=all","-fno-omit-frame-pointer"]'
+          - compiler: gcc-14
+            cc: gcc-14
+            cxx: g++-14
+            # GCC (14 to 16) makes a comparison of two variable template addresses non-constant
+            # under the `null`, `nonnull-attribute` and `returns-nonnull-attribute` checks, and the
+            # unit magnitudes compare such addresses at compile time (since 7af1984eb4c). Every
+            # other check of `undefined` stays on.
+            flags: '["-fsanitize=address,undefined,float-cast-overflow","-fno-sanitize=null,nonnull-attribute,returns-nonnull-attribute","-fno-sanitize-recover=all","-fno-omit-frame-pointer"]'
     env:
-      # Not GCC: with -fsanitize=undefined it rejects a comparison of two variable template addresses
-      # in a constant expression, which the magnitudes rely on
-      CC: clang-18
-      CXX: clang++-18
-      # float-cast-overflow isn't a part of `undefined`
-      SANITIZER_FLAGS: '["-fsanitize=address,undefined,float-cast-overflow","-fno-sanitize-recover=all","-fno-omit-frame-pointer"]'
+      CC: ${{ matrix.cc }}
+      CXX: ${{ matrix.cxx }}
+      SANITIZER_FLAGS: ${{ matrix.flags }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -85,18 +101,37 @@ jobs:
                           -c tools.cmake.cmaketoolchain:user_presets="" \
                           -c "tools.build:cxxflags=${SANITIZER_FLAGS}" \
                           -c "tools.build:exelinkflags=${SANITIZER_FLAGS}"
-      - name: Build runtime tests
+      - name: Build runtime tests and examples
         run: |
           # the CMake that Conan provides: the runner's is too old for the library
           source "$(find build/sanitizers -name conanbuild.sh | head -1)"
           toolchain=$(find build/sanitizers -name conan_toolchain.cmake | head -1)
           cmake -S . -B build/sanitizers/cmake -G "Ninja Multi-Config" -DCMAKE_TOOLCHAIN_FILE="${toolchain}"
-          targets=$(cmake --build build/sanitizers/cmake --config Debug --target help |
+          help=$(cmake --build build/sanitizers/cmake --config Debug --target help)
+          targets=$(echo "${help}" |
                     grep -oE "(unit_tests_runtime|linear_algebra_test-[a-z]+|polar_spherical_integration_test-[a-z]+)\b" |
                     sort -u)
+          # the header-mode build of every example (`<name>-headers`)
+          examples=$(for src in example/*.cpp example/*/*.cpp; do
+                       name=$(basename "${src}" .cpp)
+                       echo "${help}" | grep -oE "\b(${name}|linear_algebra-[a-z]+)-headers\b" || true
+                     done | sort -u)
           # shellcheck disable=SC2086
-          cmake --build build/sanitizers/cmake --config Debug --target ${targets}
+          cmake --build build/sanitizers/cmake --config Debug --target ${targets} ${examples}
       - name: Run runtime tests
         run: |
           source "$(find build/sanitizers -name conanbuild.sh | head -1)"
           ctest --test-dir build/sanitizers/cmake -C Debug --output-on-failure -j "$(nproc)"
+      - name: Run examples
+        run: |
+          # a sanitizer finding ends the program with a non-zero status
+          failed=0
+          while IFS= read -r exe; do
+            echo "::group::${exe}"
+            if ! timeout 300 "${exe}" < /dev/null; then
+              echo "::error::${exe} failed"
+              failed=1
+            fi
+            echo "::endgroup::"
+          done < <(find build/sanitizers/cmake/example -type f -executable -name '*-headers' | sort)
+          exit "${failed}"
