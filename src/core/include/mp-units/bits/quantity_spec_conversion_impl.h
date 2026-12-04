@@ -55,7 +55,7 @@ template<QuantitySpec From, QuantitySpec To, kind_source Source = quantity_kind>
   using enum conversion_rank;
   if constexpr (std::is_same_v<From, To>)
     return implicit;
-  else if constexpr (detail::has_sign_flag<From>() || detail::has_sign_flag<To>())
+  else if constexpr (detail::is_sign_tagged<From> || detail::is_sign_tagged<To>)
     // The sign tag is transparent to conversions. The domain is checked on a value.
     return detail::convertible<decltype(detail::strip_sign(From{})), decltype(detail::strip_sign(To{})), Source>(
       detail::strip_sign(From{}), detail::strip_sign(To{}));
@@ -871,7 +871,7 @@ template<QuantitySpec Q1, QuantitySpec Q2>
 {
   if constexpr (std::is_same_v<Q1, Q2>)
     return Q1{};
-  else if constexpr (detail::has_sign_flag<Q1>() || detail::has_sign_flag<Q2>()) {
+  else if constexpr (detail::is_sign_tagged<Q1> || detail::is_sign_tagged<Q2>) {
     // The common specification of the unflagged ones, flagged again
     using res = decltype(detail::common_quantity_spec_impl<decltype(detail::strip_sign(Q1{})),
                                                            decltype(detail::strip_sign(Q2{}))>());

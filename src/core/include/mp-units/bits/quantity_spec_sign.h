@@ -46,12 +46,6 @@ namespace mp_units::detail {
 // is not a factor: `derived_quantity_spec<possibly_negative, isq::length>`. It appears only where an
 // operation knows more than the factors say.
 template<typename Q>
-[[nodiscard]] consteval bool has_sign_flag()
-{
-  return is_sign_tagged<Q>;
-}
-
-template<typename Q>
 struct untagged_derived;
 
 template<typename T, typename... E>
