@@ -156,12 +156,6 @@ template<>
 inline constexpr bool valid_ratio<0, 0> = false;
 
 template<int Num, int... Den>
-constexpr bool positive_ratio = Num > 0;
-
-template<int Num, int Den>
-constexpr bool positive_ratio<Num, Den> = Num * Den > 0;
-
-template<int Num, int... Den>
 constexpr bool ratio_one = false;
 
 template<>
@@ -170,6 +164,12 @@ inline constexpr bool ratio_one<1> = true;
 template<int N>
 constexpr bool ratio_one<N, N> = true;
 
+// The only spelling of an exponent other than one: positive, in lowest terms, and `Den` only when it is not `1`.
+// One variable template, so that the constraint of `power` is a single atom evaluated once per spelling.
+template<typename F, int Num, int... Den>
+constexpr bool valid_power_spelling = symbolic_arg<F> && sizeof...(Den) <= 1 && Num > 0 &&
+                                      (sizeof...(Den) == 0 ? Num != 1 : (... && (Den > 1 && std::gcd(Num, Den) == 1)));
+
 }  // namespace detail
 
 
@@ -177,7 +177,16 @@ constexpr bool ratio_one<N, N> = true;
  * Type container for exponents with ratio different than `1`
  *
  * Ratio must be mathematically valid and non-negative. Negative exponents are passed to
- * `per<...>` with inverted sign (as positive exponents).
+ * `per<...>` with inverted sign (as positive exponents). The ratio is in lowest terms, so one
+ * exponent has one spelling:
+ *
+ * @code{.cpp}
+ * // snippet-template: si_excerpt
+ * static_assert(metre * metre == derived_unit<power<struct metre, 2>>{});
+ * static_assert(pow<4, 2>(metre) == derived_unit<power<struct metre, 2>>{});
+ * static_assert(sqrt(metre) == derived_unit<power<struct metre, 1, 2>>{});
+ * static_assert(inverse(metre * metre) == derived_unit<struct one, per<power<struct metre, 2>>>{});
+ * @endcode
  *
  * @tparam F factor to be raised to specified power
  * @tparam Num Power ratio numerator
@@ -185,8 +194,8 @@ constexpr bool ratio_one<N, N> = true;
  *
  * @note @p Den is an optional parameter to shorten the types presented to the user in the case when  @p Den equals `1`.
  */
-template<detail::SymbolicArg F, int Num, int... Den>
-  requires(detail::valid_ratio<Num, Den...> && detail::positive_ratio<Num, Den...> && !detail::ratio_one<Num, Den...>)
+template<typename F, int Num, int... Den>
+  requires detail::valid_power_spelling<F, Num, Den...>
 struct power final {
   using _factor_ = F;
   static constexpr detail::ratio _exponent_{Num, Den...};

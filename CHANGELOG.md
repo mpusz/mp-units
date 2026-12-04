@@ -220,6 +220,8 @@ This page documents the version history and changes for the **mp-units** library
 - (!) fix: a quantity of a kind converts implicitly only into quantities of that kind, and
   a quantity declared with `subkind` starts a kind of its own
 - (!) fix: an origin offset that overflows its representation type no longer compiles
+- (!) fix: `power` accepts only a reduced exponent, so `power<F, 4, 2>` and
+  `power<F, 2, 1>` no longer compile
 - fix: fixed-point arithmetic for integer unit conversions
   (#764, based on original work by [@burnpanck](https://github.com/burnpanck) in #580)
 - fix: `utility::RealScalar` and `utility::ComplexScalar` refine `utility::Scalar`, so a real
