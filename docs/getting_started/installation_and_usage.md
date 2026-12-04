@@ -6,7 +6,7 @@ This chapter explains how to obtain **mp-units** and build your code with it.
 
     To build the library with all its unit tests and examples, for example to try it on
     your compiler or to work on a change, follow
-    [Building and Testing Locally](contributing.md#building-and-testing-locally) in the
+    [Building and Testing Locally](contributing/building.md) in the
     Contributing guide instead. It covers Conan, vcpkg, and plain CMake.
 
 
@@ -190,8 +190,8 @@ If you obtain them differently you may need to adjust some CMake files.
 Conan sets all the below CMake options automatically based on its configuration
 (described above).
 Manual setting of the below CMake options is only needed when Conan is not being used.
-[Building and Testing Locally](contributing.md#cmake-options) shows which of them each
-Conan option sets.
+[Building and Testing Locally](contributing/building.md#cmake-options) shows which of them
+each Conan option sets.
 
 [`MP_UNITS_BUILD_CXX_MODULES`](#MP_UNITS_BUILD_CXX_MODULES){ #MP_UNITS_BUILD_CXX_MODULES }
 

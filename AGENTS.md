@@ -35,9 +35,9 @@ All of this is documented in [`CONTRIBUTING.md`](CONTRIBUTING.md); do not reinve
 - Build and test commands, including `.devcontainer/check_all.sh build` for a representative
   multi-compiler pass: [Helpful commands](CONTRIBUTING.md#helpful-commands).
 - Conan and CMake options:
-  [Configuration Options](CONTRIBUTING.md#configuration-options-for-developers-and-contributors).
+  [Configuration Options](docs/getting_started/contributing/building.md#configuration-options-for-developers-and-contributors).
 - Naming, formatting, and backward compatibility:
-  [Before committing git changes](CONTRIBUTING.md#before-committing-git-changes).
+  [Conventions](docs/getting_started/contributing/conventions.md).
 
 Tests live in two places, and a change usually belongs in one of them:
 
@@ -82,7 +82,7 @@ into the clone.
 One of the hooks compiles the C++ samples in the documentation pages and doc comments you
 changed. A sample you add or edit has to compile, or carry a marker saying why not. The
 rules are in
-[Code samples in the documentation](CONTRIBUTING.md#code-samples-in-the-documentation),
+[Code samples in the documentation](docs/getting_started/contributing/documentation.md#code-samples-in-the-documentation),
 and these are the ones easy to get wrong:
 
 - Fix a failing sample. Opt out only for one of the five categories listed there, with the
@@ -279,7 +279,7 @@ code:
   explanation: each chapter starts from the reader's problem and says why the design is
   what it is. A "why is X missing?" or "why not Y?" answer belongs in
   `docs/getting_started/faq.md`, and the guide links to that entry. See
-  [Documentation structure](CONTRIBUTING.md#documentation-structure).
+  [Documentation structure](docs/getting_started/contributing/documentation.md#documentation-structure).
 - **Every public entity gets an example, and the example shows why the entity exists.** That
   means every function, class, concept, variable, enumeration, and alias. A sample such as
   `is_integral_scaling(km, m)  // true` restates the definition and tells nobody who needs

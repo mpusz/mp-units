@@ -202,7 +202,12 @@ nav:
       - Project Structure: getting_started/project_structure.md
       - C++ compiler support (API/ABI): getting_started/cpp_compiler_support.md
       - Installation and Usage: getting_started/installation_and_usage.md
-      - Contributing: getting_started/contributing.md
+      - Contributing:
+          - Contributing: getting_started/contributing.md
+          - Building and Testing Locally: getting_started/contributing/building.md
+          - Documentation: getting_started/contributing/documentation.md
+          - Conventions: getting_started/contributing/conventions.md
+          - For Maintainers: getting_started/contributing/maintainers.md
       - FAQ: getting_started/faq.md
   - Tutorials:
       - Tutorials: tutorials/index.md

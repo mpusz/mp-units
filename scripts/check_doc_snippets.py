@@ -81,7 +81,8 @@ MRDOCS_CODE = re.compile(r"@code\{?\.?c?p?p?\}?\n(.*?)@endcode", re.S)
 MARKER = re.compile(
     r"^[ \t]*//[ \t]*snippet-template:[ \t]*([\w-]+)(?:[ \t]+(\S.*?))?[ \t]*$", re.M
 )
-# The reasons a sample may give for not compiling at all (CONTRIBUTING.md lists them).
+# The reasons a sample may give for not compiling at all
+# (docs/getting_started/contributing/documentation.md lists them).
 OPT_OUT_REASON = re.compile(
     r"\(?(?:historical|not this library|third-party|pseudo-code|exercise skeleton):"
 )
