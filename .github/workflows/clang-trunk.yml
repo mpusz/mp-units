@@ -1,0 +1,158 @@
+# The MIT License (MIT)
+#
+# Copyright (c) 2018 Mateusz Pusz
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
+
+name: Clang trunk
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 7 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: clang-trunk-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    outputs:
+      build_failed: ${{ steps.build.outcome == 'failure' }}
+      clang_version: ${{ steps.clang.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install Clang trunk
+        id: clang
+        shell: bash
+        run: |
+          . /etc/os-release
+          suite="llvm-toolchain-${VERSION_CODENAME}"
+          keyring=/etc/apt/keyrings/mp-units-llvm.asc
+          sudo install -d -m 0755 /etc/apt/keyrings
+          curl --fail --show-error --silent --location \
+            https://apt.llvm.org/llvm-snapshot.gpg.key |
+            sudo tee "$keyring" >/dev/null
+          printf 'deb [signed-by=%s] https://apt.llvm.org/%s/ %s main\n' \
+            "$keyring" "$VERSION_CODENAME" "$suite" |
+            sudo tee /etc/apt/sources.list.d/mp-units-llvm.list >/dev/null
+          sudo apt-get update
+
+          package=''
+          while IFS= read -r candidate; do
+            version=$(apt-cache madison "$candidate" |
+              awk -v suite="$suite/main" '
+                $0 ~ /https:\/\/apt\.llvm\.org\// && index($0, suite) && !found {
+                  print $3
+                  found = 1
+                }
+              ')
+            if [[ -n "$version" ]]; then
+              package="$candidate"
+              break
+            fi
+          done < <(apt-cache pkgnames clang- | grep -Ex 'clang-[0-9]+' | sort -Vr)
+          if [[ -z "$package" ]]; then
+            echo "No Clang package found in $suite" >&2
+            exit 1
+          fi
+
+          sudo apt-get install -y --no-install-recommends "$package=$version" "clang-tools-${package#clang-}=$version"
+          clang="/usr/bin/$package"
+          clangxx="/usr/bin/clang++-${package#clang-}"
+          "$clangxx" --version
+          clang_version=$("$clangxx" -dumpversion)
+          printf 'CC=%s\nCXX=%s\nCLANG_MAJOR=%s\n' \
+            "$clang" "$clangxx" "${clang_version%%.*}" >> "$GITHUB_ENV"
+          printf 'version=%s\n' "$clang_version" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.x"
+
+      - name: Install build dependencies
+        shell: bash
+        run: |
+          python -m pip install conan ninja
+          python - "$(conan config home)" "$CLANG_MAJOR" <<'PY'
+          from pathlib import Path
+          import sys
+          import yaml
+
+          source = Path(".github/conan/settings_user.yml")
+          settings = yaml.safe_load(source.read_text(encoding="utf-8"))
+          versions = settings["compiler"]["clang"]["version"]
+          if sys.argv[2] not in versions:
+              versions.append(sys.argv[2])
+          target = Path(sys.argv[1]) / source.name
+          target.write_text(yaml.safe_dump(settings), encoding="utf-8")
+          PY
+          conan profile detect --force
+          conan install . -b missing \
+            -s compiler=clang -s "compiler.version=$CLANG_MAJOR" \
+            -s compiler.cppstd=26 -s compiler.libcxx=libstdc++11 \
+            -o '&:cxx_modules=True' -c user.mp-units.build:all=True \
+            -c 'tools.cmake.cmaketoolchain:generator=Ninja Multi-Config'
+
+      - name: Build the example and static unit tests
+        id: build
+        shell: bash
+        run: |
+          cmake --preset conan-default -DMP_UNITS_BUILD_INSTALL=OFF -DCMAKE_CXX_COMPILER_CLANG_SCAN_DEPS="/usr/bin/clang-scan-deps-$CLANG_MAJOR"
+          cmake --build --preset conan-release --target hello_units unit_tests_static
+
+  report:
+    needs: build
+    if: failure() && needs.build.outputs.build_failed == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Report a failed Clang trunk build
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLANG_VERSION: ${{ needs.build.outputs.clang_version }}
+        run: |
+          label=clang-trunk
+          repo=$GITHUB_REPOSITORY
+          run_url="$GITHUB_SERVER_URL/$repo/actions/runs/$GITHUB_RUN_ID"
+
+          existing_label=$(gh label list --repo "$repo" --search "$label" \
+            --json name --jq '.[] | select(.name == "clang-trunk") | .name')
+          if [[ -z "$existing_label" ]]; then
+            gh label create "$label" --repo "$repo" \
+              --description "Failures in the weekly Clang trunk build" --color B60205
+          fi
+          issue=$(gh issue list --repo "$repo" --label "$label" --state open \
+            --limit 1 --json number --jq '.[0].number // empty')
+          body="The Clang trunk build failed with Clang $CLANG_VERSION at $GITHUB_SHA. [View the failed run]($run_url)."
+          if [[ -n "$issue" ]]; then
+            gh issue comment "$issue" --repo "$repo" --body "$body"
+          else
+            gh issue create --repo "$repo" --label "$label" \
+              --title "Clang trunk build failed" --body "$body"
+          fi
