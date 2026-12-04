@@ -39,22 +39,21 @@ import std;
 #endif
 #endif
 
+// Symbolic expressions: the products of powers of atoms that dimensions, quantity specifications and units are
+// made of.
+//
+// An expression denotes a map from atoms to non-zero rational exponents, and its type is the one spelling of that
+// map: the terms with a positive exponent sorted by the order of the domain, then `per<...>` with the terms of a
+// negative exponent. Each operation computes the terms of its result in one constant evaluation over the keys and
+// exponents of the operands' terms (`expr_make_plan`), and then names the result type once, by indexing the packs
+// of the operands' terms (`expr_build`). The helpers are class templates, which add no function declaration per
+// use, and their non-type arguments are as few as possible, as each is one more constant evaluation.
 namespace mp_units {
 
 namespace detail {
 
 // `SymbolicArg` is provided because `SymbolicConstant` requires a complete type which is not the case
 // for `OneType` below.
-// resolves a dependent alias to the actual type when applied to a function call result
-// (a minimal stand-in for std `identity` that saves the whole <functional> include)
-struct identity_fn {
-  template<typename T>
-  [[nodiscard]] constexpr T operator()(T value) const
-  {
-    return value;
-  }
-};
-
 // A variable template whose partial specializations reject `const` and references, so that `SymbolicArg` is one
 // atomic constraint and not two. It is checked for every element of every `type_list`.
 template<typename T>
@@ -131,10 +130,23 @@ concept SymbolicTerm = symbolic_term<T>;
 template<SymbolicArg... Ts>
 struct type_list {};
 
+// A pack carried as a pointer type only, so that it is never instantiated nor constrained.
+template<typename... Ts>
+struct expr_pack;
+
 }  // namespace detail
 
 /**
  * Type list type storing the list of components with negative exponents
+ *
+ * The factors of a derived dimension, quantity specification or unit raised to a negative exponent are
+ * listed in this type, last in the list of the factors:
+ *
+ * @code{.cpp}
+ * // snippet-template: si_excerpt
+ * static_assert(metre / second == derived_unit<struct metre, per<struct second>>{});
+ * static_assert(inverse(second) == derived_unit<struct one, per<struct second>>{});
+ * @endcode
  *
  * @note Can't be empty
  */
@@ -143,26 +155,12 @@ struct per final {};
 
 namespace detail {
 
+// Folds rather than partial specializations: matching a specialization evaluates the arguments again
 template<int Num, int... Den>
-constexpr bool valid_ratio = true;
-
-template<int... Den>
-constexpr bool valid_ratio<0, Den...> = false;
-
-template<int Num>
-constexpr bool valid_ratio<Num, 0> = false;
-
-template<>
-inline constexpr bool valid_ratio<0, 0> = false;
+constexpr bool valid_ratio = (Num != 0) && (... && (Den != 0));
 
 template<int Num, int... Den>
-constexpr bool ratio_one = false;
-
-template<>
-inline constexpr bool ratio_one<1> = true;
-
-template<int N>
-constexpr bool ratio_one<N, N> = true;
+constexpr bool ratio_one = sizeof...(Den) == 0 ? Num == 1 : (... && (Num == Den));
 
 // The only spelling of an exponent other than one: positive, in lowest terms, and `Den` only when it is not `1`.
 // One variable template, so that the constraint of `power` is a single atom evaluated once per spelling.
@@ -204,32 +202,21 @@ struct power final {
 namespace detail {
 
 template<typename T>
-struct expr_type_impl {
-  using type = T;
-};
-
-template<typename T, int... Ints>
-struct expr_type_impl<power<T, Ints...>> {
-  using type = T;
-};
-
-template<typename T>
-using expr_type = expr_type_impl<T>::type;
-
-template<typename T>
 constexpr bool is_specialization_of_power = false;
 
 template<typename F, int... Ints>
 constexpr bool is_specialization_of_power<power<F, Ints...>> = true;
 
+// The base of a term: `F` for `power<F, ...>`, else the term itself. An overload set called in `decltype` rather
+// than a class: a partial specialization on `power<F, ...>` checks the constraint of `power` again at every use.
 template<typename T>
-[[nodiscard]] consteval auto get_factor(T element)
-{
-  if constexpr (is_specialization_of_power<T>)
-    return typename T::_factor_{};
-  else
-    return element;
-}
+T expr_type_of(T*);
+
+template<typename F, int... Ints>
+F expr_type_of(power<F, Ints...>*);
+
+template<typename T>
+using expr_type = decltype(detail::expr_type_of(static_cast<T*>(nullptr)));
 
 template<typename T>
 [[nodiscard]] MP_UNITS_CONSTEVAL_HACK ratio get_exponent(T)
@@ -243,515 +230,925 @@ template<typename T>
     return ratio{1};
 }
 
-template<SymbolicArg T, ratio R>
-[[nodiscard]] consteval auto power_or_T_impl()
-{
-  if constexpr (is_specialization_of_power<T>) {
-    return power_or_T_impl<typename T::_factor_, T::_exponent_ * R>();
-  } else {
-    if constexpr (R.den == 1) {
-      if constexpr (R.num == 1)
-        return T{};
-      else
-        return power<T, R.num>{};
-    } else {
-      return power<T, R.num, R.den>{};
-    }
-  }
-}
-
-template<SymbolicArg T, auto R>
-// template<typename T, ratio R>  // TODO ICE gcc 12
-using power_or_T = decltype(power_or_T_impl<T, R>());
-
-// `power_or_T` as a one-element list, or an empty list when the exponent is zero.
-template<SymbolicArg T, auto R>
-struct power_or_T_list_impl {
-  using type = type_list<power_or_T<T, R>>;
-};
-
-template<SymbolicArg T, auto R>
-  requires(R.num == 0)
-struct power_or_T_list_impl<T, R> {
-  using type = type_list<>;
-};
-
-template<SymbolicArg T, auto R>
-using power_or_T_list = power_or_T_list_impl<T, R>::type;
-
-
-/**
- * Consolidates contiguous ranges of exponents of the same type
- *
- * If there is more than one exponent with the same type they are aggregated into one type by adding
- * their powers.
- */
-template<typename List>
-struct expr_consolidate_impl;
-
-template<>
-struct expr_consolidate_impl<type_list<>> {
-  using type = type_list<>;
-};
-
+// The exponent of a term, computed once per term
 template<typename T>
-struct expr_consolidate_impl<type_list<T>> {
-  using type = type_list<T>;
-};
+constexpr ratio expr_term_exponent{1};
 
-template<typename T, typename... Rest>
-struct expr_consolidate_impl<type_list<T, Rest...>> {
-  using type = type_list_push_front<typename expr_consolidate_impl<type_list<Rest...>>::type, T>;
-};
+template<typename F, int Num, int... Den>
+constexpr ratio expr_term_exponent<power<F, Num, Den...>>{Num, Den...};
 
-// replaces two instances of a type with one having the power of `2`
-template<typename T, typename... Rest>
-  requires(!is_specialization_of_power<T>)
-struct expr_consolidate_impl<type_list<T, T, Rest...>> {
-  using type = expr_consolidate_impl<type_list<power<T, 2>, Rest...>>::type;
-};
+template<typename T, int Num, int Den>
+constexpr ratio expr_scaled_exponent = expr_term_exponent<T> * ratio{Num, Den};
 
-// replaces the instance of a type and a power of it with one with incremented power
-template<typename T, int... Ints, typename... Rest>
-struct expr_consolidate_impl<type_list<T, power<T, Ints...>, Rest...>> {
-  using type = expr_consolidate_impl<type_list<power_or_T<T, power<T, Ints...>::_exponent_ + 1>, Rest...>>::type;
-};
-
-// replaces a power of a type followed by an instance of the same type with one with incremented power
-// (restores the sorted invariant transiently broken by the two-instances rule above)
-template<typename T, int... Ints, typename... Rest>
-struct expr_consolidate_impl<type_list<power<T, Ints...>, T, Rest...>> {
-  using type = expr_consolidate_impl<type_list<power_or_T<T, power<T, Ints...>::_exponent_ + 1>, Rest...>>::type;
-};
-
-// accumulates the powers of instances of the same type (removes the element in case the accumulation result is `0`)
-template<typename T, int... Ints1, int... Ints2, typename... Rest>
-struct expr_consolidate_impl<type_list<power<T, Ints1...>, power<T, Ints2...>, Rest...>> {
-  static constexpr ratio r = power<T, Ints1...>::_exponent_ + power<T, Ints2...>::_exponent_;
-  using type = expr_consolidate_impl<type_list<power_or_T<T, r>, Rest...>>::type;
-};
-
-template<typename List>
-using expr_consolidate = expr_consolidate_impl<List>::type;
-
-
-/**
- * Simplifies the expression template
- *
- * Analyzes provided numerator and denominator type lists and simplifies elements with the same type.
- * If the same power exists in both list, this elements gets omitted. Otherwise, the power of its
- * exponent gets subtracted according to numerator and denominator elements powers.
- *
- * @tparam NumList type list for expression numerator
- * @tparam DenList type list for expression denominator
- * @tparam Pred predicate to be used for elements comparisons
- */
-template<typename NumList, typename DenList, template<typename, typename> typename Pred>
-struct expr_simplify;
-
-// when one of the lists is empty there is nothing to do
-template<typename NumList, typename DenList, template<typename, typename> typename Pred>
-  requires(type_list_size<NumList> == 0) || (type_list_size<DenList> == 0)
-struct expr_simplify<NumList, DenList, Pred> {
-  using num = NumList;
-  using den = DenList;
-};
-
-// in case when front elements are different progress to the next element
-template<typename Num, typename... NRest, typename Den, typename... DRest, template<typename, typename> typename Pred>
-struct expr_simplify<type_list<Num, NRest...>, type_list<Den, DRest...>, Pred> {
-  using impl = conditional<Pred<Num, Den>::value, expr_simplify<type_list<NRest...>, type_list<Den, DRest...>, Pred>,
-                           expr_simplify<type_list<Num, NRest...>, type_list<DRest...>, Pred>>;
-  using num = conditional<Pred<Num, Den>::value, type_list_push_front<typename impl::num, Num>, typename impl::num>;
-  using den = conditional<Pred<Num, Den>::value, typename impl::den, type_list_push_front<typename impl::den, Den>>;
-};
-
-// in case two elements are of the same power such element gets omitted
-template<typename T, typename... NRest, typename... DRest, template<typename, typename> typename Pred>
-struct expr_simplify<type_list<T, NRest...>, type_list<T, DRest...>, Pred> :
-    expr_simplify<type_list<NRest...>, type_list<DRest...>, Pred> {};
-
-template<typename T, ratio Num, ratio Den>
-struct expr_simplify_power {
-  static constexpr ratio r = Num - Den;
-  using type = power_or_T<T, ratio{detail::abs(r.num), r.den}>;
-  using num = conditional<(r > 0), type_list<type>, type_list<>>;
-  using den = conditional<(r < 0), type_list<type>, type_list<>>;
-};
-
-// in case there are different powers for the same element simplify the power
-template<typename T, typename... NRest, int... Ints, typename... DRest, template<typename, typename> typename Pred>
-struct expr_simplify<type_list<power<T, Ints...>, NRest...>, type_list<T, DRest...>, Pred> {
-  using impl = expr_simplify<type_list<NRest...>, type_list<DRest...>, Pred>;
-  using type = expr_simplify_power<T, power<T, Ints...>::_exponent_, ratio{1}>;
-  using num = type_list_join<typename type::num, typename impl::num>;
-  using den = type_list_join<typename type::den, typename impl::den>;
-};
-
-// in case there are different powers for the same element simplify the power
-template<typename T, typename... NRest, typename... DRest, int... Ints, template<typename, typename> typename Pred>
-struct expr_simplify<type_list<T, NRest...>, type_list<power<T, Ints...>, DRest...>, Pred> {
-  using impl = expr_simplify<type_list<NRest...>, type_list<DRest...>, Pred>;
-  using type = expr_simplify_power<T, ratio{1}, power<T, Ints...>::_exponent_>;
-  using num = type_list_join<typename type::num, typename impl::num>;
-  using den = type_list_join<typename type::den, typename impl::den>;
-};
-
-// in case there are different powers for the same element simplify the power
-template<typename T, typename... NRest, int... Ints1, typename... DRest, int... Ints2,
-         template<typename, typename> typename Pred>
-  requires(!std::same_as<power<T, Ints1...>, power<T, Ints2...>>)
-struct expr_simplify<type_list<power<T, Ints1...>, NRest...>, type_list<power<T, Ints2...>, DRest...>, Pred> {
-  using impl = expr_simplify<type_list<NRest...>, type_list<DRest...>, Pred>;
-  using type = expr_simplify_power<T, power<T, Ints1...>::_exponent_, power<T, Ints2...>::_exponent_>;
-  using num = type_list_join<typename type::num, typename impl::num>;
-  using den = type_list_join<typename type::den, typename impl::den>;
-};
-
-
-// expr_less
+// The order of the terms of one list: the bare atom before a power of it, two powers of one atom by exponent,
+// any other two terms by the order `Pred` gives their atoms.
 template<typename Lhs, typename Rhs, template<typename, typename> typename Pred>
-struct expr_less_impl : Pred<expr_type<Lhs>, expr_type<Rhs>> {};
+struct expr_less {
+  static constexpr bool value = Pred<expr_type<Lhs>, expr_type<Rhs>>::value;
+};
 
 template<typename T, int... Ints, template<typename, typename> typename Pred>
-struct expr_less_impl<T, power<T, Ints...>, Pred> : std::true_type {};
+struct expr_less<T, power<T, Ints...>, Pred> {
+  static constexpr bool value = true;
+};
 
 template<typename T, int... Ints1, int... Ints2, template<typename, typename> typename Pred>
-struct expr_less_impl<power<T, Ints1...>, power<T, Ints2...>, Pred> :
-    std::bool_constant<ratio{Ints1...} < ratio{Ints2...}> {};
-
-/**
- * Compares two types with a given predicate
- *
- * Algorithm accounts not only for explicit types but also for the case when they
- * are wrapped within `power<T, Num, Den>`.
- */
-template<typename Lhs, typename Rhs, template<typename, typename> typename Pred>
-using expr_less = expr_less_impl<Lhs, Rhs, Pred>;
+struct expr_less<power<T, Ints1...>, power<T, Ints2...>, Pred> {
+  static constexpr bool value = ratio{Ints1...} < ratio{Ints2...};
+};
 
 template<typename T1, typename T2>
 using type_list_name_less = expr_less<T1, T2, type_name_less>;
 
-// expr_fractions
-template<typename Num = type_list<>, typename Den = type_list<>>
-struct expr_fractions_result {
-  using _num_ = Num;  // exposition only
-  using _den_ = Den;  // exposition only
+/////////////// ORDER KEYS ///////////////
+
+// The order of the atoms of a domain, evaluated from one key per atom. The fields compare lexicographically,
+// one `std::string_view::compare` each, then a key without `open` sorts before one with it.
+struct expr_key {
+  std::string_view first;
+  std::string_view second;
+  std::string_view third;
+  bool open;
 };
 
-template<SymbolicArg OneType, typename List>
-[[nodiscard]] consteval auto expr_fractions_impl()
+// `constexpr`, not `consteval`: an immediate invocation is one more constant evaluation for every plan
+[[nodiscard]] constexpr bool expr_key_less(const expr_key& lhs, const expr_key& rhs)
 {
-  constexpr std::size_t size = type_list_size<List>;
+  if (const int cmp = lhs.first.compare(rhs.first); cmp != 0) return cmp < 0;
+  if (const int cmp = lhs.second.compare(rhs.second); cmp != 0) return cmp < 0;
+  if (const int cmp = lhs.third.compare(rhs.third); cmp != 0) return cmp < 0;
+  return !lhs.open && rhs.open;
+}
 
-  if constexpr (size == 0)
-    return expr_fractions_result<>{};
-  else if constexpr (size == 1)
-    return expr_fractions_result<List>{};
-  else {
-    using last_element = type_list_back<List>;
+// The keys of the atoms ordered by `Pred`: `key<T>` is computed once per atom, and its address identifies the
+// atom. Each predicate a domain passes to the operations below specializes it with the same order as `Pred`.
+template<template<typename, typename> typename Pred>
+struct expr_order;
 
-    if constexpr (is_specialization_of<last_element, per>) {
-      if constexpr (size == 2 && std::is_same_v<type_list_front<List>, OneType>)
-        return expr_fractions_result<type_list<>, type_list_map<last_element, type_list>>{};
-      else {
-        using split = type_list_split<List, size - 1>;
-        return expr_fractions_result<typename split::first_list, type_list_map<last_element, type_list>>{};
-      }
-    } else {
-      return expr_fractions_result<List>{};
+// `type_name_less`: the name of the type
+template<>
+struct expr_order<type_list_name_less> {
+  template<typename T>
+  static constexpr expr_key key{detail::type_name<T>(), {}, {}, false};
+};
+
+// The key and the exponent of a term, computed once per term and domain.
+struct expr_term_desc {
+  const expr_key* key;
+  int num;
+  int den;
+};
+
+template<template<typename, typename> typename Pred, typename T>
+constexpr expr_term_desc expr_term_desc_of{&expr_order<Pred>::template key<T>, 1, 1};
+
+template<template<typename, typename> typename Pred, typename F, int Num, int... Den>
+constexpr expr_term_desc expr_term_desc_of<Pred, power<F, Num, Den...>>{&expr_order<Pred>::template key<F>, Num,
+                                                                        (1 * ... * Den)};
+
+/////////////// THE PLAN ///////////////
+
+// The terms of the operands of an operation come in segments: `count` consecutive terms whose exponents are
+// multiplied by `mult_num / mult_den` in the result (`1` and `-1` for a product and a quotient). The segments
+// are few and fixed per operation, so that the terms themselves are passed as bare descriptions.
+struct expr_plan_segment {
+  std::size_t count;
+  int mult_num;
+  int mult_den;
+};
+
+// The shells of a result: the identity, a single atom, the operand terms as they are, `To<N...>`,
+// `To<OneType, per<D...>>`, `To<N..., per<D...>>`, and any of them with respelled terms to append first
+enum class expr_shape : unsigned char { identity, atom, as_is, numerator, denominator, fraction, respelled };
+
+// A sum of two rational exponents in lowest terms, with no `consteval` call: the plan is computed by a
+// `constexpr` function, as an immediate invocation is one more constant evaluation for every plan
+struct expr_exponent {
+  std::intmax_t num;
+  std::intmax_t den;
+};
+
+[[nodiscard]] constexpr expr_exponent expr_exponent_reduce(std::intmax_t num, std::intmax_t den)
+{
+  if (den < 0) {
+    num = -num;
+    den = -den;
+  }
+  const std::intmax_t gcd = std::gcd(num < 0 ? -num : num, den);
+  return gcd == 0 ? expr_exponent{0, 1} : expr_exponent{num / gcd, den / gcd};
+}
+
+// The terms of a result: `num_count` numerator terms and `den_count` denominator terms, each picked from the
+// operand terms followed by the respelled terms: `num_pick` and `den_pick` index that sequence. An operand term
+// is picked when it already spells the result exponent. Respelled term `r` is the atom of operand term `src[r]`
+// raised to the exponent `exp[r]`, encoded as `num * expr_exponent_code_base + den`.
+template<std::size_t N>
+struct expr_plan {
+  expr_shape shape;
+  expr_shape shell;
+  std::size_t index_count;  // the result terms `expr_build` indexes first: the numerator, else the denominator
+  std::size_t num_count;
+  std::size_t den_count;
+  std::size_t respell_count;
+  std::size_t num_pick[N];
+  std::size_t den_pick[N];
+  std::size_t src[N];
+  std::intmax_t exp[N];
+};
+
+// An exponent in one value, so that naming a respelled term evaluates one value for it
+inline constexpr std::intmax_t expr_exponent_code_base = std::intmax_t{1} << 24;
+
+// Not `constexpr`: a plan whose exponent does not fit the encoding fails to compile here instead of naming a
+// wrong term
+void expr_exponent_does_not_fit();
+
+// Sums the exponents of each atom, drops the zeros, sorts by key, and puts the positive exponents first.
+template<std::size_t N, std::size_t K>
+[[nodiscard]] constexpr expr_plan<N> expr_make_plan(const expr_term_desc* const (&descs)[N],
+                                                    const expr_plan_segment (&segments)[K])
+{
+  struct term {
+    const expr_term_desc* desc;
+    int mult_num;
+    int mult_den;
+  };
+  term terms[N]{};
+  std::size_t at = 0;
+  for (const expr_plan_segment& segment : segments)
+    for (std::size_t seg_idx = 0; seg_idx < segment.count; ++seg_idx, ++at)
+      terms[at] = {descs[at], segment.mult_num, segment.mult_den};
+
+  std::size_t group[N]{};
+  std::intmax_t group_num[N]{};
+  std::intmax_t group_den[N]{};
+  bool alone[N]{};
+  bool taken[N]{};
+  std::size_t count = 0;
+  for (std::size_t first = 0; first < N; ++first) {
+    if (taken[first]) continue;
+    const expr_term_desc& desc = *terms[first].desc;
+    expr_exponent sum = expr_exponent_reduce(std::intmax_t{desc.num} * terms[first].mult_num,
+                                             std::intmax_t{desc.den} * terms[first].mult_den);
+    bool single = true;
+    for (std::size_t other = first + 1; other < N; ++other) {
+      if (terms[other].desc->key != desc.key) continue;
+      taken[other] = true;
+      single = false;
+      const std::intmax_t num = std::intmax_t{terms[other].desc->num} * terms[other].mult_num;
+      const std::intmax_t den = std::intmax_t{terms[other].desc->den} * terms[other].mult_den;
+      sum = expr_exponent_reduce(sum.num * den + num * sum.den, sum.den * den);
+    }
+    if (sum.num == 0) continue;
+    group[count] = first;
+    group_num[count] = sum.num;
+    group_den[count] = sum.den;
+    alone[count] = single;
+    ++count;
+  }
+
+  // a stable insertion sort: atoms with equal keys keep the order of the operands
+  std::size_t order[N]{};
+  for (std::size_t sorted = 0; sorted < count; ++sorted) {
+    order[sorted] = sorted;
+    for (std::size_t pos = sorted;
+         pos > 0 && detail::expr_key_less(*terms[group[order[pos]]].desc->key, *terms[group[order[pos - 1]]].desc->key);
+         --pos) {
+      const std::size_t tmp = order[pos];
+      order[pos] = order[pos - 1];
+      order[pos - 1] = tmp;
     }
   }
-}
 
-/**
- * Divides expression template spec to numerator and denominator parts
- */
-template<SymbolicArg OneType, typename... Ts>
-// Not CRTP, although the check takes it for one: `OneType` is the neutral element, such as `one`,
-// and it derives from `expr_fractions<OneType>`.
-// NOLINTNEXTLINE(bugprone-crtp-constructor-accessibility)
-struct expr_fractions : decltype(expr_fractions_impl<OneType, type_list<Ts...>>()) {};
-
-// expr_make_spec
-template<typename NumList, typename DenList, SymbolicArg OneType, template<typename...> typename To>
-[[nodiscard]] MP_UNITS_CONSTEVAL_HACK auto expr_make_spec_impl()
-{
-  constexpr std::size_t num = type_list_size<NumList>;
-  constexpr std::size_t den = type_list_size<DenList>;
-
-  if constexpr (num == 0 && den == 0) {
-    return OneType{};
-  } else if constexpr (num > 0 && den > 0) {
-    return type_list_map<type_list_push_back<NumList, type_list_map<DenList, per>>, To>{};
-  } else if constexpr (den > 0) {
-    return To<OneType, type_list_map<DenList, per>>{};
-  } else {
-    if constexpr (num == 1 && !is_specialization_of_power<type_list_front<NumList>>)
-      // temporary derived type not needed -> just return the original one
-      return type_list_front<NumList>{};
-    else
-      return type_list_map<NumList, To>{};
+  expr_plan<N> plan{};
+  // the numerator first, then the denominator
+  for (std::size_t pass = 0; pass < 2; ++pass) {
+    const bool positive = pass == 0;
+    for (std::size_t sorted = 0; sorted < count; ++sorted) {
+      const std::size_t idx = order[sorted];
+      if ((group_num[idx] > 0) != positive) continue;
+      const std::intmax_t num = positive ? group_num[idx] : -group_num[idx];
+      const expr_term_desc& desc = *terms[group[idx]].desc;
+      std::size_t& pick = positive ? plan.num_pick[plan.num_count++] : plan.den_pick[plan.den_count++];
+      if (alone[idx] && num == desc.num && group_den[idx] == desc.den)
+        pick = group[idx];
+      else {
+        if (num >= expr_exponent_code_base || group_den[idx] >= expr_exponent_code_base)
+          detail::expr_exponent_does_not_fit();
+        const std::size_t respelled = plan.respell_count++;
+        pick = N + respelled;
+        plan.src[respelled] = group[idx];
+        plan.exp[respelled] = num * expr_exponent_code_base + group_den[idx];
+      }
+    }
   }
+  if (plan.num_count == 0)
+    plan.shell = plan.den_count == 0 ? expr_shape::identity : expr_shape::denominator;
+  else if (plan.den_count != 0)
+    plan.shell = expr_shape::fraction;
+  else if (plan.num_count == 1 &&
+           (plan.num_pick[0] < N ? terms[plan.num_pick[0]].desc->num == 1 && terms[plan.num_pick[0]].desc->den == 1
+                                 : plan.exp[plan.num_pick[0] - N] == expr_exponent_code_base + 1))
+    plan.shell = expr_shape::atom;
+  else {
+    bool as_is = plan.num_count == N;
+    for (std::size_t term_idx = 0; as_is && term_idx < N; ++term_idx) as_is = plan.num_pick[term_idx] == term_idx;
+    plan.shell = as_is ? expr_shape::as_is : expr_shape::numerator;
+  }
+  plan.shape = plan.respell_count != 0 ? expr_shape::respelled : plan.shell;
+  plan.index_count = plan.shell == expr_shape::denominator                                       ? plan.den_count
+                     : plan.shell == expr_shape::numerator || plan.shell == expr_shape::fraction ? plan.num_count
+                                                                                                 : 0;
+  return plan;
 }
 
-/**
- * Creates an expression template spec based on provided numerator and denominator parts
- */
-template<typename NumList, typename DenList, SymbolicArg OneType, template<typename, typename> typename Pred,
-         template<typename...> typename To>
-[[nodiscard]] MP_UNITS_CONSTEVAL_HACK auto get_optimized_expression()
-{
-  using num_list = expr_consolidate<NumList>;
-  using den_list = expr_consolidate<DenList>;
-  using simple = expr_simplify<num_list, den_list, Pred>;
-  // the usage of `identity_fn` below helps to resolve an using alias identifier to the actual
-  // type identifier in the clang compile-time errors
-  return identity_fn{}(expr_make_spec_impl<typename simple::num, typename simple::den, OneType, To>());
-}
+/////////////// MATERIALIZATION ///////////////
+
+// A term with the exponent `Num/Den` of the atom `F`: `F` itself, `power<F, Num>` or `power<F, Num, Den>`. The
+// selectors are classes that are not templates, so choosing a spelling instantiates nothing.
+struct expr_spell_factor {
+  template<typename F, int Num, int Den>
+  using type = F;
+};
+
+struct expr_spell_integral_power {
+  template<typename F, int Num, int Den>
+  using type = power<F, Num>;
+};
+
+struct expr_spell_rational_power {
+  template<typename F, int Num, int Den>
+  using type = power<F, Num, Den>;
+};
+
+// One evaluation picks the spelling: the index into a pack of selectors.
+template<typename F, int Num, int Den>
+using expr_spell = typename MP_UNITS_TYPE_PACK_ELEMENT_OF((Den != 1   ? 2
+                                                           : Num != 1 ? 1
+                                                                      : 0),
+                                                          expr_spell_factor, expr_spell_integral_power,
+                                                          expr_spell_rational_power)::template type<F, Num, Den>;
+
+// A term raised to the exponent `Num/Den` times its own
+template<typename T, int Num, int Den>
+using expr_powered = expr_spell<expr_type<T>, static_cast<int>(expr_scaled_exponent<T, Num, Den>.num),
+                                static_cast<int>(expr_scaled_exponent<T, Num, Den>.den)>;
+
+// The atom `F` raised to the exponent `Code` (`num * expr_exponent_code_base + den`), one class per atom and
+// exponent, so that a term respelled again by another plan costs nothing more. A plan is a class with the result
+// as its `value`, not a value passed as a template argument: GCC 12 to 15 take two plans built by assignments in a
+// constant evaluation for one template argument when they differ only in which member holds which value.
+template<typename F, std::intmax_t Code>
+struct expr_respelled {
+  using type =
+    expr_spell<F, static_cast<int>(Code / expr_exponent_code_base), static_cast<int>(Code % expr_exponent_code_base)>;
+};
+
+// The result of `Plan` over the operand terms `Ts...`, one class per operation: `num_pick` and `den_pick` of
+// `Plan::value` index the operand terms into the shell. The shell is a tag type picked by one evaluation, as matching a
+// partial specialization on an enumerator evaluates it again. Respelled terms are appended to the operand terms first.
+struct expr_identity_shape;
+struct expr_atom_shape;
+struct expr_as_is_shape;
+struct expr_numerator_shape;
+struct expr_denominator_shape;
+struct expr_fraction_shape;
+struct expr_respelled_shape;
+
+// NOLINTNEXTLINE(cppcoreguidelines-macro-usage)
+#define MP_UNITS_EXPR_SHAPE_TAG(S)                                                                                    \
+  MP_UNITS_TYPE_PACK_ELEMENT_OF(static_cast<std::size_t>(S), ::mp_units::detail::expr_identity_shape,                 \
+                                ::mp_units::detail::expr_atom_shape, ::mp_units::detail::expr_as_is_shape,            \
+                                ::mp_units::detail::expr_numerator_shape, ::mp_units::detail::expr_denominator_shape, \
+                                ::mp_units::detail::expr_fraction_shape, ::mp_units::detail::expr_respelled_shape)
+
+template<template<typename...> typename To, typename OneType, typename Plan, typename Shape, typename Pack,
+         typename Indices>
+struct expr_build;
+
+template<template<typename...> typename To, typename OneType, typename Plan, typename Pack, typename Respelled,
+         typename Indices>
+struct expr_build_respelled;
+
+template<template<typename...> typename To, typename OneType, typename Plan, typename... Ts, std::size_t... Ks,
+         typename Indices>
+struct expr_build_respelled<To, OneType, Plan, expr_pack<Ts...>, type_list_indices<std::size_t, Ks...>, Indices> {
+  using type =
+    expr_build<To, OneType, Plan, MP_UNITS_EXPR_SHAPE_TAG(Plan::value.shell),
+               expr_pack<Ts..., typename expr_respelled<expr_type<MP_UNITS_TYPE_PACK_ELEMENT(Plan::value.src[Ks], Ts)>,
+                                                        Plan::value.exp[Ks]>::type...>,
+               Indices>::type;
+};
+
+template<template<typename...> typename To, typename OneType, typename Plan, typename Pack, typename Indices>
+struct expr_build<To, OneType, Plan, expr_respelled_shape, Pack, Indices> {
+  using type =
+    expr_build_respelled<To, OneType, Plan, Pack, MP_UNITS_TYPE_LIST_INDICES(Plan::value.respell_count), Indices>::type;
+};
+
+template<template<typename...> typename To, typename OneType, typename Plan, typename Pack, typename Indices>
+struct expr_build<To, OneType, Plan, expr_identity_shape, Pack, Indices> {
+  using type = OneType;
+};
+
+template<template<typename...> typename To, typename OneType, typename Plan, typename... Cs, typename Indices>
+struct expr_build<To, OneType, Plan, expr_atom_shape, expr_pack<Cs...>, Indices> {
+  using type = MP_UNITS_TYPE_PACK_ELEMENT(Plan::value.num_pick[0], Cs);
+};
+
+template<template<typename...> typename To, typename OneType, typename Plan, typename... Ts, typename Indices>
+struct expr_build<To, OneType, Plan, expr_as_is_shape, expr_pack<Ts...>, Indices> {
+  using type = To<Ts...>;
+};
+
+template<template<typename...> typename To, typename OneType, typename Plan, typename... Cs, std::size_t... Is>
+struct expr_build<To, OneType, Plan, expr_numerator_shape, expr_pack<Cs...>, type_list_indices<std::size_t, Is...>> {
+  using type = To<MP_UNITS_TYPE_PACK_ELEMENT(Plan::value.num_pick[Is], Cs)...>;
+};
+
+template<template<typename...> typename To, typename OneType, typename Plan, typename... Cs, std::size_t... Js>
+struct expr_build<To, OneType, Plan, expr_denominator_shape, expr_pack<Cs...>, type_list_indices<std::size_t, Js...>> {
+  using type = To<OneType, per<MP_UNITS_TYPE_PACK_ELEMENT(Plan::value.den_pick[Js], Cs)...>>;
+};
+
+// A fraction indexes its denominator second
+template<template<typename...> typename To, typename OneType, typename Plan, typename Pack, typename NumIndices,
+         typename DenIndices>
+struct expr_build_fraction;
+
+template<template<typename...> typename To, typename OneType, typename Plan, typename... Cs, std::size_t... Is,
+         std::size_t... Js>
+struct expr_build_fraction<To, OneType, Plan, expr_pack<Cs...>, type_list_indices<std::size_t, Is...>,
+                           type_list_indices<std::size_t, Js...>> {
+  using type = To<MP_UNITS_TYPE_PACK_ELEMENT(Plan::value.num_pick[Is], Cs)...,
+                  per<MP_UNITS_TYPE_PACK_ELEMENT(Plan::value.den_pick[Js], Cs)...>>;
+};
+
+template<template<typename...> typename To, typename OneType, typename Plan, typename Pack, typename Indices>
+struct expr_build<To, OneType, Plan, expr_fraction_shape, Pack, Indices> {
+  using type =
+    expr_build_fraction<To, OneType, Plan, Pack, Indices, MP_UNITS_TYPE_LIST_INDICES(Plan::value.den_count)>::type;
+};
+
+// The result of `Plan`
+template<template<typename...> typename To, typename OneType, typename Plan>
+using expr_result = expr_build<To, OneType, Plan, MP_UNITS_EXPR_SHAPE_TAG(Plan::value.shape), typename Plan::pack,
+                               MP_UNITS_TYPE_LIST_INDICES(Plan::value.index_count)>::type;
+
+// The numerator and the denominator of `Plan` over the operand terms, as two lists `num` and `den`
+template<typename Plan, typename Shape, typename Pack, typename NumIndices, typename DenIndices>
+struct expr_build_lists {
+  using num = type_list<>;
+  using den = type_list<>;
+};
+
+template<typename Plan, typename Pack, typename Respelled, typename NumIndices, typename DenIndices>
+struct expr_build_lists_respelled;
+
+template<typename Plan, typename... Ts, std::size_t... Ks, typename NumIndices, typename DenIndices>
+struct expr_build_lists_respelled<Plan, expr_pack<Ts...>, type_list_indices<std::size_t, Ks...>, NumIndices,
+                                  DenIndices> :
+    expr_build_lists<
+      Plan, MP_UNITS_EXPR_SHAPE_TAG(Plan::value.shell),
+      expr_pack<Ts..., typename expr_respelled<expr_type<MP_UNITS_TYPE_PACK_ELEMENT(Plan::value.src[Ks], Ts)>,
+                                               Plan::value.exp[Ks]>::type...>,
+      NumIndices, DenIndices> {};
+
+template<typename Plan, typename Pack, typename NumIndices, typename DenIndices>
+struct expr_build_lists<Plan, expr_respelled_shape, Pack, NumIndices, DenIndices> :
+    expr_build_lists_respelled<Plan, Pack, MP_UNITS_TYPE_LIST_INDICES(Plan::value.respell_count), NumIndices,
+                               DenIndices> {};
+
+template<typename Plan, typename... Ts, typename NumIndices, typename DenIndices>
+struct expr_build_lists<Plan, expr_as_is_shape, expr_pack<Ts...>, NumIndices, DenIndices> {
+  using num = type_list<Ts...>;
+  using den = type_list<>;
+};
+
+template<typename Plan, typename... Cs, typename NumIndices, typename DenIndices>
+struct expr_build_lists<Plan, expr_atom_shape, expr_pack<Cs...>, NumIndices, DenIndices> {
+  using num = type_list<MP_UNITS_TYPE_PACK_ELEMENT(Plan::value.num_pick[0], Cs)>;
+  using den = type_list<>;
+};
+
+template<typename Plan, typename... Cs, std::size_t... Is, std::size_t... Js>
+struct expr_build_lists<Plan, expr_numerator_shape, expr_pack<Cs...>, type_list_indices<std::size_t, Is...>,
+                        type_list_indices<std::size_t, Js...>> {
+  using num = type_list<MP_UNITS_TYPE_PACK_ELEMENT(Plan::value.num_pick[Is], Cs)...>;
+  using den = type_list<MP_UNITS_TYPE_PACK_ELEMENT(Plan::value.den_pick[Js], Cs)...>;
+};
+
+template<typename Plan, typename... Cs, std::size_t... Is, std::size_t... Js>
+struct expr_build_lists<Plan, expr_denominator_shape, expr_pack<Cs...>, type_list_indices<std::size_t, Is...>,
+                        type_list_indices<std::size_t, Js...>> {
+  using num = type_list<MP_UNITS_TYPE_PACK_ELEMENT(Plan::value.num_pick[Is], Cs)...>;
+  using den = type_list<MP_UNITS_TYPE_PACK_ELEMENT(Plan::value.den_pick[Js], Cs)...>;
+};
+
+template<typename Plan, typename... Cs, std::size_t... Is, std::size_t... Js>
+struct expr_build_lists<Plan, expr_fraction_shape, expr_pack<Cs...>, type_list_indices<std::size_t, Is...>,
+                        type_list_indices<std::size_t, Js...>> {
+  using num = type_list<MP_UNITS_TYPE_PACK_ELEMENT(Plan::value.num_pick[Is], Cs)...>;
+  using den = type_list<MP_UNITS_TYPE_PACK_ELEMENT(Plan::value.den_pick[Js], Cs)...>;
+};
+
+template<typename Plan>
+using expr_result_lists = expr_build_lists<Plan, MP_UNITS_EXPR_SHAPE_TAG(Plan::value.shape), typename Plan::pack,
+                                           MP_UNITS_TYPE_LIST_INDICES(Plan::value.num_count),
+                                           MP_UNITS_TYPE_LIST_INDICES(Plan::value.den_count)>;
+
+// The shell of a result whose numerator and denominator terms are already sorted and spelled
+template<template<typename...> typename To, typename OneType, typename Num, typename Den>
+struct expr_shell;
+
+template<template<typename...> typename To, typename OneType, template<typename...> typename NumList,
+         template<typename...> typename DenList>
+struct expr_shell<To, OneType, NumList<>, DenList<>> {
+  using type = OneType;
+};
+
+template<template<typename...> typename To, typename OneType, template<typename...> typename NumList,
+         template<typename...> typename DenList, typename N>
+struct expr_shell<To, OneType, NumList<N>, DenList<>> {
+  using type = N;
+};
+
+template<template<typename...> typename To, typename OneType, template<typename...> typename NumList,
+         template<typename...> typename DenList, typename F, int... Ints>
+struct expr_shell<To, OneType, NumList<power<F, Ints...>>, DenList<>> {
+  using type = To<power<F, Ints...>>;
+};
+
+template<template<typename...> typename To, typename OneType, template<typename...> typename NumList,
+         template<typename...> typename DenList, typename N1, typename N2, typename... Ns>
+struct expr_shell<To, OneType, NumList<N1, N2, Ns...>, DenList<>> {
+  using type = To<N1, N2, Ns...>;
+};
+
+template<template<typename...> typename To, typename OneType, template<typename...> typename NumList,
+         template<typename...> typename DenList, typename D, typename... Ds>
+struct expr_shell<To, OneType, NumList<>, DenList<D, Ds...>> {
+  using type = To<OneType, per<D, Ds...>>;
+};
+
+template<template<typename...> typename To, typename OneType, template<typename...> typename NumList,
+         template<typename...> typename DenList, typename N, typename... Ns, typename D, typename... Ds>
+struct expr_shell<To, OneType, NumList<N, Ns...>, DenList<D, Ds...>> {
+  using type = To<N, Ns..., per<D, Ds...>>;
+};
+
+/////////////// OPERANDS ///////////////
+
+// The numerator and the denominator terms of an operand: the identity has none, an atom is its own numerator,
+// and a `To` specialization lists its terms in `_num_` and `_den_`. A partial specialization matches the exact
+// type, so a class derived from a `To` specialization (a named unit defined by a derived one inherits `_num_`)
+// stays an atom. The lists of an atom and of the identity are `expr_pack`s, as a `type_list` is constrained.
+template<typename T, template<typename...> typename To, typename OneType>
+struct expr_parts {
+  using num = expr_pack<T>;
+  using den = expr_pack<>;
+};
+
+template<template<typename...> typename To, typename OneType>
+struct expr_parts<OneType, To, OneType> {
+  using num = expr_pack<>;
+  using den = expr_pack<>;
+};
+
+template<typename... Ts, template<typename...> typename To, typename OneType>
+struct expr_parts<To<Ts...>, To, OneType> {
+  using num = To<Ts...>::_num_;
+  using den = To<Ts...>::_den_;
+};
+
+template<typename T, template<typename...> typename To, typename OneType>
+constexpr bool expr_is_atom = !std::is_same_v<T, OneType> && !is_specialization_of<T, To>;
+
+// Every result of the operations below is returned as `expr_value<T>`, whose type is `T` and nothing more.
+// `T{}` would keep the spelling that produced `T` - the plan, the pack index, the function whose parameter it
+// was - in the type of every entity defined with the result. A module serializes that spelling, and every
+// importer that looks up a unit loads it again.
+template<typename T>
+constexpr T expr_value{};
+
+/////////////// FRACTIONS ///////////////
+
+// `_num_` and `_den_` of `To<Ts...>`: `per<...>`, when present, is the last term, and the identity is the whole
+// numerator of a pure denominator. One partial specialization per number of terms up to 4 with and without
+// `per<...>`, so that parsing evaluates nothing and instantiates nothing but the class every derived entity
+// inherits anyway; a longer list indexes its last term.
+template<typename... Ds>
+type_list<Ds...> expr_per_terms_of(per<Ds...>*);
+
+type_list<> expr_per_terms_of(const void*);
 
 /**
- * Multiplies two sorted expression template specs
+ * The numerator and the denominator terms of a derived dimension, quantity specification or unit
  *
- * @tparam To destination type list to put the result to
- * @tparam OneType type that represents the value `1`
- * @tparam Pred binary less then predicate
- * @tparam Lhs lhs of the operation
- * @tparam Rhs rhs of the operation
+ * @tparam OneType the identity of the domain
+ * @tparam Ts the terms, as `To<Ts...>` spells them
  */
-template<template<typename...> typename To, SymbolicArg OneType,
+template<typename OneType, typename... Ts>
+struct expr_fractions {
+  using _den_ = decltype(detail::expr_per_terms_of(static_cast<type_pack_element<sizeof...(Ts) - 1, Ts...>*>(nullptr)));
+  using _num_ = type_list_slice<type_list<Ts...>, 0, sizeof...(Ts) - (type_list_size<_den_> == 0 ? 0 : 1)>;
+};
+
+template<typename OneType>
+struct expr_fractions<OneType> {
+  using _num_ = type_list<>;
+  using _den_ = type_list<>;
+};
+
+template<typename OneType, typename T1>
+struct expr_fractions<OneType, T1> {
+  using _num_ = type_list<T1>;
+  using _den_ = type_list<>;
+};
+
+template<typename OneType, typename T1, typename T2>
+struct expr_fractions<OneType, T1, T2> {
+  using _num_ = type_list<T1, T2>;
+  using _den_ = type_list<>;
+};
+
+template<typename OneType, typename T1, typename... Ds>
+struct expr_fractions<OneType, T1, per<Ds...>> {
+  using _num_ = type_list<T1>;
+  using _den_ = type_list<Ds...>;
+};
+
+template<typename OneType, typename T1, typename T2, typename T3>
+struct expr_fractions<OneType, T1, T2, T3> {
+  using _num_ = type_list<T1, T2, T3>;
+  using _den_ = type_list<>;
+};
+
+template<typename OneType, typename T1, typename T2, typename... Ds>
+struct expr_fractions<OneType, T1, T2, per<Ds...>> {
+  using _num_ = type_list<T1, T2>;
+  using _den_ = type_list<Ds...>;
+};
+
+template<typename OneType, typename T1, typename T2, typename T3, typename T4>
+struct expr_fractions<OneType, T1, T2, T3, T4> {
+  using _num_ = type_list<T1, T2, T3, T4>;
+  using _den_ = type_list<>;
+};
+
+template<typename OneType, typename T1, typename T2, typename T3, typename... Ds>
+struct expr_fractions<OneType, T1, T2, T3, per<Ds...>> {
+  using _num_ = type_list<T1, T2, T3>;
+  using _den_ = type_list<Ds...>;
+};
+
+// a pure denominator
+template<typename OneType, typename... Ds>
+struct expr_fractions<OneType, OneType, per<Ds...>> {
+  using _num_ = type_list<>;
+  using _den_ = type_list<Ds...>;
+};
+
+/////////////// PRODUCT AND QUOTIENT ///////////////
+
+// The plan of `Lhs * Rhs` or `Lhs / Rhs`, given by the numerator and denominator terms of both
+// The operation as a type: a non-type argument would be one more constant evaluation for every plan
+struct expr_times {
+  static constexpr int sign = 1;
+};
+
+struct expr_over {
+  static constexpr int sign = -1;
+};
+
+template<template<typename, typename> typename Pred, typename Op, typename LhsNum, typename LhsDen, typename RhsNum,
+         typename RhsDen>
+struct expr_product_plan;
+
+template<template<typename, typename> typename Pred, typename Op, template<typename...> typename LhsNum,
+         template<typename...> typename LhsDen, template<typename...> typename RhsNum,
+         template<typename...> typename RhsDen, typename... LN, typename... LD, typename... RN, typename... RD>
+struct expr_product_plan<Pred, Op, LhsNum<LN...>, LhsDen<LD...>, RhsNum<RN...>, RhsDen<RD...>> {
+  using pack = expr_pack<LN..., LD..., RN..., RD...>;
+  static constexpr auto value = detail::expr_make_plan(
+    {&expr_term_desc_of<Pred, LN>..., &expr_term_desc_of<Pred, LD>..., &expr_term_desc_of<Pred, RN>...,
+     &expr_term_desc_of<Pred, RD>...},
+    {expr_plan_segment{sizeof...(LN), 1, 1}, expr_plan_segment{sizeof...(LD), -1, 1},
+     expr_plan_segment{sizeof...(RN), Op::sign, 1}, expr_plan_segment{sizeof...(RD), -Op::sign, 1}});
+};
+
+/**
+ * Multiplies two symbolic expressions
+ *
+ * @tparam To the template of a derived entity of the domain
+ * @tparam OneType the identity of the domain
+ * @tparam Pred the order of the atoms of the domain
+ */
+template<template<typename...> typename To, typename OneType,
          template<typename, typename> typename Pred = type_list_name_less, typename Lhs, typename Rhs>
 [[nodiscard]] MP_UNITS_CONSTEVAL_HACK auto expr_multiply(Lhs, Rhs)
 {
-  if constexpr (std::is_same_v<Lhs, OneType>) {
-    return Rhs{};
-  } else if constexpr (std::is_same_v<Rhs, OneType>) {
-    return Lhs{};
-  } else if constexpr (is_specialization_of<Lhs, To> && is_specialization_of<Rhs, To>) {
-    // two derived dimensions
-    return get_optimized_expression<type_list_merge_sorted<typename Lhs::_num_, typename Rhs::_num_, Pred>,
-                                    type_list_merge_sorted<typename Lhs::_den_, typename Rhs::_den_, Pred>, OneType,
-                                    Pred, To>();
-  } else if constexpr (is_specialization_of<Lhs, To>) {
-    return get_optimized_expression<type_list_merge_sorted<typename Lhs::_num_, type_list<Rhs>, Pred>,
-                                    typename Lhs::_den_, OneType, Pred, To>();
-  } else if constexpr (is_specialization_of<Rhs, To>) {
-    return get_optimized_expression<type_list_merge_sorted<typename Rhs::_num_, type_list<Lhs>, Pred>,
-                                    typename Rhs::_den_, OneType, Pred, To>();
-  } else {
-    // two base dimensions
-    return get_optimized_expression<type_list_merge_sorted<type_list<Lhs>, type_list<Rhs>, Pred>, type_list<>, OneType,
-                                    Pred, To>();
-  }
+  if constexpr (std::is_same_v<Lhs, OneType>)
+    return expr_value<Rhs>;
+  else if constexpr (std::is_same_v<Rhs, OneType>)
+    return expr_value<Lhs>;
+  else if constexpr (expr_is_atom<Lhs, To, OneType> && expr_is_atom<Rhs, To, OneType>) {
+    if constexpr (std::is_same_v<Lhs, Rhs>)
+      return expr_value<To<power<Lhs, 2>>>;
+    else if constexpr (detail::expr_key_less(expr_order<Pred>::template key<Lhs>, expr_order<Pred>::template key<Rhs>))
+      return expr_value<To<Lhs, Rhs>>;
+    else
+      return expr_value<To<Rhs, Lhs>>;
+  } else
+    return expr_value<expr_result<
+      To, OneType,
+      expr_product_plan<Pred, expr_times, typename expr_parts<Lhs, To, OneType>::num,
+                        typename expr_parts<Lhs, To, OneType>::den, typename expr_parts<Rhs, To, OneType>::num,
+                        typename expr_parts<Rhs, To, OneType>::den>>>;
 }
 
 /**
- * Divides two sorted expression template specs
+ * Inverts a symbolic expression
  *
- * @tparam To destination type list to put the result to
- * @tparam OneType type that represents the value `1`
- * @tparam Pred binary less then predicate
- * @tparam Lhs lhs of the operation
- * @tparam Rhs rhs of the operation
+ * @tparam To the template of a derived entity of the domain
+ * @tparam OneType the identity of the domain
  */
-template<template<typename...> typename To, SymbolicArg OneType,
-         template<typename, typename> typename Pred = type_list_name_less, typename Lhs, typename Rhs>
-[[nodiscard]] MP_UNITS_CONSTEVAL_HACK auto expr_divide(Lhs lhs, Rhs rhs)
-{
-  if constexpr (std::is_same_v<Lhs, Rhs>) {
-    return OneType{};
-  } else if constexpr (std::is_same_v<Rhs, OneType>) {
-    return lhs;
-  } else if constexpr (std::is_same_v<Lhs, OneType>) {
-    return expr_divide<To, OneType, Pred>(To<>{}, rhs);
-  } else if constexpr (is_specialization_of<Lhs, To> && is_specialization_of<Rhs, To>) {
-    // two derived entities
-    return get_optimized_expression<type_list_merge_sorted<typename Lhs::_num_, typename Rhs::_den_, Pred>,
-                                    type_list_merge_sorted<typename Lhs::_den_, typename Rhs::_num_, Pred>, OneType,
-                                    Pred, To>();
-  } else if constexpr (is_specialization_of<Lhs, To>) {
-    return get_optimized_expression<
-      typename Lhs::_num_, type_list_merge_sorted<typename Lhs::_den_, type_list<Rhs>, Pred>, OneType, Pred, To>();
-  } else if constexpr (is_specialization_of<Rhs, To>) {
-    return get_optimized_expression<type_list_merge_sorted<typename Rhs::_den_, type_list<Lhs>, Pred>,
-                                    typename Rhs::_num_, OneType, Pred, To>();
-  } else {
-    // two named entities
-    return To<Lhs, per<Rhs>>{};
-  }
-}
-
-/**
- * Inverts the expression template spec
- *
- * @tparam T expression template spec to invert
- * @tparam OneType type that represents the value `1`
- * @tparam To destination type list to put the result to
- */
-template<template<typename...> typename To, SymbolicArg OneType, typename T>
+template<template<typename...> typename To, typename OneType, typename T>
 [[nodiscard]] consteval auto expr_invert(T)
 {
   if constexpr (std::is_same_v<T, OneType>)
-    return OneType{};
+    return expr_value<OneType>;
   else if constexpr (is_specialization_of<T, To>)
-    // the usage of `identity_fn` below helps to resolve an using alias identifier to the actual
-    // type identifier in the clang compile-time errors
-    return identity_fn{}(expr_make_spec_impl<typename T::_den_, typename T::_num_, OneType, To>());
+    return expr_value<typename expr_shell<To, OneType, typename T::_den_, typename T::_num_>::type>;
   else
-    return To<OneType, per<T>>{};
+    return expr_value<To<OneType, per<T>>>;
 }
-
-
-template<std::intmax_t Num, std::intmax_t Den, template<typename...> typename To, SymbolicArg OneType,
-         template<typename, typename> typename Pred, typename... Nums, typename... Dens>
-  requires(Den != 0)
-[[nodiscard]] consteval auto expr_pow_impl(type_list<Nums...>, type_list<Dens...>)
-{
-  return detail::get_optimized_expression<type_list<power_or_T<Nums, ratio{Num, Den}>...>,
-                                          type_list<power_or_T<Dens, ratio{Num, Den}>...>, OneType, Pred, To>();
-}
-
 
 /**
- * Computes the value of an expression raised to the `Num/Den` power
+ * Divides two symbolic expressions
  *
- * @tparam Num Exponent numerator
- * @tparam Den Exponent denominator
- * @tparam To destination type list to put the result to
- * @tparam OneType type that represents the value `1`
- * @tparam Pred binary less then predicate
- * @tparam T Expression being the base of the operation
+ * @tparam To the template of a derived entity of the domain
+ * @tparam OneType the identity of the domain
+ * @tparam Pred the order of the atoms of the domain
  */
-template<std::intmax_t Num, std::intmax_t Den, template<typename...> typename To, SymbolicArg OneType,
-         template<typename, typename> typename Pred = type_list_name_less, typename T>
-  requires(Den != 0)
-[[nodiscard]] consteval auto expr_pow(T v)
+template<template<typename...> typename To, typename OneType,
+         template<typename, typename> typename Pred = type_list_name_less, typename Lhs, typename Rhs>
+[[nodiscard]] MP_UNITS_CONSTEVAL_HACK auto expr_divide(Lhs, Rhs rhs)
 {
-  constexpr detail::ratio exp{Num, Den};
-  if constexpr (Num == 0 || std::is_same_v<T, OneType>)
-    return OneType{};
-  else if constexpr (exp == 1)
-    return v;
-  // `power` holds only positive exponents, so raise to the absolute value and swap the sides
-  else if constexpr (exp.num < 0) {
-    if constexpr (is_specialization_of<T, To>)
-      return expr_pow_impl<-exp.num, exp.den, To, OneType, Pred>(typename T::_den_{}, typename T::_num_{});
-    else
-      return expr_pow_impl<-exp.num, exp.den, To, OneType, Pred>(type_list<>{}, type_list<T>{});
-  } else if constexpr (is_specialization_of<T, To>)
-    return expr_pow_impl<Num, Den, To, OneType, Pred>(typename T::_num_{}, typename T::_den_{});
-  else if constexpr (exp.den == 1)
-    return To<power<T, exp.num>>{};
+  if constexpr (std::is_same_v<Rhs, OneType>)
+    return expr_value<Lhs>;
+  else if constexpr (std::is_same_v<Lhs, Rhs>)
+    return expr_value<OneType>;
+  else if constexpr (std::is_same_v<Lhs, OneType>)
+    return detail::expr_invert<To, OneType>(rhs);
+  else if constexpr (expr_is_atom<Lhs, To, OneType> && expr_is_atom<Rhs, To, OneType>)
+    return expr_value<To<Lhs, per<Rhs>>>;
   else
-    return To<power<T, exp.num, exp.den>>{};
+    return expr_value<expr_result<
+      To, OneType,
+      expr_product_plan<Pred, expr_over, typename expr_parts<Lhs, To, OneType>::num,
+                        typename expr_parts<Lhs, To, OneType>::den, typename expr_parts<Rhs, To, OneType>::num,
+                        typename expr_parts<Rhs, To, OneType>::den>>>;
 }
 
+/////////////// POWER ///////////////
 
-// expr_map
-template<typename T, template<typename> typename Proj>
-struct expr_type_map;
+// Every term of a list raised to `Num/Den` times its own exponent; the order stays
+template<typename List, int Num, int Den>
+struct expr_power_list;
 
-template<typename T, template<typename> typename Proj>
-  requires requires { typename Proj<T>; }
-struct expr_type_map<T, Proj> {
+template<template<typename...> typename List, typename... Ts, int Num, int Den>
+struct expr_power_list<List<Ts...>, Num, Den> {
+  using type = expr_pack<expr_powered<Ts, Num, Den>...>;
+};
+
+/**
+ * Raises a symbolic expression to the power `Num/Den`
+ *
+ * @tparam Num the numerator of the exponent
+ * @tparam Den the denominator of the exponent, which can't be zero
+ * @tparam To the template of a derived entity of the domain
+ * @tparam OneType the identity of the domain
+ * @tparam Pred the order of the atoms of the domain; a power keeps the order of the terms
+ */
+template<std::intmax_t Num, std::intmax_t Den, template<typename...> typename To, typename OneType,
+         template<typename, typename> typename Pred = type_list_name_less, typename T>
+  requires(Den != 0)
+[[nodiscard]] consteval auto expr_pow(T)
+{
+  constexpr ratio exp{Num, Den};
+  if constexpr (exp.num == 0 || std::is_same_v<T, OneType>)
+    return expr_value<OneType>;
+  else if constexpr (exp.num == 1 && exp.den == 1)
+    return expr_value<T>;
+  else if constexpr (exp.num > 0)
+    return expr_value<
+      typename expr_shell<To, OneType,
+                          typename expr_power_list<typename expr_parts<T, To, OneType>::num, static_cast<int>(exp.num),
+                                                   static_cast<int>(exp.den)>::type,
+                          typename expr_power_list<typename expr_parts<T, To, OneType>::den, static_cast<int>(exp.num),
+                                                   static_cast<int>(exp.den)>::type>::type>;
+  else
+    return expr_value<
+      typename expr_shell<To, OneType,
+                          typename expr_power_list<typename expr_parts<T, To, OneType>::den, static_cast<int>(-exp.num),
+                                                   static_cast<int>(exp.den)>::type,
+                          typename expr_power_list<typename expr_parts<T, To, OneType>::num, static_cast<int>(-exp.num),
+                                                   static_cast<int>(exp.den)>::type>::type>;
+}
+
+/////////////// PROJECTION ///////////////
+
+template<template<typename> typename Proj, template<typename...> typename To, typename OneType, typename NumList,
+         typename DenList>
+constexpr bool expr_projects_to_atoms = false;
+
+template<template<typename> typename Proj, template<typename...> typename To, typename OneType, typename... Ns,
+         typename... Ds>
+constexpr bool expr_projects_to_atoms<Proj, To, OneType, type_list<Ns...>, type_list<Ds...>> =
+  (... && expr_is_atom<Proj<expr_type<Ns>>, To, OneType>) && (... && expr_is_atom<Proj<expr_type<Ds>>, To, OneType>);
+
+// The plan over the terms `Fs...` of all projections, those of each projection in turn
+template<template<typename, typename> typename Pred, std::size_t K, typename... Fs>
+[[nodiscard]] constexpr auto expr_make_map_plan(const expr_plan_segment (&segments)[K], expr_pack<Fs...>*)
+{
+  if constexpr (sizeof...(Fs) == 0)
+    return expr_plan<1>{};
+  else
+    return detail::expr_make_plan({&expr_term_desc_of<Pred, Fs>...}, segments);
+}
+
+// The plan of the projection of the terms `Ns...` over `Ds...`
+template<template<typename> typename Proj, template<typename...> typename To, typename OneType,
+         template<typename, typename> typename Pred, bool AllAtoms, typename NumList, typename DenList>
+struct expr_map_plan;
+
+// A term with its atom projected: `Proj<A>`, or `power<Proj<A>, ...>` with the exponent of the term
+template<template<typename> typename Proj, typename T>
+struct expr_projected_term {
   using type = Proj<T>;
 };
 
-template<typename F, int... Ints, template<typename> typename Proj>
-  requires requires { typename Proj<F>; }
-struct expr_type_map<power<F, Ints...>, Proj> {
+template<template<typename> typename Proj, typename F, int... Ints>
+struct expr_projected_term<Proj, power<F, Ints...>> {
   using type = power<Proj<F>, Ints...>;
 };
 
-// Distributes exponent R over each element of a `type_list` via `power_or_T`.
-template<ratio R, typename... Ts>
-[[nodiscard]] consteval auto apply_rational_power(type_list<Ts...>)
-{
-  return type_list<power_or_T<Ts, R>...>{};
-}
+// Every projection is an atom: the projected terms are the terms of the plan, so that a projection that merges
+// no two atoms keeps every term as it is spelled
+template<template<typename> typename Proj, template<typename...> typename To, typename OneType,
+         template<typename, typename> typename Pred, typename... Ns, typename... Ds>
+struct expr_map_plan<Proj, To, OneType, Pred, true, type_list<Ns...>, type_list<Ds...>> {
+  using pack =
+    expr_pack<typename expr_projected_term<Proj, Ns>::type..., typename expr_projected_term<Proj, Ds>::type...>;
+  static constexpr auto value =
+    detail::expr_make_plan({&expr_term_desc_of<Pred, typename expr_projected_term<Proj, Ns>::type>...,
+                            &expr_term_desc_of<Pred, typename expr_projected_term<Proj, Ds>::type>...},
+                           {expr_plan_segment{sizeof...(Ns), 1, 1}, expr_plan_segment{sizeof...(Ds), -1, 1}});
+};
 
-template<typename List, ratio R>
-using rational_power_list = decltype(detail::apply_rational_power<R>(List{}));
-
-/**
- * Returns the numerator and denominator contributions of a single projected element.
- *
- * Three cases once `Projected` is examined:
- *  - A `To<...>` composite: expand its `_num_`/`_den_` directly.
- *  - A `power<To<...>, R>`: distribute the exponent over `_num_`/`_den_` (mirrors `expr_pow`,
- *    avoids leaving an unsortable `power<To<...>, R>` as a leaf).
- *  - Otherwise (leaf): contribute `Projected` as a single numerator element.
- */
-template<template<typename...> typename To, typename Projected>
-[[nodiscard]] consteval auto expr_map_expand(Projected)
-{
-  if constexpr (is_specialization_of<Projected, To>)
-    return expr_fractions_result<typename Projected::_num_, typename Projected::_den_>{};
-  else if constexpr (is_specialization_of_power<Projected>) {
-    if constexpr (is_specialization_of<typename Projected::_factor_, To>) {
-      using inner = typename Projected::_factor_;
-      return expr_fractions_result<decltype(apply_rational_power<Projected::_exponent_>(typename inner::_num_{})),
-                                   decltype(apply_rational_power<Projected::_exponent_>(typename inner::_den_{}))>{};
-    } else
-      return expr_fractions_result<type_list<Projected>, type_list<>>{};
-  } else
-    return expr_fractions_result<type_list<Projected>, type_list<>>{};
-}
-
-// Projects T through Proj and returns its expr_fractions_result via expr_map_expand.
-// power<OneType, N> is treated as identity — it reduces to OneType at value level.
-template<template<typename> typename Proj, template<typename...> typename To, SymbolicArg OneType, typename T>
-[[nodiscard]] consteval auto expr_map_contributions(T)
-{
-  using projected = typename expr_type_map<T, Proj>::type;
-  if constexpr (std::is_same_v<projected, OneType>)
-    return expr_fractions_result<>{};
-  else if constexpr (is_specialization_of_power<projected>) {
-    if constexpr (std::is_same_v<typename projected::_factor_, OneType>)
-      return expr_fractions_result<>{};
-    else
-      return expr_map_expand<To>(projected{});
-  } else
-    return expr_map_expand<To>(projected{});
-}
-
-
-template<template<typename> typename Proj, template<typename...> typename To, SymbolicArg OneType, typename T>
-using expr_map_contribution_t = decltype(expr_map_contributions<Proj, To, OneType>(T{}));
-
-
-template<template<typename> typename Proj, template<typename...> typename To, SymbolicArg OneType,
-         template<typename, typename> typename Pred, typename... Nums, typename... Dens>
-[[nodiscard]] consteval auto expr_map_impl(type_list<Nums...>, type_list<Dens...>)
-{
-  // Single get_optimized_expression call: project + expand each element, merge the resulting
-  // sorted sub-lists (merge preserves predicate safety; sort would invoke it on composites).
-  using outer_num =
-    type_list_merge_many_sorted<Pred, type_list<>, typename expr_map_contribution_t<Proj, To, OneType, Nums>::_num_...,
-                                typename expr_map_contribution_t<Proj, To, OneType, Dens>::_den_...>;
-  using outer_den =
-    type_list_merge_many_sorted<Pred, type_list<>, typename expr_map_contribution_t<Proj, To, OneType, Nums>::_den_...,
-                                typename expr_map_contribution_t<Proj, To, OneType, Dens>::_num_...>;
-  return identity_fn{}(get_optimized_expression<outer_num, outer_den, OneType, Pred, To>());
-}
+// Some projection is the identity or a `To` specialization: the terms of all projections, flattened
+template<template<typename> typename Proj, template<typename...> typename To, typename OneType,
+         template<typename, typename> typename Pred, typename... Ns, typename... Ds>
+struct expr_map_plan<Proj, To, OneType, Pred, false, type_list<Ns...>, type_list<Ds...>> {
+  using pack = type_list_join_impl<
+    typename type_list_map_impl<typename expr_parts<Proj<expr_type<Ns>>, To, OneType>::num, expr_pack>::type...,
+    typename type_list_map_impl<typename expr_parts<Proj<expr_type<Ds>>, To, OneType>::num, expr_pack>::type...,
+    typename type_list_map_impl<typename expr_parts<Proj<expr_type<Ns>>, To, OneType>::den, expr_pack>::type...,
+    typename type_list_map_impl<typename expr_parts<Proj<expr_type<Ds>>, To, OneType>::den, expr_pack>::type...>::type;
+  // the numerator and the denominator terms of each projection, multiplied by the exponent of the term it projects
+  static constexpr auto value = detail::expr_make_map_plan<Pred>(
+    {expr_plan_segment{type_list_size<typename expr_parts<Proj<expr_type<Ns>>, To, OneType>::num>,
+                       static_cast<int>(expr_term_exponent<Ns>.num), static_cast<int>(expr_term_exponent<Ns>.den)}...,
+     expr_plan_segment{type_list_size<typename expr_parts<Proj<expr_type<Ds>>, To, OneType>::num>,
+                       static_cast<int>(-expr_term_exponent<Ds>.num), static_cast<int>(expr_term_exponent<Ds>.den)}...,
+     expr_plan_segment{type_list_size<typename expr_parts<Proj<expr_type<Ns>>, To, OneType>::den>,
+                       static_cast<int>(-expr_term_exponent<Ns>.num), static_cast<int>(expr_term_exponent<Ns>.den)}...,
+     expr_plan_segment{type_list_size<typename expr_parts<Proj<expr_type<Ds>>, To, OneType>::den>,
+                       static_cast<int>(expr_term_exponent<Ds>.num), static_cast<int>(expr_term_exponent<Ds>.den)}...},
+    static_cast<pack*>(nullptr));
+};
 
 /**
- * Maps contents of one expression template to another resulting in a different type list
+ * Projects every atom of a symbolic expression to another domain
  *
- * @tparam Proj Projection to be used for mapping
- * @tparam To destination type list to put the result to
- * @tparam OneType type that represents the value `1`
- * @tparam Pred binary less then predicate
- * @tparam T expression template to map from
+ * Each term `A^e` of `x` becomes `Proj<A>^e`: a projection to `OneType` contributes nothing, and a projection to
+ * a `To` specialization contributes its own terms.
+ *
+ * @tparam Proj the projection of an atom
+ * @tparam To the template of a derived entity of the target domain
+ * @tparam OneType the identity of the target domain
+ * @tparam Pred the order of the atoms of the target domain
+ * @param x anything with `_num_` and `_den_`
  */
-template<template<typename> typename Proj, template<typename...> typename To, SymbolicArg OneType,
+template<template<typename> typename Proj, template<typename...> typename To, typename OneType,
          template<typename, typename> typename Pred = type_list_name_less, typename T>
 [[nodiscard]] consteval auto expr_map(T)
 {
-  if constexpr (type_list_size<typename T::_num_> + type_list_size<typename T::_den_> == 0)
-    return OneType{};
+  using num = T::_num_;
+  using den = T::_den_;
+  if constexpr (type_list_size<num> + type_list_size<den> == 0)
+    return expr_value<OneType>;
   else
-    return expr_map_impl<Proj, To, OneType, Pred>(typename T::_num_{}, typename T::_den_{});
+    return expr_value<expr_result<
+      To, OneType,
+      expr_map_plan<Proj, To, OneType, Pred, expr_projects_to_atoms<Proj, To, OneType, num, den>, num, den>>>;
+}
+
+/////////////// LISTS ///////////////
+
+// The list algorithms of the quantity specification conversion engine, which works on lists of terms rather
+// than on `To` specializations.
+
+// `T` raised to `R`: `T` itself when `R` is one, else `power<T, ...>`; a class per factor and exponent, so that
+// the spelling is chosen once
+template<typename T, int Num, int Den>
+struct power_or_T_impl {
+  using type = expr_spell<T, Num, Den>;
+  using list = type_list<type>;
+};
+
+template<typename T, int Den>
+struct power_or_T_impl<T, 0, Den> {
+  using list = type_list<>;
+};
+
+// `auto`, not `ratio`: GCC 12 (12.5 tested) crashes on a `ratio` parameter here ("internal compiler error: in
+// tsubst_copy")
+template<typename T, auto R>
+using power_or_T = power_or_T_impl<T, static_cast<int>(R.num), static_cast<int>(R.den)>::type;
+
+// `T` raised to `R` as a list, empty when `R` is zero
+template<typename T, auto R>
+using power_or_T_list = power_or_T_impl<T, static_cast<int>(R.num), static_cast<int>(R.den)>::list;
+
+template<typename List, int Num, int Den>
+struct expr_rational_power_list;
+
+template<typename... Ts, int Num, int Den>
+struct expr_rational_power_list<type_list<Ts...>, Num, Den> {
+  using type = type_list<expr_powered<Ts, Num, Den>...>;
+};
+
+// most exponents the conversion engine passes are one
+template<typename... Ts>
+struct expr_rational_power_list<type_list<Ts...>, 1, 1> {
+  using type = type_list<Ts...>;
+};
+
+// Every term of `List` raised to `R`
+template<typename List, ratio R>
+using rational_power_list = expr_rational_power_list<List, static_cast<int>(R.num), static_cast<int>(R.den)>::type;
+
+// The product of two lists of terms with positive exponents, sorted by `Pred`; an empty side needs no plan
+template<template<typename, typename> typename Pred, typename Lhs, typename Rhs>
+struct expr_merge_impl;
+
+template<template<typename, typename> typename Pred, typename... Ts>
+struct expr_merge_impl<Pred, type_list<Ts...>, type_list<>> {
+  using type = type_list<Ts...>;
+};
+
+template<template<typename, typename> typename Pred, typename T, typename... Ts>
+struct expr_merge_impl<Pred, type_list<>, type_list<T, Ts...>> {
+  using type = type_list<T, Ts...>;
+};
+
+template<template<typename, typename> typename Pred, typename L, typename... Ls, typename R, typename... Rs>
+struct expr_merge_impl<Pred, type_list<L, Ls...>, type_list<R, Rs...>> {
+  using type = expr_result_lists<
+    expr_product_plan<Pred, expr_times, type_list<L, Ls...>, type_list<>, type_list<R, Rs...>, type_list<>>>::num;
+};
+
+// `Num` over `Den`, two lists of terms with positive exponents, with what the two have in common canceled: `num`
+// and `den`; an empty side, or two equal sides, need no plan
+template<template<typename, typename> typename Pred, typename Num, typename Den>
+struct expr_simplify_impl :
+    expr_result_lists<expr_product_plan<Pred, expr_over, Num, type_list<>, Den, type_list<>>> {};
+
+template<template<typename, typename> typename Pred, typename... Ts>
+struct expr_simplify_impl<Pred, type_list<Ts...>, type_list<>> {
+  using num = type_list<Ts...>;
+  using den = type_list<>;
+};
+
+template<template<typename, typename> typename Pred, typename T, typename... Ts>
+struct expr_simplify_impl<Pred, type_list<>, type_list<T, Ts...>> {
+  using num = type_list<>;
+  using den = type_list<T, Ts...>;
+};
+
+template<template<typename, typename> typename Pred, typename T, typename... Ts>
+struct expr_simplify_impl<Pred, type_list<T, Ts...>, type_list<T, Ts...>> {
+  using num = type_list<>;
+  using den = type_list<>;
+};
+
+// The normal form of the sorted, simplified numerator and denominator lists
+template<typename NumList, typename DenList, typename OneType, template<typename...> typename To>
+[[nodiscard]] consteval auto expr_make_spec_impl()
+{
+  return expr_value<typename expr_shell<To, OneType, NumList, DenList>::type>;
 }
 
 }  // namespace detail

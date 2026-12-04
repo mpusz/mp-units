@@ -35,9 +35,11 @@ import std;
 #endif
 #endif
 
-MP_UNITS_DIAGNOSTIC_PUSH
-MP_UNITS_DIAGNOSTIC_IGNORE_EXPR_ALWAYS_TF
-
+// Algorithms over a list of types, any specialization `List<Ts...>` of a class template with a type
+// parameter pack. Each is one class template partial specialization, instantiated once per list and argument,
+// with no recursion (but for a join of more than four lists, and the sort and merge that only tests use). A pack
+// is indexed with C++26 pack indexing, the `__type_pack_element` builtin, or, where neither exists, by overload
+// resolution over an indexed multiple inheritance.
 namespace mp_units::detail {
 
 template<typename T>
@@ -49,124 +51,161 @@ constexpr bool is_type_list<T<Types...>> = true;
 template<typename T>
 concept TypeList = is_type_list<T>;
 
-// The helpers below don't constrain their lists with `TypeList`. Every caller passes a list, and the type-constraint
-// is one more satisfaction check for every list type.
-
 // size
+
+// The primary is ill-formed on use: only a list has a size.
 template<typename List>
-struct type_list_size_impl;
+constexpr std::size_t type_list_size = List::type_list_size_of_a_non_list;
 
-template<template<typename...> typename List, typename... Types>
-struct type_list_size_impl<List<Types...>> : std::integral_constant<std::size_t, sizeof...(Types)> {};
-
-template<typename List>
-constexpr std::size_t type_list_size = type_list_size_impl<List>::value;
-
-// Every actual list hits this partial specialization, so no class is instantiated per list.
 template<template<typename...> typename List, typename... Types>
 constexpr std::size_t type_list_size<List<Types...>> = sizeof...(Types);
 
+// The indices `0` to `N - 1`, built by the compiler builtin where there is one: the
+// `std::integer_sequence` of libc++ 22 and later derives from a base that evaluates every index again.
+// Only declared, as it is only ever named through a pointer, and with the shape `__make_integer_seq` fills in,
+// because an alias in between evaluates every index once more.
+template<typename T, T... Is>
+struct type_list_indices;
+
+// `MP_UNITS_TYPE_LIST_INDICES(N)` spells `make_type_list_indices<N>` without the alias, for the hottest uses: an
+// alias in between evaluates `N` once more.
+#if MP_UNITS_HAS_BUILTIN(__make_integer_seq)
+template<std::size_t N>
+using make_type_list_indices = __make_integer_seq<type_list_indices, std::size_t, N>;
+
+// NOLINTNEXTLINE(cppcoreguidelines-macro-usage)
+#define MP_UNITS_TYPE_LIST_INDICES(N) __make_integer_seq<::mp_units::detail::type_list_indices, std::size_t, N>
+#elif MP_UNITS_HAS_BUILTIN(__integer_pack)
+template<std::size_t N>
+using make_type_list_indices = type_list_indices<std::size_t, __integer_pack(N)...>;
+
+// NOLINTNEXTLINE(cppcoreguidelines-macro-usage)
+#define MP_UNITS_TYPE_LIST_INDICES(N) ::mp_units::detail::type_list_indices<std::size_t, __integer_pack(N)...>
+#else
+template<std::size_t... Is>
+type_list_indices<std::size_t, Is...>* to_type_list_indices(std::index_sequence<Is...>);
+
+template<std::size_t N>
+using make_type_list_indices =
+  std::remove_pointer_t<decltype(detail::to_type_list_indices(std::make_index_sequence<N>{}))>;
+
+// NOLINTNEXTLINE(cppcoreguidelines-macro-usage)
+#define MP_UNITS_TYPE_LIST_INDICES(N) ::mp_units::detail::make_type_list_indices<N>
+#endif
+
+// The type at index `I` of a pack. `MP_UNITS_TYPE_PACK_ELEMENT(I, Pack)` spells the same without an alias,
+// for the hottest uses: every alias in between evaluates the index once more.
+#if MP_UNITS_HAS_PACK_INDEXING
+
+template<std::size_t I, typename... Ts>
+using type_pack_element = Ts...[I];
+
+// NOLINTNEXTLINE(cppcoreguidelines-macro-usage)
+#define MP_UNITS_TYPE_PACK_ELEMENT(I, Pack) Pack...[I]
+
+#elif MP_UNITS_HAS_BUILTIN(__type_pack_element) && !MP_UNITS_TYPE_PACK_ELEMENT_HACK
+
+template<std::size_t I, typename... Ts>
+using type_pack_element = __type_pack_element<I, Ts...>;
+
+// NOLINTNEXTLINE(cppcoreguidelines-macro-usage)
+#define MP_UNITS_TYPE_PACK_ELEMENT(I, Pack) __type_pack_element<I, Pack...>
+
+#else
+
+template<std::size_t I, typename T>
+struct indexed_type {};
+
+template<typename Indices, typename... Ts>
+struct indexed_types;
+
+template<std::size_t... Is, typename... Ts>
+struct indexed_types<type_list_indices<std::size_t, Is...>, Ts...> : indexed_type<Is, Ts>... {};
+
+template<std::size_t I, typename T>
+T indexed_type_at(const indexed_type<I, T>*);
+
+template<std::size_t I, typename... Ts>
+using type_pack_element = decltype(detail::indexed_type_at<I>(
+  static_cast<indexed_types<make_type_list_indices<sizeof...(Ts)>, Ts...>*>(nullptr)));
+
+// NOLINTNEXTLINE(cppcoreguidelines-macro-usage)
+#define MP_UNITS_TYPE_PACK_ELEMENT(I, Pack) ::mp_units::detail::type_pack_element<I, Pack...>
+
+#endif
+
+// The type at index `I` of the types listed, with no alias that takes `I` in between: the builtin where there is
+// one. `type_list_same` only lets GCC name a member of the result.
+template<typename T>
+using type_list_same = T;
+
+#if MP_UNITS_HAS_BUILTIN(__type_pack_element) && !MP_UNITS_TYPE_PACK_ELEMENT_HACK
+// NOLINTNEXTLINE(cppcoreguidelines-macro-usage)
+#define MP_UNITS_TYPE_PACK_ELEMENT_OF(I, ...) ::mp_units::detail::type_list_same<__type_pack_element<I, __VA_ARGS__>>
+#else
+// NOLINTNEXTLINE(cppcoreguidelines-macro-usage)
+#define MP_UNITS_TYPE_PACK_ELEMENT_OF(I, ...) ::mp_units::detail::type_pack_element<I, __VA_ARGS__>
+#endif
+
 // map
-template<typename T, template<typename...> typename To>
+
+template<typename From, template<typename...> typename To>
 struct type_list_map_impl;
 
-template<template<typename...> typename From, template<typename...> typename To, typename... Args>
-struct type_list_map_impl<From<Args...>, To> {
-  using type = To<Args...>;
+template<template<typename...> typename From, typename... Types, template<typename...> typename To>
+struct type_list_map_impl<From<Types...>, To> {
+  using type = To<Types...>;
 };
 
 template<typename From, template<typename...> typename To>
 using type_list_map = type_list_map_impl<From, To>::type;
 
-
 // element
-#if MP_UNITS_HAS_PACK_INDEXING
 
-// C++26: Pack indexing (P2662) gives a compiler-native O(1) element access,
-// eliminating the indexed_type_list multiple-inheritance machinery entirely.
 template<typename List, std::size_t I>
 struct type_list_element_impl;
 
 template<template<typename...> typename List, typename... Types, std::size_t I>
 struct type_list_element_impl<List<Types...>, I> {
-  using type = Types...[I];
+  using type = MP_UNITS_TYPE_PACK_ELEMENT(I, Types);
 };
 
 template<typename List, std::size_t I>
 using type_list_element = type_list_element_impl<List, I>::type;
-
-#elif MP_UNITS_HAS_BUILTIN(__type_pack_element)
-
-// Clang, and GCC from 14: the builtin is O(1) and instantiates nothing, like pack indexing.
-template<typename List, std::size_t I>
-struct type_list_element_impl;
-
-template<template<typename...> typename List, typename... Types, std::size_t I>
-struct type_list_element_impl<List<Types...>, I> {
-  using type = __type_pack_element<I, Types...>;
-};
-
-template<typename List, std::size_t I>
-using type_list_element = type_list_element_impl<List, I>::type;
-
-#else
-
-// C++20/23: Use the "indexed" multiple-inheritance trick to avoid O(N) recursive
-// instantiation depth. The compiler resolves the correct leaf via overload resolution.
-template<std::size_t I, typename T>
-struct type_list_leaf {
-  using type = T;
-};
-
-template<typename Seq, typename...>
-struct indexed_type_list_impl;
-
-template<std::size_t... Is, typename... Ts>
-struct indexed_type_list_impl<std::index_sequence<Is...>, Ts...> : type_list_leaf<Is, Ts>... {};
-
-template<std::size_t I, typename T>
-std::type_identity<T> type_list_element_func(const type_list_leaf<I, T>&);
-
-template<typename... Ts>
-struct indexed_type_list : indexed_type_list_impl<std::index_sequence_for<Ts...>, Ts...> {};
-
-template<typename List, std::size_t I>
-using type_list_element_indexed = typename decltype(type_list_element_func<I>(std::declval<List>()))::type;
-
-template<typename List, std::size_t I>
-using type_list_element = type_list_element_indexed<type_list_map<List, indexed_type_list>, I>;
-
-#endif
 
 // front
-template<typename List>
-struct type_list_front_impl;
 
+// The two most used algorithms are the return type of a declared function called in `decltype`, with a qualified
+// call: an alias of a class member costs one more constraint check at every mention in a template definition.
 template<template<typename...> typename List, typename T, typename... Ts>
-struct type_list_front_impl<List<T, Ts...>> {
-  using type = T;
-};
+T type_list_front_of(List<T, Ts...>*);
 
 template<typename List>
-using type_list_front = type_list_front_impl<List>::type;
-
-// pop_front
-template<typename List>
-struct type_list_pop_front_impl;
-
-template<template<typename...> typename List, typename T, typename... Ts>
-struct type_list_pop_front_impl<List<T, Ts...>> {
-  using type = List<Ts...>;
-};
-
-template<typename List>
-using type_list_pop_front = type_list_pop_front_impl<List>::type;
+using type_list_front = decltype(detail::type_list_front_of(static_cast<List*>(nullptr)));
 
 // back
+
 template<typename List>
-using type_list_back = type_list_element<List, type_list_size<List> - 1>;
+struct type_list_back_impl;
+
+template<template<typename...> typename List, typename T, typename... Ts>
+struct type_list_back_impl<List<T, Ts...>> {
+  using type = type_pack_element<sizeof...(Ts), T, Ts...>;
+};
+
+template<typename List>
+using type_list_back = type_list_back_impl<List>::type;
+
+// pop_front
+
+template<template<typename...> typename List, typename T, typename... Ts>
+List<Ts...> type_list_pop_front_of(List<T, Ts...>*);
+
+template<typename List>
+using type_list_pop_front = decltype(detail::type_list_pop_front_of(static_cast<List*>(nullptr)));
 
 // push_front
+
 template<typename List, typename... Types>
 struct type_list_push_front_impl;
 
@@ -179,6 +218,7 @@ template<typename List, typename... Types>
 using type_list_push_front = type_list_push_front_impl<List, Types...>::type;
 
 // push_back
+
 template<typename List, typename... Types>
 struct type_list_push_back_impl;
 
@@ -190,244 +230,127 @@ struct type_list_push_back_impl<List<OldTypes...>, NewTypes...> {
 template<typename List, typename... Types>
 using type_list_push_back = type_list_push_back_impl<List, Types...>::type;
 
-// join
-template<typename List, typename... Rest>
-struct type_list_join_impl {
-  using type = List;
+// join: up to four lists in one step, more four at a time
+
+template<typename... Lists>
+struct type_list_join_impl;
+
+template<template<typename...> typename List, typename... As>
+struct type_list_join_impl<List<As...>> {
+  using type = List<As...>;
 };
 
-template<template<typename...> typename List, typename... First, typename... Second, typename... Rest>
-struct type_list_join_impl<List<First...>, List<Second...>, Rest...> {
-  using type = type_list_join_impl<List<First..., Second...>, Rest...>::type;
+template<template<typename...> typename List, typename... As, typename... Bs>
+struct type_list_join_impl<List<As...>, List<Bs...>> {
+  using type = List<As..., Bs...>;
 };
 
-// Two, three and four lists, the arities the conversion engine joins, are joined in one step
-// rather than one instantiation per list.
-template<template<typename...> typename List, typename... First, typename... Second>
-struct type_list_join_impl<List<First...>, List<Second...>> {
-  using type = List<First..., Second...>;
+template<template<typename...> typename List, typename... As, typename... Bs, typename... Cs>
+struct type_list_join_impl<List<As...>, List<Bs...>, List<Cs...>> {
+  using type = List<As..., Bs..., Cs...>;
 };
 
-template<template<typename...> typename List, typename... First, typename... Second, typename... Third>
-struct type_list_join_impl<List<First...>, List<Second...>, List<Third...>> {
-  using type = List<First..., Second..., Third...>;
-};
-
-template<template<typename...> typename List, typename... First, typename... Second, typename... Third,
-         typename... Fourth>
-struct type_list_join_impl<List<First...>, List<Second...>, List<Third...>, List<Fourth...>> {
-  using type = List<First..., Second..., Third..., Fourth...>;
-};
+template<template<typename...> typename List, typename... As, typename... Bs, typename... Cs, typename... Ds,
+         typename... Rest>
+struct type_list_join_impl<List<As...>, List<Bs...>, List<Cs...>, List<Ds...>, Rest...> :
+    type_list_join_impl<List<As..., Bs..., Cs..., Ds...>, Rest...> {};
 
 template<typename... Lists>
 using type_list_join = type_list_join_impl<Lists...>::type;
 
+// slice: `Count` elements from `First`
+
+template<typename List, std::size_t First, typename Indices>
+struct type_list_slice_impl;
+
+template<template<typename...> typename List, typename... Types, std::size_t First, std::size_t... Is>
+struct type_list_slice_impl<List<Types...>, First, type_list_indices<std::size_t, Is...>> {
+  using type = List<MP_UNITS_TYPE_PACK_ELEMENT(First + Is, Types)...>;
+};
+
+template<typename List, std::size_t First, std::size_t Count>
+using type_list_slice = type_list_slice_impl<List, First, make_type_list_indices<Count>>::type;
+
 // split
-template<typename List, typename First, typename Second>
-struct type_list_split_impl;
-
-#if MP_UNITS_HAS_PACK_INDEXING
-
-// C++26: Direct pack indexing avoids building an indexed_type_list (N base classes)
-// and then re-traversing it for every element of both output lists.
-template<template<typename...> typename List, typename... Args, std::size_t... First, std::size_t... Second>
-struct type_list_split_impl<List<Args...>, std::index_sequence<First...>, std::index_sequence<Second...>> {
-  using first_list = List<Args...[First]...>;
-  using second_list = List<Args...[sizeof...(First) + Second]...>;
-};
-
-#elif MP_UNITS_HAS_BUILTIN(__type_pack_element)
-
-template<template<typename...> typename List, typename... Args, std::size_t... First, std::size_t... Second>
-struct type_list_split_impl<List<Args...>, std::index_sequence<First...>, std::index_sequence<Second...>> {
-  using first_list = List<__type_pack_element<First, Args...>...>;
-  using second_list = List<__type_pack_element<sizeof...(First) + Second, Args...>...>;
-};
-
-#else
-
-template<template<typename...> typename List, typename... Args, std::size_t... First, std::size_t... Second>
-struct type_list_split_impl<List<Args...>, std::index_sequence<First...>, std::index_sequence<Second...>> {
-  using indexed_list = indexed_type_list<Args...>;
-  using first_list = List<type_list_element_indexed<indexed_list, First>...>;
-  using second_list = List<type_list_element_indexed<indexed_list, sizeof...(First) + Second>...>;
-};
-
-#endif
 
 template<typename List, std::size_t N>
-  requires(N <= type_list_size<List>)
-struct type_list_split :
-    type_list_split_impl<List, std::make_index_sequence<N>, std::make_index_sequence<type_list_size<List> - N>> {};
+struct type_list_split {
+  using first_list = type_list_slice<List, 0, N>;
+  using second_list = type_list_slice<List, N, type_list_size<List> - N>;
+};
 
 // split_half
-template<typename List>
-struct type_list_split_half;
 
-template<template<typename...> typename List, typename... Types>
-struct type_list_split_half<List<Types...>> : type_list_split<List<Types...>, (sizeof...(Types) + 1) / 2> {};
+template<typename List>
+struct type_list_split_half : type_list_split<List, (type_list_size<List> + 1) / 2> {};
 
 // extract
-// Clang before 22 mis-evaluates constant expressions that reach a pack-indexed type through a module
-// interface, reporting an initializer as non-constant with no cause. It is not specific to this
-// algorithm: switching `type_list_front` to `Ts...[0]` reproduces it just as well, while the existing
-// `type_list_element` and `type_list_split` uses escape it only because they sit off the conversion
-// path. Header-mode builds are unaffected, and clang-22 evaluates all of it correctly.
-#if MP_UNITS_HAS_PACK_INDEXING
 
-// C++26: The element and the remainder are indexed straight out of the pack, so the two halves
-// that the split-based formulation materializes only to rejoin them never come into existence.
-template<typename List, typename Pre, typename Post>
+template<typename List, std::size_t I, typename Indices>
 struct type_list_extract_impl;
 
-template<template<typename...> typename List, typename... Args, std::size_t... Pre, std::size_t... Post>
-struct type_list_extract_impl<List<Args...>, std::index_sequence<Pre...>, std::index_sequence<Post...>> {
-  using element = Args...[sizeof...(Pre)];
-  using rest = List<Args...[Pre]..., Args...[sizeof...(Pre) + 1 + Post]...>;
+template<template<typename...> typename List, typename... Types, std::size_t I, std::size_t... Is>
+struct type_list_extract_impl<List<Types...>, I, type_list_indices<std::size_t, Is...>> {
+  using element = MP_UNITS_TYPE_PACK_ELEMENT(I, Types);
+  using rest = List<MP_UNITS_TYPE_PACK_ELEMENT((Is < I ? Is : Is + 1), Types)...>;
 };
 
-template<typename List, std::size_t N>
-  requires(type_list_size<List> > N)
-struct type_list_extract :
-    type_list_extract_impl<List, std::make_index_sequence<N>, std::make_index_sequence<type_list_size<List> - N - 1>> {
+template<typename List, std::size_t I>
+using type_list_extract = type_list_extract_impl<List, I, make_type_list_indices<type_list_size<List> - 1>>;
+
+// sort and merge_sorted, which only the tests use, are short rather than cheap
+
+// sort: a stable insertion sort by `Pred` (`Pred<T1, T2>::value`); `T` goes after the prefix of `Sorted` that is not
+// greater than it
+
+template<typename Sorted, typename T, template<typename, typename> typename Pred>
+struct type_list_insert;
+
+template<template<typename...> typename List, typename... Ss, typename T, template<typename, typename> typename Pred>
+struct type_list_insert<List<Ss...>, T, Pred> {
+  static constexpr std::size_t pos = (std::size_t{0} + ... + std::size_t{!Pred<T, Ss>::value});
+  using type = type_list_join<type_list_slice<List<Ss...>, 0, pos>, List<T>,
+                              type_list_slice<List<Ss...>, pos, sizeof...(Ss) - pos>>;
 };
 
-#elif MP_UNITS_HAS_BUILTIN(__type_pack_element)
-
-template<typename List, typename Pre, typename Post>
-struct type_list_extract_impl;
-
-template<template<typename...> typename List, typename... Args, std::size_t... Pre, std::size_t... Post>
-struct type_list_extract_impl<List<Args...>, std::index_sequence<Pre...>, std::index_sequence<Post...>> {
-  using element = __type_pack_element<sizeof...(Pre), Args...>;
-  using rest = List<__type_pack_element<Pre, Args...>..., __type_pack_element<sizeof...(Pre) + 1 + Post, Args...>...>;
+template<typename Sorted, typename List, template<typename, typename> typename Pred>
+struct type_list_sort_impl {
+  using type = Sorted;
 };
 
-template<typename List, std::size_t N>
-  requires(type_list_size<List> > N)
-struct type_list_extract :
-    type_list_extract_impl<List, std::make_index_sequence<N>, std::make_index_sequence<type_list_size<List> - N - 1>> {
-};
-
-#else
-
-template<typename, typename>
-struct type_list_extract_impl;
-
-template<template<typename...> typename List, typename... Pre, typename Element, typename... Post>
-struct type_list_extract_impl<List<Pre...>, List<Element, Post...>> {
-  using element = Element;
-  using rest = List<Pre..., Post...>;
-};
-
-template<typename List, std::size_t N>
-  requires(type_list_size<List> > N)
-struct type_list_extract :
-    type_list_extract_impl<typename type_list_split<List, N>::first_list,
-                           typename type_list_split<List, N>::second_list> {};
-
-#endif
-
-// merge_sorted
-template<typename SortedList1, typename SortedList2, template<typename, typename> typename Pred>
-struct type_list_merge_sorted_impl;
-
-template<template<typename...> typename List, template<typename, typename> typename Pred>
-struct type_list_merge_sorted_impl<List<>, List<>, Pred> {
-  using type = List<>;
-};
-
-template<template<typename...> typename List, typename... Lhs, template<typename, typename> typename Pred>
-struct type_list_merge_sorted_impl<List<Lhs...>, List<>, Pred> {
-  using type = List<Lhs...>;
-};
-
-template<template<typename...> typename List, typename... Rhs, template<typename, typename> typename Pred>
-struct type_list_merge_sorted_impl<List<>, List<Rhs...>, Pred> {
-  using type = List<Rhs...>;
-};
-
-template<template<typename...> typename List, typename Lhs1, typename... LhsRest, typename Rhs1, typename... RhsRest,
+template<typename Sorted, template<typename...> typename List, typename T, typename... Ts,
          template<typename, typename> typename Pred>
-  requires Pred<Lhs1, Rhs1>::value
-struct type_list_merge_sorted_impl<List<Lhs1, LhsRest...>, List<Rhs1, RhsRest...>, Pred> {
-  using type = type_list_push_front_impl<
-    typename type_list_merge_sorted_impl<List<LhsRest...>, List<Rhs1, RhsRest...>, Pred>::type, Lhs1>::type;
-};
-
-template<template<typename...> typename List, typename Lhs1, typename... LhsRest, typename Rhs1, typename... RhsRest,
-         template<typename, typename> typename Pred>
-struct type_list_merge_sorted_impl<List<Lhs1, LhsRest...>, List<Rhs1, RhsRest...>, Pred> {
-  using type = type_list_push_front_impl<
-    typename type_list_merge_sorted_impl<List<Lhs1, LhsRest...>, List<RhsRest...>, Pred>::type, Rhs1>::type;
-};
-
-template<typename SortedList1, typename SortedList2, template<typename, typename> typename Pred>
-using type_list_merge_sorted = type_list_merge_sorted_impl<SortedList1, SortedList2, Pred>::type;
-
-// merge_many_sorted
-// Merges any number of already-sorted type_lists into a single sorted type_list.
-// `Acc` is the initial accumulator (typically `List<>` matching the concrete list template).
-template<template<typename, typename> typename Pred, typename Acc, typename... Rest>
-struct type_list_merge_many_sorted_impl {
-  using type = Acc;
-};
-template<template<typename, typename> typename Pred, typename Acc, typename Head, typename... Rest>
-struct type_list_merge_many_sorted_impl<Pred, Acc, Head, Rest...> {
-  using type = typename type_list_merge_many_sorted_impl<Pred, type_list_merge_sorted<Acc, Head, Pred>, Rest...>::type;
-};
-
-template<template<typename, typename> typename Pred, typename Acc, typename... Lists>
-using type_list_merge_many_sorted = typename type_list_merge_many_sorted_impl<Pred, Acc, Lists...>::type;
-
-// sort
-template<typename List, template<typename, typename> typename Pred>
-struct type_list_sort_impl;
-
-template<template<typename...> typename List, template<typename, typename> typename Pred>
-struct type_list_sort_impl<List<>, Pred> {
-  using type = List<>;
-};
-
-template<template<typename...> typename List, typename T, template<typename, typename> typename Pred>
-struct type_list_sort_impl<List<T>, Pred> {
-  using type = List<T>;
-};
-
-template<template<typename...> typename List, typename... Types, template<typename, typename> typename Pred>
-struct type_list_sort_impl<List<Types...>, Pred> {
-  using types = List<Types...>;
-  using split = type_list_split_half<List<Types...>>;
-  using sorted_left = type_list_sort_impl<typename split::first_list, Pred>::type;
-  using sorted_right = type_list_sort_impl<typename split::second_list, Pred>::type;
-  using type = type_list_merge_sorted_impl<sorted_left, sorted_right, Pred>::type;
-};
+struct type_list_sort_impl<Sorted, List<T, Ts...>, Pred> :
+    type_list_sort_impl<typename type_list_insert<Sorted, T, Pred>::type, List<Ts...>, Pred> {};
 
 template<typename List, template<typename, typename> typename Pred>
-using type_list_sort = type_list_sort_impl<List, Pred>::type;
+using type_list_sort = type_list_sort_impl<type_list_slice<List, 0, 0>, List, Pred>::type;
 
-// sort
+// merge_sorted: merges two lists sorted by `Pred`; on a tie the element of the left list goes first, as a stable
+// sort of the two lists joined keeps it
+template<typename SortedList1, typename SortedList2, template<typename, typename> typename Pred>
+using type_list_merge_sorted = type_list_sort<type_list_join<SortedList1, SortedList2>, Pred>;
+
+// unique: drops the adjacent repetitions of a type
+
 template<typename List>
 struct type_list_unique_impl;
 
-template<template<typename...> typename List>
-struct type_list_unique_impl<List<>> {
-  using type = List<>;
+template<template<typename...> typename List, typename... Types>
+struct type_list_unique_impl<List<Types...>> {
+  using type = List<Types...>;
 };
 
 template<template<typename...> typename List, typename T, typename... Rest>
-struct type_list_unique_impl<List<T, Rest...>> {
-  using type = type_list_push_front<typename type_list_unique_impl<List<Rest...>>::type, T>;
-};
+struct type_list_unique_impl<List<T, T, Rest...>> : type_list_unique_impl<List<T, Rest...>> {};
 
-template<template<typename...> typename List, typename T, typename... Rest>
-struct type_list_unique_impl<List<T, T, Rest...>> {
-  using type = type_list_unique_impl<List<T, Rest...>>::type;
+template<template<typename...> typename List, typename T1, typename T2, typename... Rest>
+  requires(!std::is_same_v<T1, T2>)
+struct type_list_unique_impl<List<T1, T2, Rest...>> {
+  using type = type_list_push_front<typename type_list_unique_impl<List<T2, Rest...>>::type, T1>;
 };
 
 template<typename List>
 using type_list_unique = type_list_unique_impl<List>::type;
 
 }  // namespace mp_units::detail
-
-MP_UNITS_DIAGNOSTIC_POP

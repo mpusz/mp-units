@@ -120,6 +120,15 @@ inline constexpr bool is_complete = requires { sizeof(T) > 0; };
 #define MP_UNITS_PACK_INDEXING_HACK 0
 #endif
 
+// Hack for a compiler bug: GCC 14 rejects `__type_pack_element` with a dependent index passed to an alias
+// template that names its argument in `decltype` ("index is not an integral constant"). GCC 15 accepts it.
+// GCC 14 indexes a pack the way GCC 13 does, without the builtin.
+#if MP_UNITS_COMP_GCC == 14
+#define MP_UNITS_TYPE_PACK_ELEMENT_HACK 1
+#else
+#define MP_UNITS_TYPE_PACK_ELEMENT_HACK 0
+#endif
+
 // Hack for a compiler bug: GCC 12 parses `t[i, j]` in a requires-expression as the deprecated comma
 // subscript `t[(i, j)]`, so a probe for the C++23 multidimensional subscript is satisfied by a type
 // with only a one-index `operator[]`. GCC 13 parses it correctly.
