@@ -78,6 +78,67 @@ repos:
         pass_filenames: false
         # shows the warning printed when GCC 15 isn't installed, which a passing hook would hide
         verbose: true
+      # The conventions in AGENTS.md and .claude/rules/ that a compiler doesn't check. The
+      # hooks marked "added lines" read the staged diff, so the existing code isn't
+      # reported and `--all-files` with nothing staged checks nothing.
+      - id: unit-symbol-names
+        name: no new name shadows a unit symbol (added lines)
+        description: a new local, parameter, or capture named after a unit symbol or one lowercase letter
+        entry: python3 scripts/check_conventions.py unit-symbol-names
+        language: system
+        files: ^(src|test)/.*\.(h|cpp)$
+      - id: bits-no-export
+        name: bits/ exports nothing
+        language: pygrep
+        entry: \bMP_UNITS_EXPORT
+        files: ^src/.*/bits/.*\.h$
+        exclude: ^src/core/include/mp-units/bits/module_macros\.h$
+      - id: include-at-top
+        name: includes sit at the top of a header
+        entry: python3 scripts/check_conventions.py include-at-top
+        language: system
+        files: ^src/.*\.h$
+      - id: contract-pairs
+        name: both copies of a precondition are identical
+        entry: python3 scripts/check_conventions.py contract-pairs
+        language: system
+        files: ^src/.*\.h$
+      - id: noexcept-pre
+        name: no noexcept on a function with a precondition
+        entry: python3 scripts/check_conventions.py noexcept-pre
+        language: system
+        files: ^src/.*\.h$
+      - id: license-header
+        name: a new file starts with the license (added files)
+        entry: python3 scripts/check_conventions.py license-header
+        language: system
+        files: (\.h|\.cpp|\.py|(^|/)CMakeLists\.txt)$
+      - id: storage-member
+        name: no new read of the quantity storage member (added lines)
+        entry: python3 scripts/check_conventions.py storage-member
+        language: system
+        files: ^(src|test|example)/.*\.(h|cpp)$
+      - id: hack-version-branch
+        name: compiler-bug macros branch on the buggy versions (added lines)
+        entry: python3 scripts/check_conventions.py hack-version-branch
+        language: system
+        files: ^src/core/include/mp-units/bits/hacks\.h$
+      - id: comment-alignment
+        name: trailing comments of a sample align (added lines)
+        entry: python3 scripts/check_conventions.py comment-alignment
+        language: system
+        files: ^(docs/.*\.md|src/.*\.h)$
+      - id: changelog-terse
+        name: a CHANGELOG entry takes one or two lines (added lines)
+        entry: python3 scripts/check_conventions.py changelog-terse
+        language: system
+        files: ^CHANGELOG\.md$
+      - id: learning-counts
+        name: the learning-resources post matches the tutorials and workshops
+        entry: python3 scripts/check_conventions.py learning-counts
+        language: system
+        pass_filenames: false
+        files: ^(docs/tutorials/.*|docs/workshops/.*|docs/blog/posts/interactive-learning-tutorials-and-workshops\.md|scripts/check_conventions\.py)$
   - repo: https://github.com/DavidAnson/markdownlint-cli2
     rev: v0.22.1
     hooks:
