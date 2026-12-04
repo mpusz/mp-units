@@ -8,6 +8,10 @@ This page documents the version history and changes for the **mp-units** library
 
 ### 2.6.0 <small>TBD</small> { id="2.6.0" }
 
+- (!) fix: the bounds of an origin whose chain ends at the natural origin of a quantity kind,
+      such as `relative_point_origin<point<m>(100.), clamp_to_range{...}>` or the origin of
+      `non_negative(2. * A)`, were ignored. A point with bounds needs an ordered representation,
+      so a complex or vector value at such an origin no longer compiles
 - (!) feat: rounding policies (`truncated`, `rounded`, `rounded_down`, `rounded_up`) added
   for truncating conversions; a floating-point destination accepts only `truncated` (#534)
 - (!) feat: quantity character split into `quantity_tensor_order` and `quantity_field` axes

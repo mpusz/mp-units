@@ -27,11 +27,15 @@
 #include <mp-units/systems/isq/space_and_time.h>
 #include <mp-units/systems/si.h>
 #include <mp-units/systems/yard_pound.h>
+#include <mp-units/utility/cartesian_vector.h>
 #include <mp-units/utility/constrained.h>
 #ifdef MP_UNITS_IMPORT_STD
 import std;
 #else
+#include <complex>
+#include <concepts>
 #include <limits>
+#include <type_traits>
 #endif
 
 namespace {
@@ -687,6 +691,40 @@ static_assert(qp_patrol(30.0 * m, patrol_radius).delta_from(patrol_radius) == 20
 
 // Below patrol min (-20m): clamps to -20m.
 static_assert(qp_patrol(-25.0 * m, patrol_radius).delta_from(patrol_radius) == -20.0 * m);
+
+// The same with an origin whose chain ends at the natural origin of a quantity kind. A kind admits
+// every character, and the bounds of such an origin still apply.
+inline constexpr struct kind_patrol_radius final :
+    relative_point_origin<point<m>(100.0), clamp_to_range{-20.0 * m, 20.0 * m}> {
+} kind_patrol_radius;
+
+static_assert(mp_units::detail::HasQuantityBounds<decltype(kind_patrol_radius)>);
+static_assert((kind_patrol_radius + 30.0 * m).delta_from(kind_patrol_radius) == 20.0 * m);
+static_assert((kind_patrol_radius - 25.0 * m).delta_from(kind_patrol_radius) == -20.0 * m);
+
+// A bounds policy orders the value against its bounds, so a point whose origin has bounds needs an
+// ordered representation. A kind admits a complex or a vector value, and such a point is refused.
+static_assert(!std::constructible_from<quantity_point<si::metre, kind_patrol_radius, std::complex<double>>,
+                                       quantity<si::metre, std::complex<double>>, decltype(kind_patrol_radius)>);
+static_assert(!std::constructible_from<
+              quantity_point<si::metre, kind_patrol_radius, mp_units::utility::cartesian_vector<double>>,
+              quantity<si::metre, mp_units::utility::cartesian_vector<double>>, decltype(kind_patrol_radius)>);
+static_assert(!std::is_default_constructible_v<quantity_point<si::metre, kind_patrol_radius, std::complex<double>>>);
+
+// Without bounds the same values are fine.
+static_assert(std::constructible_from<quantity_point<si::metre, default_point_origin(si::metre), std::complex<double>>,
+                                      quantity<si::metre, std::complex<double>>>);
+static_assert(std::constructible_from<
+              quantity_point<si::metre, default_point_origin(si::metre), mp_units::utility::cartesian_vector<double>>,
+              quantity<si::metre, mp_units::utility::cartesian_vector<double>>>);
+
+// A value marked non-negative carries a non-negative kind, and a point of it is checked at its natural origin.
+using non_negative_current_pt = decltype(quantity_point{non_negative(2. * A)});
+static_assert(
+  mp_units::detail::HasQuantityBounds<std::remove_cvref_t<decltype(non_negative_current_pt::point_origin)>>);
+static_assert(non_negative_current_pt::is_within_bounds(0. * A));
+static_assert(!non_negative_current_pt::is_within_bounds(-1. * A));
+static_assert(!std::is_trivially_default_constructible_v<non_negative_current_pt>);
 
 // ============================================================================
 // Scenario 3: Absolute bounds AND relative bounds (both enforced, relative is tighter).

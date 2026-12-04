@@ -835,7 +835,10 @@ template<detail::PointOrigin PO>
   // Clang 16 rejects (and Clang 17 crashes on) the nested consteval calls inside the `if constexpr`
   // condition. A `constexpr` local avoids both.
   constexpr detail::character_mask mask = get_quantity_spec(PO{})._character_;
-  if constexpr (detail::is_real_scalar(mask)) {
+  // A quantity kind admits every character, so asking for a real scalar only would drop the bounds of
+  // its origin.
+  if constexpr (detail::admits(mask.order, quantity_tensor_order::scalar) &&
+                detail::admits(mask.field, quantity_field::real)) {
     if constexpr (requires { PO::_bounds_; })
       return utility::specified<decltype(PO::_bounds_)>;
     else
@@ -1018,13 +1021,27 @@ template<detail::PointOrigin auto PO, Quantity Q>
     return value_cast<Q::unit, typename Q::rep>(off);
 }
 
+// True iff a value of Q can be stored where the bounds in PO's chain apply. A bounds policy converts
+// each bound to Q and orders Q against it, so Q must be ordered. Without bounds any Q qualifies, such
+// as a vector at the natural origin of a quantity kind.
+template<detail::PointOrigin auto PO, Quantity Q>
+[[nodiscard]] consteval bool bounds_orderable()
+{
+  if constexpr (!any_ancestor_has_bounds(PO))
+    return true;
+  else
+    return std::three_way_comparable<Q>;
+}
+
 // True iff each bound of the bounds owner is exact in the type the check runs in. So must be the
 // offset into the owner's frame, unless Q's representation is a floating-point one. A truncated
 // constant would move the bound.
 template<detail::PointOrigin auto PO, Quantity Q>
 [[nodiscard]] consteval bool bounds_exact_in()
 {
-  if constexpr (HasQuantityBounds<MP_UNITS_NONCONST_TYPE(PO)>)
+  if constexpr (!bounds_orderable<PO, Q>())
+    return false;
+  else if constexpr (HasQuantityBounds<MP_UNITS_NONCONST_TYPE(PO)>)
     return policy_bounds_exact_in<Q>(PO._bounds_);
   else if constexpr (!any_ancestor_has_bounds(PO))
     return true;
@@ -1786,14 +1803,15 @@ public:
    * is offered only where the origin lies within the range of the policy.
    */
   [[nodiscard]] constexpr quantity_point()
-    requires(detail::any_ancestor_has_bounds(PO) && detail::origin_within_bounds<PO, quantity_type>())
+    requires(detail::any_ancestor_has_bounds(PO) && detail::bounds_orderable<PO, quantity_type>() &&
+             detail::origin_within_bounds<PO, quantity_type>())
       : quantity_from_origin_is_an_implementation_detail_(quantity_type::zero())
   {
   }
 
   template<typename FwdQ, QuantityOf<quantity_spec> Q = std::remove_cvref_t<FwdQ>>
     requires std::constructible_from<quantity_type, FwdQ> && (point_origin == default_point_origin(R)) &&
-             (detail::bounds_exact_in<PO, quantity_type>())
+             (detail::bounds_orderable<PO, quantity_type>()) && (detail::bounds_exact_in<PO, quantity_type>())
   [[nodiscard]] constexpr explicit quantity_point(FwdQ&& q)
     MP_UNITS_PRE_CONSTEVAL_HACK(detail::bounds_precondition<point_origin>(quantity_type{q})) :
       quantity_from_origin_is_an_implementation_detail_(
@@ -1804,7 +1822,8 @@ public:
   }
 
   template<typename FwdQ, QuantityOf<quantity_spec> Q = std::remove_cvref_t<FwdQ>>
-    requires std::constructible_from<quantity_type, FwdQ> && (detail::bounds_exact_in<PO, quantity_type>())
+    requires std::constructible_from<quantity_type, FwdQ> && (detail::bounds_orderable<PO, quantity_type>()) &&
+             (detail::bounds_exact_in<PO, quantity_type>())
   [[nodiscard]] constexpr quantity_point(FwdQ&& q, decltype(PO))
     MP_UNITS_PRE_CONSTEVAL_HACK(detail::bounds_precondition<point_origin>(quantity_type{q})) :
       quantity_from_origin_is_an_implementation_detail_(
@@ -1818,7 +1837,7 @@ public:
     requires PointOriginFor<PO2, Q::quantity_spec> && std::constructible_from<quantity_type, FwdQ> &&
              detail::SameAbsolutePointOriginAs<PO2, PO> &&
              (detail::bounds_exact_in<PO2{}, quantity<Q::reference, typename Q::rep>>()) &&
-             (detail::bounds_exact_in<PO, quantity_type>())
+             (detail::bounds_orderable<PO, quantity_type>()) && (detail::bounds_exact_in<PO, quantity_type>())
   [[nodiscard]] constexpr quantity_point(FwdQ&& q, PO2) :
       quantity_point(
         quantity_point<std::remove_reference_t<Q>::reference, PO2{}, typename std::remove_reference_t<Q>::rep>{
