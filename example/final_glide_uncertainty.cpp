@@ -47,6 +47,7 @@ import mp_units;
 #else
 #include <mp-units/framework.h>
 #include <mp-units/math.h>
+#include <mp-units/systems/isq.h>
 #include <mp-units/systems/si.h>
 #include <mp-units/utility/uncertain.h>
 #endif
@@ -60,18 +61,32 @@ using mp_units::utility::measure;
 using mp_units::utility::tracked;
 using mp_units::utility::uncertain;
 
+QUANTITY_SPEC(true_airspeed, isq::speed);
+// positive downwards, as the manufacturer publishes the polar
+QUANTITY_SPEC(sink_rate, isq::speed, isq::height / isq::duration);
+// The sink rate of the manufacturer's polar is raised by two independent factors, so the one the
+// glider actually flies is a quantity of its own. Each factor is a `subkind`: it can't be added to
+// or compared with the other, a plain number doesn't become one implicitly, and a factor can't be
+// applied twice unnoticed.
+QUANTITY_SPEC(polar_sink_rate, sink_rate);
+// how many times faster this glider sinks than its polar says (1 for factory performance)
+QUANTITY_SPEC(polar_sink_factor, dimensionless, subkind);
+// the bug setting of a flight computer: 100 % for a clean wing, less with insects on the leading edge
+QUANTITY_SPEC(wing_cleanliness, dimensionless, subkind);
+QUANTITY_SPEC(effective_sink_rate, sink_rate, polar_sink_rate* polar_sink_factor / wing_cleanliness);
+
 // A point of the polar, as the manufacturer publishes it: an airspeed and the sink rate at it
 struct polar_point {
-  quantity<km / h> airspeed;
-  quantity<m / s> sink;
+  quantity<true_airspeed[km / h]> airspeed;
+  quantity<polar_sink_rate[m / s]> sink;
 };
 
 // The quadratic through three points of the polar, published for one mass. The uncertainty of the
-// polar is a separate scale factor.
+// polar is a separate sink factor.
 struct glide_polar {
-  quantity<(m / s) / square(km / h)> quad;
-  quantity<(m / s) / (km / h)> lin;
-  quantity<m / s> constant;
+  quantity<(polar_sink_rate / pow<2>(true_airspeed))[(m / s) / square(km / h)]> quad;
+  quantity<(polar_sink_rate / true_airspeed)[(m / s) / (km / h)]> lin;
+  quantity<polar_sink_rate[m / s]> constant;
   quantity<kg> reference_mass;
 };
 
@@ -88,37 +103,39 @@ glide_polar fit_polar(polar_point slow, polar_point middle, polar_point fast, qu
 // The same polar written twice. The two are equal as functions, so a sound uncertainty model has
 // to give them the same uncertainty too.
 template<typename Rep>
-quantity<m / s, Rep> sink_rate_expanded(const glide_polar& polar, const quantity<km / h, Rep>& airspeed)
+quantity<polar_sink_rate[m / s], Rep> sink_rate_expanded(const glide_polar& polar,
+                                                         const quantity<true_airspeed[km / h], Rep>& airspeed)
 {
   return polar.quad * airspeed * airspeed + polar.lin * airspeed + polar.constant;
 }
 
 template<typename Rep>
-quantity<m / s, Rep> sink_rate_horner(const glide_polar& polar, const quantity<km / h, Rep>& airspeed)
+quantity<polar_sink_rate[m / s], Rep> sink_rate_horner(const glide_polar& polar,
+                                                       const quantity<true_airspeed[km / h], Rep>& airspeed)
 {
   return (polar.quad * airspeed + polar.lin) * airspeed + polar.constant;
 }
 
 template<typename Rep>
 struct final_glide {
-  quantity<m, Rep> height;            // above the airfield
-  quantity<km, Rep> distance;         // to the airfield
-  quantity<km / h, Rep> airspeed;     // the speed flown
-  quantity<m, Rep> drift;             // of the circles in the thermal, away from home
-  quantity<min, Rep> climb_time;      // since entering the thermal
-  quantity<km / h, Rep> wind_change;  // between the thermal and the glide
-  quantity<one, Rep> polar_scale;     // how well the published polar matches this glider
-  quantity<percent, Rep> bugs;        // the setting of the flight computer, 100 % for a clean wing
-  quantity<kg, Rep> empty_mass;       // from the weighing report
-  quantity<kg, Rep> crew_mass;        // the pilot with the parachute and everything else on board
-  quantity<L, Rep> water_ballast;     // in the wing tanks
+  quantity<m, Rep> height;                            // above the airfield
+  quantity<km, Rep> distance;                         // to the airfield
+  quantity<true_airspeed[km / h], Rep> airspeed;      // the speed flown
+  quantity<m, Rep> drift;                             // of the circles in the thermal, away from home
+  quantity<min, Rep> climb_time;                      // since entering the thermal
+  quantity<km / h, Rep> wind_change;                  // between the thermal and the glide
+  quantity<polar_sink_factor[one], Rep> sink_factor;  // how well the published polar matches this glider
+  quantity<wing_cleanliness[percent], Rep> bugs;      // the setting of the flight computer
+  quantity<kg, Rep> empty_mass;                       // from the weighing report
+  quantity<kg, Rep> crew_mass;                        // the pilot with the parachute and everything else on board
+  quantity<L, Rep> water_ballast;                     // in the wing tanks
 };
 
 // a liter of water ballast counted as 1 kg, as LK8000 does (the real density is about 0.998 kg/L)
 inline constexpr quantity water_density = 1. * kg / L;
 
-template<typename Rep, std::invocable<const glide_polar&, const quantity<km / h, Rep>&> SinkRate>
-quantity<m, Rep> arrival_height(const final_glide<Rep>& glide, const glide_polar& polar, SinkRate sink_rate)
+template<typename Rep, std::invocable<const glide_polar&, const quantity<true_airspeed[km / h], Rep>&> PolarSink>
+quantity<m, Rep> arrival_height(const final_glide<Rep>& glide, const glide_polar& polar, PolarSink polar_sink)
 {
   // The wind is the drift of the circles in the thermal, and it may change on the way home.
   const quantity headwind = glide.drift / glide.climb_time + glide.wind_change;
@@ -126,9 +143,15 @@ quantity<m, Rep> arrival_height(const final_glide<Rep>& glide, const glide_polar
   // and the sink both scale with the square root of the mass ratio.
   const quantity mass = glide.empty_mass + glide.crew_mass + glide.water_ballast * water_density;
   const quantity scale = sqrt(mass / polar.reference_mass);
-  const quantity sink = glide.polar_scale * scale * sink_rate(polar, glide.airspeed / scale) / glide.bugs;
-  const quantity time_to_goal = glide.distance / (glide.airspeed - headwind);
-  return glide.height - sink * time_to_goal;
+  // The type accepts only a polar sink rate times the sink factor over the bug setting.
+  const quantity<effective_sink_rate[m / s], Rep> sink =
+    glide.sink_factor * scale * polar_sink(polar, glide.airspeed / scale) / glide.bugs;
+  // over the ground the glider flies its airspeed less the headwind
+  const quantity ground_speed = isq::speed(glide.airspeed) - headwind;
+  const quantity time_to_goal = glide.distance / ground_speed;
+  // The effective sink rate carries the kinds of its two factors, so it becomes a plain sink rate
+  // only explicitly.
+  return glide.height - sink_rate(sink) * time_to_goal;
 }
 
 // The measured inputs, each with its standard uncertainty: the altimeter, the distance from the
@@ -144,8 +167,8 @@ final_glide<uncertain<double, Model>> measure_inputs(const quantity<L, uncertain
           .drift = measure<Model>(1500., 20.) * m,
           .climb_time = measure<Model>(6., 0.02) * min,
           .wind_change = measure<Model>(0., 5.) * (km / h),
-          .polar_scale = measure<Model>(1.00, 0.05) * one,
-          .bugs = measure<Model>(90., 5.) * percent,
+          .sink_factor = polar_sink_factor(measure<Model>(1.00, 0.05) * one),
+          .bugs = wing_cleanliness(measure<Model>(90., 5.) * percent),
           .empty_mass = measure<Model>(262., 1.) * kg,
           .crew_mass = measure<Model>(98., 2.) * kg,
           .water_ballast = water};
@@ -216,7 +239,7 @@ int main()
   show("drift", glide.drift);
   show("climb time", glide.climb_time);
   show("wind change", glide.wind_change);
-  show("polar", glide.polar_scale);
+  show("polar", glide.sink_factor);
   show("bugs", glide.bugs);
   show("glider", glide.empty_mass);
   show("crew", glide.crew_mass);

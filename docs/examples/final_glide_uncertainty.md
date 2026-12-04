@@ -82,32 +82,49 @@ hand, and it doesn't choose a unit for any intermediate result either. Where the
 meet, the library finds a common unit, and the arrival height comes out in meters because
 the function returns it in meters.
 
+Some values need more than a unit. The airspeed is a true airspeed and the polar
+gives a sink rate: both are speeds, but the program can't pass one for the other. The polar
+factor $s$ and the bug setting $\beta$ are both dimensionless, and each is a quantity of its
+own. The sink rate the glider actually flies is defined by them:
+
+```cpp title="final_glide_uncertainty.cpp"
+--8<-- "example/final_glide_uncertainty.cpp:64:76"
+```
+
+So `arrival_height` compiles only when the sink rate is the polar sink rate times the polar
+factor over the bug setting. Swapping the two factors, leaving one out, or applying one twice
+doesn't compile. A plain number doesn't become a factor implicitly, so `measure_inputs` names
+both. The [Glide Computer](glide_computer.md) example degrades its glide ratio with the same
+two factors.
+
 The polar is a quadratic through three points of the manufacturer's curve. The points are
 given as the manufacturer publishes them, in km/h and m/s. The coefficients come out in
 mixed units such as (m/s)/(km/h)²:
 
 ```cpp title="final_glide_uncertainty.cpp"
---8<-- "example/final_glide_uncertainty.cpp:63:86"
+--8<-- "example/final_glide_uncertainty.cpp:78:101"
 ```
 
 `main` fits it to three points, published for 400 kg:
 
 ```cpp title="final_glide_uncertainty.cpp"
---8<-- "example/final_glide_uncertainty.cpp:172:174"
+--8<-- "example/final_glide_uncertainty.cpp:195:197"
 ```
 
 The polar can be written out term by term or in Horner form, and the two are the same
 function:
 
 ```cpp title="final_glide_uncertainty.cpp"
---8<-- "example/final_glide_uncertainty.cpp:88:100"
+--8<-- "example/final_glide_uncertainty.cpp:103:117"
 ```
 
 The inputs are gathered in one structure, and the formula is written once, generic in the
-representation type. The sink rate times the time of the glide is a height:
+representation type. The sink rate times the time of the glide is a height. The sink rate
+the glider flies carries the kinds of its two factors, so it becomes a plain sink rate, and
+the product a height, only explicitly:
 
 ```cpp title="final_glide_uncertainty.cpp"
---8<-- "example/final_glide_uncertainty.cpp:102:132"
+--8<-- "example/final_glide_uncertainty.cpp:119:155"
 ```
 
 ## The estimates
@@ -119,13 +136,13 @@ both models compared below. The water is a parameter as well, because how well i
 depends on the flight:
 
 ```cpp title="final_glide_uncertainty.cpp"
---8<-- "example/final_glide_uncertainty.cpp:134:152"
+--8<-- "example/final_glide_uncertainty.cpp:157:175"
 ```
 
 The dump is three more measurements, and the water left is computed from them:
 
 ```cpp title="final_glide_uncertainty.cpp"
---8<-- "example/final_glide_uncertainty.cpp:154:166"
+--8<-- "example/final_glide_uncertainty.cpp:177:189"
 ```
 
 There are thirteen measurements, and the arrival height depends on all of them, so a
@@ -142,14 +159,14 @@ three of these are in the polar, depending on how the polar is written. The mass
 twice, through $r$. Each appearance counts as a new, independent measurement:
 
 ```cpp title="final_glide_uncertainty.cpp"
---8<-- "example/final_glide_uncertainty.cpp:176:186"
+--8<-- "example/final_glide_uncertainty.cpp:199:209"
 ```
 
 With `tracked`, each value records which measurements it depends on, so the airspeed and the
 mass are counted once however often they appear:
 
 ```cpp title="final_glide_uncertainty.cpp"
---8<-- "example/final_glide_uncertainty.cpp:188:196"
+--8<-- "example/final_glide_uncertainty.cpp:211:219"
 ```
 
 The output:
@@ -175,7 +192,7 @@ If the arrival height is normally distributed, its standard uncertainty gives th
 probability of arriving with less than 150 m to spare:
 
 ```cpp title="final_glide_uncertainty.cpp"
---8<-- "example/final_glide_uncertainty.cpp:198:204"
+--8<-- "example/final_glide_uncertainty.cpp:221:227"
 ```
 
 ```text
@@ -196,7 +213,7 @@ $\partial h_\text{arrival}/\partial x_i \cdot u(x_i)$, and `uncertainty_componen
 the one that comes from a given measurement, in the unit of the result:
 
 ```cpp title="final_glide_uncertainty.cpp"
---8<-- "example/final_glide_uncertainty.cpp:206:225"
+--8<-- "example/final_glide_uncertainty.cpp:229:248"
 ```
 
 ```text
@@ -238,7 +255,7 @@ time 2.8 m, and the tanks 1.2 m. The same glide with the water known exactly sho
 perfect estimate would buy:
 
 ```cpp title="final_glide_uncertainty.cpp"
---8<-- "example/final_glide_uncertainty.cpp:227:236"
+--8<-- "example/final_glide_uncertainty.cpp:250:259"
 ```
 
 ```text
@@ -257,7 +274,7 @@ tanks are empty, and when the water reaches the filler cap, they are full. The s
 flown dry, half full, and full:
 
 ```cpp title="final_glide_uncertainty.cpp"
---8<-- "example/final_glide_uncertainty.cpp:238:248"
+--8<-- "example/final_glide_uncertainty.cpp:261:271"
 ```
 
 ```text

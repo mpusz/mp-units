@@ -87,13 +87,13 @@ using timestamp = mp_units::quantity_point<mp_units::isq::time[mp_units::si::sec
                                            mp_units::chrono_point_origin<std::chrono::system_clock>>;
 
 // speed
-using velocity = mp_units::quantity<mp_units::isq::speed[mp_units::si::kilo<mp_units::si::metre> / mp_units::si::hour]>;
+using airspeed = mp_units::quantity<mp_units::isq::speed[mp_units::si::kilo<mp_units::si::metre> / mp_units::si::hour]>;
 using rate_of_climb = mp_units::quantity<rate_of_climb_speed[mp_units::si::metre / mp_units::si::second]>;
 
 // definition of glide computer databases and utilities
 struct glider {
   struct polar_point {
-    velocity v;
+    airspeed v;
     rate_of_climb climb;
   };
 
