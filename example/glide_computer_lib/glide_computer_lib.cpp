@@ -70,12 +70,13 @@ geographic::msl_altitude terrain_level_alt(const task& t, const flight_point& po
 // Returns `x` of the intersection of a glide line and a terrain line.
 // y = -x / glide_ratio + pos.alt;
 // y = (finish_alt - ground_alt) / dist_to_finish * x + ground_alt + min_agl_height;
-distance glide_distance(const flight_point& pos, const glider& g, const task& t, const safety& s,
-                        geographic::msl_altitude ground_alt)
+// The effective glide ratio carries the kinds of its two factors, so it becomes a plain glide ratio only explicitly.
+distance glide_distance(const flight_point& pos, quantity<effective_glide_ratio[one]> ratio, const task& t,
+                        const safety& s, geographic::msl_altitude ground_alt)
 {
   const auto dist_to_finish = t.get_distance() - pos.dist;
   return quantity_cast<isq::distance>(ground_alt + s.min_agl_height - pos.alt) /
-         ((ground_alt - t.get_finish().alt) / dist_to_finish - 1 / glide_ratio(g.polar[0]));
+         ((ground_alt - t.get_finish().alt) / dist_to_finish - 1 / glide_ratio(ratio));
 }
 
 }  // namespace glide_computer
@@ -105,12 +106,14 @@ flight_point tow(timestamp start_ts, const flight_point& pos, const aircraft_tow
   return new_pos;
 }
 
-flight_point circle(timestamp start_ts, const flight_point& pos, const glider& g, const weather& w, const task& t,
-                    height& height_to_gain)
+flight_point circle(timestamp start_ts, const flight_point& pos, const glider& g,
+                    quantity<effective_glide_ratio[one]> ratio, const weather& w, const task& t, height& height_to_gain)
 {
   const height h_agl = agl(pos.alt, terrain_level_alt(t, pos));
   const height circling_height = std::min(w.cloud_base - h_agl, height_to_gain);
-  const rate_of_climb circling_rate = w.thermal_strength + g.polar[0].climb;
+  // the glider sinks as fast as its effective glide ratio says, not as fast as the polar does
+  const rate_of_climb sink = rate_of_climb_speed(-g.polar[0].v / ratio);
+  const rate_of_climb circling_rate = w.thermal_strength + sink;
   const duration d = (circling_height / circling_rate);
   const flight_point new_pos{pos.ts + d, pos.alt + circling_height, pos.leg_idx, pos.dist};
 
@@ -120,10 +123,11 @@ flight_point circle(timestamp start_ts, const flight_point& pos, const glider& g
   return new_pos;
 }
 
-flight_point glide(timestamp start_ts, const flight_point& pos, const glider& g, const task& t, const safety& s)
+flight_point glide(timestamp start_ts, const flight_point& pos, const glider& g,
+                   quantity<effective_glide_ratio[one]> ratio, const task& t, const safety& s)
 {
   const auto ground_alt = terrain_level_alt(t, pos);
-  const auto dist = glide_distance(pos, g, t, s, ground_alt);
+  const auto dist = glide_distance(pos, ratio, t, s, ground_alt);
   const auto new_distance = pos.dist + dist;
   const auto alt = ground_alt + s.min_agl_height;
   const auto l3d = length_3d(dist, pos.alt - alt);
@@ -150,8 +154,8 @@ flight_point final_glide(timestamp start_ts, const flight_point& pos, const glid
 
 namespace glide_computer {
 
-void estimate(timestamp start_ts, const glider& g, const weather& w, const task& t, const safety& s,
-              const aircraft_tow& at)
+void estimate(timestamp start_ts, const glider& g, const glider_condition& c, const weather& w, const task& t,
+              const safety& s, const aircraft_tow& at)
 {
   std::cout << MP_UNITS_STD_FMT::format("| {:<12} | {:^28} | {:^26} | {:^21} |\n", "Flight phase", "Duration",
                                         "Distance", "Height");
@@ -163,19 +167,22 @@ void estimate(timestamp start_ts, const glider& g, const weather& w, const task&
   // estimate aircraft towing
   pos = tow(start_ts, pos, at);
 
+  // the glide ratio the glider really flies today, not the one from its polar
+  const quantity ratio = effective_glide_ratio_at(g.polar[0], c);
+
   // estimate the msl_altitude needed to reach the finish line from this place
   const geographic::msl_altitude final_glide_alt =
-    t.get_finish().alt + quantity_cast<isq::height>(t.get_distance() / glide_ratio(g.polar[0]));
+    t.get_finish().alt + quantity_cast<isq::height>(t.get_distance() / ratio);
 
   // how much height we still need to gain in the thermalls to reach the destination?
   height height_to_gain = final_glide_alt - pos.alt;
 
   do {
     // glide to the next thermall
-    pos = glide(start_ts, pos, g, t, s);
+    pos = glide(start_ts, pos, g, ratio, t, s);
 
     // circle in a thermall to gain height
-    pos = circle(start_ts, pos, g, w, t, height_to_gain);
+    pos = circle(start_ts, pos, g, ratio, w, t, height_to_gain);
   } while (height_to_gain > height{});
 
   // final glide

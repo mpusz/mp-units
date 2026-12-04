@@ -51,8 +51,8 @@ This example simulates these calculations for various glider types and weather c
 
 The example defines aviation-specific quantities:
 
-```cpp title="glide_computer_lib.h" linenums="67"
---8<-- "example/glide_computer_lib/include/glide_computer_lib.h:67:67"
+```cpp title="glide_computer_lib.h" linenums="66"
+--8<-- "example/glide_computer_lib/include/glide_computer_lib.h:66:66"
 ```
 
 This creates a distinct quantity type for _vertical speed_ (_rate of climb/sink_),
@@ -63,8 +63,8 @@ _length_/_time_.
 
 The example uses type aliases for code clarity:
 
-```cpp title="glide_computer_lib.h" linenums="70"
---8<-- "example/glide_computer_lib/include/glide_computer_lib.h:70:80"
+```cpp title="glide_computer_lib.h" linenums="80"
+--8<-- "example/glide_computer_lib/include/glide_computer_lib.h:80:91"
 ```
 
 These aliases:
@@ -77,8 +77,8 @@ These aliases:
 
 The glider is modeled with its performance characteristics:
 
-```cpp title="glide_computer_lib.h" linenums="83"
---8<-- "example/glide_computer_lib/include/glide_computer_lib.h:83:91"
+```cpp title="glide_computer_lib.h" linenums="94"
+--8<-- "example/glide_computer_lib/include/glide_computer_lib.h:94:102"
 ```
 
 Each point on the polar curve describes the glider's _sink rate_ at a given _airspeed_ -
@@ -131,8 +131,8 @@ This ensures type safety while allowing mathematical operations when explicitly 
 
 With these geographic primitives, waypoints become simple and type-safe:
 
-```cpp title="glide_computer_lib.h" linenums="103"
---8<-- "example/glide_computer_lib/include/glide_computer_lib.h:103:107"
+```cpp title="glide_computer_lib.h" linenums="128"
+--8<-- "example/glide_computer_lib/include/glide_computer_lib.h:128:132"
 ```
 
 Each waypoint contains:
@@ -162,8 +162,8 @@ The example naturally mixes unit systems as aviators actually do:
 
 ### 1. Quantity Points for Absolute Values
 
-```cpp title="glide_computer_lib.h" linenums="75"
---8<-- "example/glide_computer_lib/include/glide_computer_lib.h:75:76"
+```cpp title="glide_computer_lib.h" linenums="86"
+--8<-- "example/glide_computer_lib/include/glide_computer_lib.h:86:87"
 ```
 
 _Timestamps_ are absolute points in _time_, not _durations_ - correctly modeled using
@@ -179,14 +179,44 @@ QUANTITY_SPEC(rate_of_climb_speed, mp_units::isq::speed,
 Creates a specialized _speed_ quantity specifically for vertical movement, distinct from
 general _speed_.
 
-### 3. Dimensionless Ratios
+### 3. Degraded Glide Ratio
 
-```cpp title="glide_computer_lib.h" linenums="93"
---8<-- "example/glide_computer_lib/include/glide_computer_lib.h:93:96"
+The _glide ratio_ (_distance_ traveled per unit _altitude_ lost) is a _dimensionless_
+quantity, computed as a ratio of two _speeds_. The one read from the manufacturer's polar
+is not the one the glider flies. Two independent factors degrade it: how much faster this
+particular glider sinks than its polar says, and how clean its wings are (insects on the
+leading edge, entered as the "bugs" setting of a flight computer):
+
+```cpp title="glide_computer_lib.h" linenums="68"
+--8<-- "example/glide_computer_lib/include/glide_computer_lib.h:68:77"
 ```
 
-The _glide ratio_ (_distance_ traveled per unit _altitude_ lost) is a _dimensionless_ quantity,
-correctly computed as a ratio of two _speeds_.
+Both factors are dimensionless numbers close to one, so with plain `quantity<one>` nothing
+would stop the code from swapping them, applying one twice, forgetting one, or using the
+polar glide ratio where the degraded one belongs. Here each factor is a `subkind` of
+`dimensionless`, and the _effective glide ratio_ has an equation that names both of them:
+
+- `polar_sink_factor` and `wing_cleanliness` can't be added or compared, and a plain
+  number becomes one of them only explicitly, as in `wing_cleanliness(90. * percent)`.
+- The polar glide ratio times the cleanliness over the sink factor converts implicitly to
+  `effective_glide_ratio`. Without a factor, with the factors swapped, or with one of them
+  applied twice, it doesn't.
+- An `effective_glide_ratio` doesn't convert to a `polar_glide_ratio`, and the other way
+  round, without `quantity_cast`.
+
+The function computing it states the recipe only in its return type:
+
+```cpp title="glide_computer_lib.h" linenums="104"
+--8<-- "example/glide_computer_lib/include/glide_computer_lib.h:104:121"
+```
+
+The effective glide ratio carries the kinds of both factors, so it converts to a plain
+`glide_ratio` only explicitly, like `isq::period_of_binary_digits` converts to
+`isq::period`. The calculation of the glide distance writes this conversion down:
+
+```cpp title="glide_computer_lib.cpp" linenums="70"
+--8<-- "example/glide_computer_lib/glide_computer_lib.cpp:70:80"
+```
 
 ### 4. Complex Calculations
 
@@ -235,6 +265,11 @@ Gliders:
 - Polar:
   * -0.6366 m/s @ 110.0 km/h -> 48.0 (1.2°)
 
+Glider condition:
+=================
+- Sink compared to the polar: 1.05
+- Wing cleanliness:           90 %
+
 Waypoints:
 ==========
 - EPPR: 54.24772° N 18.6745° E, 4.9 m AMSL
@@ -267,11 +302,13 @@ Scenario: Glider = SZD-56 Diana, Weather = Good
 | Flight phase |           Duration           |          Distance          |        Height         |
 |--------------|------------------------------|----------------------------|-----------------------|
 | Tow          |   4.2 min (Total:   4.2 min) |   0.0 km (Total:   0.0 km) |   400 m ( 405 m AMSL) |
-| Glide        |   2.6 min (Total:   6.8 min) |   4.8 km (Total:   4.8 km) |  -100 m ( 305 m AMSL) |
-| Circle       |   7.3 min (Total:  14.1 min) |   0.0 km (Total:   4.8 km) |  1602 m (1907 m AMSL) |
-| Glide        |  41.9 min (Total:  56.0 min) |  76.8 km (Total:  81.6 km) | -1600 m ( 307 m AMSL) |
-| Circle       |   6.3 min (Total:  62.3 min) |   0.0 km (Total:  81.6 km) |  1383 m (1690 m AMSL) |
-| Final Glide  |  44.1 min (Total: 106.4 min) |  80.8 km (Total: 162.5 km) | -1685 m (   5 m AMSL) |
+| Glide        |   2.2 min (Total:   6.4 min) |   4.1 km (Total:   4.1 km) |  -100 m ( 305 m AMSL) |
+| Circle       |   7.5 min (Total:  13.9 min) |   0.0 km (Total:   4.1 km) |  1602 m (1906 m AMSL) |
+| Glide        |  35.9 min (Total:  49.8 min) |  65.9 km (Total:  70.0 km) | -1600 m ( 306 m AMSL) |
+| Circle       |   7.6 min (Total:  57.5 min) |   0.0 km (Total:  70.0 km) |  1624 m (1931 m AMSL) |
+| Glide        |  36.3 min (Total:  93.8 min) |  66.6 km (Total: 136.6 km) | -1600 m ( 331 m AMSL) |
+| Circle       |   1.5 min (Total:  95.3 min) |   0.0 km (Total: 136.6 km) |   323 m ( 654 m AMSL) |
+| Final Glide  |  14.1 min (Total: 109.4 min) |  25.9 km (Total: 162.5 km) |  -649 m (   5 m AMSL) |
 ```
 
 !!! note

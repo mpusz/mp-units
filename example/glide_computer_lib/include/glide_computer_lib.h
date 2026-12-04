@@ -49,7 +49,6 @@ import mp_units;
 
 // An example of a really simplified tactical glide computer
 // Simplifications:
-// - glider 100% clean and with full factory performance (brand new painting)
 // - no influence of the ballast (pilot weight, water, etc) to glider performance
 // - only one point on a glider polar curve
 // - no influence of bank angle (during circling) on a glider performance
@@ -65,6 +64,17 @@ namespace glide_computer {
 
 // https://en.wikipedia.org/wiki/Flight_planning#Units_of_measurement
 QUANTITY_SPEC(rate_of_climb_speed, mp_units::isq::speed, mp_units::isq::height / mp_units::isq::duration);
+
+// The glide ratio of the manufacturer's polar is degraded by two independent factors, so the one the glider
+// actually flies is a quantity of its own. Each factor is a `subkind`: it can't be added to or compared with
+// the other, a plain number doesn't become one implicitly, and a factor can't be applied twice unnoticed.
+QUANTITY_SPEC(glide_ratio, mp_units::dimensionless, mp_units::isq::speed / rate_of_climb_speed);
+QUANTITY_SPEC(polar_glide_ratio, glide_ratio);
+// how many times faster this glider sinks than its polar says (1 for factory performance)
+QUANTITY_SPEC(polar_sink_factor, mp_units::dimensionless, mp_units::subkind);
+// the bug setting of a flight computer: 100 % for a clean wing, less with insects on the leading edge
+QUANTITY_SPEC(wing_cleanliness, mp_units::dimensionless, mp_units::subkind);
+QUANTITY_SPEC(effective_glide_ratio, glide_ratio, polar_glide_ratio* wing_cleanliness / polar_sink_factor);
 
 // length
 using distance = mp_units::quantity<mp_units::isq::distance[mp_units::si::kilo<mp_units::si::metre>]>;
@@ -91,9 +101,23 @@ struct glider {
   std::array<polar_point, 1> polar;
 };
 
-constexpr mp_units::QuantityOf<mp_units::dimensionless> auto glide_ratio(const glider::polar_point& polar)
+// how this particular glider differs from its type's polar on this particular day
+struct glider_condition {
+  mp_units::quantity<polar_sink_factor[mp_units::one]> sink_factor;
+  mp_units::quantity<wing_cleanliness[mp_units::percent]> cleanliness;
+};
+
+constexpr mp_units::quantity<polar_glide_ratio[mp_units::one]> polar_glide_ratio_at(const glider::polar_point& polar)
 {
-  return polar.v / -polar.climb;
+  return polar_glide_ratio(polar.v / -polar.climb);
+}
+
+// The return type accepts only a polar glide ratio times the cleanliness over the sink factor: leaving a factor
+// out, swapping them, or applying one twice doesn't compile.
+constexpr mp_units::quantity<effective_glide_ratio[mp_units::one]> effective_glide_ratio_at(
+  const glider::polar_point& polar, const glider_condition& c)
+{
+  return polar_glide_ratio_at(polar) * c.cleanliness / c.sink_factor;
 }
 
 struct weather {
@@ -189,10 +213,10 @@ inline mp_units::quantity<mp_units::isq::length[mp_units::si::kilo<mp_units::si:
   return hypot(dist, h);
 }
 
-distance glide_distance(const flight_point& pos, const glider& g, const task& t, const safety& s,
-                        geographic::msl_altitude ground_alt);
+distance glide_distance(const flight_point& pos, mp_units::quantity<effective_glide_ratio[mp_units::one]> ratio,
+                        const task& t, const safety& s, geographic::msl_altitude ground_alt);
 
-void estimate(timestamp start_ts, const glider& g, const weather& w, const task& t, const safety& s,
-              const aircraft_tow& at);
+void estimate(timestamp start_ts, const glider& g, const glider_condition& c, const weather& w, const task& t,
+              const safety& s, const aircraft_tow& at);
 
 }  // namespace glide_computer

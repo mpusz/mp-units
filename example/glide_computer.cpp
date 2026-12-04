@@ -93,7 +93,7 @@ void print(const R& gliders)
     std::cout << "- Name: " << g.name << "\n";
     std::cout << "- Polar:\n";
     for (const auto& p : g.polar) {
-      const auto ratio = glide_ratio(g.polar[0]).in(one);
+      const auto ratio = polar_glide_ratio_at(p).in(one);
       std::cout << MP_UNITS_STD_FMT::format("  * {::N[.4f]} @ {::N[.1f]} -> {::N[.1f]} ({::N[.1f]})\n", p.climb, p.v,
                                             ratio, si::asin(1 / ratio).in(si::degree));
     }
@@ -152,6 +152,15 @@ void print(const safety& s)
   std::cout << "\n";
 }
 
+void print(const glider_condition& c)
+{
+  std::cout << "Glider condition:\n";
+  std::cout << "=================\n";
+  std::cout << "- Sink compared to the polar: " << MP_UNITS_STD_FMT::format("{::N[.2f]}", c.sink_factor) << "\n";
+  std::cout << "- Wing cleanliness:           " << MP_UNITS_STD_FMT::format("{::N[.0f]}", c.cleanliness) << "\n";
+  std::cout << "\n";
+}
+
 void print(const aircraft_tow& tow)
 {
   std::cout << "Tow:\n";
@@ -169,6 +178,8 @@ void example()
 
   const safety sfty = {300 * m};
   const auto gliders = get_gliders();
+  // an older airframe that sinks 5 % faster than its polar, with insects on the wings after a few hours of flying
+  const glider_condition condition = {polar_sink_factor(1.05 * one), wing_cleanliness(90. * percent)};
   const auto waypoints = get_waypoints();
   const auto weather_conditions = get_weather_conditions();
   const task t = {waypoints[0], waypoints[1], waypoints[0]};
@@ -177,6 +188,7 @@ void example()
 
   print(sfty);
   print(gliders);
+  print(condition);
   print(waypoints);
   print(weather_conditions);
   print(t);
@@ -188,7 +200,7 @@ void example()
       std::cout << txt << "\n";
       std::cout << MP_UNITS_STD_FMT::format("{0:=^{1}}\n\n", "", txt.size());
 
-      estimate(start_time, g, c.second, t, sfty, tow);
+      estimate(start_time, g, condition, c.second, t, sfty, tow);
 
       std::cout << "\n\n";
     }
