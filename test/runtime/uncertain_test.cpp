@@ -965,6 +965,7 @@ struct uncertain_value {
   T value{};
   T uncertainty{};
 
+  // NOLINTNEXTLINE(google-explicit-constructor) - the operators below return `{value, uncertainty}`, as in the recipe
   constexpr uncertain_value(T central = T{}, T sigma = T{}) : value(central), uncertainty(sigma) {}
 
   friend constexpr auto operator<=>(const uncertain_value& lhs, const uncertain_value& rhs)
