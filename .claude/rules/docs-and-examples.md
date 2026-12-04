@@ -1,0 +1,51 @@
+---
+paths:
+  - "docs/**"
+  - "example/**"
+  - "CHANGELOG.md"
+---
+
+# Docs, examples, and doc comments
+
+The rules are on the contributor guide's Documentation page: [Documentation
+structure][s], [Documentation style][y], [Code samples in the documentation][c], and
+[Program output][o]. Doc comments
+in headers follow the same sections. These are the traps agents fall into:
+
+- **Every public entity gets an example that shows why it exists**, with the user code
+  that needs it. A sample like `is_integral_scaling(km, m)  // true` restates the
+  definition; WG21 removes what nobody can show a need for. A customization point's
+  sample shows a customization (how Eigen is adapted), never an invented call. Look in
+  `docs/` and `example/` first, and ask for a use case rather than invent one.
+- **Examples keep the library's abstractions.** Store a `quantity`, not `double` or
+  `std::vector<double>`. Drop to a number only where the language or another library
+  requires it (`std::atomic`, SIMD, a C API, linear algebra), say why in a comment, and
+  convert back at once. The same correction was needed twice, twelve days apart.
+- **Show the latest interface only.** No workaround spelling for an old compiler and no
+  macro: those are not the API. A "how to define" page is the exception and shows each
+  variant.
+- **Write for a reader who never saw your work.** No history ("no longer compared against
+  a bare 0" about a design that never shipped), no FAQ entry that justifies your own
+  change, no unshipped or experimental feature advertised. History goes to the CHANGELOG;
+  an FAQ entry answers a wall a real user hits.
+- **One fact, every copy.** When an algorithm or rule changes, update every page that
+  states it in the same change; a design doc once showed a conversion algorithm wrong in
+  three places, and docs once kept a rule a paper had already dropped.
+- **Never weaken a sample to make it compile.** A failing sample usually means the docs
+  fell behind the library, or the library has a bug: fix that. Opt out only for one of
+  the five listed categories, with the reason on the marker line. Context from another
+  sample comes only through `snippet-continues` or `snippet-after`; `snippet-setup` is
+  for what the page leaves to the reader. `❌` marks only code that must not compile.
+- **Rewrap by hand only the paragraphs you changed**, to 90 columns, never a whole file
+  and never by a script: the diff stays reviewable, and markdownlint checks the width.
+- **Align trailing comments of a block to one column** (hook `comment-alignment`).
+- **A CHANGELOG entry takes one or two lines** (hook `changelog-terse`).
+- **Keep the learning-resources post in step.** When a tutorial or workshop is added,
+  removed, or renamed, or a time estimate changes, update
+  `docs/blog/posts/interactive-learning-tutorials-and-workshops.md` in the same change
+  (hook `learning-counts`).
+
+[s]: ../../docs/getting_started/contributing/documentation.md#documentation-structure
+[y]: ../../docs/getting_started/contributing/documentation.md#documentation-style
+[c]: ../../docs/getting_started/contributing/documentation.md#code-samples-in-the-documentation
+[o]: ../../docs/getting_started/contributing/documentation.md#program-output-on-the-example-pages

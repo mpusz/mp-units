@@ -104,9 +104,10 @@ first:
 ## Conventions
 
 Types, functions, and variables are `standard_case`, and template parameters and concepts
-are `PascalCase`. Don't give a variable or parameter a one-letter lowercase name. The library
-has unit symbols such as `m`, `s`, and `l`, and MSVC warns when a name shadows one. Prefer
-CTAD to `auto` and copy initialization to braces. A comment says why the code is there. A
+are `PascalCase`. Don't name a variable or parameter with one lowercase letter or a unit
+symbol: the library has unit symbols such as `m`, `s`, and `ch`, MSVC warns when a name
+shadows one, and a pre-commit hook rejects such names in new code. Prefer CTAD to `auto`
+and copy initialization to braces. A comment says why the code is there. A
 header under `bits/` exports nothing. The [Conventions] page explains these
 and lists the rest.
 

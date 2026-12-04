@@ -53,3 +53,28 @@ Lower the barrier to entry with clear guidance. A well-written good-first-issue 
 4. **Growth** — clear learning objectives make it worthwhile
 
 This is not just labeling issues. This is **curated mentorship at scale**.
+
+## What makes a good first issue here
+
+Most of the open work in this repository is unsuitable for a newcomer, and proposing it
+anyway wastes their time and ours. **A good first issue must not require any of the
+following:**
+
+- **ISQ or quantity-spec modeling judgment.** Deciding a quantity's parent, character, or
+  kind is the hardest design work in the library, not an on-ramp.
+- **A paywalled standard.** ISO 80000 parts are not something a contributor can be
+  assumed to have, and they are not written with an implementer in mind.
+- **Domain expertise the issue cannot supply.** Examples under _example/_ model real
+  domain calculations, so a good one needs knowledge the task itself cannot hand over.
+  Those arrive from contributors who already have the domain (see the audio examples in
+  #644); they are contributions to accept, not tasks to assign.
+
+What is left, and where the well-formed ones have come from: **text output**, **tooling
+and CI**, and **documentation where the answer already exists** somewhere (an answered
+discussion, a thread, an existing page). See #831, #832 and #833 for the shape.
+
+Check one more thing before labeling: **an issue blocked on an unmade decision is not a
+first issue.** Several here turn on a design call only the maintainer can make (#652, the
+scaled-unit output format) or on a committee one (#557, #541). Make the decision first and
+the issue becomes fine; label it before, and the newcomer walks into an argument. Use
+`gated` for those.

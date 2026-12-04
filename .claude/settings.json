@@ -1,5 +1,15 @@
 {
   "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && { test -x \"$(git rev-parse --git-path hooks/pre-commit)\" || echo 'The pre-commit git hook is not installed in this clone, so nothing checks a commit before CI. Tell the user, and ask before running `pre-commit install`.'; }"
+          }
+        ]
+      }
+    ],
     "PreToolUse": [
       {
         "matcher": "Bash",

@@ -29,6 +29,9 @@ After that, you can either:
     properdocs build
     ```
 
+`properdocs serve` never reloads its hooks; restart it after editing anything in
+_docs/hooks/_.
+
 ### The API reference
 
 `properdocs serve` and `properdocs build` generate the API reference from the headers with
@@ -69,6 +72,13 @@ Guide. They go in the [FAQ](https://mpusz.github.io/mp-units/latest/getting_star
 and the chapter links to the FAQ entry where the question arises, as _the_affine_space.md_
 does for the quantity point constructor.
 
+- Within a chapter, a section runs goal, then problem, then solution: say what the reader
+  wants to achieve, what stands in the way, and how the library solves it.
+- The docs teach the library and its domain, not general C++.
+- Documentation is in the present tense; what changed and when belongs in the CHANGELOG.
+- An FAQ entry answers a question a real user will ask: code they would plausibly write
+  that fails or surprises them.
+
 ## Documentation style
 
 The prose in _docs/_ and the doc comments the API reference is built from follow a few
@@ -78,10 +88,20 @@ conventions beyond the formatting `pre-commit` enforces:
   quantities themselves writes _length_, _width_, _energy_, and _torque_. Prose about the
   library entities writes `isq::length` and `isq::energy`, in code font like any other
   identifier. An ordinary English use of the same word stays plain: "the length of the buffer"
-  is not a reference to the quantity.
+  is not a reference to the quantity. This holds in doc comments too, and in paraphrases of
+  the SI and ISO 80000.
 - **Project names are prose, not code.** mp-units, Conan, and Compiler Explorer are written
   plainly. Backticks are for things you type into a source file, so `mp_units` the namespace
   is code and mp-units the project is not.
+- **Samples spell explicit choices instead of defaults the reader must know**:
+  `quantity_character{quantity_tensor_order::scalar, quantity_field::real}`, not
+  `quantity_character{}`.
+- **Samples and blog posts show the latest interface.** When an API is renamed, update
+  the blog posts too; only the CHANGELOG and the release posts stay as written. A
+  tutorial, a how-to, or an example never uses a trick such as `decltype(auto(x))`; a
+  reference page shows one only where the entity's own declaration needs it.
+- **`example/*.cpp` keeps code-level comments.** After editing one, re-check the `--8<--`
+  line ranges that pages include from it.
 
 Doc comments are read by [MrDocs](https://www.mrdocs.com), which accepts Javadoc-style
 commands. A few of its behaviors are worth knowing, because the obvious habits from Doxygen
@@ -102,6 +122,8 @@ produce worse output here:
 - **Code examples have to compile.** An example that was never built goes stale silently,
   and a wrong example in the reference is worse than none. See
   [Code samples in the documentation](#code-samples-in-the-documentation).
+- **The brief stands alone**, `@tparam` documents every template parameter, `@return`
+  starts with a capital letter, `@see` goes last, and no comment cites a `bits/` macro.
 
 ## Code samples in the documentation
 
@@ -138,7 +160,8 @@ more says so with a marker line, which the published page does not show:
 
 Code that must not compile is marked with a `❌` comment, at the end of the line or on a
 comment line of its own above the statement. Prefer the commented-out form, so that a reader
-who copies the sample can still compile it: `// auto q = a + b;  // ❌ no common kind`. The
+who copies the sample can still compile it, and keep a complete statement in it:
+`// auto q = a + b;  // ❌ no common kind`. The
 check adds each marked line back on its own and requires an error on that line, other than
 an undeclared name. `❌` means nothing else in a sample. Code that compiles but teaches a
 mistake says so in words.

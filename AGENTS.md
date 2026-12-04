@@ -1,316 +1,148 @@
 # AGENTS.md
 
-Orientation for AI coding agents working on **mp-units**, and a quick map for humans. This
-file is deliberately short: it says how an agent should behave here, then points to the real
-documentation instead of copying it. The full contributor guide is
-[`CONTRIBUTING.md`](CONTRIBUTING.md); the design docs live in [`docs/`](docs/) and at
-<https://mpusz.github.io/mp-units>.
+Instructions for AI coding agents working on **mp-units**. This file holds only what an
+agent cannot learn from the code or from [`CONTRIBUTING.md`](CONTRIBUTING.md), the full
+contributor guide, which binds agents too. The design is explained in [`docs/`](docs/)
+and at <https://mpusz.github.io/mp-units>.
 
-## If you are an AI agent, read this first
+## Before you edit
 
-mp-units is a bleeding-edge C++20/23/26 library, and the bar for a contribution does not drop
-because a machine wrote the code. Follow the
-[AI-generated contributions policy](CONTRIBUTING.md#ai-generated-contributions) in full. The
-essentials:
+Each area has rules of its own. Read the file before your first edit there; Claude Code
+loads them by path, other agents should open them.
 
-- **You are the author.** Understand and be able to defend every line, however much a model
-  wrote. A change nobody can explain is not ready.
-- **Build and test it yourself first**, in the provided dev container, rather than leaving
-  that to CI or to the reviewer. Any tests you add must encode the *intended* behavior, not
-  lock in whatever the code currently does.
-- **Keep the diff minimal.** No unrequested reformatting, renaming, or file-wide rewrites.
-- **Watch for confident-but-wrong code**, especially around the newest language features and
-  template metaprogramming, where models are weakest.
-- **Propose before you build.** For anything touching concept models, type-system semantics,
-  or the shape of the public API, lay out the options and their consequences and get
-  agreement first. Do not implement one interpretation at a time and let the reviewer correct
-  each one.
+| You edit                                          | Read first                                                       |
+|---------------------------------------------------|------------------------------------------------------------------|
+| `src/**`                                          | `.claude/rules/library-code.md`, `.claude/rules/contracts.md`    |
+| `test/**`                                         | `.claude/rules/tests.md`, `.claude/rules/contracts.md`           |
+| `docs/**`, `example/**`, `CHANGELOG.md`           | `.claude/rules/docs-and-examples.md`                             |
+| CMake, Conan, `.github/`, `.devcontainer/`, hooks | `.claude/rules/build-and-ci.md`                                  |
 
-## Build, test, and conventions
+## The bar
 
-All of this is documented in [`CONTRIBUTING.md`](CONTRIBUTING.md); do not reinvent it:
+mp-units is a C++20/23/26 library whose core is proposed for the C++ standard. The bar
+does not drop because a model wrote the code; follow the
+[AI-generated contributions policy](CONTRIBUTING.md#ai-generated-contributions).
 
-- Dev environment (Codespaces, dev container, Docker image):
-  [Preconfigured Development Environment](CONTRIBUTING.md#preconfigured-development-environment).
-- Build and test commands, including `.devcontainer/check_all.sh build` for a representative
-  multi-compiler pass: [Helpful commands](CONTRIBUTING.md#helpful-commands).
-- Conan and CMake options:
-  [Configuration Options](docs/getting_started/contributing/building.md#configuration-options-for-developers-and-contributors).
-- Naming, formatting, and backward compatibility:
-  [Conventions](docs/getting_started/contributing/conventions.md).
+- **You are the author.** Be able to explain and defend every line. Say in the pull
+  request when an agent did a significant part of the work.
+- **Keep the diff minimal.** No unrequested reformatting, renaming, or rewrites. Keep a
+  restructuring and a behavior change in separate commits, so that each can be reviewed
+  on its own.
+- **Act on GitHub only when asked.** Pushing, opening a pull request, and posting a
+  comment are the human's decisions. Agreeing to a plan is not agreeing to publish it.
 
-Tests live in two places, and a change usually belongs in one of them:
+## Design: ground it, propose it, keep it small
 
-- `test/static/` — compile-time tests built as the `unit_tests_static` library (plus
-  `unit_tests_static_truncating` for the value-truncating cases). Nothing runs; a successful
-  compile *is* the pass. This is where most of the library is tested.
-- `test/runtime/` — [Catch2](https://github.com/catchorg/Catch2) tests in the
-  `unit_tests_runtime` executable, for behavior that only shows up when the code executes.
+- **Propose before you build.** For anything touching concept models, type-system
+  semantics, quantity modeling, or the public API, lay out the options and their
+  consequences and get agreement first. Do not implement one interpretation at a time and
+  let the reviewer correct each one.
+- **Decide physics questions yourself, with the reason.** Which quantity a value is, its
+  parent, or its character follows from ISO 80000 and the SI Brochure: decide it and cite
+  the clause, rather than asking. The ISQ trees are the library's model, not ISO's, so
+  refactor one where the physics needs it and mark it `(!)` in the CHANGELOG. API shape
+  and type-system semantics are proposed first, as above, and a new quantity outside the
+  ISQ always needs the maintainer's approval.
+- **When a request is ambiguous, ask or state your assumptions.** If you cannot find a
+  real use for something, ask for one instead of inventing it: an invented motivation is
+  exactly what a committee reviewer takes apart.
+- **Decide from the principle, not from what compiles today.** The authorities are
+  physics, ISO 80000 and the SI Brochure, then the documented design. The current
+  implementation, its tests, and earlier drafts are not: a rule built around the cases the
+  engine happens to accept locks in its bugs. When the code disagrees with the principle,
+  report the code as the bug.
+- **Prefer the smallest design that solves the stated problem.** The core is later
+  specified in standard wording, so every extra node, helper, overload, or customization
+  point is paid for twice. When a fix grows with each review round, stop and ask whether
+  it still pays: one edge-case fix reached about 900 lines before a minimal one replaced
+  it (#900).
+- **Hold a position you can support, and drop one you cannot.** When challenged, re-check
+  the evidence; keep the position if it holds and show why. When you were wrong, also in
+  an earlier answer, say so and say what changes. Agreeing and then inventing a new rule
+  in the same reply is not understanding.
 
-Compiler Explorer links in the docs are built by `scripts/examples_godbolt.py`, not pasted
-by hand. Use a concrete, newest compiler release there and never `trunk`: a trunk compiler
-is slower on Compiler Explorer, which already times out on some examples. The reasons are
-in that script.
+## Verify
 
-Whenever you touch a public header, verify it is still self-contained:
+The commands are in [Helpful commands](CONTRIBUTING.md#helpful-commands). The ones you
+need most:
 
 ```bash
+conan build . -pr <profile> -s compiler.cppstd=23 -c user.mp-units.build:all=True -b missing
+cmake --build --preset <preset> --target unit_tests_static   # compile-time tests
 cmake --build --preset <preset> --target all_verify_interface_header_sets
-```
-
-The pre-commit git hook runs the checks on the files a commit changes (the dev container
-installs it). Don't skip it with `git commit --no-verify`. Claude Code refuses that here,
-through a hook in `.claude/settings.json`. When a hook fails, fix what it reports and
-commit again. To run the checks before that, name the files you changed rather than
-sweeping the repository:
-
-```bash
+.devcontainer/check_all.sh build                               # every supported compiler
 pre-commit run --files <the files you changed>
-# pre-commit run --all-files      # only when you really need a full sweep
 ```
 
-Before the first commit in a clone, check that the git hook is installed. Without it
-nothing stops a commit that fails the hooks, and CI is the first to notice:
+Run one runtime test by passing a Catch2 tag to the `unit_tests_runtime` executable,
+for example `"[nan]"`.
 
-```bash
-test -x "$(git rev-parse --git-path hooks/pre-commit)" || echo "hook missing"
-```
+- **Match the verification to what the change can break.** Comments and prose:
+  `pre-commit` on the touched files, nothing more. A test or an example: build and run
+  that target. A library header: the oldest and the newest supported GCC and Clang from
+  [C++ compiler support](docs/getting_started/cpp_compiler_support.md), the header-set
+  target, and the module build. Freestanding only when core headers or their include
+  lists change.
+- **Build with the project's flags.** `user.mp-units.build:all=True` turns warnings into
+  errors. A `-fsyntax-only` check without them passed locally while CI failed on Clang
+  `-Wshadow`.
+- **The headers are not the only interface.** Every layer also ships a module interface
+  (the `cxx_modules` and `import_std` options), and a header build proves nothing about
+  it. MSVC warns and errs where GCC and Clang don't, so some mistakes show up only in CI.
+- **Never skip the git hooks** (`--no-verify`; Claude Code refuses it here). Before the
+  first commit in a clone check that the hook is installed, and if it is missing, say so
+  and ask before running `pre-commit install`:
+  `test -x "$(git rev-parse --git-path hooks/pre-commit)" || echo "hook missing"`.
+  Before a push, also run pre-commit the way CI does (`ci-formatting.yml` uses
+  `--all-files`).
 
-If it is missing, say so and ask before running `pre-commit install`, which writes a hook
-into the clone.
+## Report
 
-One of the hooks compiles the C++ samples in the documentation pages and doc comments you
-changed. A sample you add or edit has to compile, or carry a marker saying why not. The
-rules are in
-[Code samples in the documentation](docs/getting_started/contributing/documentation.md#code-samples-in-the-documentation),
-and these are the ones easy to get wrong:
+- **Say what you ran and what you didn't.** Give the commands and their results, and name
+  the configurations you skipped: compilers, the module build, contract backends, MSVC.
+- **"Done" means nothing known is left.** Never report work as ready while you know of a
+  failing check, a bug you found, an item your own scan listed and you left, or
+  uncommitted work. Put those first. A summary once reported 40 real library defects as
+  "same 40 pre-existing failures"; name such failures with two or three cases and where
+  they are tracked.
+- **Scope every claim to what you checked.** "Measured", "verified", and "nothing covers
+  this" mean only what you looked at, so say what that was, and search fully before a
+  negative claim. A benchmark once backed a compile-time claim while built with contracts
+  disabled, so it measured nothing. Read a page before you link it.
 
-- Fix a failing sample. Opt out only for one of the five categories listed there, with the
-  reason on the marker line.
-- Never weaken a sample to make it compile, and never change the prose around it without
-  saying so in the change.
-- A sample shows the using-directives and declarations a reader needs. Context from
-  another sample comes only through `snippet-continues` or `snippet-after`. A hidden
-  `snippet-setup` line is only for a declaration the page leaves to the reader, such as a
-  stand-in for their own API.
-- Code that must not compile is commented out with a short trailing `// ❌ why`,
-  and the check verifies that it fails on that line. `❌` means only that in a sample.
+## Tests
 
-## Understanding the design
+The details are in `.claude/rules/tests.md`; these three hold everywhere.
 
-Read these before changing core behavior:
+- **Tests encode the intended behavior, not what the code does today.** Never assert a
+  value you know is wrong, and never weaken, disable, or delete a test or `static_assert`
+  to get green. A regression test must fail without the fix.
+- **A check missing elsewhere is a gap, not a precedent.** Dropping a duplicate-argument
+  check "for consistency" with a type that never checked copied that type's bug. Fix both.
+- **Passing tests don't prove code dead or a design right.** Twice a rule was removed as
+  dead because `test/static` still passed, and both had to be restored. Prove it with an
+  oracle over the whole system of quantities, and keep "does the code match the design"
+  apart from "is the design right".
 
-- [Design overview](docs/users_guide/framework_basics/design_overview.md) — the type system
-  and the core model.
-- [Systems of quantities and units](docs/users_guide/framework_basics/concepts.md) — the
-  fundamental concepts.
-- [The character of a quantity](docs/users_guide/framework_basics/character_of_a_quantity.md)
-  — scalar, vector, and tensor quantity kinds.
-- [Project structure](docs/getting_started/project_structure.md) — how the repository is laid
-  out.
-- [C++ compiler support](docs/getting_started/cpp_compiler_support.md) — the supported matrix.
+## Facts the code doesn't tell you
 
-The rest of [`docs/users_guide/framework_basics/`](docs/users_guide/framework_basics/)
-explains each core abstraction in depth.
-
-## Architecture at a glance
-
-Layered `core → systems → utility`, plus an opt-in `integrations` tier. Each layer is
-consumable either as headers or as a C++20 module:
-
-- **`mp-units::core`** (`src/core/include/mp-units/`) — the framework and math: quantities,
-  quantity specs, units, dimensions, references, quantity points. The slice targeted for
-  standardization, kept minimal.
-- **`mp-units::systems`** (`src/systems/include/mp-units/systems/`) — concrete unit systems
-  (ISQ, SI, CGS, IEC, imperial, international, USC, yard-pound, typographic, natural, HEP,
-  IAU, astronomical, angular) and the CODATA constants.
-- **`mp-units::utility`** (`src/utility/include/mp-units/utility/`) — non-standardizable
-  add-ons: the `cartesian_vector`, `cartesian_tensor`, `polar_vector`, and `spherical_vector`
-  representation types, `uncertain`, and the `random` generators.
-- **`mp-units::integrations`** (`src/integrations/include/mp-units/integrations/`) — opt-in
-  glue for third-party linear algebra libraries (`eigen.h`, `glm.h`, `blaze.h`), each also
-  exposed as its own `mp-units::integrations-<name>` target.
-
-The library is header-only in the sense that consuming it needs no compiled artifact, but
-every layer *also* ships a module interface unit (`src/mp-units.cpp` and the per-layer
-`src/*/mp-units-*.cpp`), selected by the `cxx_modules` and `import_std` Conan options. A
-change that compiles in header mode can still break the module build, so do not treat the
-headers as the only interface.
-
-Public namespaces: `mp_units` (stable, standardization-targeted), `mp_units::utility` (public
-extension tier), `mp_units::detail` (private; do not depend on it). Non-public helpers live
-under `src/core/include/mp-units/bits/`. See
-[Project structure](docs/getting_started/project_structure.md) for the full map.
-
-
-## Conventions that are easy to get wrong
-
-These are the repository's own rules, and none of them can be guessed from the surrounding
-code:
-
-- **Qualification runs in both directions.** In user-facing code — examples, documentation,
-  tests — call the framework's functions *unqualified* (`round<m>(q)`, not
-  `mp_units::round<m>(q)`): ADL finds the right overload, whereas a `std::` alternative fails
-  SFINAE on an mp-units argument. In the framework implementation do the opposite and fully
-  qualify every call, which speeds up lookup and cuts compile times. The exception
-  either way is a hidden friend: only ADL can find one, so those are always called
-  unqualified.
-- **No local or parameter may be named after a unit symbol, and none may be one lowercase
-  letter.** The `unit_symbols` namespaces declare over 900 names, among them single
-  letters such as `m`, `s`, `t`, and `l`, and many short names such as `ch`, `in`, `ms`,
-  and `st`. A test or a user brings them into scope with `using namespace`, and a local or
-  parameter of the same name in a header then shadows one. MSVC reports that as
-  C4456–C4459, which never reproduces under GCC or Clang. One-letter names are banned
-  outright because they also collide with the one-letter globals that tests declare. Check
-  every new local, parameter, and lambda capture against the full list, which this prints:
-
-  ```bash
-  awk '/namespace ([a-z_]+::)*unit_symbols/ {in_ns=1} in_ns && /^}/ {in_ns=0}
-       in_ns && match($0, /inline constexpr (auto|struct [A-Za-z_0-9]+) [A-Za-z_][A-Za-z_0-9]*( =|;)/) {
-         decl=substr($0, RSTART, RLENGTH); sub(/( =|;)$/, "", decl)
-         n=split(decl, w, " "); print w[n] }' \
-    $(grep -rlE 'namespace ([a-z_]+::)*unit_symbols' src/systems/include) | sort -u
-  ```
-
-  Pipe it into `grep -xE 'name1|name2'` with your names, and any output is a collision. Use
-  descriptive names, and `lhs`/`rhs` for the two sides of a binary operator. Single-uppercase
-  template parameters (`T`, `Rep`, `To`) are idiomatic and fine.
-- **Never initialize a `constexpr` local from a function parameter, even an empty one.**
-  Quantity specifications, units, and references are passed by value as empty objects, so
-  `constexpr auto plain = strip_sign(q);` looks natural in this library. GCC and Clang
-  accept it, while MSVC rejects it with C2131 ("expression did not evaluate to a
-  constant"), so it builds locally and fails first in CI. Name the value through its type
-  instead: `strip_sign(Q{})`.
-- **A contract goes on the declaration.** `MP_UNITS_PRE(...)` / `MP_UNITS_POST(r: ...)` on
-  the signature is the primary spelling, and the body then carries
-  `MP_UNITS_PRE_COMPAT` / `MP_UNITS_POST_COMPAT` with the same predicate, which check only
-  on the backends that have no declaration contract. The predicate is written twice; that
-  is the price of supporting a GSL backend whose only vocabulary is in-body. Exactly one
-  of the two evaluates, on every backend, in both directions of the `post` compiler guard.
-    - **A compiler that cannot compile a `pre` in some position is not a reason to move the
-      contract into the body.** Use `MP_UNITS_PRE_DEFERRED` / `MP_UNITS_PRE_DEFERRED_COMPAT`:
-      the contract stays on the declaration and is disabled there, and the body assert is
-      the stated workaround. This is not tidiness. A predicate that only ever appears in a
-      body stops being held to what a declaration requires - it starts reaching for locals,
-      or for a member before the member initializers have run - and then it can never move.
-      Each use names which of the four known GCC 16 positions applies; they are listed above
-      the macro. Folding an `if constexpr` branch into the predicate, as `check_in_range`
-      does, is usually what makes a stubborn one expressible.
-    - `MP_UNITS_PRECONDITION` / `MP_UNITS_POSTCONDITION` are for a contract that cannot be
-      expressed on a declaration *at all*: a predicate that is well-formed for only some of
-      the accepted representations, since a declaration contract cannot be wrapped in
-      `if constexpr`. No plain precondition in the library needs them today.
-    - **A contract on a `consteval` function checks nothing today.** GCC 16 does not
-      evaluate a contract inside a `static_assert` at all - the assertion simply
-      passes - while the same call initializing a `constexpr` variable is diagnosed,
-      and a runtime call is enforced normally. Three lines show it:
-
-      ```cpp
-      consteval int f(int x) pre(x > 0) { return x; }
-      static_assert(f(-1) == -1);   // compiles; the precondition was never evaluated
-      ```
-
-      This library's static test suite is built almost entirely out of `static_assert`,
-      so the contracts on `fixed_string`, `symbol_text`, `prime.h` and
-      `constexpr_math.h` are inert in exactly the context those functions live in.
-      Keep writing them - they are correct, they cost nothing, and they start working
-      the day the compiler does - but do not mistake a green static suite for evidence
-      that any of them holds.
-    - **A `_DEBUG` contract stays in the body, always.** C++26 chooses a contract's
-      evaluation semantic per translation unit, not per contract, so there is no way to say
-      "check this one only in a debug build" on a declaration. Moving a `_DEBUG` check
-      to a signature would silently start paying for it in release.
-- **Negate the forbidden condition; never assert the required one.** Write `!(v < 0)`, not
-  `v >= 0`. Every comparison with a NaN is false, so the positive form reports a NaN as
-  negative, and on a `quantity` it is worse than it looks: `>=` rewrites to
-  `(lhs <=> rhs) >= 0`, and `partial_ordering::unordered >= 0` is false too. `abs` of a NaN
-  is a NaN and has to pass. Not hypothetical: `uncertain`'s constructor was written
-  `err >= 0`, and because the propagation operators build their results through that
-  constructor, multiplying two legally constructed values aborted inside `operator*`.
-    - A predicate that is not well-formed for every accepted representation is made
-      **total** first, as `detail::value_is_non_negative` is, because a declaration
-      contract cannot be wrapped in `if constexpr`. `abs` and `sqrt` both accept a
-      complex `quantity`, which has no ordering, and an unguarded predicate makes
-      those a hard compile error.
-    - **Every such contract gets a NaN-propagation test, tagged `[nan]`.** The
-      predicate reads equally well either way round, so nothing but a test stops the
-      next person from "simplifying" `!(v < 0)` back into `v >= 0`. The test asserts
-      the NaN comes back out, and fails when the predicate is flipped.
-    - **A predicate written twice can drift, and each copy is live on only some
-      backends.** Flipping the `MP_UNITS_PRE` copy is invisible on a GSL backend,
-      where it expands to nothing, and flipping the `MP_UNITS_EXPECTS` copy is
-      invisible on the native one. A run against a single backend exercises half of
-      what you wrote, so the contract tests have to run under every configured
-      backend to mean anything.
-    - The deliberate exception is a **validation** policy such as `check_in_range`, whose
-      job is to reject a value that is in no range at all. Its NaN test pins the opposite
-      direction, and says why.
-- **A function that returns a quantity or a numerical value by value isn't `noexcept`.**
-  The representation type is the user's, so copying, converting, or computing it can
-  throw, as `safe_int` does with a throwing policy, and `noexcept` turns that exception into
-  `std::terminate`. Accessors that return a reference stay `noexcept`, as do
-  `std::numeric_limits` specializations, where the standard requires it. A conditional
-  `noexcept(...)` that states what the type really guarantees is fine.
-- **Express preconditions as constraints, never as a hard `static_assert`.** A `static_assert`
-  inside an instantiation hard-errors, so it cannot be SFINAE-probed and the misuse it guards
-  becomes untestable. To keep a good diagnostic on a constraint, use
-  `detail::unsatisfied<"message {}">(args...)` from `bits/unsatisfied.h`: it evaluates to
-  `false` normally and throws the formatted message when `MP_UNITS_API_THROWING_CONSTRAINTS`
-  is enabled. `ImplicitScaling` in `framework/quantity.h` is the canonical example.
-- **Write must-not-compile tests as a custom concept**, negating that constraint and
-  asserted once with `static_assert` — the `invalid_*` concepts in
-  `test/static/quantity_test.cpp`. An inline `static_assert(!requires { ... })` on an
-  overloaded name can hard-error inside the
-  `requires` clause instead of yielding `false`.
-- **A forcing cast is a diagnosis, not a fix.** When `value_cast`, `quantity_cast`, or an
-  explicit quantity-spec conversion looks necessary, find out *why* the strict version is
-  refused — probe the specs with `implicitly_convertible`. The cause is normally wrong physics
-  in the calling code, a quantity definition that needs fixing, or a real gap in the framework
-  worth reporting. Never widen a specific spec to a generic one just to make an expression
-  compile.
-- **`bits/` exports nothing.** A header under a `bits/` subdirectory carries
-  implementation details only, so no `MP_UNITS_EXPORT` or `MP_UNITS_EXPORT_BEGIN` may
-  appear there. Anything users can see, or that an exported declaration has to name,
-  belongs in a public directory such as `framework/`. This is about the directory, not
-  the namespace: an entity can stay in `mp_units::detail` while living in a public
-  header, since being reachable to importers and being supported API are different
-  things.
-- **Rejected alternatives go in the FAQ, not the User's Guide.** The guide is the Diátaxis
-  explanation: each chapter starts from the reader's problem and says why the design is
-  what it is. A "why is X missing?" or "why not Y?" answer belongs in
-  `docs/getting_started/faq.md`, and the guide links to that entry. See
-  [Documentation structure](docs/getting_started/contributing/documentation.md#documentation-structure).
-- **Every public entity gets an example, and the example shows why the entity exists.** That
-  means every function, class, concept, variable, enumeration, and alias. A sample such as
-  `is_integral_scaling(km, m)  // true` restates the definition and tells nobody who needs
-  the function. Much of the API is proposed for the C++ standard, and WG21 removes what
-  nobody can show a need for. Show the user code that needs it, with the problem the entity
-  solves or what goes wrong without it. For a customization helper, that is the user's
-  specialization calling it. Look for a real use in `docs/` and `example/` first and adapt
-  it, and invent a scenario only when the library has none. A one-line `f(x) == y` sample
-  may stay as well, in addition to the motivating one.
-- **Never put an `#include` in the middle or at the end of a header.** When splitting a
-  large header, decompose it into self-contained components in a linear dependency chain
-  plus a thin aggregator whose includes all sit at the top, and keep the public aggregator
-  path stable so existing include sites are unaffected. Propose the layout before carrying
-  out such a split.
-- **A public API spelled the cheaper way carries a one-line comment saying why.** Where a
-  public concept, member, or signature deviates from the obvious or the best-practice
-  spelling because the obvious one compiles slower (`std::is_base_of_v` where
-  `std::derived_from` would be expected, a member read where the public accessor exists, a
-  variable template behind a concept so that its traits form one atom), the line next to
-  it states the reason in one sentence, with the number when there is one. The API is
-  reviewed by people who have not seen the measurements, and they ask exactly that
-  question. Add such a comment with every such change and never remove one; private code
-  under `detail` or `bits/` needs none.
+- `test/static/` holds the compile-time tests (`unit_tests_static`, and
+  `unit_tests_static_truncating` for the value-truncating cases): a successful compile is
+  the pass, and most of the library is tested here. `test/runtime/` holds the Catch2 tests
+  (`unit_tests_runtime`) for behavior that only shows when code runs.
+- Namespaces: `mp_units` is what is proposed for the standard and stays stable;
+  `mp_units::utility` is the public extension tier; `mp_units::detail` is private. The
+  layers are `core`, `systems`, `utility`, and the opt-in `integrations`; see
+  [Project structure](docs/getting_started/project_structure.md).
+- Read [Design overview](docs/users_guide/framework_basics/design_overview.md) before
+  changing core behavior.
 
 ## Git and GitHub
 
-- **Close issues from the commit message.** Put `Resolves #XXX` (or `Closes`/`Fixes`) in the
-  commit body rather than closing the issue by hand, so that GitHub closes it when the change
-  actually reaches `master` — not before, and not without it.
-- **Markdown that GitHub renders keeps one paragraph per line.** Issue and pull request
-  bodies, review comments, and job summaries are GitHub-flavored Markdown with hard line
-  breaks enabled, so a newline inside a paragraph arrives as a `<br>` and source-wrapped prose
-  renders as a ragged column. Only checked-in `docs/**/*.md` is wrapped, to 90 columns, where
-  ProperDocs joins the soft breaks back together.
+- Commit messages follow
+  [Conventional Commits](docs/getting_started/contributing/conventions.md#commit-messages).
+  Close an issue with `Resolves #123` in the commit body, so that GitHub closes it when
+  the change reaches `master`, and never by hand.
+- Issue and pull request bodies, review comments, and job summaries keep one paragraph per
+  line: GitHub renders a newline inside a paragraph as a line break. Only checked-in
+  `docs/**/*.md` is wrapped, to 90 columns.

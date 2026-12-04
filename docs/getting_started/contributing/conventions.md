@@ -8,11 +8,12 @@ Here are the main rules for naming things in this repo:
 - template parameters use `PascalCase`,
 - C++ concepts: `PascalCase` ([subject to change](https://github.com/mpusz/mp-units/issues/93))
 
-Avoid one-letter lowercase names for variables and parameters. The library defines very short
-unit symbols (`m`, `s`, `l`, `h`, ...), so such a name easily collides with one of them, and
-MSVC then reports a shadowing warning that no other compiler produces. Prefer descriptive
-names, and `lhs`/`rhs` for the two sides of a binary operator. Short uppercase template
-parameter names are fine.
+A variable or parameter must not be one lowercase letter or the name of a unit symbol.
+The library defines very short unit symbols (`m`, `s`, `ch`, `in`, ...), so such a name
+collides with one of them, and MSVC then reports a shadowing warning that no other
+compiler produces. A pre-commit hook checks new code. Prefer descriptive names, and
+`lhs`/`rhs` for the two sides of a binary operator. Short uppercase template parameter
+names are fine.
 
 ## Code style
 
@@ -32,6 +33,14 @@ you write **mp-units** code:
   named concept; extract it and drop the comment. Keep the comments no name can carry —
   compiler-bug workarounds, standard-mandated subtleties, invariants, and references to a
   specification.
+- **Prefer the callable form for a typed quantity**:
+  `quantity bolt_torque = isq::torque(40 * N * m);` rather than
+  `quantity<isq::torque[N * m]> bolt_torque = 40 * N * m;`. Use a typed quantity where it
+  buys safety (a generic interface), and plain values at call sites.
+- **Prefer `q.in(unit, policy)` in ordinary code**; keep `value_cast` for templates, where
+  `q` is a dependent name and the member call needs the `template` keyword.
+- **Extract a helper only when it is generic.** A helper bound to one subsystem's details
+  stays next to its only user.
 
 ## Unified code formatting
 
@@ -114,6 +123,11 @@ A `!` after the scope, as in `feat(core)!: ...`, marks a breaking change, and th
 explains what breaks and how to migrate. The body also says why the change was needed. If
 the commit resolves an issue, put `Resolves #123` in the body, and GitHub closes the issue
 when the commit reaches `master`.
+
+A CHANGELOG entry is one line, two at most, in the form
+``- feat: `lerp` and `midpoint` for points added``, prefixed with `(!)` for a breaking
+change. Rationale and examples go in the commit message or the docs. Mark every removal
+or signature change as breaking.
 
 
 ## CI/CD Integration

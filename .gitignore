@@ -69,3 +69,4 @@ site/
 /.claude/*
 !/.claude/settings.json
 !/.claude/hooks/
+!/.claude/rules/
