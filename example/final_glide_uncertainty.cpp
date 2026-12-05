@@ -30,7 +30,7 @@
 //
 // with a quadratic polar w(V) = a·V² + b·V + c fitted to three points of the sailplane's
 // sink-rate curve at the reference mass m₀, scaled to the actual mass m, and divided by the bug
-// setting β as flight computers do. V is the MacCready speed for the climb rate of the thermal,
+// setting β as LK8000 does. V is the MacCready speed for the climb rate of the thermal,
 // and R the radius of the finish ring around the airfield.
 
 #include "geographic.h"
@@ -201,11 +201,11 @@ quantity<true_airspeed[km / h], Rep> macready_speed(const final_glide<Rep>& glid
   // Marked on the speed axis of the published polar. A headwind isn't an airspeed, so that takes a
   // cast.
   const quantity wind = quantity_cast<polar_airspeed>(headwind_of(glide) / scale);
-  // Marked on the sink axis of the polar the glider flies. A climb rate isn't a sink rate, so that
-  // takes a cast too.
-  const quantity climb_mark = quantity_cast<effective_sink_rate>(climb_rate_of(glide));
-  const quantity<polar_sink_rate[m / s], Rep> climb = climb_mark * glide.bugs / (glide.sink_factor * scale);
-  return scale * (wind + sqrt(pow<2>(wind) + (polar.constant + climb + polar.lin * wind) / polar.quad));
+  // Marked on the sink axis of the polar the glider flies, above the speed axis: a climb is a
+  // negative sink. A climb rate isn't a sink rate, so that takes a cast too.
+  const quantity climb_mark = quantity_cast<effective_sink_rate>(-climb_rate_of(glide));
+  const quantity<polar_sink_rate[m / s], Rep> mark = climb_mark * glide.bugs / (glide.sink_factor * scale);
+  return scale * (wind + sqrt(pow<2>(wind) + (polar.constant - mark + polar.lin * wind) / polar.quad));
 }
 
 // The pilot holds the commanded speed on the airspeed indicator, so the glider flies it with the
@@ -218,14 +218,15 @@ quantity_point<isq::altitude[m], airfield, Rep> arrival_height(const final_glide
   const quantity<true_airspeed[km / h], Rep> airspeed = speed + glide.airspeed_error;
   const quantity wind = headwind_of(glide);
   const quantity scale = polar_scale(glide, polar);
-  // The type accepts only a polar sink rate times the sink factor over the bug setting.
+  // The type accepts only a polar sink rate times the mass scale and the sink factor over the bug
+  // setting.
   const quantity<effective_sink_rate[m / s], Rep> sink =
     glide.sink_factor * scale * polar_sink(polar, airspeed / scale) / glide.bugs;
   // over the ground the glider flies its airspeed less the headwind
   const quantity ground_speed = isq::speed(airspeed) - isq::speed(wind);
   const quantity<isq::duration[s], Rep> time_to_goal = (glide.distance - finish_ring_radius) / ground_speed;
-  // The effective sink rate carries the kinds of its two factors, so it becomes a plain sink rate
-  // only explicitly.
+  // The effective sink rate carries the kinds of its factors, so it becomes a plain sink rate only
+  // explicitly.
   return glide.height - sink_rate(sink) * time_to_goal;
 }
 
@@ -242,8 +243,8 @@ quantity<isq::duration[min], Rep> time_to_goal(const final_glide<Rep>& glide, qu
 
 // The measured inputs, each with its standard uncertainty: the altimeter, the distance from the
 // GPS, the airspeed indicator, the climb from the altimeter, the ground speeds and the track of a
-// circle, the course, and the duration of the climb from the GPS, the change of the wind, the
-// polar, the bug setting, the weighing report, and the scale the pilot stood on. The water ballast
+// circle and the course from the GPS, the duration of the climb from the logger, the change of the
+// wind, the polar, the bug setting, the weighing report, and the scale the pilot stood on. The water ballast
 // comes from the caller.
 template<typename Model>
 final_glide<uncertain<double, Model>> measure_inputs(const quantity<L, uncertain<double, Model>>& water)
