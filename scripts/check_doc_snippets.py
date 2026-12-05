@@ -988,6 +988,8 @@ class ResultCache:
         ).stdout
         self.compiler = f"{shutil.which(cxx)}\0{version}"
         self.digests = {}
+        # whether each file changed during the run, as `touched` found it
+        self.stamps = {}
         self.hits = self.misses = 0
         # files changed during the run, and the compiles that read them (hits included)
         self.changed = set()
@@ -1027,26 +1029,50 @@ class ResultCache:
             "\0".join(f"{f}\0{self.digest(f)}" for f in files).encode()
         ).hexdigest()
 
-    def settled(self, deps):
-        """Whether no file in `deps` changed during this run, so its outcome may be kept.
+    def modified(self, name):
+        """Whether the file `name` was modified since the run began, as a fresh `stat` says.
 
         A file modified since the run began (less a margin for coarse timestamps) may hold
         other contents than the ones hashed, and a file that is gone counts as changed too.
         """
-        changed = []
-        for name in deps:
-            path = Path(self.local(name))
-            try:
-                fresh = path.stat().st_mtime_ns >= self.started - TIMESTAMP_MARGIN_NS
-            except OSError:
-                fresh = True
-            if fresh:
-                changed.append(path)
+        try:
+            return (
+                Path(self.local(name)).stat().st_mtime_ns
+                >= self.started - TIMESTAMP_MARGIN_NS
+            )
+        except OSError:
+            return True
+
+    def note_changed(self, changed):
+        """Records the files of `changed` that changed during the run, and the compile."""
         if changed:
             with self.lock:
                 self.affected += 1
-                self.changed.update(str(p) for p in changed)
+                self.changed.update(str(Path(self.local(name))) for name in changed)
+
+    def settled(self, deps):
+        """Whether no file in `deps` changed during this run, so its outcome may be kept.
+
+        Checked with a fresh `stat`, as this is done before a store, which is rare.
+        """
+        changed = [name for name in deps if self.modified(name)]
+        self.note_changed(changed)
         return not changed
+
+    def touched(self, deps):
+        """Whether a file in `deps` changed during this run, for a cache hit.
+
+        A hit stores nothing, so each file's `stat` is taken once per run and kept, which
+        keeps the check off the cost of every hit.
+        """
+        changed = []
+        for name in deps:
+            if name not in self.stamps:
+                self.stamps[name] = self.modified(name)
+            if self.stamps[name]:
+                changed.append(name)
+        self.note_changed(changed)
+        return bool(changed)
 
     def compile(self, cmd, src, text, pch, stub, prepare, execute=None):
         """`cmd` run on `src` holding `text`, which includes the precompiled header `pch`.
@@ -1078,7 +1104,7 @@ class ResultCache:
         for known in variants:
             if self.fingerprint(known["deps"]) == known["fingerprint"]:
                 os.utime(entry)
-                self.settled(known["deps"])  # counted, but a hit is kept as it is
+                self.touched(known["deps"])  # counted, but a hit is kept as it is
                 with self.lock:
                     self.hits += 1
                 return subprocess.CompletedProcess(
