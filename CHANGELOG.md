@@ -197,6 +197,8 @@ This page documents the version history and changes for the **mp-units** library
 - perf: `prefixed_unit` no longer instantiates `scaled_unit`
 - perf: magnitude factorization starts from a literal table of primes
 - perf: a magnitude operation builds its result type in one step instead of element by element
+- perf: `*`, `/`, `pow()`, and `inverse()` of dimensions, quantity specifications, and units
+  build their result type in one step instead of element by element
 - perf: a measured constant skips computing canonical units when its `standard_uncertainty`
   is in the unit of its value, as in every CODATA header
 - perf: `+`, `-`, `%`, and comparisons read an operand by reference when no conversion is
@@ -222,6 +224,8 @@ This page documents the version history and changes for the **mp-units** library
 - (!) fix: a quantity of a kind converts implicitly only into quantities of that kind, and
   a quantity declared with `subkind` starts a kind of its own
 - (!) fix: an origin offset that overflows its representation type no longer compiles
+- (!) fix: `power` accepts only a reduced exponent, so `power<F, 4, 2>` and
+  `power<F, 2, 1>` no longer compile
 - fix: fixed-point arithmetic for integer unit conversions
   (#764, based on original work by [@burnpanck](https://github.com/burnpanck) in #580)
 - fix: `utility::RealScalar` and `utility::ComplexScalar` refine `utility::Scalar`, so a real

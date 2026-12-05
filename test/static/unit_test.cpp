@@ -547,6 +547,44 @@ static_assert(is_of_type<pow<1, 2>(metre / second), derived_unit<power<metre_, 1
 static_assert(is_of_type<pow<1, 2>(metre / (second * second)), derived_unit<power<metre_, 1, 2>, per<second_>>>);
 static_assert(is_of_type<kilometre * kilometre, derived_unit<power<kilo_<metre_>, 2>>>);
 
+// every route to one value spells the reduced, positive exponent
+static_assert(is_of_type<pow<2, 4>(metre), derived_unit<power<metre_, 1, 2>>>);
+static_assert(is_of_type<pow<-2, -4>(metre), derived_unit<power<metre_, 1, 2>>>);
+static_assert(is_of_type<pow<6, 4>(metre / second), derived_unit<power<metre_, 3, 2>, per<power<second_, 3, 2>>>>);
+
+// `power` spells only the reduced, positive exponent other than one, so a hand-written
+// `power<metre_, 4, 2>` cannot become a second type for `power<metre_, 2>`
+template<typename F>
+concept valid_power_spellings = requires {
+  typename power<F, 2>;
+  typename power<F, 1, 2>;
+  typename power<F, 3, 2>;
+  typename power<F, 2, 3>;
+};
+static_assert(valid_power_spellings<metre_>);
+
+template<typename F>
+concept invalid_power_spellings = requires {
+  requires !requires { typename power<F, 0>; };      // zero exponent
+  requires !requires { typename power<F, 1>; };      // the factor itself
+  requires !requires { typename power<F, 2, 2>; };   // the factor itself
+  requires !requires { typename power<F, 1, 0>; };   // zero denominator
+  requires !requires { typename power<F, -2>; };     // negative exponent belongs in `per`
+  requires !requires { typename power<F, -1, 2>; };  // negative exponent belongs in `per`
+  requires !requires { typename power<F, 3, -2>; };  // negative exponent belongs in `per`
+};
+static_assert(invalid_power_spellings<metre_>);
+
+template<typename F>
+concept non_reduced_power_spellings = requires {
+  requires !requires { typename power<F, 4, 2>; };    // spelled `power<F, 2>`
+  requires !requires { typename power<F, 2, 4>; };    // spelled `power<F, 1, 2>`
+  requires !requires { typename power<F, 2, 1>; };    // spelled `power<F, 2>`
+  requires !requires { typename power<F, -2, -4>; };  // spelled `power<F, 1, 2>`
+  requires !requires { typename power<F, -3, -2>; };  // spelled `power<F, 3, 2>`
+};
+static_assert(non_reduced_power_spellings<metre_>);
+
 static_assert(is_of_type<pow<2>(kilometre), derived_unit<power<kilo_<metre_>, 2>>>);
 static_assert(is_of_type<pow<2>(kilo<metre>), derived_unit<power<kilo_<metre_>, 2>>>);
 static_assert(is_of_type<pow<2>(hour), derived_unit<power<hour_, 2>>>);

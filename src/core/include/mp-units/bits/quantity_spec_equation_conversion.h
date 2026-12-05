@@ -121,12 +121,12 @@ struct quantity_spec_factors<struct dimensionless> {
 // Both inputs are sorted by `quantity_spec_less` with one element per base, and so is the result,
 // which the pairing walk of the equation rule relies on.
 template<typename Lhs, typename Rhs>
-using merge_quantity_spec_factors = expr_consolidate<type_list_merge_sorted<Lhs, Rhs, type_list_of_quantity_spec_less>>;
+using merge_quantity_spec_factors = expr_merge_impl<type_list_of_quantity_spec_less, Lhs, Rhs>::type;
 
 // A factor present in the numerator and the denominator of one side is the same quantity twice,
 // so the exponents just subtract.
 template<typename Num, typename Den>
-using simplify_quantity_spec_factors = expr_simplify<Num, Den, type_list_of_quantity_spec_less>;
+using simplify_quantity_spec_factors = expr_simplify_impl<type_list_of_quantity_spec_less, Num, Den>;
 
 // the kind boundary
 
