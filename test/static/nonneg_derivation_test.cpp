@@ -189,6 +189,7 @@ static_assert(decltype(pow<2>(samples_per_rate))::unit == pow<2>(sample / Hz));
   static_assert(decltype(sqrt(4. * m2))::reference == m);
   static_assert(decltype(abs(-3. * V))::reference == V);
   static_assert(decltype(abs(-42. * one))::reference == one);
+  (void)q;
   (void)projected;
 }
 #endif  // MP_UNITS_HOSTED

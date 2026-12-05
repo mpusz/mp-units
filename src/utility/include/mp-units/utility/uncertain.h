@@ -1643,7 +1643,7 @@ public:
   template<UnitMagnitude M>
   [[nodiscard]] friend constexpr uncertain operator*(const uncertain& lhs, M)
   {
-    const uncertain scaled = mp_units::detail::scale_fp<M{}>(lhs);
+    uncertain scaled = mp_units::detail::scale_fp<M{}>(lhs);
     if constexpr (detail::is_tracked<Model>) {
       constexpr const auto& sources = mp_units::detail::magnitude_uncertainty_sources<M{}>;
       if constexpr (sources.size() == 0)
