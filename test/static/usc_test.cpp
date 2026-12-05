@@ -132,6 +132,10 @@ static_assert(isq::volume(50 * bu) == isq::volume(107'521 * cubic(inch)));
 static_assert(isq::volume(200 * pk) == isq::volume(107'521 * cubic(inch)));
 static_assert(isq::volume(1'600 * dry_qt) == isq::volume(107'521 * cubic(inch)));
 static_assert(isq::volume(3'200 * dry_pt) == isq::volume(107'521 * cubic(inch)));
+static_assert(unit_symbol(dry_gal) == "dry gal");
+static_assert(unit_symbol(dry_qt) == "dry qt");
+static_assert(unit_symbol(dry_pt) == "dry pt");
+static_assert(unit_symbol(dry_bbl) == "dry bbl");
 static_assert(isq::volume(1 * dry_qt) == isq::volume(2 * dry_pt));
 static_assert(isq::volume(1 * dry_gal) == isq::volume(4 * dry_qt));
 static_assert(isq::volume(1 * pk) == isq::volume(2 * dry_gal));
@@ -149,8 +153,8 @@ static_assert(isq::mass(1 * lb) == isq::mass(16 * oz));
 static_assert(isq::mass(1 * qr) == isq::mass(25 * lb));
 static_assert(isq::mass(1 * cwt) == isq::mass(4 * qr));
 static_assert(isq::mass(1 * cwt) == isq::mass(100 * lb));
-static_assert(isq::mass(1 * t) == isq::mass(20 * cwt));
-static_assert(isq::mass(1 * t) == isq::mass(2'000 * lb));
+static_assert(isq::mass(1 * tn) == isq::mass(20 * cwt));
+static_assert(isq::mass(1 * tn) == isq::mass(2'000 * lb));
 static_assert(isq::mass(1 * dwt) == isq::mass(24 * gr));
 static_assert(isq::mass(1 * oz_t) == isq::mass(20 * dwt));
 static_assert(isq::mass(1 * oz_t) == isq::mass(480 * gr));
@@ -159,6 +163,13 @@ static_assert(isq::mass(1 * lb_t) == isq::mass(5'760 * gr));
 
 // the short ton prints the NIST abbreviation, not the symbol of the tonne
 static_assert(unit_symbol(usc::ton) == "tn");
+static_assert(unit_symbol(usc::troy_ounce) == "oz t");
+MP_UNITS_DIAGNOSTIC_PUSH
+MP_UNITS_DIAGNOSTIC_IGNORE_DEPRECATED
+static_assert(unit_symbol(t) == "tn");
+static_assert(std::is_same_v<std::remove_cv_t<decltype(troy_once)>, struct usc::troy_ounce>);
+static_assert(isq::mass(1 * troy_once) == isq::mass(20 * dwt));
+MP_UNITS_DIAGNOSTIC_POP
 
 // Pressure
 // the conventional inHg is exactly 25.4 conventional mmHg, 3386.388 640 341 Pa
