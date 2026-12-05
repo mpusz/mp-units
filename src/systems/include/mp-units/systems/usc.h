@@ -123,22 +123,24 @@ inline constexpr struct oil_barrel final : named_unit<"bbl", mag_ratio<4, 3> * b
 inline constexpr struct hogshead final : named_unit<"hogshead", mag<63> * gallon> {} hogshead;
 
 // https://en.wikipedia.org/wiki/United_States_customary_units#Dry_volume
-inline constexpr struct dry_barrel final : named_unit<"bbl", mag<7056> * cubic(yard_pound::inch)> {} dry_barrel;
+inline constexpr struct dry_barrel final : named_unit<"dry bbl", mag<7056> * cubic(yard_pound::inch)> {} dry_barrel;
 inline constexpr struct bushel final : named_unit<"bu", mag_ratio<3'523'907'016'688, 100'000'000'000> * si::litre> {} bushel;
 inline constexpr struct peck final : named_unit<"pk", mag_ratio<1, 4> * bushel> {} peck;
-inline constexpr struct dry_gallon final : named_unit<"gal", mag_ratio<1, 2> * peck> {} dry_gallon;
-inline constexpr struct dry_quart final : named_unit<"qt", mag_ratio<1, 4> * dry_gallon> {} dry_quart;
-inline constexpr struct dry_pint final : named_unit<"pt", mag_ratio<1, 2> * dry_quart> {} dry_pint;
+inline constexpr struct dry_gallon final : named_unit<"dry gal", mag_ratio<1, 2> * peck> {} dry_gallon;
+inline constexpr struct dry_quart final : named_unit<"dry qt", mag_ratio<1, 4> * dry_gallon> {} dry_quart;
+inline constexpr struct dry_pint final : named_unit<"dry pt", mag_ratio<1, 2> * dry_quart> {} dry_pint;
 
 // https://en.wikipedia.org/wiki/United_States_customary_units#Mass_and_Weight
 // https://en.wikipedia.org/wiki/Avoirdupois_system#American_customary_system
 inline constexpr struct quarter final : named_unit<"qr", mag<25> * yard_pound::pound> {} quarter;
 inline constexpr struct short_hundredweight final : named_unit<"cwt", mag<100> * yard_pound::pound> {} short_hundredweight;
-inline constexpr struct ton final : named_unit<"t", mag<2'000> * yard_pound::pound> {} ton;
+inline constexpr struct ton final : named_unit<"tn", mag<2'000> * yard_pound::pound> {} ton;
 inline constexpr auto short_ton = ton;
 inline constexpr struct pennyweight final : named_unit<"dwt", mag<24> * yard_pound::grain> {} pennyweight;
-inline constexpr struct troy_once final : named_unit<"oz t", mag<20> * pennyweight> {} troy_once;
-inline constexpr struct troy_pound final : named_unit<"lb t", mag<12> * troy_once> {} troy_pound;
+inline constexpr struct troy_ounce final : named_unit<"oz t", mag<20> * pennyweight> {} troy_ounce;
+[[deprecated("2.6.0: Use `troy_ounce` instead")]]
+inline constexpr auto troy_once = troy_ounce;
+inline constexpr struct troy_pound final : named_unit<"lb t", mag<12> * troy_ounce> {} troy_pound;
 
 // https://en.wikipedia.org/wiki/Inch_of_mercury
 // The conventional inch of mercury: the conventional millimetre of mercury with an inch for the
@@ -198,9 +200,11 @@ inline constexpr auto dry_pt = dry_pint;
 
 inline constexpr auto qr = quarter;
 inline constexpr auto cwt = short_hundredweight;
+inline constexpr auto tn = ton;
+[[deprecated("2.6.0: Use `tn` instead")]]
 inline constexpr auto t = ton;
 inline constexpr auto dwt = pennyweight;
-inline constexpr auto oz_t = troy_once;
+inline constexpr auto oz_t = troy_ounce;
 inline constexpr auto lb_t = troy_pound;
 
 inline constexpr auto inHg = inch_of_mercury;

@@ -8,6 +8,10 @@ This page documents the version history and changes for the **mp-units** library
 
 ### 2.6.0 <small>TBD</small> { id="2.6.0" }
 
+- (!) fix: `usc::troy_once` renamed to `usc::troy_ounce`; the old name is a deprecated alias,
+      but `struct usc::troy_once` no longer compiles
+- (!) fix: `usc::ton` prints `tn` instead of `t`, and the dry units print `dry gal`, `dry qt`,
+      `dry pt`, `dry bbl`; `unit_symbols::t` is deprecated in favour of `tn`
 - fix: `non_negative()` of a quantity requires a real scalar value, as it already did of a
       number, so a complex or vector value is no longer marked non-negative
 - build: `scripts/clang_tidy_changed.py` runs clang-tidy on the translation units a change
