@@ -247,8 +247,8 @@ This page documents the version history and changes for the **mp-units** library
 - fix: `pow()` computes an odd root of a negative value instead of returning a NaN
 - (!) feat: `sqrt()` and an even root in `pow()` require a non-negative argument
 - fix: the displacement between point origins keeps a named unit
-- fix: a point converts to another origin of its absolute point origin only when its delta
-  from that origin converts
+- fix: a point converts to another origin of its absolute point origin only when both its
+  delta from that origin and its own delta convert
 - fix: `magnitude()` of an unsigned value
 - fix: `+=` and `-=` compile when the operand scales only in the left representation
 - fix: `quantity::zero()` of Eigen and Blaze types; a dynamic-size vector or matrix has no

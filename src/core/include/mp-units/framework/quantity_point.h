@@ -1845,8 +1845,13 @@ public:
   {
   }
 
+  // Both the delta from the new origin and the point's own delta must convert: the displacement of
+  // the origins widens the first to the origins' quantity, which alone would let a width become a
+  // height just by being measured from another origin.
   template<QuantityPointOf<absolute_point_origin> QP>
-    requires std::constructible_from<quantity_type, detail::delta_from_origin_t<point_origin, QP>>
+    requires std::constructible_from<quantity_type, detail::delta_from_origin_t<point_origin, QP>> &&
+             std::constructible_from<quantity_type,
+                                     typename detail::delta_from_origin_type<point_origin, QP>::own_spec_type>
   // NOLINTNEXTLINE(google-explicit-constructor, hicpp-explicit-conversions)
   [[nodiscard]] constexpr explicit(
     !std::convertible_to<typename detail::delta_from_origin_type<point_origin, QP>::own_spec_type, quantity_type>)

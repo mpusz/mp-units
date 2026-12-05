@@ -877,8 +877,11 @@ public:
   {
   }
 
+  // A quantity is never a number here. A quantity in `one` converts explicitly to its number, and
+  // taking it as a number would turn any such quantity into any other, sibling kinds included. A
+  // quantity converts only through the converting constructors below.
   template<typename Value>
-    requires detail::ExplicitFromNumber<reference> && detail::RepConstructibleFrom<rep, Value> &&
+    requires detail::ExplicitFromNumber<reference> && (!Quantity<Value>) && detail::RepConstructibleFrom<rep, Value> &&
              (!std::convertible_to<Value, rep>)
   [[nodiscard]] constexpr explicit quantity(Value val) : numerical_value_is_an_implementation_detail_(std::move(val))
   {
@@ -886,8 +889,8 @@ public:
 
   // a tuple-like value of the components is not a truncated number: it composes the whole (below)
   template<typename Value>
-    requires detail::ExplicitFromNumber<reference> && (!detail::RepConstructibleFrom<rep, Value>) &&
-               (!detail::ComposableFromTupleLike<reference, rep, Value>)
+    requires detail::ExplicitFromNumber<reference> && (!Quantity<Value>) &&
+               (!detail::RepConstructibleFrom<rep, Value>) && (!detail::ComposableFromTupleLike<reference, rep, Value>)
   constexpr explicit(!std::convertible_to<Value, rep> ||
                      !mp_units::utility::implicitly_convertible(quantity_spec, dimensionless)) quantity(Value val)
 #if MP_UNITS_HAS_DELETED_FUNCTION_MESSAGE
@@ -1124,8 +1127,10 @@ public:
   }
 
   // conversion operators
+  // Not to another quantity: direct-initialization would call this through the copy or move
+  // constructor and convert between any two quantities in `one`, sibling kinds included.
   template<typename V_, std::constructible_from<rep> Value = std::remove_cvref_t<V_>>
-    requires detail::ExplicitFromNumber<reference>
+    requires detail::ExplicitFromNumber<reference> && (!Quantity<Value>)
   [[nodiscard]] explicit constexpr operator V_() const&
   {
     return numerical_value_is_an_implementation_detail_;
