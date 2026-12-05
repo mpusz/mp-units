@@ -223,7 +223,40 @@ TEST_CASE("math operations", "[math]")
       REQUIRE(floor<si::second>(point<ms>(-999.)) == point<s>(-1));
     }
 
-    // TODO Add tests for `N`, `kN` and `kg * m / s2` i `kg * km / s2`
+    SECTION("floor newtons with target unit kilonewton")
+    {
+      REQUIRE(floor<si::kilo<si::newton>>(1500 * isq::force[N]) == 1 * isq::force[kN]);
+      REQUIRE(floor<si::kilo<si::newton>>(1500. * isq::force[N]) == 1 * isq::force[kN]);
+      REQUIRE(floor<si::kilo<si::newton>>(point<N>(1500)) == point<kN>(1));
+      REQUIRE(floor<si::kilo<si::newton>>(point<N>(1500.)) == point<kN>(1));
+      REQUIRE(floor<si::kilo<si::newton>>(2500 * isq::force[N]) == 2 * isq::force[kN]);
+      REQUIRE(floor<si::kilo<si::newton>>(2500. * isq::force[N]) == 2 * isq::force[kN]);
+      REQUIRE(floor<si::kilo<si::newton>>(point<N>(2500)) == point<kN>(2));
+      REQUIRE(floor<si::kilo<si::newton>>(point<N>(2500.)) == point<kN>(2));
+      REQUIRE(floor<si::kilo<si::newton>>(-1500 * isq::force[N]) == -2 * isq::force[kN]);
+      REQUIRE(floor<si::kilo<si::newton>>(-1500. * isq::force[N]) == -2 * isq::force[kN]);
+      REQUIRE(floor<si::kilo<si::newton>>(point<N>(-1500)) == point<kN>(-2));
+      REQUIRE(floor<si::kilo<si::newton>>(point<N>(-1500.)) == point<kN>(-2));
+      REQUIRE(floor<si::kilo<si::newton>>(-2500 * isq::force[N]) == -3 * isq::force[kN]);
+      REQUIRE(floor<si::kilo<si::newton>>(-2500. * isq::force[N]) == -3 * isq::force[kN]);
+      REQUIRE(floor<si::kilo<si::newton>>(point<N>(-2500)) == point<kN>(-3));
+      REQUIRE(floor<si::kilo<si::newton>>(point<N>(-2500.)) == point<kN>(-3));
+    }
+    SECTION("floor between equivalent units")
+    {
+      REQUIRE(floor<si::newton>(1.7 * (kg * m / s2)) == 1. * N);
+      REQUIRE(floor<si::newton>(point<kg * m / s2>(1.7)) == point<N>(1.));
+      REQUIRE(floor<kg * m / s2>(1.7 * N) == 1. * (kg * m / s2));
+      REQUIRE(floor<kg * m / s2>(point<N>(1.7)) == point<kg * m / s2>(1.));
+      REQUIRE(floor<si::kilo<si::newton>>(1.7 * (kg * km / s2)) == 1. * kN);
+      REQUIRE(floor<si::kilo<si::newton>>(point<kg * km / s2>(1.7)) == point<kN>(1.));
+      REQUIRE(floor<si::newton>(-1.7 * (kg * m / s2)) == -2. * N);
+      REQUIRE(floor<si::newton>(point<kg * m / s2>(-1.7)) == point<N>(-2.));
+      REQUIRE(floor<kg * m / s2>(-1.7 * N) == -2. * (kg * m / s2));
+      REQUIRE(floor<kg * m / s2>(point<N>(-1.7)) == point<kg * m / s2>(-2.));
+      REQUIRE(floor<si::kilo<si::newton>>(-1.7 * (kg * km / s2)) == -2. * kN);
+      REQUIRE(floor<si::kilo<si::newton>>(point<kg * km / s2>(-1.7)) == point<kN>(-2.));
+    }
   }
 
   SECTION("ceil functions")
@@ -287,6 +320,40 @@ TEST_CASE("math operations", "[math]")
     {
       REQUIRE(ceil<si::second>(-999. * isq::duration[ms]) == 0 * isq::duration[s]);
       REQUIRE(ceil<si::second>(point<ms>(-999.)) == point<s>(0));
+    }
+    SECTION("ceil newtons with target unit kilonewton")
+    {
+      REQUIRE(ceil<si::kilo<si::newton>>(1500 * isq::force[N]) == 2 * isq::force[kN]);
+      REQUIRE(ceil<si::kilo<si::newton>>(1500. * isq::force[N]) == 2 * isq::force[kN]);
+      REQUIRE(ceil<si::kilo<si::newton>>(point<N>(1500)) == point<kN>(2));
+      REQUIRE(ceil<si::kilo<si::newton>>(point<N>(1500.)) == point<kN>(2));
+      REQUIRE(ceil<si::kilo<si::newton>>(2500 * isq::force[N]) == 3 * isq::force[kN]);
+      REQUIRE(ceil<si::kilo<si::newton>>(2500. * isq::force[N]) == 3 * isq::force[kN]);
+      REQUIRE(ceil<si::kilo<si::newton>>(point<N>(2500)) == point<kN>(3));
+      REQUIRE(ceil<si::kilo<si::newton>>(point<N>(2500.)) == point<kN>(3));
+      REQUIRE(ceil<si::kilo<si::newton>>(-1500 * isq::force[N]) == -1 * isq::force[kN]);
+      REQUIRE(ceil<si::kilo<si::newton>>(-1500. * isq::force[N]) == -1 * isq::force[kN]);
+      REQUIRE(ceil<si::kilo<si::newton>>(point<N>(-1500)) == point<kN>(-1));
+      REQUIRE(ceil<si::kilo<si::newton>>(point<N>(-1500.)) == point<kN>(-1));
+      REQUIRE(ceil<si::kilo<si::newton>>(-2500 * isq::force[N]) == -2 * isq::force[kN]);
+      REQUIRE(ceil<si::kilo<si::newton>>(-2500. * isq::force[N]) == -2 * isq::force[kN]);
+      REQUIRE(ceil<si::kilo<si::newton>>(point<N>(-2500)) == point<kN>(-2));
+      REQUIRE(ceil<si::kilo<si::newton>>(point<N>(-2500.)) == point<kN>(-2));
+    }
+    SECTION("ceil between equivalent units")
+    {
+      REQUIRE(ceil<si::newton>(1.7 * (kg * m / s2)) == 2. * N);
+      REQUIRE(ceil<si::newton>(point<kg * m / s2>(1.7)) == point<N>(2.));
+      REQUIRE(ceil<kg * m / s2>(1.7 * N) == 2. * (kg * m / s2));
+      REQUIRE(ceil<kg * m / s2>(point<N>(1.7)) == point<kg * m / s2>(2.));
+      REQUIRE(ceil<si::kilo<si::newton>>(1.7 * (kg * km / s2)) == 2. * kN);
+      REQUIRE(ceil<si::kilo<si::newton>>(point<kg * km / s2>(1.7)) == point<kN>(2.));
+      REQUIRE(ceil<si::newton>(-1.7 * (kg * m / s2)) == -1. * N);
+      REQUIRE(ceil<si::newton>(point<kg * m / s2>(-1.7)) == point<N>(-1.));
+      REQUIRE(ceil<kg * m / s2>(-1.7 * N) == -1. * (kg * m / s2));
+      REQUIRE(ceil<kg * m / s2>(point<N>(-1.7)) == point<kg * m / s2>(-1.));
+      REQUIRE(ceil<si::kilo<si::newton>>(-1.7 * (kg * km / s2)) == -1. * kN);
+      REQUIRE(ceil<si::kilo<si::newton>>(point<kg * km / s2>(-1.7)) == point<kN>(-1.));
     }
   }
 
@@ -396,6 +463,52 @@ TEST_CASE("math operations", "[math]")
     {
       REQUIRE(round<si::second>(-1999. * isq::duration[ms]) == -2 * isq::duration[s]);
       REQUIRE(round<si::second>(point<ms>(-1999.)) == point<s>(-2));
+    }
+    SECTION("round newtons with target unit kilonewton")
+    {
+      REQUIRE(round<si::kilo<si::newton>>(1500 * isq::force[N]) == 2 * isq::force[kN]);
+      REQUIRE(round<si::kilo<si::newton>>(1500. * isq::force[N]) == 2 * isq::force[kN]);
+      REQUIRE(round<si::kilo<si::newton>>(point<N>(1500)) == point<kN>(2));
+      REQUIRE(round<si::kilo<si::newton>>(point<N>(1500.)) == point<kN>(2));
+      REQUIRE(round<si::kilo<si::newton>>(2500 * isq::force[N]) == 2 * isq::force[kN]);
+      REQUIRE(round<si::kilo<si::newton>>(2500. * isq::force[N]) == 2 * isq::force[kN]);
+      REQUIRE(round<si::kilo<si::newton>>(point<N>(2500)) == point<kN>(2));
+      REQUIRE(round<si::kilo<si::newton>>(point<N>(2500.)) == point<kN>(2));
+      REQUIRE(round<si::kilo<si::newton>>(-1500 * isq::force[N]) == -2 * isq::force[kN]);
+      REQUIRE(round<si::kilo<si::newton>>(-1500. * isq::force[N]) == -2 * isq::force[kN]);
+      REQUIRE(round<si::kilo<si::newton>>(point<N>(-1500)) == point<kN>(-2));
+      REQUIRE(round<si::kilo<si::newton>>(point<N>(-1500.)) == point<kN>(-2));
+      REQUIRE(round<si::kilo<si::newton>>(-2500 * isq::force[N]) == -2 * isq::force[kN]);
+      REQUIRE(round<si::kilo<si::newton>>(-2500. * isq::force[N]) == -2 * isq::force[kN]);
+      REQUIRE(round<si::kilo<si::newton>>(point<N>(-2500)) == point<kN>(-2));
+      REQUIRE(round<si::kilo<si::newton>>(point<N>(-2500.)) == point<kN>(-2));
+    }
+    SECTION("round between equivalent units")
+    {
+      REQUIRE(round<si::newton>(1.7 * (kg * m / s2)) == 2. * N);
+      REQUIRE(round<si::newton>(point<kg * m / s2>(1.7)) == point<N>(2.));
+      REQUIRE(round<kg * m / s2>(1.7 * N) == 2. * (kg * m / s2));
+      REQUIRE(round<kg * m / s2>(point<N>(1.7)) == point<kg * m / s2>(2.));
+      REQUIRE(round<si::kilo<si::newton>>(1.7 * (kg * km / s2)) == 2. * kN);
+      REQUIRE(round<si::kilo<si::newton>>(point<kg * km / s2>(1.7)) == point<kN>(2.));
+      REQUIRE(round<si::newton>(-1.7 * (kg * m / s2)) == -2. * N);
+      REQUIRE(round<si::newton>(point<kg * m / s2>(-1.7)) == point<N>(-2.));
+      REQUIRE(round<kg * m / s2>(-1.7 * N) == -2. * (kg * m / s2));
+      REQUIRE(round<kg * m / s2>(point<N>(-1.7)) == point<kg * m / s2>(-2.));
+      REQUIRE(round<si::kilo<si::newton>>(-1.7 * (kg * km / s2)) == -2. * kN);
+      REQUIRE(round<si::kilo<si::newton>>(point<kg * km / s2>(-1.7)) == point<kN>(-2.));
+      REQUIRE(round<si::newton>(2.5 * (kg * m / s2)) == 2. * N);
+      REQUIRE(round<si::newton>(point<kg * m / s2>(2.5)) == point<N>(2.));
+      REQUIRE(round<kg * m / s2>(2.5 * N) == 2. * (kg * m / s2));
+      REQUIRE(round<kg * m / s2>(point<N>(2.5)) == point<kg * m / s2>(2.));
+      REQUIRE(round<si::kilo<si::newton>>(2.5 * (kg * km / s2)) == 2. * kN);
+      REQUIRE(round<si::kilo<si::newton>>(point<kg * km / s2>(2.5)) == point<kN>(2.));
+      REQUIRE(round<si::newton>(-2.5 * (kg * m / s2)) == -2. * N);
+      REQUIRE(round<si::newton>(point<kg * m / s2>(-2.5)) == point<N>(-2.));
+      REQUIRE(round<kg * m / s2>(-2.5 * N) == -2. * (kg * m / s2));
+      REQUIRE(round<kg * m / s2>(point<N>(-2.5)) == point<kg * m / s2>(-2.));
+      REQUIRE(round<si::kilo<si::newton>>(-2.5 * (kg * km / s2)) == -2. * kN);
+      REQUIRE(round<si::kilo<si::newton>>(point<kg * km / s2>(-2.5)) == point<kN>(-2.));
     }
   }
 

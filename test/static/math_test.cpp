@@ -183,6 +183,31 @@ static_assert(compare(floor<si::second>(1999. * isq::duration[ms]), 1. * isq::du
 static_assert(compare(floor<si::second>(-1000. * isq::duration[ms]), -1. * isq::duration[s]));
 static_assert(compare(floor<si::second>(-999. * isq::duration[ms]), -1. * isq::duration[s]));
 
+// derived units
+static_assert(compare(floor<si::kilo<si::newton>>(1500 * N), 1 * kN));
+static_assert(compare(floor<si::kilo<si::newton>>(2500 * N), 2 * kN));
+static_assert(compare(floor<si::kilo<si::newton>>(-1500 * N), -2 * kN));
+static_assert(compare(floor<si::kilo<si::newton>>(-2500 * N), -3 * kN));
+static_assert(compare(floor<si::kilo<si::newton>>(1500 * isq::force[N]), 1 * isq::force[kN]));
+static_assert(compare(floor<si::kilo<si::newton>>(2500 * isq::force[N]), 2 * isq::force[kN]));
+static_assert(compare(floor<si::kilo<si::newton>>(-1500 * isq::force[N]), -2 * isq::force[kN]));
+static_assert(compare(floor<si::kilo<si::newton>>(-2500 * isq::force[N]), -3 * isq::force[kN]));
+static_assert(compare(floor<si::kilo<si::newton>>(1500. * N), 1. * kN));
+static_assert(compare(floor<si::kilo<si::newton>>(2500. * N), 2. * kN));
+static_assert(compare(floor<si::kilo<si::newton>>(-1500. * N), -2. * kN));
+static_assert(compare(floor<si::kilo<si::newton>>(-2500. * N), -3. * kN));
+static_assert(compare(floor<si::kilo<si::newton>>(1500. * isq::force[N]), 1. * isq::force[kN]));
+static_assert(compare(floor<si::kilo<si::newton>>(2500. * isq::force[N]), 2. * isq::force[kN]));
+static_assert(compare(floor<si::kilo<si::newton>>(-1500. * isq::force[N]), -2. * isq::force[kN]));
+static_assert(compare(floor<si::kilo<si::newton>>(-2500. * isq::force[N]), -3. * isq::force[kN]));
+// equivalent units
+static_assert(compare(floor<si::newton>(1.7 * (kg * m / s2)), 1. * N));
+static_assert(compare(floor<si::newton>(-1.7 * (kg * m / s2)), -2. * N));
+static_assert(compare(floor<kg * m / s2>(1.7 * N), 1. * (kg * m / s2)));
+static_assert(compare(floor<kg * m / s2>(-1.7 * N), -2. * (kg * m / s2)));
+static_assert(compare(floor<si::kilo<si::newton>>(1.7 * (kg * km / s2)), 1. * kN));
+static_assert(compare(floor<si::kilo<si::newton>>(-1.7 * (kg * km / s2)), -2. * kN));
+
 // ceil
 // integral types
 static_assert(compare(ceil<si::second>(1 * s), 1 * s));
@@ -215,6 +240,31 @@ static_assert(compare(ceil<si::second>(1001. * isq::duration[ms]), 2. * isq::dur
 static_assert(compare(ceil<si::second>(1999. * isq::duration[ms]), 2. * isq::duration[s]));
 static_assert(compare(ceil<si::second>(-1000. * isq::duration[ms]), -1. * isq::duration[s]));
 static_assert(compare(ceil<si::second>(-999. * isq::duration[ms]), 0. * isq::duration[s]));
+
+// derived units
+static_assert(compare(ceil<si::kilo<si::newton>>(1500 * N), 2 * kN));
+static_assert(compare(ceil<si::kilo<si::newton>>(2500 * N), 3 * kN));
+static_assert(compare(ceil<si::kilo<si::newton>>(-1500 * N), -1 * kN));
+static_assert(compare(ceil<si::kilo<si::newton>>(-2500 * N), -2 * kN));
+static_assert(compare(ceil<si::kilo<si::newton>>(1500 * isq::force[N]), 2 * isq::force[kN]));
+static_assert(compare(ceil<si::kilo<si::newton>>(2500 * isq::force[N]), 3 * isq::force[kN]));
+static_assert(compare(ceil<si::kilo<si::newton>>(-1500 * isq::force[N]), -1 * isq::force[kN]));
+static_assert(compare(ceil<si::kilo<si::newton>>(-2500 * isq::force[N]), -2 * isq::force[kN]));
+static_assert(compare(ceil<si::kilo<si::newton>>(1500. * N), 2. * kN));
+static_assert(compare(ceil<si::kilo<si::newton>>(2500. * N), 3. * kN));
+static_assert(compare(ceil<si::kilo<si::newton>>(-1500. * N), -1. * kN));
+static_assert(compare(ceil<si::kilo<si::newton>>(-2500. * N), -2. * kN));
+static_assert(compare(ceil<si::kilo<si::newton>>(1500. * isq::force[N]), 2. * isq::force[kN]));
+static_assert(compare(ceil<si::kilo<si::newton>>(2500. * isq::force[N]), 3. * isq::force[kN]));
+static_assert(compare(ceil<si::kilo<si::newton>>(-1500. * isq::force[N]), -1. * isq::force[kN]));
+static_assert(compare(ceil<si::kilo<si::newton>>(-2500. * isq::force[N]), -2. * isq::force[kN]));
+// equivalent units
+static_assert(compare(ceil<si::newton>(1.7 * (kg * m / s2)), 2. * N));
+static_assert(compare(ceil<si::newton>(-1.7 * (kg * m / s2)), -1. * N));
+static_assert(compare(ceil<kg * m / s2>(1.7 * N), 2. * (kg * m / s2)));
+static_assert(compare(ceil<kg * m / s2>(-1.7 * N), -1. * (kg * m / s2)));
+static_assert(compare(ceil<si::kilo<si::newton>>(1.7 * (kg * km / s2)), 2. * kN));
+static_assert(compare(ceil<si::kilo<si::newton>>(-1.7 * (kg * km / s2)), -1. * kN));
 
 // round
 // integral types
@@ -296,6 +346,37 @@ static_assert(compare(round<si::second>(-1500. * isq::duration[ms]), -2. * isq::
 static_assert(compare(round<si::second>(-1999. * isq::duration[ms]), -2. * isq::duration[s]));
 static_assert(compare(round<si::second>(-2500. * isq::duration[ms]), -2. * isq::duration[s]));
 static_assert(compare(round<si::second>(-3500. * isq::duration[ms]), -4. * isq::duration[s]));
+
+// derived units
+static_assert(compare(round<si::kilo<si::newton>>(1500 * N), 2 * kN));
+static_assert(compare(round<si::kilo<si::newton>>(2500 * N), 2 * kN));
+static_assert(compare(round<si::kilo<si::newton>>(-1500 * N), -2 * kN));
+static_assert(compare(round<si::kilo<si::newton>>(-2500 * N), -2 * kN));
+static_assert(compare(round<si::kilo<si::newton>>(1500 * isq::force[N]), 2 * isq::force[kN]));
+static_assert(compare(round<si::kilo<si::newton>>(2500 * isq::force[N]), 2 * isq::force[kN]));
+static_assert(compare(round<si::kilo<si::newton>>(-1500 * isq::force[N]), -2 * isq::force[kN]));
+static_assert(compare(round<si::kilo<si::newton>>(-2500 * isq::force[N]), -2 * isq::force[kN]));
+static_assert(compare(round<si::kilo<si::newton>>(1500. * N), 2. * kN));
+static_assert(compare(round<si::kilo<si::newton>>(2500. * N), 2. * kN));
+static_assert(compare(round<si::kilo<si::newton>>(-1500. * N), -2. * kN));
+static_assert(compare(round<si::kilo<si::newton>>(-2500. * N), -2. * kN));
+static_assert(compare(round<si::kilo<si::newton>>(1500. * isq::force[N]), 2. * isq::force[kN]));
+static_assert(compare(round<si::kilo<si::newton>>(2500. * isq::force[N]), 2. * isq::force[kN]));
+static_assert(compare(round<si::kilo<si::newton>>(-1500. * isq::force[N]), -2. * isq::force[kN]));
+static_assert(compare(round<si::kilo<si::newton>>(-2500. * isq::force[N]), -2. * isq::force[kN]));
+// equivalent units
+static_assert(compare(round<si::newton>(1.7 * (kg * m / s2)), 2. * N));
+static_assert(compare(round<si::newton>(-1.7 * (kg * m / s2)), -2. * N));
+static_assert(compare(round<si::newton>(2.5 * (kg * m / s2)), 2. * N));
+static_assert(compare(round<si::newton>(-2.5 * (kg * m / s2)), -2. * N));
+static_assert(compare(round<kg * m / s2>(1.7 * N), 2. * (kg * m / s2)));
+static_assert(compare(round<kg * m / s2>(-1.7 * N), -2. * (kg * m / s2)));
+static_assert(compare(round<kg * m / s2>(2.5 * N), 2. * (kg * m / s2)));
+static_assert(compare(round<kg * m / s2>(-2.5 * N), -2. * (kg * m / s2)));
+static_assert(compare(round<si::kilo<si::newton>>(1.7 * (kg * km / s2)), 2. * kN));
+static_assert(compare(round<si::kilo<si::newton>>(-1.7 * (kg * km / s2)), -2. * kN));
+static_assert(compare(round<si::kilo<si::newton>>(2.5 * (kg * km / s2)), 2. * kN));
+static_assert(compare(round<si::kilo<si::newton>>(-2.5 * (kg * km / s2)), -2. * kN));
 
 #endif
 

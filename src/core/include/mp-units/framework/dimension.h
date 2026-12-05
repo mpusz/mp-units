@@ -542,8 +542,7 @@ class MP_UNITS_STD_FMT::formatter<D, Char> {
     }
     end = it;
 
-    if (it = mp_units::utility::at_most_one_of(begin, end, "UAP"); it != end)
-      // TODO 'A' stands for an old and deprecated ASCII encoding
+    if (it = mp_units::utility::at_most_one_of(begin, end, "UP"); it != end)
       specs_.char_set = (*it == 'U') ? mp_units::character_set::unicode : mp_units::character_set::basic;
 
     return end;
