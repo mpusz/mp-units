@@ -1,0 +1,2275 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="The quantities and units library for C++">
+      
+      
+        <meta name="author" content="mp-units Team">
+      
+      
+        <link rel="canonical" href="https://mpusz.github.io/mp-units/HEAD/examples/final_glide_uncertainty/">
+      
+      
+        <link rel="prev" href="../glide_computer/">
+      
+      
+        <link rel="next" href="../kalman_filter/">
+      
+      
+        
+      
+      
+        <link rel="alternate" type="application/rss+xml" title="RSS feed" href="../../feed_rss_created.xml">
+        <link rel="alternate" type="application/rss+xml" title="RSS feed of updated content" href="../../feed_rss_updated.xml">
+      
+      <link rel="icon" href="../../assets/images/mp-units-color.svg">
+      <meta name="generator" content="mkdocs-ProperDocs 1.6.7, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>final_glide_uncertainty - mp-units</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/extra.css">
+    
+      <link rel="stylesheet" href="../../stylesheets/mrdocs.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  
+<meta property="og:type" content="website" />
+<meta property="og:title" content="final_glide_uncertainty - mp-units" />
+<meta property="og:description" content="The quantities and units library for C++" />
+<meta property="og:image" content="https://mpusz.github.io/mp-units/HEAD/assets/images/social/examples/final_glide_uncertainty.png" />
+<meta property="og:image:type" content="image/png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:url" content="https://mpusz.github.io/mp-units/HEAD/examples/final_glide_uncertainty/" />
+<meta property="twitter:card" content="summary_large_image" />
+<meta property="twitter:title" content="final_glide_uncertainty - mp-units" />
+<meta property="twitter:description" content="The quantities and units library for C++" />
+<meta property="twitter:image" content="https://mpusz.github.io/mp-units/HEAD/assets/images/social/examples/final_glide_uncertainty.png" />
+</head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#final-glide-uncertainty" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+          <aside class="md-banner md-banner--warning">
+            <div class="md-banner__inner md-grid md-typeset">
+              
+You're not viewing the latest version.
+<a href="../../..">
+  <strong>Click here to go to latest.</strong>
+</a>
+
+            </div>
+            <script>var el=document.querySelector("[data-md-component=outdated]"),base=new URL("../.."),outdated=__md_get("__outdated",sessionStorage,base);!0===outdated&&el&&(el.hidden=!1)</script>
+          </aside>
+        
+      </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="mp-units" class="md-header__button md-logo" aria-label="mp-units" data-md-component="logo">
+      
+  <img src="../../assets/images/mp-units-transparent-white.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            mp-units
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              final_glide_uncertainty
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7a5 5 0 0 0-5 5 5 5 0 0 0 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1M8 13h8v-2H8zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4a5 5 0 0 0 5-5 5 5 0 0 0-5-5"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="black" data-md-color-accent="custom"  aria-label="Switch to system preference"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Switch to system preference" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+          <a href="javascript:void(0)" class="md-search__icon md-icon" title="Share" aria-label="Share" data-clipboard data-clipboard-text="" data-md-component="search-share" tabindex="-1">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91s2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08"/></svg>
+          </a>
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/mpusz/mp-units" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    mpusz/mp-units
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../getting_started/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Getting Started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../tutorials/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Tutorials
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../users_guide/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  User's Guide
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../workshops/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Workshops
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../how_to_guides/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  How-to Guides
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Examples
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../reference/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../blog/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Blog
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../release_notes/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Release Notes
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+  
+
+<nav class="md-nav md-nav--primary md-nav--lifted md-nav--integrated" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="mp-units" class="md-nav__button md-logo" aria-label="mp-units" data-md-component="logo">
+      
+  <img src="../../assets/images/mp-units-transparent-white.svg" alt="logo">
+
+    </a>
+    mp-units
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/mpusz/mp-units" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    mpusz/mp-units
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../getting_started/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../tutorials/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorials
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../users_guide/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User's Guide
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../workshops/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Workshops
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../how_to_guides/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How-to Guides
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Examples
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Examples
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tags/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tags
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../hello_units/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Beginner
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../foot_pound_second/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Intermediate
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7_5" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_7_5" id="__nav_7_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Advanced
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_7_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_7_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Advanced
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../unmanned_aerial_vehicle/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    unmanned_aerial_vehicle
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../glide_computer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    glide_computer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    final_glide_uncertainty
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    final_glide_uncertainty
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#overview" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Overview
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-formula" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The formula
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-estimates" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The estimates
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#two-ways-to-propagate-the-uncertainty" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Two ways to propagate the uncertainty
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#is-1200-m-enough" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Is 1200 m enough?
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#where-the-uncertainty-comes-from" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where the uncertainty comes from
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-the-water-estimate-costs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the water estimate costs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dry-and-full-tanks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dry and full tanks
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-a-flight-computer-does-it" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How a flight computer does it
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../kalman_filter/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    kalman_filter
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../reference/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../blog/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Blog
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../release_notes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release Notes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+  <nav class="md-tags" >
+    
+      
+      
+      
+      
+        <a href="../tags/#tag:domain---aviation" class="md-tag">Domain - Aviation</a>
+      
+    
+      
+      
+      
+      
+        <a href="../tags/#tag:domain---metrology" class="md-tag">Domain - Metrology</a>
+      
+    
+      
+      
+      
+      
+        <a href="../tags/#tag:feature---custom-representation" class="md-tag">Feature - Custom Representation</a>
+      
+    
+      
+      
+      
+      
+        <a href="../tags/#tag:level---advanced" class="md-tag">Level - Advanced</a>
+      
+    
+      
+      
+      
+      
+        <a href="../tags/#tag:system---si" class="md-tag">System - SI</a>
+      
+    
+  </nav>
+
+
+  
+    <a href="https://github.com/mpusz/mp-units/edit/master/docs/examples/final_glide_uncertainty.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+    
+      
+    
+    <a href="https://github.com/mpusz/mp-units/raw/master/docs/examples/final_glide_uncertainty.md" title="View source of this page" class="md-content__button md-icon">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 18c.56 0 1 .44 1 1s-.44 1-1 1-1-.44-1-1 .44-1 1-1m0-3c-2.73 0-5.06 1.66-6 4 .94 2.34 3.27 4 6 4s5.06-1.66 6-4c-.94-2.34-3.27-4-6-4m0 6.5a2.5 2.5 0 0 1-2.5-2.5 2.5 2.5 0 0 1 2.5-2.5 2.5 2.5 0 0 1 2.5 2.5 2.5 2.5 0 0 1-2.5 2.5M9.27 20H6V4h7v5h5v4.07c.7.08 1.36.25 2 .49V8l-6-6H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h4.5a8.2 8.2 0 0 1-1.23-2"/></svg>
+    </a>
+  
+
+
+<h1 id="final-glide-uncertainty">Final Glide Uncertainty<a class="headerlink" href="#final-glide-uncertainty" title="Permanent link">&para;</a></h1>
+<p><a class="md-button" href="https://godbolt.org/#g:!%28%28g:!%28%28g:!%28%28h:codeEditor,i:%28filename:%271%27,fontScale:15,fontUsePx:!t,j:1,lang:c%2B%2B,source:%27%23include+%3Cmp-units/compat_macros.h%3E%0A%23include+%3Cmp-units/ext/format.h%3E%0A%23ifdef+MP_UNITS_IMPORT_STD%0Aimport+std%3B%0A%23else%0A%23include+%3Ccmath%3E%0A%23include+%3Cconcepts%3E%0A%23include+%3Ciostream%3E%0A%23include+%3Cstring_view%3E%0A%23endif%0A%23ifdef+MP_UNITS_MODULES%0Aimport+mp_units%3B%0A%23else%0A%23include+%3Cmp-units/framework.h%3E%0A%23include+%3Cmp-units/math.h%3E%0A%23include+%3Cmp-units/systems/isq.h%3E%0A%23include+%3Cmp-units/systems/si.h%3E%0A%23include+%3Cmp-units/utility/uncertain.h%3E%0A%23endif%0A%0Anamespace+%7B%0A%0Ausing+namespace+mp_units%3B%0Ausing+namespace+mp_units::si::unit_symbols%3B%0Ausing+mp_units::utility::independent%3B%0Ausing+mp_units::utility::measure%3B%0Ausing+mp_units::utility::tracked%3B%0Ausing+mp_units::utility::uncertain%3B%0A%0AQUANTITY_SPEC%28true_airspeed,+isq::speed%29%3B%0A//+positive+downwards,+as+the+manufacturer+publishes+the+polar%0AQUANTITY_SPEC%28sink_rate,+isq::speed,+isq::height+/+isq::duration%29%3B%0A//+The+sink+rate+of+the+manufacturer!%27s+polar+is+raised+by+two+independent+factors,+so+the+one+the%0A//+glider+actually+flies+is+a+quantity+of+its+own.+Each+factor+is+a+%60subkind%60:+it+can!%27t+be+added+to%0A//+or+compared+with+the+other,+a+plain+number+doesn!%27t+become+one+implicitly,+and+a+factor+can!%27t+be%0A//+applied+twice+unnoticed.%0AQUANTITY_SPEC%28polar_sink_rate,+sink_rate%29%3B%0A//+how+many+times+faster+this+glider+sinks+than+its+polar+says+%281+for+factory+performance%29%0AQUANTITY_SPEC%28polar_sink_factor,+dimensionless,+subkind%29%3B%0A//+the+bug+setting+of+a+flight+computer:+100+%25+for+a+clean+wing,+less+with+insects+on+the+leading+edge%0AQUANTITY_SPEC%28wing_cleanliness,+dimensionless,+subkind%29%3B%0AQUANTITY_SPEC%28effective_sink_rate,+sink_rate,+polar_sink_rate%2A+polar_sink_factor+/+wing_cleanliness%29%3B%0A%0A//+A+point+of+the+polar,+as+the+manufacturer+publishes+it:+an+airspeed+and+the+sink+rate+at+it%0Astruct+polar_point+%7B%0A++quantity%3Ctrue_airspeed%5Bkm+/+h%5D%3E+airspeed%3B%0A++quantity%3Cpolar_sink_rate%5Bm+/+s%5D%3E+sink%3B%0A%7D%3B%0A%0A//+The+quadratic+through+three+points+of+the+polar,+published+for+one+mass.+The+uncertainty+of+the%0A//+polar+is+a+separate+sink+factor.%0Astruct+glide_polar+%7B%0A++quantity%3C%28polar_sink_rate+/+pow%3C2%3E%28true_airspeed%29%29%5B%28m+/+s%29+/+square%28km+/+h%29%5D%3E+quad%3B%0A++quantity%3C%28polar_sink_rate+/+true_airspeed%29%5B%28m+/+s%29+/+%28km+/+h%29%5D%3E+lin%3B%0A++quantity%3Cpolar_sink_rate%5Bm+/+s%5D%3E+constant%3B%0A++quantity%3Ckg%3E+reference_mass%3B%0A%7D%3B%0A%0Aglide_polar+fit_polar%28polar_point+slow,+polar_point+middle,+polar_point+fast,+quantity%3Ckg%3E+reference_mass%29%0A%7B%0A++const+quantity+slope_low+%3D+%28middle.sink+-+slow.sink%29+/+%28middle.airspeed+-+slow.airspeed%29%3B%0A++const+quantity+slope_high+%3D+%28fast.sink+-+middle.sink%29+/+%28fast.airspeed+-+middle.airspeed%29%3B%0A++const+quantity+quad+%3D+%28slope_high+-+slope_low%29+/+%28fast.airspeed+-+slow.airspeed%29%3B%0A++const+quantity+lin+%3D+slope_low+-+quad+%2A+%28slow.airspeed+%2B+middle.airspeed%29%3B%0A++const+quantity+constant+%3D+slow.sink+-+%28quad+%2A+slow.airspeed+%2B+lin%29+%2A+slow.airspeed%3B%0A++return+%7B.quad+%3D+quad,+.lin+%3D+lin,+.constant+%3D+constant,+.reference_mass+%3D+reference_mass%7D%3B%0A%7D%0A%0A//+The+same+polar+written+twice.+The+two+are+equal+as+functions,+so+a+sound+uncertainty+model+has%0A//+to+give+them+the+same+uncertainty+too.%0Atemplate%3Ctypename+Rep%3E%0Aquantity%3Cpolar_sink_rate%5Bm+/+s%5D,+Rep%3E+sink_rate_expanded%28const+glide_polar%26+polar,%0A+++++++++++++++++++++++++++++++++++++++++++++++++++++++++const+quantity%3Ctrue_airspeed%5Bkm+/+h%5D,+Rep%3E%26+airspeed%29%0A%7B%0A++return+polar.quad+%2A+airspeed+%2A+airspeed+%2B+polar.lin+%2A+airspeed+%2B+polar.constant%3B%0A%7D%0A%0Atemplate%3Ctypename+Rep%3E%0Aquantity%3Cpolar_sink_rate%5Bm+/+s%5D,+Rep%3E+sink_rate_horner%28const+glide_polar%26+polar,%0A+++++++++++++++++++++++++++++++++++++++++++++++++++++++const+quantity%3Ctrue_airspeed%5Bkm+/+h%5D,+Rep%3E%26+airspeed%29%0A%7B%0A++return+%28polar.quad+%2A+airspeed+%2B+polar.lin%29+%2A+airspeed+%2B+polar.constant%3B%0A%7D%0A%0Atemplate%3Ctypename+Rep%3E%0Astruct+final_glide+%7B%0A++quantity%3Cm,+Rep%3E+height%3B++++++++++++++++++++++++++++//+above+the+airfield%0A++quantity%3Ckm,+Rep%3E+distance%3B+++++++++++++++++++++++++//+to+the+airfield%0A++quantity%3Ctrue_airspeed%5Bkm+/+h%5D,+Rep%3E+airspeed%3B++++++//+the+speed+flown%0A++quantity%3Cm,+Rep%3E+drift%3B+++++++++++++++++++++++++++++//+of+the+circles+in+the+thermal,+away+from+home%0A++quantity%3Cmin,+Rep%3E+climb_time%3B++++++++++++++++++++++//+since+entering+the+thermal%0A++quantity%3Ckm+/+h,+Rep%3E+wind_change%3B++++++++++++++++++//+between+the+thermal+and+the+glide%0A++quantity%3Cpolar_sink_factor%5Bone%5D,+Rep%3E+sink_factor%3B++//+how+well+the+published+polar+matches+this+glider%0A++quantity%3Cwing_cleanliness%5Bpercent%5D,+Rep%3E+bugs%3B++++++//+the+setting+of+the+flight+computer%0A++quantity%3Ckg,+Rep%3E+empty_mass%3B+++++++++++++++++++++++//+from+the+weighing+report%0A++quantity%3Ckg,+Rep%3E+crew_mass%3B++++++++++++++++++++++++//+the+pilot+with+the+parachute+and+everything+else+on+board%0A++quantity%3CL,+Rep%3E+water_ballast%3B+++++++++++++++++++++//+in+the+wing+tanks%0A%7D%3B%0A%0A//+a+liter+of+water+ballast+counted+as+1+kg,+as+LK8000+does+%28the+real+density+is+about+0.998+kg/L%29%0Ainline+constexpr+quantity+water_density+%3D+1.+%2A+kg+/+L%3B%0A%0Atemplate%3Ctypename+Rep,+std::invocable%3Cconst+glide_polar%26,+const+quantity%3Ctrue_airspeed%5Bkm+/+h%5D,+Rep%3E%26%3E+PolarSink%3E%0Aquantity%3Cm,+Rep%3E+arrival_height%28const+final_glide%3CRep%3E%26+glide,+const+glide_polar%26+polar,+PolarSink+polar_sink%29%0A%7B%0A++//+The+wind+is+the+drift+of+the+circles+in+the+thermal,+and+it+may+change+on+the+way+home.%0A++const+quantity+headwind+%3D+glide.drift+/+glide.climb_time+%2B+glide.wind_change%3B%0A++//+At+another+mass+every+point+of+the+polar+moves+along+its+line+through+the+origin:+the+speed%0A++//+and+the+sink+both+scale+with+the+square+root+of+the+mass+ratio.%0A++const+quantity+mass+%3D+glide.empty_mass+%2B+glide.crew_mass+%2B+glide.water_ballast+%2A+water_density%3B%0A++const+quantity+scale+%3D+sqrt%28mass+/+polar.reference_mass%29%3B%0A++//+The+type+accepts+only+a+polar+sink+rate+times+the+sink+factor+over+the+bug+setting.%0A++const+quantity%3Ceffective_sink_rate%5Bm+/+s%5D,+Rep%3E+sink+%3D%0A++++glide.sink_factor+%2A+scale+%2A+polar_sink%28polar,+glide.airspeed+/+scale%29+/+glide.bugs%3B%0A++//+over+the+ground+the+glider+flies+its+airspeed+less+the+headwind%0A++const+quantity+ground_speed+%3D+isq::speed%28glide.airspeed%29+-+headwind%3B%0A++const+quantity+time_to_goal+%3D+glide.distance+/+ground_speed%3B%0A++//+The+effective+sink+rate+carries+the+kinds+of+its+two+factors,+so+it+becomes+a+plain+sink+rate%0A++//+only+explicitly.%0A++return+glide.height+-+sink_rate%28sink%29+%2A+time_to_goal%3B%0A%7D%0A%0A//+The+measured+inputs,+each+with+its+standard+uncertainty:+the+altimeter,+the+distance+from+the%0A//+GPS,+the+airspeed+indicator,+the+drift+and+the+duration+of+the+climb+from+the+GPS,+the+change%0A//+of+the+wind,+the+polar,+the+bug+setting,+the+weighing+report,+and+the+scale+the+pilot+stood+on.%0A//+The+water+ballast+comes+from+the+caller.%0Atemplate%3Ctypename+Model%3E%0Afinal_glide%3Cuncertain%3Cdouble,+Model%3E%3E+measure_inputs%28const+quantity%3CL,+uncertain%3Cdouble,+Model%3E%3E%26+water%29%0A%7B%0A++return+%7B.height+%3D+measure%3CModel%3E%281200.,+15.%29+%2A+m,%0A++++++++++.distance+%3D+measure%3CModel%3E%2830.,+0.01%29+%2A+km,%0A++++++++++.airspeed+%3D+measure%3CModel%3E%28130.,+2.%29+%2A+%28km+/+h%29,%0A++++++++++.drift+%3D+measure%3CModel%3E%281500.,+20.%29+%2A+m,%0A++++++++++.climb_time+%3D+measure%3CModel%3E%286.,+0.02%29+%2A+min,%0A++++++++++.wind_change+%3D+measure%3CModel%3E%280.,+5.%29+%2A+%28km+/+h%29,%0A++++++++++.sink_factor+%3D+polar_sink_factor%28measure%3CModel%3E%281.00,+0.05%29+%2A+one%29,%0A++++++++++.bugs+%3D+wing_cleanliness%28measure%3CModel%3E%2890.,+5.%29+%2A+percent%29,%0A++++++++++.empty_mass+%3D+measure%3CModel%3E%28262.,+1.%29+%2A+kg,%0A++++++++++.crew_mass+%3D+measure%3CModel%3E%2898.,+2.%29+%2A+kg,%0A++++++++++.water_ballast+%3D+water%7D%3B%0A%7D%0A%0A//+The+tanks+were+filled+up+to+the+filler+cap,+and+the+pilot+dumped+water+for+58+s.+How+much%0A//+water+the+dump+valves+let+out+per+minute+is+known+only+roughly.%0Atemplate%3Ctypename+Model%3E%0Astruct+water_dump+%7B%0A++quantity%3CL,+uncertain%3Cdouble,+Model%3E%3E+capacity+%3D+measure%3CModel%3E%28140.,+1.%29+%2A+L%3B%0A++quantity%3CL+/+min,+uncertain%3Cdouble,+Model%3E%3E+rate+%3D+measure%3CModel%3E%2872.,+15.%29+%2A+%28L+/+min%29%3B%0A++quantity%3Cs,+uncertain%3Cdouble,+Model%3E%3E+duration+%3D+measure%3CModel%3E%2858.,+2.%29+%2A+s%3B%0A%0A++%5B%5Bnodiscard%5D%5D+quantity%3CL,+uncertain%3Cdouble,+Model%3E%3E+water_left%28%29+const+%7B+return+capacity+-+rate+%2A+duration%3B+%7D%0A%7D%3B%0A%0A//+thirteen+measurements,+so+a+tracked+value+needs+room+for+thirteen+sources%0Ausing+glide_model+%3D+tracked%3C13%3E%3B%0A%0A%7D++//+namespace%0A%0Aint+main%28%29%0A%7B%0A++const+glide_polar+polar+%3D%0A++++fit_polar%28%7B.airspeed+%3D+90.+%2A+%28km+/+h%29,+.sink+%3D+0.6+%2A+%28m+/+s%29%7D,+%7B.airspeed+%3D+130.+%2A+%28km+/+h%29,+.sink+%3D+1.0+%2A+%28m+/+s%29%7D,%0A++++++++++++++%7B.airspeed+%3D+170.+%2A+%28km+/+h%29,+.sink+%3D+1.9+%2A+%28m+/+s%29%7D,+400.+%2A+kg%29%3B%0A%0A++//+Every+input+is+taken+as+a+separate+measurement+each+time+it+is+used:+the+airspeed+enters+the+formula+three+or+four%0A++//+times,+two+or+three+of+them+in+the+polar,+and+each+occurrence+is+counted+as+a+new+measurement.%0A++%7B%0A++++const+water_dump%3Cindependent%3E+dump%3B%0A++++const+auto+glide+%3D+measure_inputs%3Cindependent%3E%28dump.water_left%28%29%29%3B%0A++++std::cout+%3C%3C+%22independent+model%5Cn%22%3B%0A++++std::cout+%3C%3C+MP_UNITS_STD_FMT::format%28%22++polar+a%C2%B7V%C2%B7V+%2B+b%C2%B7V+%2B+c++:+%7B::N%5B.1f%5D%7D%5Cn%22,%0A++++++++++++++++++++++++++++++++++++++++++arrival_height%28glide,+polar,+sink_rate_expanded%3Cuncertain%3Cdouble%3E%3E%29%29%3B%0A++++std::cout+%3C%3C+MP_UNITS_STD_FMT::format%28%22++polar+%28a%C2%B7V+%2B+b%29%C2%B7V+%2B+c++:+%7B::N%5B.1f%5D%7D%5Cn%22,%0A++++++++++++++++++++++++++++++++++++++++++arrival_height%28glide,+polar,+sink_rate_horner%3Cuncertain%3Cdouble%3E%3E%29%29%3B%0A++%7D%0A%0A++//+Every+value+records+which+measurements+it+depends+on,+so+each+one+is+counted+once.%0A++using+measured+%3D+uncertain%3Cdouble,+glide_model%3E%3B%0A++const+water_dump%3Cglide_model%3E+dump%3B%0A++const+auto+glide+%3D+measure_inputs%3Cglide_model%3E%28dump.water_left%28%29%29%3B%0A++const+quantity+arrival+%3D+arrival_height%28glide,+polar,+sink_rate_expanded%3Cmeasured%3E%29%3B%0A++std::cout+%3C%3C+%22tracked+model%5Cn%22%3B%0A++std::cout+%3C%3C+MP_UNITS_STD_FMT::format%28%22++polar+a%C2%B7V%C2%B7V+%2B+b%C2%B7V+%2B+c++:+%7B::N%5B.1f%5D%7D%5Cn%22,+arrival%29%3B%0A++std::cout+%3C%3C+MP_UNITS_STD_FMT::format%28%22++polar+%28a%C2%B7V+%2B+b%29%C2%B7V+%2B+c++:+%7B::N%5B.1f%5D%7D%5Cn%22,%0A++++++++++++++++++++++++++++++++++++++++arrival_height%28glide,+polar,+sink_rate_horner%3Cmeasured%3E%29%29%3B%0A%0A++//+With+a+normal+distribution+of+the+result,+the+chance+of+arriving+lower+than+a+safety+margin%0A++const+quantity+sigma+%3D+standard_uncertainty%28arrival%29%3B%0A++const+quantity+margin+%3D+150.+%2A+m%3B%0A++const+quantity+expected+%3D+central_value%28arrival%29%3B%0A++const+quantity+z_score+%3D+%28expected+-+margin%29+/+sigma%3B%0A++std::cout+%3C%3C+MP_UNITS_STD_FMT::format%28%22%5CnP%28arrival+%3C+%7B%7D%29+%3D+%7B:.0f%7D+%25%5Cn%22,+margin,%0A++++++++++++++++++++++++++++++++++++++++100.+%2A+0.5+%2A+std::erfc%28z_score.numerical_value_in%28one%29+/+std::sqrt%282.%29%29%29%3B%0A%0A++//+The+uncertainty+budget:+what+each+measurement+contributes,+and+its+share+of+the+variance%0A++std::cout+%3C%3C+%22%5Cnuncertainty+budget+of+the+arrival+height%5Cn%22%3B%0A++const+auto+show+%3D+%5B%26%5D%28std::string_view+name,+const+auto%26+input%29+%7B%0A++++const+quantity+part+%3D+uncertainty_component%28arrival,+input%29%3B%0A++++std::cout+%3C%3C+MP_UNITS_STD_FMT::format%28%22++%7B:%3C12%7D+%7B::N%5B7.1f%5D%7D++%7B::N%5B5.1f%5D%7D%5Cn%22,+name,+part,%0A++++++++++++++++++++++++++++++++++++++++++%28pow%3C2%3E%28part%29+/+pow%3C2%3E%28sigma%29%29.in%28percent%29%29%3B%0A++%7D%3B%0A++show%28%22height%22,+glide.height%29%3B%0A++show%28%22distance%22,+glide.distance%29%3B%0A++show%28%22airspeed%22,+glide.airspeed%29%3B%0A++show%28%22drift%22,+glide.drift%29%3B%0A++show%28%22climb+time%22,+glide.climb_time%29%3B%0A++show%28%22wind+change%22,+glide.wind_change%29%3B%0A++show%28%22polar%22,+glide.sink_factor%29%3B%0A++show%28%22bugs%22,+glide.bugs%29%3B%0A++show%28%22glider%22,+glide.empty_mass%29%3B%0A++show%28%22crew%22,+glide.crew_mass%29%3B%0A++show%28%22tanks%22,+dump.capacity%29%3B%0A++show%28%22dump+rate%22,+dump.rate%29%3B%0A++show%28%22dump+time%22,+dump.duration%29%3B%0A%0A++//+How+much+the+rough+estimate+of+the+water+costs:+the+same+glide+with+the+water+known+exactly%0A++const+quantity+water+%3D+dump.water_left%28%29%3B%0A++const+quantity+exact_water+%3D%0A++++arrival_height%28measure_inputs%3Cglide_model%3E%28central_value%28water%29%29,+polar,+sink_rate_horner%3Cmeasured%3E%29%3B%0A++std::cout+%3C%3C+%22%5Cnwhat+the+water+estimate+costs%5Cn%22%3B%0A++const+auto+row+%3D+%5B%5D%28const+auto%26+label,+const+auto%26+result%29+%7B%0A++++std::cout+%3C%3C+MP_UNITS_STD_FMT::format%28%22++%7B:%3C16%7D+:+%7B::N%5B.1f%5D%7D%5Cn%22,+label,+result%29%3B%0A++%7D%3B%0A++row%28MP_UNITS_STD_FMT::format%28%22%7B::N%5B.1f%5D%7D%22,+water%29,+arrival%29%3B%0A++row%28MP_UNITS_STD_FMT::format%28%22exactly+%7B::N%5B.1f%5D%7D%22,+central_value%28water%29%29,+exact_water%29%3B%0A%0A++//+Dry+tanks+and+full+tanks+are+both+known+well:+nothing+more+drips+out,+or+the+water+reaches+the%0A++//+filler+cap.%0A++std::cout+%3C%3C+%22%5Cnwater+ballast%5Cn%22%3B%0A++const+auto+show_ballast+%3D+%5B%26%5D%28std::string_view+label,+const+quantity%3CL,+measured%3E%26+ballast%29+%7B%0A++++std::cout+%3C%3C+MP_UNITS_STD_FMT::format%28%0A++++++%22++%7B:%3C4%7D+%7B:%3E16%7D+:+%7B::N%5B.1f%5D%7D%5Cn%22,+label,+MP_UNITS_STD_FMT::format%28%22%7B::N%5B.1f%5D%7D%22,+ballast%29,%0A++++++arrival_height%28measure_inputs%3Cglide_model%3E%28ballast%29,+polar,+sink_rate_horner%3Cmeasured%3E%29%29%3B%0A++%7D%3B%0A++show_ballast%28%22dry%22,+measure%3Cglide_model%3E%280.,+0.5%29+%2A+L%29%3B%0A++show_ballast%28%22half%22,+water%29%3B%0A++show_ballast%28%22full%22,+dump.capacity%29%3B%0A%7D%0A%27%29,l:%275%27,n:%270%27,o:%27C%2B%2B+source+%231%27,t:%270%27%29%29,k:50,l:%274%27,n:%270%27,o:%27%27,s:0,t:%270%27%29,%28g:!%28%28g:!%28%28h:compiler,i:%28compiler:clang2310,filters:%28binary:!f,binaryObject:!f,commentOnly:!t,debugCalls:!f,demangle:!t,directives:!t,execute:!t,intel:!t,labels:!t,libraryCode:!t,trim:!f,verboseDemangling:!t%29,flagsViewOpen:!f,fontScale:14,fontUsePx:!t,j:1,lang:c%2B%2B,libs:!%28%28name:mp-units,ver:trunk%29%29,options:%27-std%3Dc%2B%2B23+-stdlib%3Dlibc%2B%2B+-O0+-Wall+-Wextra+-Wpedantic%27,overrides:!%28%29,selection:%28endColumn:1,endLineNumber:1,positionColumn:1,positionLineNumber:1,selectionStartColumn:1,selectionStartLineNumber:1,startColumn:1,startLineNumber:1%29,source:1%29,l:%275%27,n:%270%27,o:%27x86-64+clang+23.1.0+%28Editor+%231%29%27,t:%270%27%29%29,header:%28%29,k:50,l:%274%27,m:50,n:%270%27,o:%27%27,s:0,t:%270%27%29,%28g:!%28%28h:output,i:%28compilerName:%27x86-64+clang+23.1.0%27,editorid:1,fontScale:14,fontUsePx:!t,j:1,wrap:!t%29,l:%275%27,n:%270%27,o:%27Output+of+x86-64+clang+23.1.0+%28Compiler+%231%29%27,t:%270%27%29%29,header:%28%29,l:%274%27,m:50,n:%270%27,o:%27%27,s:0,t:%270%27%29%29,k:50,l:%273%27,n:%270%27,o:%27%27,t:%270%27%29%29,l:%272%27,n:%270%27,o:%27%27,t:%270%27%29%29,version:4">Try it live on Compiler Explorer</a></p>
+<h2 id="overview">Overview<a class="headerlink" href="#overview" title="Permanent link">&para;</a></h2>
+<p>It is late afternoon and the thermals are getting weaker. A glider pilot 30 km from home
+is climbing in a thermal 1200 m above the airfield and has to decide whether to leave for
+home now or to climb higher first. A glider that leaves too early and runs out of height a
+few kilometers short lands in a field.</p>
+<p><img alt="The final glide" src="../final_glide_situation.svg" style="width:90%;display:block;margin:0 auto" /></p>
+<p>The flight computer predicts the height at which the glider will arrive over the airfield.
+It needs these inputs, and the pilot knows each of them only to some degree:</p>
+<table>
+<thead>
+<tr>
+<th>Input</th>
+<th>Estimate</th>
+<th>Where it comes from</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>height above the airfield, <span class="arithmatex">\(h\)</span></td>
+<td>1200 ± 15 m</td>
+<td>the altimeter</td>
+</tr>
+<tr>
+<td>distance to the airfield, <span class="arithmatex">\(D\)</span></td>
+<td>30 ± 0.01 km</td>
+<td>the GPS</td>
+</tr>
+<tr>
+<td>true airspeed, <span class="arithmatex">\(V\)</span></td>
+<td>130 ± 2 km/h</td>
+<td>the airspeed indicator, converted by the flight computer</td>
+</tr>
+<tr>
+<td>drift in the thermal, <span class="arithmatex">\(d\)</span></td>
+<td>1500 ± 20 m</td>
+<td>the GPS, away from home, since entering the thermal</td>
+</tr>
+<tr>
+<td>time of the climb, <span class="arithmatex">\(t\)</span></td>
+<td>6 ± 0.02 min</td>
+<td>the logger, since entering the thermal</td>
+</tr>
+<tr>
+<td>change of the wind, <span class="arithmatex">\(\Delta W\)</span></td>
+<td>0 ± 5 km/h</td>
+<td>how far the wind on the way home may differ</td>
+</tr>
+<tr>
+<td>polar factor, <span class="arithmatex">\(s\)</span></td>
+<td>1.00 ± 0.05</td>
+<td>how well the published polar fits this glider</td>
+</tr>
+<tr>
+<td>bug setting, <span class="arithmatex">\(\beta\)</span></td>
+<td>90 ± 5 %</td>
+<td>the pilot's estimate from the insects on the leading edge</td>
+</tr>
+<tr>
+<td>empty glider</td>
+<td>262 ± 1 kg</td>
+<td>the weighing report</td>
+</tr>
+<tr>
+<td>pilot and equipment</td>
+<td>98 ± 2 kg</td>
+<td>the pilot on a scale, with the parachute and the rest</td>
+</tr>
+<tr>
+<td>water tanks, full</td>
+<td>140 ± 1 L</td>
+<td>filled up to the filler cap</td>
+</tr>
+<tr>
+<td>dump rate</td>
+<td>72 ± 15 L/min</td>
+<td>how fast the dump valves let the water out</td>
+</tr>
+<tr>
+<td>dump time</td>
+<td>58 ± 2 s</td>
+<td>the pilot's count while the valves were open</td>
+</tr>
+</tbody>
+</table>
+<p>The wind is estimated from the drift of the thermal. While the glider circles, the thermal
+and the glider drift with the wind, and the GPS sees the circles move. 1500 m away from
+home in six minutes is a headwind of 15 km/h. Whether the same wind blows on
+the way home is not known. The change of the wind is the input that says how sure the
+pilot is that the wind stays the same.</p>
+<p>The water comes from a dump. The pilot took off with full tanks, which makes the glider
+faster between thermals. When the thermals got weaker, the pilot opened the dump valves
+for 58 s. How much water they let out per minute is known only roughly, so the water left,
+70.4 L, is uncertain by about 15 L.</p>
+<p>The bug setting is what the pilot enters in the flight computer, in percent: 100 % for a
+clean wing and 90 % for a wing with a few insects on it. The flight computer divides the
+sink rate by it, as LK8000, an open-source flight computer, does. A setting of 90 % means
+11 % more sink.</p>
+<p>The pilot wants at least 150 m of height to spare over the airfield. The question this
+example answers is how likely that is.</p>
+<h2 id="the-formula">The formula<a class="headerlink" href="#the-formula" title="Permanent link">&para;</a></h2>
+<p>The arrival height is the height now minus the height lost on the way:</p>
+<div class="arithmatex">\[h_\text{arrival} = h - \frac{s\,r\,w(V/r)}{\beta}\,\frac{D}{V - W},
+\qquad W = \frac{d}{t} + \Delta W,
+\qquad r = \sqrt{\frac{m}{m_0}}\]</div>
+<p><span class="arithmatex">\(w(V)\)</span> is the sink rate read from the glider's polar, and <span class="arithmatex">\(D/(V - W)\)</span> is the time the glide
+takes. The polar is published for one mass <span class="arithmatex">\(m_0\)</span>, here 400 kg. The actual mass <span class="arithmatex">\(m\)</span> is the
+sum of the empty glider, the pilot with the equipment, and the water. The water is the full
+tanks minus the dump rate times the dump time, counted as 1 kg per liter as flight
+computers do. A heavier glider sinks faster at a low speed and slower at a high one, and
+every point of the polar moves along its line through the origin, by the factor <span class="arithmatex">\(r\)</span>.</p>
+<p><img alt="The polar" src="../final_glide_polar.svg" style="width:80%;display:block;margin:0 auto" /></p>
+<p>Each input stays in the unit the pilot reads it in: the airspeed and the wind in km/h, the
+distance in km, the time of the climb in minutes, and the water in liters. The polar's sink
+rates are in m/s, as a variometer shows them. The program never converts any of these by
+hand, and it doesn't choose a unit for any intermediate result either. Where the units
+meet, the library finds a common unit, and the arrival height comes out in meters because
+the function returns it in meters.</p>
+<p>Some values need more than a unit. The airspeed is a true airspeed and the polar
+gives a sink rate: both are speeds, but the program can't pass one for the other. The polar
+factor <span class="arithmatex">\(s\)</span> and the bug setting <span class="arithmatex">\(\beta\)</span> are both dimensionless, and each is a quantity of its
+own. The sink rate the glider actually flies is defined by them:</p>
+<div class="language-cpp highlight"><span class="filename">final_glide_uncertainty.cpp</span><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">QUANTITY_SPEC</span><span class="p">(</span><span class="n">true_airspeed</span><span class="p">,</span><span class="w"> </span><span class="n">isq</span><span class="o">::</span><span class="n">speed</span><span class="p">);</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="c1">// positive downwards, as the manufacturer publishes the polar</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">QUANTITY_SPEC</span><span class="p">(</span><span class="n">sink_rate</span><span class="p">,</span><span class="w"> </span><span class="n">isq</span><span class="o">::</span><span class="n">speed</span><span class="p">,</span><span class="w"> </span><span class="n">isq</span><span class="o">::</span><span class="n">height</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">isq</span><span class="o">::</span><span class="n">duration</span><span class="p">);</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="c1">// The sink rate of the manufacturer's polar is raised by two independent factors, so the one the</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="c1">// glider actually flies is a quantity of its own. Each factor is a `subkind`: it can't be added to</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="c1">// or compared with the other, a plain number doesn't become one implicitly, and a factor can't be</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="c1">// applied twice unnoticed.</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="n">QUANTITY_SPEC</span><span class="p">(</span><span class="n">polar_sink_rate</span><span class="p">,</span><span class="w"> </span><span class="n">sink_rate</span><span class="p">);</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="c1">// how many times faster this glider sinks than its polar says (1 for factory performance)</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="n">QUANTITY_SPEC</span><span class="p">(</span><span class="n">polar_sink_factor</span><span class="p">,</span><span class="w"> </span><span class="n">dimensionless</span><span class="p">,</span><span class="w"> </span><span class="n">subkind</span><span class="p">);</span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="c1">// the bug setting of a flight computer: 100 % for a clean wing, less with insects on the leading edge</span>
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="n">QUANTITY_SPEC</span><span class="p">(</span><span class="n">wing_cleanliness</span><span class="p">,</span><span class="w"> </span><span class="n">dimensionless</span><span class="p">,</span><span class="w"> </span><span class="n">subkind</span><span class="p">);</span>
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="n">QUANTITY_SPEC</span><span class="p">(</span><span class="n">effective_sink_rate</span><span class="p">,</span><span class="w"> </span><span class="n">sink_rate</span><span class="p">,</span><span class="w"> </span><span class="n">polar_sink_rate</span><span class="o">*</span><span class="w"> </span><span class="n">polar_sink_factor</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">wing_cleanliness</span><span class="p">);</span>
+</span></code></pre></div>
+<p>So <code>arrival_height</code> compiles only when the sink rate is the polar sink rate times the polar
+factor over the bug setting. Swapping the two factors, leaving one out, or applying one twice
+doesn't compile. A plain number doesn't become a factor implicitly, so <code>measure_inputs</code> names
+both. The <a href="../glide_computer/">Glide Computer</a> example degrades its glide ratio with the same
+two factors.</p>
+<p>The polar is a quadratic through three points of the manufacturer's curve. The points are
+given as the manufacturer publishes them, in km/h and m/s. The coefficients come out in
+mixed units such as (m/s)/(km/h)²:</p>
+<div class="language-cpp highlight"><span class="filename">final_glide_uncertainty.cpp</span><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1">// A point of the polar, as the manufacturer publishes it: an airspeed and the sink rate at it</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="k">struct</span><span class="w"> </span><span class="nc">polar_point</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span><span class="n">quantity</span><span class="o">&lt;</span><span class="n">true_airspeed</span><span class="p">[</span><span class="n">km</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">h</span><span class="p">]</span><span class="o">&gt;</span><span class="w"> </span><span class="n">airspeed</span><span class="p">;</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">  </span><span class="n">quantity</span><span class="o">&lt;</span><span class="n">polar_sink_rate</span><span class="p">[</span><span class="n">m</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">s</span><span class="p">]</span><span class="o">&gt;</span><span class="w"> </span><span class="n">sink</span><span class="p">;</span>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="p">};</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="c1">// The quadratic through three points of the polar, published for one mass. The uncertainty of the</span>
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="c1">// polar is a separate sink factor.</span>
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="k">struct</span><span class="w"> </span><span class="nc">glide_polar</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">  </span><span class="n">quantity</span><span class="o">&lt;</span><span class="p">(</span><span class="n">polar_sink_rate</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">pow</span><span class="o">&lt;</span><span class="mi">2</span><span class="o">&gt;</span><span class="p">(</span><span class="n">true_airspeed</span><span class="p">))[(</span><span class="n">m</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">s</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">square</span><span class="p">(</span><span class="n">km</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">h</span><span class="p">)]</span><span class="o">&gt;</span><span class="w"> </span><span class="n">quad</span><span class="p">;</span>
+</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w">  </span><span class="n">quantity</span><span class="o">&lt;</span><span class="p">(</span><span class="n">polar_sink_rate</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">true_airspeed</span><span class="p">)[(</span><span class="n">m</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">s</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="p">(</span><span class="n">km</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">h</span><span class="p">)]</span><span class="o">&gt;</span><span class="w"> </span><span class="n">lin</span><span class="p">;</span>
+</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="w">  </span><span class="n">quantity</span><span class="o">&lt;</span><span class="n">polar_sink_rate</span><span class="p">[</span><span class="n">m</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">s</span><span class="p">]</span><span class="o">&gt;</span><span class="w"> </span><span class="n">constant</span><span class="p">;</span>
+</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="w">  </span><span class="n">quantity</span><span class="o">&lt;</span><span class="n">kg</span><span class="o">&gt;</span><span class="w"> </span><span class="n">reference_mass</span><span class="p">;</span>
+</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="p">};</span>
+</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>
+</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="n">glide_polar</span><span class="w"> </span><span class="nf">fit_polar</span><span class="p">(</span><span class="n">polar_point</span><span class="w"> </span><span class="n">slow</span><span class="p">,</span><span class="w"> </span><span class="n">polar_point</span><span class="w"> </span><span class="n">middle</span><span class="p">,</span><span class="w"> </span><span class="n">polar_point</span><span class="w"> </span><span class="n">fast</span><span class="p">,</span><span class="w"> </span><span class="n">quantity</span><span class="o">&lt;</span><span class="n">kg</span><span class="o">&gt;</span><span class="w"> </span><span class="n">reference_mass</span><span class="p">)</span>
+</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="p">{</span>
+</span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">quantity</span><span class="w"> </span><span class="n">slope_low</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">middle</span><span class="p">.</span><span class="n">sink</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">slow</span><span class="p">.</span><span class="n">sink</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="p">(</span><span class="n">middle</span><span class="p">.</span><span class="n">airspeed</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">slow</span><span class="p">.</span><span class="n">airspeed</span><span class="p">);</span>
+</span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">quantity</span><span class="w"> </span><span class="n">slope_high</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">fast</span><span class="p">.</span><span class="n">sink</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">middle</span><span class="p">.</span><span class="n">sink</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="p">(</span><span class="n">fast</span><span class="p">.</span><span class="n">airspeed</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">middle</span><span class="p">.</span><span class="n">airspeed</span><span class="p">);</span>
+</span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">quantity</span><span class="w"> </span><span class="n">quad</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">slope_high</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">slope_low</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="p">(</span><span class="n">fast</span><span class="p">.</span><span class="n">airspeed</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">slow</span><span class="p">.</span><span class="n">airspeed</span><span class="p">);</span>
+</span><span id="__span-1-21"><a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">quantity</span><span class="w"> </span><span class="n">lin</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">slope_low</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">quad</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="n">slow</span><span class="p">.</span><span class="n">airspeed</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">middle</span><span class="p">.</span><span class="n">airspeed</span><span class="p">);</span>
+</span><span id="__span-1-22"><a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">quantity</span><span class="w"> </span><span class="n">constant</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">slow</span><span class="p">.</span><span class="n">sink</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="p">(</span><span class="n">quad</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">slow</span><span class="p">.</span><span class="n">airspeed</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">lin</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">slow</span><span class="p">.</span><span class="n">airspeed</span><span class="p">;</span>
+</span><span id="__span-1-23"><a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a><span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">{.</span><span class="n">quad</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">quad</span><span class="p">,</span><span class="w"> </span><span class="p">.</span><span class="n">lin</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">lin</span><span class="p">,</span><span class="w"> </span><span class="p">.</span><span class="n">constant</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">constant</span><span class="p">,</span><span class="w"> </span><span class="p">.</span><span class="n">reference_mass</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">reference_mass</span><span class="p">};</span>
+</span><span id="__span-1-24"><a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a><span class="p">}</span>
+</span></code></pre></div>
+<p><code>main</code> fits it to three points, published for 400 kg:</p>
+<div class="language-cpp highlight"><span class="filename">final_glide_uncertainty.cpp</span><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">glide_polar</span><span class="w"> </span><span class="n">polar</span><span class="w"> </span><span class="o">=</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">    </span><span class="n">fit_polar</span><span class="p">({.</span><span class="n">airspeed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">90.</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="n">km</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">h</span><span class="p">),</span><span class="w"> </span><span class="p">.</span><span class="n">sink</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.6</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="n">m</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">s</span><span class="p">)},</span><span class="w"> </span><span class="p">{.</span><span class="n">airspeed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">130.</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="n">km</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">h</span><span class="p">),</span><span class="w"> </span><span class="p">.</span><span class="n">sink</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">1.0</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="n">m</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">s</span><span class="p">)},</span>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">              </span><span class="p">{.</span><span class="n">airspeed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">170.</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="n">km</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">h</span><span class="p">),</span><span class="w"> </span><span class="p">.</span><span class="n">sink</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">1.9</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="n">m</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">s</span><span class="p">)},</span><span class="w"> </span><span class="mf">400.</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">kg</span><span class="p">);</span>
+</span></code></pre></div>
+<p>The polar can be written out term by term or in Horner form, and the two are the same
+function:</p>
+<div class="language-cpp highlight"><span class="filename">final_glide_uncertainty.cpp</span><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1">// The same polar written twice. The two are equal as functions, so a sound uncertainty model has</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="c1">// to give them the same uncertainty too.</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="k">template</span><span class="o">&lt;</span><span class="k">typename</span><span class="w"> </span><span class="nc">Rep</span><span class="o">&gt;</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">quantity</span><span class="o">&lt;</span><span class="n">polar_sink_rate</span><span class="p">[</span><span class="n">m</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">s</span><span class="p">],</span><span class="w"> </span><span class="n">Rep</span><span class="o">&gt;</span><span class="w"> </span><span class="n">sink_rate_expanded</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">glide_polar</span><span class="o">&amp;</span><span class="w"> </span><span class="n">polar</span><span class="p">,</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">                                                         </span><span class="k">const</span><span class="w"> </span><span class="n">quantity</span><span class="o">&lt;</span><span class="n">true_airspeed</span><span class="p">[</span><span class="n">km</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">h</span><span class="p">],</span><span class="w"> </span><span class="n">Rep</span><span class="o">&gt;&amp;</span><span class="w"> </span><span class="n">airspeed</span><span class="p">)</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="p">{</span>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">polar</span><span class="p">.</span><span class="n">quad</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">airspeed</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">airspeed</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">polar</span><span class="p">.</span><span class="n">lin</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">airspeed</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">polar</span><span class="p">.</span><span class="n">constant</span><span class="p">;</span>
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="p">}</span>
+</span><span id="__span-3-9"><a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>
+</span><span id="__span-3-10"><a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="k">template</span><span class="o">&lt;</span><span class="k">typename</span><span class="w"> </span><span class="nc">Rep</span><span class="o">&gt;</span>
+</span><span id="__span-3-11"><a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="n">quantity</span><span class="o">&lt;</span><span class="n">polar_sink_rate</span><span class="p">[</span><span class="n">m</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">s</span><span class="p">],</span><span class="w"> </span><span class="n">Rep</span><span class="o">&gt;</span><span class="w"> </span><span class="n">sink_rate_horner</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">glide_polar</span><span class="o">&amp;</span><span class="w"> </span><span class="n">polar</span><span class="p">,</span>
+</span><span id="__span-3-12"><a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="w">                                                       </span><span class="k">const</span><span class="w"> </span><span class="n">quantity</span><span class="o">&lt;</span><span class="n">true_airspeed</span><span class="p">[</span><span class="n">km</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">h</span><span class="p">],</span><span class="w"> </span><span class="n">Rep</span><span class="o">&gt;&amp;</span><span class="w"> </span><span class="n">airspeed</span><span class="p">)</span>
+</span><span id="__span-3-13"><a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="p">{</span>
+</span><span id="__span-3-14"><a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a><span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">(</span><span class="n">polar</span><span class="p">.</span><span class="n">quad</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">airspeed</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">polar</span><span class="p">.</span><span class="n">lin</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">airspeed</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">polar</span><span class="p">.</span><span class="n">constant</span><span class="p">;</span>
+</span><span id="__span-3-15"><a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a><span class="p">}</span>
+</span></code></pre></div>
+<p>The inputs are gathered in one structure, and the formula is written once, generic in the
+representation type. The sink rate times the time of the glide is a height. The sink rate
+the glider flies carries the kinds of its two factors, so it becomes a plain sink rate, and
+the product a height, only explicitly:</p>
+<div class="language-cpp highlight"><span class="filename">final_glide_uncertainty.cpp</span><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">template</span><span class="o">&lt;</span><span class="k">typename</span><span class="w"> </span><span class="nc">Rep</span><span class="o">&gt;</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="k">struct</span><span class="w"> </span><span class="nc">final_glide</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">  </span><span class="n">quantity</span><span class="o">&lt;</span><span class="n">m</span><span class="p">,</span><span class="w"> </span><span class="n">Rep</span><span class="o">&gt;</span><span class="w"> </span><span class="n">height</span><span class="p">;</span><span class="w">                            </span><span class="c1">// above the airfield</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">  </span><span class="n">quantity</span><span class="o">&lt;</span><span class="n">km</span><span class="p">,</span><span class="w"> </span><span class="n">Rep</span><span class="o">&gt;</span><span class="w"> </span><span class="n">distance</span><span class="p">;</span><span class="w">                         </span><span class="c1">// to the airfield</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">  </span><span class="n">quantity</span><span class="o">&lt;</span><span class="n">true_airspeed</span><span class="p">[</span><span class="n">km</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">h</span><span class="p">],</span><span class="w"> </span><span class="n">Rep</span><span class="o">&gt;</span><span class="w"> </span><span class="n">airspeed</span><span class="p">;</span><span class="w">      </span><span class="c1">// the speed flown</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">  </span><span class="n">quantity</span><span class="o">&lt;</span><span class="n">m</span><span class="p">,</span><span class="w"> </span><span class="n">Rep</span><span class="o">&gt;</span><span class="w"> </span><span class="n">drift</span><span class="p">;</span><span class="w">                             </span><span class="c1">// of the circles in the thermal, away from home</span>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">  </span><span class="n">quantity</span><span class="o">&lt;</span><span class="n">min</span><span class="p">,</span><span class="w"> </span><span class="n">Rep</span><span class="o">&gt;</span><span class="w"> </span><span class="n">climb_time</span><span class="p">;</span><span class="w">                      </span><span class="c1">// since entering the thermal</span>
+</span><span id="__span-4-8"><a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="w">  </span><span class="n">quantity</span><span class="o">&lt;</span><span class="n">km</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">h</span><span class="p">,</span><span class="w"> </span><span class="n">Rep</span><span class="o">&gt;</span><span class="w"> </span><span class="n">wind_change</span><span class="p">;</span><span class="w">                  </span><span class="c1">// between the thermal and the glide</span>
+</span><span id="__span-4-9"><a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="w">  </span><span class="n">quantity</span><span class="o">&lt;</span><span class="n">polar_sink_factor</span><span class="p">[</span><span class="n">one</span><span class="p">],</span><span class="w"> </span><span class="n">Rep</span><span class="o">&gt;</span><span class="w"> </span><span class="n">sink_factor</span><span class="p">;</span><span class="w">  </span><span class="c1">// how well the published polar matches this glider</span>
+</span><span id="__span-4-10"><a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="w">  </span><span class="n">quantity</span><span class="o">&lt;</span><span class="n">wing_cleanliness</span><span class="p">[</span><span class="n">percent</span><span class="p">],</span><span class="w"> </span><span class="n">Rep</span><span class="o">&gt;</span><span class="w"> </span><span class="n">bugs</span><span class="p">;</span><span class="w">      </span><span class="c1">// the setting of the flight computer</span>
+</span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="w">  </span><span class="n">quantity</span><span class="o">&lt;</span><span class="n">kg</span><span class="p">,</span><span class="w"> </span><span class="n">Rep</span><span class="o">&gt;</span><span class="w"> </span><span class="n">empty_mass</span><span class="p">;</span><span class="w">                       </span><span class="c1">// from the weighing report</span>
+</span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="w">  </span><span class="n">quantity</span><span class="o">&lt;</span><span class="n">kg</span><span class="p">,</span><span class="w"> </span><span class="n">Rep</span><span class="o">&gt;</span><span class="w"> </span><span class="n">crew_mass</span><span class="p">;</span><span class="w">                        </span><span class="c1">// the pilot with the parachute and everything else on board</span>
+</span><span id="__span-4-13"><a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="w">  </span><span class="n">quantity</span><span class="o">&lt;</span><span class="n">L</span><span class="p">,</span><span class="w"> </span><span class="n">Rep</span><span class="o">&gt;</span><span class="w"> </span><span class="n">water_ballast</span><span class="p">;</span><span class="w">                     </span><span class="c1">// in the wing tanks</span>
+</span><span id="__span-4-14"><a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a><span class="p">};</span>
+</span><span id="__span-4-15"><a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>
+</span><span id="__span-4-16"><a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a><span class="c1">// a liter of water ballast counted as 1 kg, as LK8000 does (the real density is about 0.998 kg/L)</span>
+</span><span id="__span-4-17"><a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a><span class="kr">inline</span><span class="w"> </span><span class="k">constexpr</span><span class="w"> </span><span class="n">quantity</span><span class="w"> </span><span class="n">water_density</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">1.</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">kg</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">L</span><span class="p">;</span>
+</span><span id="__span-4-18"><a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a>
+</span><span id="__span-4-19"><a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a><span class="k">template</span><span class="o">&lt;</span><span class="k">typename</span><span class="w"> </span><span class="nc">Rep</span><span class="p">,</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">invocable</span><span class="o">&lt;</span><span class="k">const</span><span class="w"> </span><span class="n">glide_polar</span><span class="o">&amp;</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">quantity</span><span class="o">&lt;</span><span class="n">true_airspeed</span><span class="p">[</span><span class="n">km</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">h</span><span class="p">],</span><span class="w"> </span><span class="n">Rep</span><span class="o">&gt;&amp;&gt;</span><span class="w"> </span><span class="n">PolarSink</span><span class="o">&gt;</span>
+</span><span id="__span-4-20"><a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a><span class="n">quantity</span><span class="o">&lt;</span><span class="n">m</span><span class="p">,</span><span class="w"> </span><span class="n">Rep</span><span class="o">&gt;</span><span class="w"> </span><span class="n">arrival_height</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">final_glide</span><span class="o">&lt;</span><span class="n">Rep</span><span class="o">&gt;&amp;</span><span class="w"> </span><span class="n">glide</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">glide_polar</span><span class="o">&amp;</span><span class="w"> </span><span class="n">polar</span><span class="p">,</span><span class="w"> </span><span class="n">PolarSink</span><span class="w"> </span><span class="n">polar_sink</span><span class="p">)</span>
+</span><span id="__span-4-21"><a id="__codelineno-4-21" name="__codelineno-4-21" href="#__codelineno-4-21"></a><span class="p">{</span>
+</span><span id="__span-4-22"><a id="__codelineno-4-22" name="__codelineno-4-22" href="#__codelineno-4-22"></a><span class="w">  </span><span class="c1">// The wind is the drift of the circles in the thermal, and it may change on the way home.</span>
+</span><span id="__span-4-23"><a id="__codelineno-4-23" name="__codelineno-4-23" href="#__codelineno-4-23"></a><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">quantity</span><span class="w"> </span><span class="n">headwind</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">glide</span><span class="p">.</span><span class="n">drift</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">glide</span><span class="p">.</span><span class="n">climb_time</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">glide</span><span class="p">.</span><span class="n">wind_change</span><span class="p">;</span>
+</span><span id="__span-4-24"><a id="__codelineno-4-24" name="__codelineno-4-24" href="#__codelineno-4-24"></a><span class="w">  </span><span class="c1">// At another mass every point of the polar moves along its line through the origin: the speed</span>
+</span><span id="__span-4-25"><a id="__codelineno-4-25" name="__codelineno-4-25" href="#__codelineno-4-25"></a><span class="w">  </span><span class="c1">// and the sink both scale with the square root of the mass ratio.</span>
+</span><span id="__span-4-26"><a id="__codelineno-4-26" name="__codelineno-4-26" href="#__codelineno-4-26"></a><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">quantity</span><span class="w"> </span><span class="n">mass</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">glide</span><span class="p">.</span><span class="n">empty_mass</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">glide</span><span class="p">.</span><span class="n">crew_mass</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">glide</span><span class="p">.</span><span class="n">water_ballast</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">water_density</span><span class="p">;</span>
+</span><span id="__span-4-27"><a id="__codelineno-4-27" name="__codelineno-4-27" href="#__codelineno-4-27"></a><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">quantity</span><span class="w"> </span><span class="n">scale</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sqrt</span><span class="p">(</span><span class="n">mass</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">polar</span><span class="p">.</span><span class="n">reference_mass</span><span class="p">);</span>
+</span><span id="__span-4-28"><a id="__codelineno-4-28" name="__codelineno-4-28" href="#__codelineno-4-28"></a><span class="w">  </span><span class="c1">// The type accepts only a polar sink rate times the sink factor over the bug setting.</span>
+</span><span id="__span-4-29"><a id="__codelineno-4-29" name="__codelineno-4-29" href="#__codelineno-4-29"></a><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">quantity</span><span class="o">&lt;</span><span class="n">effective_sink_rate</span><span class="p">[</span><span class="n">m</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">s</span><span class="p">],</span><span class="w"> </span><span class="n">Rep</span><span class="o">&gt;</span><span class="w"> </span><span class="n">sink</span><span class="w"> </span><span class="o">=</span>
+</span><span id="__span-4-30"><a id="__codelineno-4-30" name="__codelineno-4-30" href="#__codelineno-4-30"></a><span class="w">    </span><span class="n">glide</span><span class="p">.</span><span class="n">sink_factor</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">scale</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">polar_sink</span><span class="p">(</span><span class="n">polar</span><span class="p">,</span><span class="w"> </span><span class="n">glide</span><span class="p">.</span><span class="n">airspeed</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">scale</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">glide</span><span class="p">.</span><span class="n">bugs</span><span class="p">;</span>
+</span><span id="__span-4-31"><a id="__codelineno-4-31" name="__codelineno-4-31" href="#__codelineno-4-31"></a><span class="w">  </span><span class="c1">// over the ground the glider flies its airspeed less the headwind</span>
+</span><span id="__span-4-32"><a id="__codelineno-4-32" name="__codelineno-4-32" href="#__codelineno-4-32"></a><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">quantity</span><span class="w"> </span><span class="n">ground_speed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">isq</span><span class="o">::</span><span class="n">speed</span><span class="p">(</span><span class="n">glide</span><span class="p">.</span><span class="n">airspeed</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">headwind</span><span class="p">;</span>
+</span><span id="__span-4-33"><a id="__codelineno-4-33" name="__codelineno-4-33" href="#__codelineno-4-33"></a><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">quantity</span><span class="w"> </span><span class="n">time_to_goal</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">glide</span><span class="p">.</span><span class="n">distance</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">ground_speed</span><span class="p">;</span>
+</span><span id="__span-4-34"><a id="__codelineno-4-34" name="__codelineno-4-34" href="#__codelineno-4-34"></a><span class="w">  </span><span class="c1">// The effective sink rate carries the kinds of its two factors, so it becomes a plain sink rate</span>
+</span><span id="__span-4-35"><a id="__codelineno-4-35" name="__codelineno-4-35" href="#__codelineno-4-35"></a><span class="w">  </span><span class="c1">// only explicitly.</span>
+</span><span id="__span-4-36"><a id="__codelineno-4-36" name="__codelineno-4-36" href="#__codelineno-4-36"></a><span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">glide</span><span class="p">.</span><span class="n">height</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">sink_rate</span><span class="p">(</span><span class="n">sink</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">time_to_goal</span><span class="p">;</span>
+</span><span id="__span-4-37"><a id="__codelineno-4-37" name="__codelineno-4-37" href="#__codelineno-4-37"></a><span class="p">}</span>
+</span></code></pre></div>
+<h2 id="the-estimates">The estimates<a class="headerlink" href="#the-estimates" title="Permanent link">&para;</a></h2>
+<p>Each estimate from the table is a measurement created by
+<a href="../../how_to_guides/advanced_usage/working_with_measurement_uncertainty/#creating-measurements"><code>measure()</code></a>.
+The correlation model is a template parameter, so the same function produces the inputs for
+both models compared below. The water is a parameter as well, because how well it is known
+depends on the flight:</p>
+<div class="language-cpp highlight"><span class="filename">final_glide_uncertainty.cpp</span><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1">// The measured inputs, each with its standard uncertainty: the altimeter, the distance from the</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="c1">// GPS, the airspeed indicator, the drift and the duration of the climb from the GPS, the change</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="c1">// of the wind, the polar, the bug setting, the weighing report, and the scale the pilot stood on.</span>
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="c1">// The water ballast comes from the caller.</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="k">template</span><span class="o">&lt;</span><span class="k">typename</span><span class="w"> </span><span class="nc">Model</span><span class="o">&gt;</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="n">final_glide</span><span class="o">&lt;</span><span class="n">uncertain</span><span class="o">&lt;</span><span class="kt">double</span><span class="p">,</span><span class="w"> </span><span class="n">Model</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">measure_inputs</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">quantity</span><span class="o">&lt;</span><span class="n">L</span><span class="p">,</span><span class="w"> </span><span class="n">uncertain</span><span class="o">&lt;</span><span class="kt">double</span><span class="p">,</span><span class="w"> </span><span class="n">Model</span><span class="o">&gt;&gt;&amp;</span><span class="w"> </span><span class="n">water</span><span class="p">)</span>
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="p">{</span>
+</span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="p">{.</span><span class="n">height</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">measure</span><span class="o">&lt;</span><span class="n">Model</span><span class="o">&gt;</span><span class="p">(</span><span class="mf">1200.</span><span class="p">,</span><span class="w"> </span><span class="mf">15.</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">m</span><span class="p">,</span>
+</span><span id="__span-5-9"><a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="w">          </span><span class="p">.</span><span class="n">distance</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">measure</span><span class="o">&lt;</span><span class="n">Model</span><span class="o">&gt;</span><span class="p">(</span><span class="mf">30.</span><span class="p">,</span><span class="w"> </span><span class="mf">0.01</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">km</span><span class="p">,</span>
+</span><span id="__span-5-10"><a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="w">          </span><span class="p">.</span><span class="n">airspeed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">measure</span><span class="o">&lt;</span><span class="n">Model</span><span class="o">&gt;</span><span class="p">(</span><span class="mf">130.</span><span class="p">,</span><span class="w"> </span><span class="mf">2.</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="n">km</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">h</span><span class="p">),</span>
+</span><span id="__span-5-11"><a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="w">          </span><span class="p">.</span><span class="n">drift</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">measure</span><span class="o">&lt;</span><span class="n">Model</span><span class="o">&gt;</span><span class="p">(</span><span class="mf">1500.</span><span class="p">,</span><span class="w"> </span><span class="mf">20.</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">m</span><span class="p">,</span>
+</span><span id="__span-5-12"><a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="w">          </span><span class="p">.</span><span class="n">climb_time</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">measure</span><span class="o">&lt;</span><span class="n">Model</span><span class="o">&gt;</span><span class="p">(</span><span class="mf">6.</span><span class="p">,</span><span class="w"> </span><span class="mf">0.02</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">min</span><span class="p">,</span>
+</span><span id="__span-5-13"><a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a><span class="w">          </span><span class="p">.</span><span class="n">wind_change</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">measure</span><span class="o">&lt;</span><span class="n">Model</span><span class="o">&gt;</span><span class="p">(</span><span class="mf">0.</span><span class="p">,</span><span class="w"> </span><span class="mf">5.</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="n">km</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">h</span><span class="p">),</span>
+</span><span id="__span-5-14"><a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a><span class="w">          </span><span class="p">.</span><span class="n">sink_factor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">polar_sink_factor</span><span class="p">(</span><span class="n">measure</span><span class="o">&lt;</span><span class="n">Model</span><span class="o">&gt;</span><span class="p">(</span><span class="mf">1.00</span><span class="p">,</span><span class="w"> </span><span class="mf">0.05</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">one</span><span class="p">),</span>
+</span><span id="__span-5-15"><a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a><span class="w">          </span><span class="p">.</span><span class="n">bugs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">wing_cleanliness</span><span class="p">(</span><span class="n">measure</span><span class="o">&lt;</span><span class="n">Model</span><span class="o">&gt;</span><span class="p">(</span><span class="mf">90.</span><span class="p">,</span><span class="w"> </span><span class="mf">5.</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">percent</span><span class="p">),</span>
+</span><span id="__span-5-16"><a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a><span class="w">          </span><span class="p">.</span><span class="n">empty_mass</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">measure</span><span class="o">&lt;</span><span class="n">Model</span><span class="o">&gt;</span><span class="p">(</span><span class="mf">262.</span><span class="p">,</span><span class="w"> </span><span class="mf">1.</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">kg</span><span class="p">,</span>
+</span><span id="__span-5-17"><a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a><span class="w">          </span><span class="p">.</span><span class="n">crew_mass</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">measure</span><span class="o">&lt;</span><span class="n">Model</span><span class="o">&gt;</span><span class="p">(</span><span class="mf">98.</span><span class="p">,</span><span class="w"> </span><span class="mf">2.</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">kg</span><span class="p">,</span>
+</span><span id="__span-5-18"><a id="__codelineno-5-18" name="__codelineno-5-18" href="#__codelineno-5-18"></a><span class="w">          </span><span class="p">.</span><span class="n">water_ballast</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">water</span><span class="p">};</span>
+</span><span id="__span-5-19"><a id="__codelineno-5-19" name="__codelineno-5-19" href="#__codelineno-5-19"></a><span class="p">}</span>
+</span></code></pre></div>
+<p>The dump is three more measurements, and the water left is computed from them:</p>
+<div class="language-cpp highlight"><span class="filename">final_glide_uncertainty.cpp</span><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="c1">// The tanks were filled up to the filler cap, and the pilot dumped water for 58 s. How much</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="c1">// water the dump valves let out per minute is known only roughly.</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="k">template</span><span class="o">&lt;</span><span class="k">typename</span><span class="w"> </span><span class="nc">Model</span><span class="o">&gt;</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="k">struct</span><span class="w"> </span><span class="nc">water_dump</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="w">  </span><span class="n">quantity</span><span class="o">&lt;</span><span class="n">L</span><span class="p">,</span><span class="w"> </span><span class="n">uncertain</span><span class="o">&lt;</span><span class="kt">double</span><span class="p">,</span><span class="w"> </span><span class="n">Model</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">capacity</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">measure</span><span class="o">&lt;</span><span class="n">Model</span><span class="o">&gt;</span><span class="p">(</span><span class="mf">140.</span><span class="p">,</span><span class="w"> </span><span class="mf">1.</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">L</span><span class="p">;</span>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="w">  </span><span class="n">quantity</span><span class="o">&lt;</span><span class="n">L</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">min</span><span class="p">,</span><span class="w"> </span><span class="n">uncertain</span><span class="o">&lt;</span><span class="kt">double</span><span class="p">,</span><span class="w"> </span><span class="n">Model</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">rate</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">measure</span><span class="o">&lt;</span><span class="n">Model</span><span class="o">&gt;</span><span class="p">(</span><span class="mf">72.</span><span class="p">,</span><span class="w"> </span><span class="mf">15.</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="n">L</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">min</span><span class="p">);</span>
+</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="w">  </span><span class="n">quantity</span><span class="o">&lt;</span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="n">uncertain</span><span class="o">&lt;</span><span class="kt">double</span><span class="p">,</span><span class="w"> </span><span class="n">Model</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">duration</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">measure</span><span class="o">&lt;</span><span class="n">Model</span><span class="o">&gt;</span><span class="p">(</span><span class="mf">58.</span><span class="p">,</span><span class="w"> </span><span class="mf">2.</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">s</span><span class="p">;</span>
+</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>
+</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="w">  </span><span class="p">[[</span><span class="na">nodiscard</span><span class="p">]]</span><span class="w"> </span><span class="n">quantity</span><span class="o">&lt;</span><span class="n">L</span><span class="p">,</span><span class="w"> </span><span class="n">uncertain</span><span class="o">&lt;</span><span class="kt">double</span><span class="p">,</span><span class="w"> </span><span class="n">Model</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">water_left</span><span class="p">()</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">capacity</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">rate</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">duration</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="p">};</span>
+</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>
+</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a><span class="c1">// thirteen measurements, so a tracked value needs room for thirteen sources</span>
+</span><span id="__span-6-13"><a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a><span class="k">using</span><span class="w"> </span><span class="n">glide_model</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tracked</span><span class="o">&lt;</span><span class="mi">13</span><span class="o">&gt;</span><span class="p">;</span>
+</span></code></pre></div>
+<p>There are thirteen measurements, and the arrival height depends on all of them, so a
+tracked value needs room for thirteen sources. With <code>tracked&lt;12&gt;</code> the calculation would
+violate a contract, and with contracts disabled it would fold the smallest components into
+one (see
+<a href="../../how_to_guides/advanced_usage/working_with_measurement_uncertainty/#choosing-the-model-and-the-capacity">Choosing the model and the capacity</a>).</p>
+<h2 id="two-ways-to-propagate-the-uncertainty">Two ways to propagate the uncertainty<a class="headerlink" href="#two-ways-to-propagate-the-uncertainty" title="Permanent link">&para;</a></h2>
+<p>With the default <code>independent</code> model, every operand of every operation is taken as a
+separate measurement. The airspeed appears in the formula three or four times. Two or
+three of these are in the polar, depending on how the polar is written. The mass appears
+twice, through <span class="arithmatex">\(r\)</span>. Each appearance counts as a new, independent measurement:</p>
+<div class="language-cpp highlight"><span class="filename">final_glide_uncertainty.cpp</span><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="w">  </span><span class="c1">// Every input is taken as a separate measurement each time it is used: the airspeed enters the formula three or four</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">  </span><span class="c1">// times, two or three of them in the polar, and each occurrence is counted as a new measurement.</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">  </span><span class="p">{</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">water_dump</span><span class="o">&lt;</span><span class="n">independent</span><span class="o">&gt;</span><span class="w"> </span><span class="n">dump</span><span class="p">;</span>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">glide</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">measure_inputs</span><span class="o">&lt;</span><span class="n">independent</span><span class="o">&gt;</span><span class="p">(</span><span class="n">dump</span><span class="p">.</span><span class="n">water_left</span><span class="p">());</span>
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"independent model</span><span class="se">\n</span><span class="s">"</span><span class="p">;</span>
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">MP_UNITS_STD_FMT</span><span class="o">::</span><span class="n">format</span><span class="p">(</span><span class="s">"  polar a·V·V + b·V + c  : {::N[.1f]}</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span>
+</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="w">                                          </span><span class="n">arrival_height</span><span class="p">(</span><span class="n">glide</span><span class="p">,</span><span class="w"> </span><span class="n">polar</span><span class="p">,</span><span class="w"> </span><span class="n">sink_rate_expanded</span><span class="o">&lt;</span><span class="n">uncertain</span><span class="o">&lt;</span><span class="kt">double</span><span class="o">&gt;&gt;</span><span class="p">));</span>
+</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">MP_UNITS_STD_FMT</span><span class="o">::</span><span class="n">format</span><span class="p">(</span><span class="s">"  polar (a·V + b)·V + c  : {::N[.1f]}</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span>
+</span><span id="__span-7-10"><a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a><span class="w">                                          </span><span class="n">arrival_height</span><span class="p">(</span><span class="n">glide</span><span class="p">,</span><span class="w"> </span><span class="n">polar</span><span class="p">,</span><span class="w"> </span><span class="n">sink_rate_horner</span><span class="o">&lt;</span><span class="n">uncertain</span><span class="o">&lt;</span><span class="kt">double</span><span class="o">&gt;&gt;</span><span class="p">));</span>
+</span><span id="__span-7-11"><a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a><span class="w">  </span><span class="p">}</span>
+</span></code></pre></div>
+<p>With <code>tracked</code>, each value records which measurements it depends on, so the airspeed and the
+mass are counted once however often they appear:</p>
+<div class="language-cpp highlight"><span class="filename">final_glide_uncertainty.cpp</span><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="w">  </span><span class="c1">// Every value records which measurements it depends on, so each one is counted once.</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">  </span><span class="k">using</span><span class="w"> </span><span class="n">measured</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">uncertain</span><span class="o">&lt;</span><span class="kt">double</span><span class="p">,</span><span class="w"> </span><span class="n">glide_model</span><span class="o">&gt;</span><span class="p">;</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">water_dump</span><span class="o">&lt;</span><span class="n">glide_model</span><span class="o">&gt;</span><span class="w"> </span><span class="n">dump</span><span class="p">;</span>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">glide</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">measure_inputs</span><span class="o">&lt;</span><span class="n">glide_model</span><span class="o">&gt;</span><span class="p">(</span><span class="n">dump</span><span class="p">.</span><span class="n">water_left</span><span class="p">());</span>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">quantity</span><span class="w"> </span><span class="n">arrival</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">arrival_height</span><span class="p">(</span><span class="n">glide</span><span class="p">,</span><span class="w"> </span><span class="n">polar</span><span class="p">,</span><span class="w"> </span><span class="n">sink_rate_expanded</span><span class="o">&lt;</span><span class="n">measured</span><span class="o">&gt;</span><span class="p">);</span>
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="w">  </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"tracked model</span><span class="se">\n</span><span class="s">"</span><span class="p">;</span>
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="w">  </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">MP_UNITS_STD_FMT</span><span class="o">::</span><span class="n">format</span><span class="p">(</span><span class="s">"  polar a·V·V + b·V + c  : {::N[.1f]}</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">arrival</span><span class="p">);</span>
+</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="w">  </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">MP_UNITS_STD_FMT</span><span class="o">::</span><span class="n">format</span><span class="p">(</span><span class="s">"  polar (a·V + b)·V + c  : {::N[.1f]}</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span>
+</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a><span class="w">                                        </span><span class="n">arrival_height</span><span class="p">(</span><span class="n">glide</span><span class="p">,</span><span class="w"> </span><span class="n">polar</span><span class="p">,</span><span class="w"> </span><span class="n">sink_rate_horner</span><span class="o">&lt;</span><span class="n">measured</span><span class="o">&gt;</span><span class="p">));</span>
+</span></code></pre></div>
+<p>The output:</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>independent model
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>  polar a·V·V + b·V + c  : 196.1 ± 147.7 m
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>  polar (a·V + b)·V + c  : 196.1 ± 111.3 m
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>tracked model
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>  polar a·V·V + b·V + c  : 196.1 ± 90.8 m
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>  polar (a·V + b)·V + c  : 196.1 ± 90.8 m
+</span></code></pre></div>
+<p>The independent model gives a different answer for each way of writing the same function,
+and both overstate the uncertainty, the first by more than half. The tracked model gives
+the same answer for both. A Monte Carlo simulation of the same inputs agrees with it to
+within 2 %, and its mean arrival is a few meters lower. Both differences come from the
+curvature of the formula, which a first-order propagation does not see.</p>
+<h2 id="is-1200-m-enough">Is 1200 m enough?<a class="headerlink" href="#is-1200-m-enough" title="Permanent link">&para;</a></h2>
+<p>If the arrival height is normally distributed, its standard uncertainty gives the
+probability of arriving with less than 150 m to spare:</p>
+<div class="language-cpp highlight"><span class="filename">final_glide_uncertainty.cpp</span><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="w">  </span><span class="c1">// With a normal distribution of the result, the chance of arriving lower than a safety margin</span>
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">quantity</span><span class="w"> </span><span class="n">sigma</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">standard_uncertainty</span><span class="p">(</span><span class="n">arrival</span><span class="p">);</span>
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">quantity</span><span class="w"> </span><span class="n">margin</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">150.</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">m</span><span class="p">;</span>
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">quantity</span><span class="w"> </span><span class="n">expected</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">central_value</span><span class="p">(</span><span class="n">arrival</span><span class="p">);</span>
+</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">quantity</span><span class="w"> </span><span class="n">z_score</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">expected</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">margin</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">sigma</span><span class="p">;</span>
+</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="w">  </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">MP_UNITS_STD_FMT</span><span class="o">::</span><span class="n">format</span><span class="p">(</span><span class="s">"</span><span class="se">\n</span><span class="s">P(arrival &lt; {}) = {:.0f} %</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">margin</span><span class="p">,</span>
+</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="w">                                        </span><span class="mf">100.</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">0.5</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">erfc</span><span class="p">(</span><span class="n">z_score</span><span class="p">.</span><span class="n">numerical_value_in</span><span class="p">(</span><span class="n">one</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">std</span><span class="o">::</span><span class="n">sqrt</span><span class="p">(</span><span class="mf">2.</span><span class="p">)));</span>
+</span></code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>P(arrival &lt; 150 m) = 31 %
+</span></code></pre></div>
+<p>The expected arrival, 196.1 m, is 46 m above the margin, and its standard uncertainty is
+90.8 m. The pilot misses the margin about once in three glides like this one. To miss it
+only once in twenty, the expected arrival has to be 1.645 standard uncertainties above the
+margin, at 150 m + 1.645 · 90.8 m = 299 m. That is 103 m higher than predicted, so the pilot
+has to climb at least another 103 m. The thermal drifts away from home during that climb,
+so the extra climb has to cover the height lost on the extra distance too.</p>
+<h2 id="where-the-uncertainty-comes-from">Where the uncertainty comes from<a class="headerlink" href="#where-the-uncertainty-comes-from" title="Permanent link">&para;</a></h2>
+<p>A tracked value keeps one component per input,
+<span class="arithmatex">\(\partial h_\text{arrival}/\partial x_i \cdot u(x_i)\)</span>, and <code>uncertainty_component</code> returns
+the one that comes from a given measurement, in the unit of the result:</p>
+<div class="language-cpp highlight"><span class="filename">final_glide_uncertainty.cpp</span><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="w">  </span><span class="c1">// The uncertainty budget: what each measurement contributes, and its share of the variance</span>
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="w">  </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"</span><span class="se">\n</span><span class="s">uncertainty budget of the arrival height</span><span class="se">\n</span><span class="s">"</span><span class="p">;</span>
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">show</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="n">std</span><span class="o">::</span><span class="n">string_view</span><span class="w"> </span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="o">&amp;</span><span class="w"> </span><span class="n">input</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">quantity</span><span class="w"> </span><span class="n">part</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">uncertainty_component</span><span class="p">(</span><span class="n">arrival</span><span class="p">,</span><span class="w"> </span><span class="n">input</span><span class="p">);</span>
+</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a><span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">MP_UNITS_STD_FMT</span><span class="o">::</span><span class="n">format</span><span class="p">(</span><span class="s">"  {:&lt;12} {::N[7.1f]}  {::N[5.1f]}</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="n">part</span><span class="p">,</span>
+</span><span id="__span-12-6"><a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a><span class="w">                                          </span><span class="p">(</span><span class="n">pow</span><span class="o">&lt;</span><span class="mi">2</span><span class="o">&gt;</span><span class="p">(</span><span class="n">part</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">pow</span><span class="o">&lt;</span><span class="mi">2</span><span class="o">&gt;</span><span class="p">(</span><span class="n">sigma</span><span class="p">)).</span><span class="n">in</span><span class="p">(</span><span class="n">percent</span><span class="p">));</span>
+</span><span id="__span-12-7"><a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a><span class="w">  </span><span class="p">};</span>
+</span><span id="__span-12-8"><a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a><span class="w">  </span><span class="n">show</span><span class="p">(</span><span class="s">"height"</span><span class="p">,</span><span class="w"> </span><span class="n">glide</span><span class="p">.</span><span class="n">height</span><span class="p">);</span>
+</span><span id="__span-12-9"><a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a><span class="w">  </span><span class="n">show</span><span class="p">(</span><span class="s">"distance"</span><span class="p">,</span><span class="w"> </span><span class="n">glide</span><span class="p">.</span><span class="n">distance</span><span class="p">);</span>
+</span><span id="__span-12-10"><a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a><span class="w">  </span><span class="n">show</span><span class="p">(</span><span class="s">"airspeed"</span><span class="p">,</span><span class="w"> </span><span class="n">glide</span><span class="p">.</span><span class="n">airspeed</span><span class="p">);</span>
+</span><span id="__span-12-11"><a id="__codelineno-12-11" name="__codelineno-12-11" href="#__codelineno-12-11"></a><span class="w">  </span><span class="n">show</span><span class="p">(</span><span class="s">"drift"</span><span class="p">,</span><span class="w"> </span><span class="n">glide</span><span class="p">.</span><span class="n">drift</span><span class="p">);</span>
+</span><span id="__span-12-12"><a id="__codelineno-12-12" name="__codelineno-12-12" href="#__codelineno-12-12"></a><span class="w">  </span><span class="n">show</span><span class="p">(</span><span class="s">"climb time"</span><span class="p">,</span><span class="w"> </span><span class="n">glide</span><span class="p">.</span><span class="n">climb_time</span><span class="p">);</span>
+</span><span id="__span-12-13"><a id="__codelineno-12-13" name="__codelineno-12-13" href="#__codelineno-12-13"></a><span class="w">  </span><span class="n">show</span><span class="p">(</span><span class="s">"wind change"</span><span class="p">,</span><span class="w"> </span><span class="n">glide</span><span class="p">.</span><span class="n">wind_change</span><span class="p">);</span>
+</span><span id="__span-12-14"><a id="__codelineno-12-14" name="__codelineno-12-14" href="#__codelineno-12-14"></a><span class="w">  </span><span class="n">show</span><span class="p">(</span><span class="s">"polar"</span><span class="p">,</span><span class="w"> </span><span class="n">glide</span><span class="p">.</span><span class="n">sink_factor</span><span class="p">);</span>
+</span><span id="__span-12-15"><a id="__codelineno-12-15" name="__codelineno-12-15" href="#__codelineno-12-15"></a><span class="w">  </span><span class="n">show</span><span class="p">(</span><span class="s">"bugs"</span><span class="p">,</span><span class="w"> </span><span class="n">glide</span><span class="p">.</span><span class="n">bugs</span><span class="p">);</span>
+</span><span id="__span-12-16"><a id="__codelineno-12-16" name="__codelineno-12-16" href="#__codelineno-12-16"></a><span class="w">  </span><span class="n">show</span><span class="p">(</span><span class="s">"glider"</span><span class="p">,</span><span class="w"> </span><span class="n">glide</span><span class="p">.</span><span class="n">empty_mass</span><span class="p">);</span>
+</span><span id="__span-12-17"><a id="__codelineno-12-17" name="__codelineno-12-17" href="#__codelineno-12-17"></a><span class="w">  </span><span class="n">show</span><span class="p">(</span><span class="s">"crew"</span><span class="p">,</span><span class="w"> </span><span class="n">glide</span><span class="p">.</span><span class="n">crew_mass</span><span class="p">);</span>
+</span><span id="__span-12-18"><a id="__codelineno-12-18" name="__codelineno-12-18" href="#__codelineno-12-18"></a><span class="w">  </span><span class="n">show</span><span class="p">(</span><span class="s">"tanks"</span><span class="p">,</span><span class="w"> </span><span class="n">dump</span><span class="p">.</span><span class="n">capacity</span><span class="p">);</span>
+</span><span id="__span-12-19"><a id="__codelineno-12-19" name="__codelineno-12-19" href="#__codelineno-12-19"></a><span class="w">  </span><span class="n">show</span><span class="p">(</span><span class="s">"dump rate"</span><span class="p">,</span><span class="w"> </span><span class="n">dump</span><span class="p">.</span><span class="n">rate</span><span class="p">);</span>
+</span><span id="__span-12-20"><a id="__codelineno-12-20" name="__codelineno-12-20" href="#__codelineno-12-20"></a><span class="w">  </span><span class="n">show</span><span class="p">(</span><span class="s">"dump time"</span><span class="p">,</span><span class="w"> </span><span class="n">dump</span><span class="p">.</span><span class="n">duration</span><span class="p">);</span>
+</span></code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>uncertainty budget of the arrival height
+</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>  height          15.0 m    2.7 %
+</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>  distance        -0.3 m    0.0 %
+</span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>  airspeed       -13.4 m    2.2 %
+</span><span id="__span-13-5"><a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>  drift           -1.7 m    0.0 %
+</span><span id="__span-13-6"><a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>  climb time       0.4 m    0.0 %
+</span><span id="__span-13-7"><a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a>  wind change    -43.6 m   23.1 %
+</span><span id="__span-13-8"><a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a>  polar          -50.2 m   30.6 %
+</span><span id="__span-13-9"><a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a>  bugs            55.8 m   37.7 %
+</span><span id="__span-13-10"><a id="__codelineno-13-10" name="__codelineno-13-10" href="#__codelineno-13-10"></a>  glider           1.2 m    0.0 %
+</span><span id="__span-13-11"><a id="__codelineno-13-11" name="__codelineno-13-11" href="#__codelineno-13-11"></a>  crew             2.3 m    0.1 %
+</span><span id="__span-13-12"><a id="__codelineno-13-12" name="__codelineno-13-12" href="#__codelineno-13-12"></a>  tanks            1.2 m    0.0 %
+</span><span id="__span-13-13"><a id="__codelineno-13-13" name="__codelineno-13-13" href="#__codelineno-13-13"></a>  dump rate      -16.9 m    3.5 %
+</span><span id="__span-13-14"><a id="__codelineno-13-14" name="__codelineno-13-14" href="#__codelineno-13-14"></a>  dump time       -2.8 m    0.1 %
+</span></code></pre></div>
+<p>A component is how much the arrival height changes when that input is one standard
+uncertainty higher than estimated. A positive component raises the arrival: more height,
+a cleaner wing (a higher bug setting), or a heavier glider, which sinks less at this speed.
+A negative one lowers it: more headwind, more sink than the polar says, or a faster dump,
+which leaves less water. The percentage is the square of the component divided by the
+variance of the arrival height, so the percentages add up to 100 %.</p>
+<p>The altimeter, the GPS, and the weighing of the glider and the pilot hardly matter. The
+drift and the time of the climb are measured well too, with components of 1.7 m and 0.4 m.
+What matters is whether the wind on the way home is the same. More than nine
+tenths of the variance come from the change of the wind, the polar, and the insects. The
+change of the wind, an assumed input, contributes more than all the instrument readings
+together.</p>
+<h2 id="what-the-water-estimate-costs">What the water estimate costs<a class="headerlink" href="#what-the-water-estimate-costs" title="Permanent link">&para;</a></h2>
+<p>The water is the least certain of the masses, 70.4 ± 14.7 L. Its uncertainty comes almost
+entirely from the dump rate. In the budget, the dump rate contributes 16.9 m, the dump
+time 2.8 m, and the tanks 1.2 m. The same glide with the water known exactly shows what a
+perfect estimate would buy:</p>
+<div class="language-cpp highlight"><span class="filename">final_glide_uncertainty.cpp</span><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="w">  </span><span class="c1">// How much the rough estimate of the water costs: the same glide with the water known exactly</span>
+</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">quantity</span><span class="w"> </span><span class="n">water</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">dump</span><span class="p">.</span><span class="n">water_left</span><span class="p">();</span>
+</span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">quantity</span><span class="w"> </span><span class="n">exact_water</span><span class="w"> </span><span class="o">=</span>
+</span><span id="__span-14-4"><a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a><span class="w">    </span><span class="n">arrival_height</span><span class="p">(</span><span class="n">measure_inputs</span><span class="o">&lt;</span><span class="n">glide_model</span><span class="o">&gt;</span><span class="p">(</span><span class="n">central_value</span><span class="p">(</span><span class="n">water</span><span class="p">)),</span><span class="w"> </span><span class="n">polar</span><span class="p">,</span><span class="w"> </span><span class="n">sink_rate_horner</span><span class="o">&lt;</span><span class="n">measured</span><span class="o">&gt;</span><span class="p">);</span>
+</span><span id="__span-14-5"><a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a><span class="w">  </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"</span><span class="se">\n</span><span class="s">what the water estimate costs</span><span class="se">\n</span><span class="s">"</span><span class="p">;</span>
+</span><span id="__span-14-6"><a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">row</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[](</span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="o">&amp;</span><span class="w"> </span><span class="n">label</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="o">&amp;</span><span class="w"> </span><span class="n">result</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-14-7"><a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a><span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">MP_UNITS_STD_FMT</span><span class="o">::</span><span class="n">format</span><span class="p">(</span><span class="s">"  {:&lt;16} : {::N[.1f]}</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">label</span><span class="p">,</span><span class="w"> </span><span class="n">result</span><span class="p">);</span>
+</span><span id="__span-14-8"><a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a><span class="w">  </span><span class="p">};</span>
+</span><span id="__span-14-9"><a id="__codelineno-14-9" name="__codelineno-14-9" href="#__codelineno-14-9"></a><span class="w">  </span><span class="n">row</span><span class="p">(</span><span class="n">MP_UNITS_STD_FMT</span><span class="o">::</span><span class="n">format</span><span class="p">(</span><span class="s">"{::N[.1f]}"</span><span class="p">,</span><span class="w"> </span><span class="n">water</span><span class="p">),</span><span class="w"> </span><span class="n">arrival</span><span class="p">);</span>
+</span><span id="__span-14-10"><a id="__codelineno-14-10" name="__codelineno-14-10" href="#__codelineno-14-10"></a><span class="w">  </span><span class="n">row</span><span class="p">(</span><span class="n">MP_UNITS_STD_FMT</span><span class="o">::</span><span class="n">format</span><span class="p">(</span><span class="s">"exactly {::N[.1f]}"</span><span class="p">,</span><span class="w"> </span><span class="n">central_value</span><span class="p">(</span><span class="n">water</span><span class="p">)),</span><span class="w"> </span><span class="n">exact_water</span><span class="p">);</span>
+</span></code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>what the water estimate costs
+</span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>  70.4 ± 14.7 L    : 196.1 ± 90.8 m
+</span><span id="__span-15-3"><a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>  exactly 70.4 L   : 196.1 ± 89.2 m
+</span></code></pre></div>
+<p>Knowing the water exactly would reduce the uncertainty from 90.8 m to 89.2 m, by 1.6 m.
+The dump rate contributes 16.9 m, against 43.6 m from the change of the wind.</p>
+<h2 id="dry-and-full-tanks">Dry and full tanks<a class="headerlink" href="#dry-and-full-tanks" title="Permanent link">&para;</a></h2>
+<p>Two states of the tanks are known well. When nothing more drips out of the dump valves, the
+tanks are empty, and when the water reaches the filler cap, they are full. The same glide
+flown dry, half full, and full:</p>
+<div class="language-cpp highlight"><span class="filename">final_glide_uncertainty.cpp</span><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="w">  </span><span class="c1">// Dry tanks and full tanks are both known well: nothing more drips out, or the water reaches the</span>
+</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a><span class="w">  </span><span class="c1">// filler cap.</span>
+</span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a><span class="w">  </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="s">"</span><span class="se">\n</span><span class="s">water ballast</span><span class="se">\n</span><span class="s">"</span><span class="p">;</span>
+</span><span id="__span-16-4"><a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="k">auto</span><span class="w"> </span><span class="n">show_ballast</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="o">&amp;</span><span class="p">](</span><span class="n">std</span><span class="o">::</span><span class="n">string_view</span><span class="w"> </span><span class="n">label</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">quantity</span><span class="o">&lt;</span><span class="n">L</span><span class="p">,</span><span class="w"> </span><span class="n">measured</span><span class="o">&gt;&amp;</span><span class="w"> </span><span class="n">ballast</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span id="__span-16-5"><a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a><span class="w">    </span><span class="n">std</span><span class="o">::</span><span class="n">cout</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="n">MP_UNITS_STD_FMT</span><span class="o">::</span><span class="n">format</span><span class="p">(</span>
+</span><span id="__span-16-6"><a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a><span class="w">      </span><span class="s">"  {:&lt;4} {:&gt;16} : {::N[.1f]}</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">label</span><span class="p">,</span><span class="w"> </span><span class="n">MP_UNITS_STD_FMT</span><span class="o">::</span><span class="n">format</span><span class="p">(</span><span class="s">"{::N[.1f]}"</span><span class="p">,</span><span class="w"> </span><span class="n">ballast</span><span class="p">),</span>
+</span><span id="__span-16-7"><a id="__codelineno-16-7" name="__codelineno-16-7" href="#__codelineno-16-7"></a><span class="w">      </span><span class="n">arrival_height</span><span class="p">(</span><span class="n">measure_inputs</span><span class="o">&lt;</span><span class="n">glide_model</span><span class="o">&gt;</span><span class="p">(</span><span class="n">ballast</span><span class="p">),</span><span class="w"> </span><span class="n">polar</span><span class="p">,</span><span class="w"> </span><span class="n">sink_rate_horner</span><span class="o">&lt;</span><span class="n">measured</span><span class="o">&gt;</span><span class="p">));</span>
+</span><span id="__span-16-8"><a id="__codelineno-16-8" name="__codelineno-16-8" href="#__codelineno-16-8"></a><span class="w">  </span><span class="p">};</span>
+</span><span id="__span-16-9"><a id="__codelineno-16-9" name="__codelineno-16-9" href="#__codelineno-16-9"></a><span class="w">  </span><span class="n">show_ballast</span><span class="p">(</span><span class="s">"dry"</span><span class="p">,</span><span class="w"> </span><span class="n">measure</span><span class="o">&lt;</span><span class="n">glide_model</span><span class="o">&gt;</span><span class="p">(</span><span class="mf">0.</span><span class="p">,</span><span class="w"> </span><span class="mf">0.5</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">L</span><span class="p">);</span>
+</span><span id="__span-16-10"><a id="__codelineno-16-10" name="__codelineno-16-10" href="#__codelineno-16-10"></a><span class="w">  </span><span class="n">show_ballast</span><span class="p">(</span><span class="s">"half"</span><span class="p">,</span><span class="w"> </span><span class="n">water</span><span class="p">);</span>
+</span><span id="__span-16-11"><a id="__codelineno-16-11" name="__codelineno-16-11" href="#__codelineno-16-11"></a><span class="w">  </span><span class="n">show_ballast</span><span class="p">(</span><span class="s">"full"</span><span class="p">,</span><span class="w"> </span><span class="n">dump</span><span class="p">.</span><span class="n">capacity</span><span class="p">);</span>
+</span></code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>water ballast
+</span><span id="__span-17-2"><a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a>  dry       0.0 ± 0.5 L : 89.3 ± 99.2 m
+</span><span id="__span-17-3"><a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a>  half    70.4 ± 14.7 L : 196.1 ± 90.8 m
+</span><span id="__span-17-4"><a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a>  full    140.0 ± 1.0 L : 259.2 ± 83.2 m
+</span></code></pre></div>
+<p>The full tanks are the same measurement as the full tanks in the dump calculation, so the
+glide with full tanks needs no dump rate and no dump time. At 130 km/h the full glider
+arrives 170 m higher than the dry one. Its uncertainty is smaller too, because the heavier
+glider sinks less at this speed. The uncertain factors <span class="arithmatex">\(s\)</span> and <span class="arithmatex">\(\beta\)</span> scale a smaller
+height loss. The comparison keeps the airspeed at 130 km/h, while a pilot would fly a
+heavier glider faster.</p>
+<h2 id="how-a-flight-computer-does-it">How a flight computer does it<a class="headerlink" href="#how-a-flight-computer-does-it" title="Permanent link">&para;</a></h2>
+<p>The model follows what LK8000 computes, in a simpler form:</p>
+<ul>
+<li>LK8000 scales the polar with the mass in the same way, and divides the sink by the bug
+  setting.</li>
+<li>LK8000 doesn't assume a fixed speed. It computes the glide at the MacCready speed for the
+  wind, faster into a headwind than in still air.</li>
+<li>LK8000 splits the wind into a headwind and a crosswind component, and adds the height the
+  glider can gain by slowing down. The example has neither.</li>
+<li>LK8000 computes the wind from the ground speed while circling, not from the drift.</li>
+<li>LK8000's default safety margin is 300 m, and the example uses 150 m, a margin the pilot
+  chose.</li>
+</ul>
+<p>Each other difference is one more input or a different formula, and <code>tracked</code> propagates
+its uncertainty the same way.</p>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../glide_computer/" class="md-footer__link md-footer__link--prev" aria-label="Previous: glide_computer">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                glide_computer
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../kalman_filter/" class="md-footer__link md-footer__link--next" aria-label="Next: kalman_filter">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                kalman_filter
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2018-2023 Mateusz Pusz
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["content.action.edit", "content.action.view", "content.code.annotate", "content.code.copy", "navigation.indexes", "navigation.prune", "navigation.tabs", "navigation.footer", "navigation.top", "search.highlight", "search.share", "search.suggest", "toc.follow", "toc.integrate"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../../javascripts/ce_embed.js"></script>
+      
+        <script src="../../javascripts/mathjax.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+      
+    
+  </body>
+</html>
