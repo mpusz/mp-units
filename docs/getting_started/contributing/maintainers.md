@@ -78,3 +78,11 @@ first issue.** Several here turn on a design call only the maintainer can make (
 scaled-unit output format) or on a committee one (#557, #541). Make the decision first and
 the issue becomes fine; label it before, and the newcomer walks into an argument. Use
 `gated` for those.
+
+Write the issue for the AI assistant that will most likely do the work. It follows the
+issue literally, and a step left implicit is the step it skips. End the issue with
+acceptance criteria whose results go into the pull request: the build with
+`user.mp-units.build:all=True`, the tests, and a commit made through the pre-commit hooks.
+Name every generated file that has to be regenerated and committed, and say which checks CI
+doesn't run. Quote the values from the source rather than paraphrase them, and warn where
+the source rounds.
