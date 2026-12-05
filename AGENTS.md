@@ -28,8 +28,10 @@ does not drop because a model wrote the code; follow the
 - **Keep the diff minimal.** No unrequested reformatting, renaming, or rewrites. Keep a
   restructuring and a behavior change in separate commits, so that each can be reviewed
   on its own.
-- **Act on GitHub only when asked.** Pushing, opening a pull request, and posting a
-  comment are the human's decisions. Agreeing to a plan is not agreeing to publish it.
+- **Act on GitHub only when asked.** Pushing, opening a pull request or an issue, and
+  posting a comment are the human's decisions. Agreeing to a plan is not agreeing to
+  publish it. A request to do something is not a request to file an issue for it: do the
+  work, and when the work closes an issue, put `Resolves #N` in the commit.
 
 ## Design: ground it, propose it, keep it small
 

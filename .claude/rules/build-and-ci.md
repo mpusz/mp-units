@@ -36,3 +36,7 @@ paths:
 - **Use the tool's extension points before a custom script.** Read the tool's
   documentation pages first; a custom script around MrDocs was once written while its
   own generator options did the job.
+- **Run pre-commit and commit only in a checkout no other session is editing.** pre-commit
+  stashes the unstaged changes and restores them when its hooks finish, which with
+  `doc-snippets` can take ten minutes, and the restore overwrites every edit made in the
+  meantime. Use a worktree when the checkout is shared.
