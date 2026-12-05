@@ -517,6 +517,38 @@ static_assert([] {
   return (reading - copy).standard_uncertainty() == 0.;
 }());
 
+// a compound assignment is the binary operation assigned back, so the value keeps its sources
+static_assert([] {
+  const auto reading = measure(10., 1., source_id{1});
+  auto sum = reading;
+  sum += reading;
+  auto difference = reading;
+  difference -= reading;
+  auto product = reading;
+  product *= reading;
+  auto quotient = reading;
+  quotient /= reading;
+  auto scaled = reading;
+  scaled *= 3.;
+  scaled /= 2.;
+  return sum.standard_uncertainty() == 2. && difference.standard_uncertainty() == 0. &&
+         product.standard_uncertainty() == 20. && quotient.standard_uncertainty() == 0. &&
+         scaled.central_value() == 15. && scaled.standard_uncertainty() == 1.5;
+}());
+
+// a quantity with an uncertain representation has compound assignment too, and a bounds policy
+// that wraps a point into its range relies on it
+inline constexpr struct uncertain_wrap_origin final :
+    absolute_point_origin<isq::angular_measure, wrap_to_range{-180. * si::degree, 180. * si::degree}> {
+} uncertain_wrap_origin;
+
+static_assert([] {
+  const quantity_point direction = uncertain_wrap_origin + measure(270., 5., source_id{2}) * si::degree;
+  const quantity offset = direction.delta_from(uncertain_wrap_origin);
+  return offset.numerical_value_in(si::degree).central_value() == -90. &&
+         offset.numerical_value_in(si::degree).standard_uncertainty() == 5.;
+}());
+
 // an exact value carries no source
 static_assert([] {
   const auto reading = measure(10., 1., source_id{1});

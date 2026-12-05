@@ -1614,6 +1614,53 @@ public:
                    [&](const value_type& term) { return value_type(-(val * (term / rhs.central_value()))); })};
   }
 
+  // Each compound assignment is the binary operation assigned back, so a value keeps the identity of
+  // the sources it depends on: `x -= x` is `0 ± 0` with `tracked`. A `quantity` with an uncertain
+  // representation needs them for its own compound assignments, and so does a bounds policy that
+  // wraps a point into its range.
+
+  /// `lhs = lhs + rhs`
+  constexpr uncertain& operator+=(const uncertain& rhs) &
+  {
+    *this = *this + rhs;
+    return *this;
+  }
+
+  /// `lhs = lhs - rhs`
+  constexpr uncertain& operator-=(const uncertain& rhs) &
+  {
+    *this = *this - rhs;
+    return *this;
+  }
+
+  /// `lhs = lhs * rhs`
+  constexpr uncertain& operator*=(const uncertain& rhs) &
+  {
+    *this = *this * rhs;
+    return *this;
+  }
+
+  /// `lhs = lhs * value`, with an exact scalar
+  constexpr uncertain& operator*=(const std::convertible_to<value_type> auto& value) &
+  {
+    *this = *this * value;
+    return *this;
+  }
+
+  /// `lhs = lhs / rhs`
+  constexpr uncertain& operator/=(const uncertain& rhs) &
+  {
+    *this = *this / rhs;
+    return *this;
+  }
+
+  /// `lhs = lhs / value`, with an exact scalar
+  constexpr uncertain& operator/=(const std::convertible_to<value_type> auto& value) &
+  {
+    *this = *this / value;
+    return *this;
+  }
+
   /**
    * Scaling by the factor of a unit conversion
    *
