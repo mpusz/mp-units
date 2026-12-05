@@ -1245,9 +1245,7 @@ def build(args, work, selected):
         os.replace(partial, f"{h}.gch")
 
     cache = (
-        None
-        if args.no_cache
-        else ResultCache(result_cache(), work, args.cxx, started)
+        None if args.no_cache else ResultCache(result_cache(), work, args.cxx, started)
     )
 
     def compile_one(src, text, std, tpl, pch):
@@ -1446,9 +1444,11 @@ def build(args, work, selected):
         if cache.changed:
             names = ", ".join(
                 sorted(
-                    str(Path(p).relative_to(ROOT))
-                    if Path(p).is_relative_to(ROOT)
-                    else p
+                    (
+                        str(Path(p).relative_to(ROOT))
+                        if Path(p).is_relative_to(ROOT)
+                        else p
+                    )
                     for p in cache.changed
                 )
             )

@@ -72,9 +72,9 @@ def run(tmp):
         f"{r.stderr}"
     )
 
-    assert str(header) in first.changed, (
-        f"the changed header is not named: {first.changed}"
-    )
+    assert (
+        str(header) in first.changed
+    ), f"the changed header is not named: {first.changed}"
     assert first.affected == 1, f"one compile was affected, not {first.affected}"
 
 
