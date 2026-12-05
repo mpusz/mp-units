@@ -63,6 +63,7 @@ intended.
 - **[ChrisX101010](https://github.com/ChrisX101010)**
 - **[czjhoppe](https://github.com/czjhoppe)**
 - **[dbraeckelmann](https://github.com/dbraeckelmann)**
+- **[Dhruv-ux-dev](https://github.com/Dhruv-ux-dev)**
 - **[dkavolis](https://github.com/dkavolis)**
 - **[EALePain](https://github.com/EALePain)**
 - **[fdischner](https://github.com/fdischner)**
@@ -101,7 +102,7 @@ intended.
 - **[uilianries](https://github.com/uilianries)**
 - **[yasamoka](https://github.com/yasamoka)**
 
-_51 people, last updated 2026-12-05._
+_52 people, last updated 2026-12-05._
 
 <!-- CONTRIBUTORS_END -->
 
