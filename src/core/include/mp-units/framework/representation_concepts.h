@@ -149,11 +149,15 @@ concept Real = (numeric_field<T> == quantity_field::real);
 template<typename T>
 concept Complex = (numeric_field<T> == quantity_field::complex);
 
-// A real scalar is a real, totally ordered scalar: its field is real (no `real()`/`imag()` API), and
-// it is totally ordered, since the framework and its users rely on `<`/`==` to compare, clamp, and
-// sort scalar quantities. Both clauses exclude `std::complex`.
+// The algebra of a real scalar. Its field is real (no `real()`/`imag()` API), and it is totally
+// ordered, since the framework and its users rely on `<`/`==` to compare, clamp, and sort scalar
+// quantities. Both clauses exclude `std::complex`.
+//
+// `representable_character` is computed from this and the other `Detected*` concepts below, and the
+// character concepts (`Scalar`, `RealScalar`, ...) read that value. This one does not ask for order 0.
+// `RealScalar` adds it by refining `Scalar`.
 template<typename T>
-concept RealScalar = Real<T> && BaseScalar<T> && std::totally_ordered<T>;
+concept DetectedRealScalar = Real<T> && BaseScalar<T> && std::totally_ordered<T>;
 
 }  // namespace detail
 
@@ -163,15 +167,18 @@ concept RealScalar = Real<T> && BaseScalar<T> && std::totally_ordered<T>;
 namespace detail {
 
 // The real and imaginary parts of a representation are real and keep its tensor order. A complex
-// scalar yields a `RealScalar`, and a complex vector or tensor yields a real one of the same order.
+// scalar yields a real scalar, and a complex vector or tensor yields a real one of the same order.
 // `R` is decayed because the CPOs return by value whatever the customization returns.
+//
+// These result checks use the detection predicate. The CPOs come before the character concepts,
+// whose values are computed through them for a complex type.
 template<typename R, typename T>
 concept RealCounterpartOf = Real<std::remove_cvref_t<R>> && (tensor_order<std::remove_cvref_t<R>> == tensor_order<T>) &&
-                            (tensor_order<T> != 0 || RealScalar<std::remove_cvref_t<R>>);
+                            (tensor_order<T> != 0 || DetectedRealScalar<std::remove_cvref_t<R>>);
 
 // The modulus |z| of a scalar is a real scalar. The length of a vector comes from `magnitude`.
 template<typename R>
-concept ModulusResult = RealScalar<std::remove_cvref_t<R>>;
+concept ModulusResult = DetectedRealScalar<std::remove_cvref_t<R>>;
 
 }  // namespace detail
 
@@ -337,11 +344,12 @@ MP_UNITS_EXPORT inline constexpr ::mp_units::detail::modulus_impl::modulus_t mod
 
 namespace detail {
 
-// A complex scalar is `Complex` (so `real`/`imag` work) and, on top of the shared scalar algebra,
-// supports `modulus` and reconstruction from its parts. Construction from `(real, imag)` is what
-// lets users (and the framework's complex paths) build and round-trip a value efficiently.
+// The algebra of a complex scalar: it is `Complex` (so `real`/`imag` work) and, on top of the shared
+// scalar algebra, supports `modulus` and reconstruction from its parts. Construction from
+// `(real, imag)` is what lets users (and the framework's complex paths) build and round-trip a value
+// efficiently.
 template<typename T>
-concept ComplexScalar = Complex<T> && BaseScalar<T> && requires(const T v, const T& ref) {
+concept DetectedComplexScalar = Complex<T> && BaseScalar<T> && requires(const T v, const T& ref) {
   requires std::constructible_from<T, decltype(::mp_units::real(ref)), decltype(::mp_units::imag(ref))>;
   ::mp_units::modulus(v);
   requires ScalableWith<T, decltype(::mp_units::modulus(v))>;
@@ -349,9 +357,9 @@ concept ComplexScalar = Complex<T> && BaseScalar<T> && requires(const T v, const
 
 // A scalar is an order-0 representation of either field. The `tensor_order == 0` gate keeps a type
 // that has scalar algebra but also exposes indexing out of the scalar slot, so the order axis
-// partitions cleanly (`Vector` / `Tensor` below state their own order).
+// partitions cleanly (`DetectedVector` / `DetectedTensor` below state their own order).
 template<typename T>
-concept Scalar = (RealScalar<T> || ComplexScalar<T>) && tensor_order<T> == 0;
+concept DetectedScalar = (DetectedRealScalar<T> || DetectedComplexScalar<T>) && tensor_order<T> == 0;
 
 }  // namespace detail
 
@@ -395,22 +403,31 @@ struct magnitude_t {
   // Split out only so the body can name the result. The GSL backends have no declaration contract,
   // so `MP_UNITS_POST_COMPAT` has to check a named value; the native backend does not need it, as
   // `MP_UNITS_POST` on `operator()` below is the real contract.
+  //
+  // The CPO uses the detection predicates. `representable_character<T>` asks `HasMagnitude<T>`,
+  // which calls this CPO, so a constraint here that read the character of `T` would be a
+  // satisfaction cycle.
   template<typename T>
-  [[nodiscard]] static constexpr Scalar auto dispatch(const T& vec)
+  [[nodiscard]] static constexpr DetectedScalar auto dispatch(const T& vec)
   {
     if constexpr (requires { vec.magnitude(); })
       return vec.magnitude();
     else if constexpr (requires { magnitude(vec); })
       return magnitude(vec);
     // fallback: linear algebra libraries use norm() for the L2 magnitude;
-    // guarded by !Scalar to exclude both real and complex types (std::norm(complex) returns |z|² not |z|)
-    else if constexpr (!Scalar<T> && requires { vec.norm(); })
+    // guarded by !DetectedScalar to exclude both real and complex types (std::norm(complex) returns
+    // |z|² not |z|)
+    else if constexpr (!DetectedScalar<T> && requires { vec.norm(); })
       return vec.norm();
-    else if constexpr (!Scalar<T> && requires { norm(vec); })
+    else if constexpr (!DetectedScalar<T> && requires { norm(vec); })
       return norm(vec);
     // the magnitude of an unsigned value is the value itself, and `std::abs` has no unsigned overload
-    else if constexpr (std::unsigned_integral<T>)
+    else if constexpr (std::unsigned_integral<T> || std::same_as<std::remove_cv_t<T>, uint128_t>)
       return vec;
+    // a 128-bit integer is not arithmetic and its `std::abs` call is ambiguous with GCC in a strict
+    // mode (-std=c++NN), and with libc++ the call is ambiguous in every mode
+    else if constexpr (std::same_as<std::remove_cv_t<T>, int128_t>)
+      return vec < T{} ? -vec : vec;
     // allow real types to represent one dimensional vector quantities
     else if constexpr (std::is_arithmetic_v<T>)
 #if MP_UNITS_HOSTED || __cpp_lib_freestanding_cstdlib >= 202306L
@@ -420,7 +437,7 @@ struct magnitude_t {
 #endif
     // allow complex scalars to represent one dimensional complex vector quantities: the L2 magnitude
     // of a 1D complex vector is the modulus |z| of its single component
-    else if constexpr (ComplexScalar<T>)
+    else if constexpr (DetectedComplexScalar<T>)
       return ::mp_units::modulus(vec);
     else if constexpr (requires { vec.abs(); })
       return vec.abs();
@@ -433,14 +450,15 @@ struct magnitude_t {
   // integration header wraps around `glm::length()`. A norm is non-negative by definition, nothing
   // in the concept can say so, and a negative one propagates silently into whatever consumes it.
   template<typename T>
-  [[nodiscard]] constexpr Scalar auto operator()(const T& vec) const
+  [[nodiscard]] constexpr DetectedScalar auto operator()(const T& vec) const
     requires requires { vec.magnitude(); } || requires { magnitude(vec); } ||
-             (!Scalar<T> && (requires { vec.norm(); } || requires { norm(vec); })) ||
-             (RealScalar<T> && (std::is_arithmetic_v<T> || requires { vec.abs(); } || requires { abs(vec); })) ||
-             ComplexScalar<T>
+             (!DetectedScalar<T> && (requires { vec.norm(); } || requires { norm(vec); })) ||
+             (DetectedRealScalar<T> && (std::is_arithmetic_v<T> || requires { vec.abs(); } ||
+                                          requires { abs(vec); } || integral<T>)) ||
+             DetectedComplexScalar<T>
     MP_UNITS_POST(r: detail::value_is_non_negative(r))
   {
-    const Scalar auto result = dispatch(vec);
+    const DetectedScalar auto result = dispatch(vec);
     MP_UNITS_POST_COMPAT(detail::value_is_non_negative(result));
     return result;
   }
@@ -515,9 +533,13 @@ namespace detail {
 // `safe_int<int64_t>` and narrows back, which is `constructible_from` but neither `convertible_to`
 // nor required to be `common_with`. `Addable` uses `common_with` because its results instead feed
 // the `common_type`-based quantity machinery, where a common-reference relationship is what matters.
+//
+// The leading `std::is_object_v` makes the answer `false` for a reference: `treat_as_floating_point`
+// names `value_type_t<T>`, which is constrained to object types, in its initializer, so asking it
+// about `T&` is a hard error rather than an unsatisfied constraint.
 template<typename T>
 concept UsesFloatingPointScaling =
-  (treat_as_floating_point<T> || treat_as_floating_point<value_type_t<T>>) &&
+  std::is_object_v<T> && (treat_as_floating_point<T> || treat_as_floating_point<value_type_t<T>>) &&
   requires(long double ld) { static_cast<value_type_t<T>>(ld); } && requires(T value, value_type_t<T> f) {
     requires std::constructible_from<T, decltype(value * f)>;
     requires std::constructible_from<T, decltype(value / f)>;
@@ -585,8 +607,8 @@ concept UnitMagnitudeScalable =
 // very question being answered here. Evaluating it is a satisfaction cycle rather than a `false`.
 // Requirements are checked in lexical order and stop at the first failure, so this guard keeps
 // `ScalableWith` from ever being formed for such a type. It stays message-free deliberately, since
-// this concept is also a query: `Vector` / `Tensor` classify arbitrary types and have to be able to
-// answer "no".
+// this concept is also a query: `DetectedVector` / `DetectedTensor` classify arbitrary types and
+// have to be able to answer "no".
 template<typename T>
 concept HasMagnitude = requires(const T& v) {
   ::mp_units::magnitude(v);
@@ -594,28 +616,24 @@ concept HasMagnitude = requires(const T& v) {
   requires ScalableWith<T, decltype(::mp_units::magnitude(v))>;
 };
 
-// The order axis as rank-ordered character concepts: a `Scalar` is also a degenerate `Vector` and
-// `Tensor`, and a `Vector` a degenerate `Tensor` (clause 18 of ISO 80000-2:2019). `Scalar` carries the
-// per-field element algebra; an order >= 1 representation adds regular addition and an L2 magnitude
-// (its element contracts are then enforced by the container type itself, e.g.
-// `cartesian_vector<detail::Scalar T>`). These deliberately omit the representation-validity checks
-// (`disable_representation`, `UnitMagnitudeScalable`) so that they can also classify a quantity by its
-// character.
-//
-// The nesting makes each concept *subsume* the next, so an overload constrained on
-// `ScalarRepresentation` is preferred over one constrained on `VectorRepresentation` for a scalar
-// type. That is why the order rule lives in these concepts: a flag set is a value, and values don't
-// subsume. The mask below is derived from them.
+// The order axis, read off the type: a scalar is also a degenerate vector and tensor, and a vector a
+// degenerate tensor (clause 18 of ISO 80000-2:2019). The scalar carries the per-field element algebra;
+// an order >= 1 representation adds regular addition and an L2 magnitude (its element contracts are
+// then enforced by the container type itself, e.g. `cartesian_vector<utility::Scalar T>`). These
+// deliberately omit the representation-validity checks (`disable_representation`,
+// `UnitMagnitudeScalable`) so that they can also classify a quantity by its character.
 template<typename T>
-concept Vector = Scalar<T> || (requires { requires tensor_order<T> == 1; } && RegularAddable<T> && HasMagnitude<T>);
+concept DetectedVector =
+  DetectedScalar<T> || (requires { requires tensor_order<T> == 1; } && RegularAddable<T> && HasMagnitude<T>);
 
 template<typename T>
-concept Tensor = Vector<T> || (requires { requires tensor_order<T> == 2; } && RegularAddable<T> && HasMagnitude<T>);
+concept DetectedTensor =
+  DetectedVector<T> || (requires { requires tensor_order<T> == 2; } && RegularAddable<T> && HasMagnitude<T>);
 
-// The characters a representation can fill, read off the concepts above. On the order axis a scalar
-// fills every slot, a vector fills vector and tensor, a tensor only tensor. The library applies no
-// such degeneracy on the field axis, so a representation names a single field flag (or none, for a
-// type whose field is unspecified).
+// The characters a representation can fill, read off the detection concepts above. On the order axis
+// a scalar fills every slot, a vector fills vector and tensor, a tensor only tensor. The library
+// applies no such degeneracy on the field axis, so a representation names a single field flag (or
+// none, for a type whose field is unspecified).
 //
 // The work is done by a function and the result is held in a variable template, so the mask is
 // computed once per type however many axes ask for it. The computation is not a `consteval` lambda
@@ -624,9 +642,9 @@ template<typename T>
 [[nodiscard]] consteval character_mask compute_representable_character()
 {
   character_mask result{order_flags{}, field_flags{}};
-  if constexpr (Scalar<T>) result.order = result.order | to_flags(quantity_tensor_order::scalar);
-  if constexpr (Vector<T>) result.order = result.order | to_flags(quantity_tensor_order::vector);
-  if constexpr (Tensor<T>) result.order = result.order | to_flags(quantity_tensor_order::tensor);
+  if constexpr (DetectedScalar<T>) result.order = result.order | to_flags(quantity_tensor_order::scalar);
+  if constexpr (DetectedVector<T>) result.order = result.order | to_flags(quantity_tensor_order::vector);
+  if constexpr (DetectedTensor<T>) result.order = result.order | to_flags(quantity_tensor_order::tensor);
   if constexpr (utility::specified<decltype(numeric_field<T>)>) result.field = to_flags(numeric_field<T>);
   return result;
 }
@@ -634,20 +652,55 @@ template<typename T>
 template<typename T>
 constexpr character_mask representable_character = compute_representable_character<T>();
 
-// A representation is a character that is also valid `quantity` storage: it is not opted out of
-// being a representation (`disable_representation`) and the library can scale it by a unit magnitude.
-// The order axis is rank-ordered through the character concepts above, so a lower-order
-// representation fills a higher-order slot.
-//
-// `RepresentationBaseline` is only a floor, not a verdict: it captures the character-independent
-// part shared by every representation, and a type satisfying it is still not a representation until
-// it also matches a character below. It leads each conjunction deliberately. The character concepts
-// carry no validity guard (so that in V3 they can also classify a *quantity* by its character), so
-// for a `quantity` argument `Scalar`/`Vector`/`Tensor` would instantiate the quantity's own
-// `operator+` / `operator==` whose constraints recurse back into `RepresentationOf` - a satisfaction
-// cycle. `disable_representation` is `true` for a quantity, so the leading guard rejects it before any
-// character (and thus any operator) is evaluated.
-//
+// A value alone would make a diagnostic say only that it is `false`. So each value that can be
+// `false` in a user's diagnostic is followed by its detection concept as one more atom, evaluated
+// only when the value is `false`, under which the compiler prints the real cause. The detection
+// concept is the type-constraint of a compound requirement over `std::type_identity<T>`, which works
+// for any `T`, so the whole requires-expression is one atom for subsumption. A nested requirement
+// (`requires { requires DetectedTensor<T>; }`) would do as well for subsumption, but with it clang 23
+// printed the same cause several times in a diagnostic on these concepts.
+template<typename Identity>
+concept ExplainTensor = DetectedTensor<typename Identity::type>;
+
+template<typename Identity>
+concept ExplainVector = DetectedVector<typename Identity::type>;
+
+template<typename Identity>
+concept ExplainScalar = DetectedScalar<typename Identity::type>;
+
+// The order axis as a refinement chain over the slots of `representable_character`. A `Scalar`
+// subsumes a `Vector`, which subsumes a `Tensor`, so an overload for the lowest order a type fills is
+// preferred. Each link is one slot value or'd with one explanation atom, so the normal form has a few
+// atoms and is cheap to rank. On the nested disjunctions of the detection concepts, clang 21 took more
+// than 25 minutes to rank three overloads (llvm/llvm-project#248700).
+template<typename T>
+concept Tensor = detail::admits(detail::representable_character<T>.order, quantity_tensor_order::tensor) || requires {
+  { std::type_identity<T>{} } -> ExplainTensor;
+};
+
+template<typename T>
+concept Vector =
+  Tensor<T> && (detail::admits(detail::representable_character<T>.order, quantity_tensor_order::vector) || requires {
+    { std::type_identity<T>{} } -> ExplainVector;
+  });
+
+template<typename T>
+concept Scalar =
+  Vector<T> && (detail::admits(detail::representable_character<T>.order, quantity_tensor_order::scalar) || requires {
+    { std::type_identity<T>{} } -> ExplainScalar;
+  });
+
+// A real scalar is a `Scalar` whose field is real. The scalar slot already holds the algebra of
+// `DetectedRealScalar` for a real field, the total order included, so the field atom is all that is
+// left to ask, and a `RealScalar` subsumes a `Scalar`. `Real` comes first so that a complex type never
+// asks for its own character here.
+template<typename T>
+concept RealScalar = Real<T> && Scalar<T>;
+
+// Likewise for a complex field and `DetectedComplexScalar`.
+template<typename T>
+concept ComplexScalar = Complex<T> && Scalar<T>;
+
 // A representation is a cv-unqualified object type. A `const` one cannot be assigned, a `volatile` one
 // would put every arithmetic operation of the quantity on a volatile object, where C++20 deprecates
 // `+=`, `++` and `--`, and a reference would make the quantity a view of a value stored elsewhere. A
@@ -667,20 +720,63 @@ constexpr bool representation_enabled<T&> = false;
 template<typename T>
 constexpr bool representation_enabled<T&&> = false;
 
+// A representation is a character that is also valid `quantity` storage: it is not opted out of
+// being a representation (`disable_representation`) and the library can scale it by a unit magnitude.
+// The order axis is rank-ordered through the character concepts above, so a lower-order
+// representation fills a higher-order slot, and every representation fills at least the tensor slot.
+//
+// The validity guards lead the conjunction deliberately. The detection concepts carry no
+// validity guard (so that in V3 they can also classify a *quantity* by its character), so for a
+// `quantity` argument they would instantiate the quantity's own `operator+` / `operator==` whose
+// constraints recurse back into `RepresentationOf` - a satisfaction cycle. `disable_representation`
+// is `true` for a quantity, so the leading guard rejects it before any character (and thus any
+// operator) is evaluated.
+//
+// It takes the type as `Identity::type`, a `std::type_identity`, because it is the explanation of
+// `SomeRepresentation` below, in the compound requirement described above the character concepts.
+// The guards and the body of `DetectedTensor` are spelled out rather than named, so that a
+// diagnostic under `RepresentationOf` is no deeper than the cause needs.
+template<typename Identity>
+concept ExplainRepresentation =
+  representation_enabled<typename Identity::type> && UnitMagnitudeScalable<typename Identity::type> &&
+  (DetectedVector<typename Identity::type> || (requires {
+     requires tensor_order<typename Identity::type> == 2;
+   } && RegularAddable<typename Identity::type> && HasMagnitude<typename Identity::type>));
+
+// `is_representation` holds validity as one value per type. The detection tree is evaluated once,
+// for the value, and each constraint that names `SomeRepresentation` then checks one atom. As with the
+// character concepts, the detection concept follows as one atom, evaluated only when the value is
+// `false`, to print the cause.
+//
+// The value reads the same predicate on `T` itself, so that a valid type does not instantiate
+// `std::type_identity<T>`. It has to be a concept and not a `&&` of concept-ids in the initializer:
+// every concept-id there is checked, and for a quantity `DetectedTensor` would then instantiate the
+// quantity's own operators, which the leading `representation_enabled` exists to prevent.
 template<typename T>
-concept RepresentationBaseline = representation_enabled<T> && UnitMagnitudeScalable<T>;
+concept ValidRepresentation = representation_enabled<T> && UnitMagnitudeScalable<T> && DetectedTensor<T>;
 
 template<typename T>
-concept ScalarRepresentation = RepresentationBaseline<T> && Scalar<T>;
+constexpr bool is_representation = ValidRepresentation<T>;
+
+// The constraint is kept on one line, so that GCC quotes it whole in a diagnostic.
+// clang-format off
+template<typename T>
+concept SomeRepresentation =
+  is_representation<T> || requires { { std::type_identity<T>{} } -> ExplainRepresentation; };
+// clang-format on
+
+// Each `XxxRepresentation` is a valid representation filling the slot of its order. They refine one
+// another as the character concepts do, so an overload for `ScalarRepresentation` is preferred over
+// one for `VectorRepresentation`, and that over one for `TensorRepresentation`. The character comes
+// second, so that an invalid type, a quantity among them, never asks for its character.
+template<typename T>
+concept TensorRepresentation = SomeRepresentation<T> && Tensor<T>;
 
 template<typename T>
-concept VectorRepresentation = RepresentationBaseline<T> && Vector<T>;
+concept VectorRepresentation = SomeRepresentation<T> && Vector<T>;
 
 template<typename T>
-concept TensorRepresentation = RepresentationBaseline<T> && Tensor<T>;
-
-template<typename T>
-concept SomeRepresentation = TensorRepresentation<T>;
+concept ScalarRepresentation = SomeRepresentation<T> && Scalar<T>;
 
 // What a `RepresentationOf` argument may be: a quantity specification or a character value.
 MP_UNITS_DIAGNOSTIC_PUSH
@@ -715,14 +811,14 @@ MP_UNITS_DIAGNOSTIC_POP
 // compiler evaluates every atom as a separate constant expression for each new `T`, and a second atom
 // here means about 2% more constant evaluations in a translation unit that uses many units.
 // A quantity or a point meets every `Value` parameter of an operator, and the one atom is what a
-// diagnostic then shows for it, instead of the three layers of representation concepts under
+// diagnostic then shows for it, instead of the detection concepts that explain a `false`
 // `SomeRepresentation`.
 // `SomeRepresentation<T>` follows, so that a non-representation never reaches the character machinery,
 // and the `CharacterConstraint<V>` guard, so a non-character fails early. The character match sits
 // inside a requires-expression so that it is one atom whose operands are substituted only when the
 // guards hold. Written as plain atoms, their mapping would be substituted whenever the concept is
 // checked, and that instantiates `representable_character<T>` for every `T` that reaches a
-// `RepresentationOf` constraint. Computing it means evaluating `Scalar`, `Vector` and `Tensor` on `T`.
+// `RepresentationOf` constraint. Computing it means evaluating the detection concepts on `T`.
 /**
  * A concept matching the types that can store the numerical value of a given quantity
  *

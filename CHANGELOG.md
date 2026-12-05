@@ -222,6 +222,8 @@ This page documents the version history and changes for the **mp-units** library
 - (!) fix: an origin offset that overflows its representation type no longer compiles
 - fix: fixed-point arithmetic for integer unit conversions
   (#764, based on original work by [@burnpanck](https://github.com/burnpanck) in #580)
+- fix: `utility::RealScalar` and `utility::ComplexScalar` refine `utility::Scalar`, so a real
+  or complex scalar has tensor order 0
 - fix: overflow-safe cross-unit integer comparisons using double-width arithmetic
   (#766, based on original work by [@burnpanck](https://github.com/burnpanck) in #580)
 - fix: a floating-point value is scaled by a rational factor whose terms it holds exactly

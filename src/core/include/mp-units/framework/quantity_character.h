@@ -115,9 +115,9 @@ concept CharacterAxis = std::same_as<T, quantity_tensor_order> || std::same_as<T
 // concrete specification admits one flag per axis. A quantity kind admits all of them, so only the
 // representation can restrict the character of a simple quantity such as `42 * m`. A representation
 // admits every slot of its own order or higher, a library rule generalizing clause 18 of
-// ISO 80000-2:2019 (a scalar is a tensor of order zero, a vector one of order one). The recursive
-// `Scalar`, `Vector`, and `Tensor` concepts hold that rule, and representation masks are derived from
-// them.
+// ISO 80000-2:2019 (a scalar is a tensor of order zero, a vector one of order one). The detection
+// concepts in `representation_concepts.h` hold that rule, representation masks are derived from them,
+// and the `Scalar`, `Vector`, and `Tensor` concepts read the masks.
 //
 // The operators are hidden friends of a class enclosing the enum, so that argument-dependent lookup
 // finds them only where these types appear.

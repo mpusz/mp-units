@@ -154,7 +154,7 @@ template<typename To, typename... Cs>
 // A representation usable as a facade's Cartesian source *and* target: an `N`-dimensional vector
 // representation that is also structured-bindings-compliant. We use the exported `utility::Vector`
 // concept (order-1, magnitude-bearing, addable) rather than `RepresentationOf<V, ...vector>`: the
-// latter is semantically a touch stronger (it also carries `RepresentationBaseline`) but, with the
+// latter is semantically a touch stronger (it also checks representation validity) but, with the
 // pre-2.6 `RepresentationOf`, its character sub-expression hard-errored under GCC when nested inside
 // another concept like this (fine at top level). The output side still gets its full representation
 // check from the `quantity{...}` construction in the body.
