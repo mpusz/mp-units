@@ -68,6 +68,19 @@ This will run:
 The script will run on all the files in the repo and will apply the changes in place when
 needed. After it finishes review and stage all modified files.
 
+## clang-tidy on a change
+
+CI runs clang-tidy over the whole build, which takes too long to repeat before every
+commit. `scripts/clang_tidy_changed.py` analyzes each changed source file and, for each
+changed header, one unit that includes it, taken from the dependency log of an existing
+build. It needs a Clang build directory under
+`build/` that has been built once, and a `clang-tidy` on `PATH` (CI uses clang-tidy 23):
+
+```bash
+python3 scripts/clang_tidy_changed.py                 # the changes against origin/master
+pre-commit run clang-tidy-changed --hook-stage manual  # the staged files
+```
+
 ## Header placement
 
 Everything the library exports lives in the public directories. A header under a `bits/`

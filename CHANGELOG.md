@@ -8,6 +8,8 @@ This page documents the version history and changes for the **mp-units** library
 
 ### 2.6.0 <small>TBD</small> { id="2.6.0" }
 
+- build: `scripts/clang_tidy_changed.py` runs clang-tidy on the translation units a change
+      touches, also as the manual pre-commit hook `clang-tidy-changed`
 - (!) fix: the bounds of an origin whose chain ends at the natural origin of a quantity kind,
       such as `relative_point_origin<point<m>(100.), clamp_to_range{...}>` or the origin of
       `non_negative(2. * A)`, were ignored. A point with bounds needs an ordered representation,
@@ -195,6 +197,8 @@ This page documents the version history and changes for the **mp-units** library
 - perf: `prefixed_unit` no longer instantiates `scaled_unit`
 - perf: magnitude factorization starts from a literal table of primes
 - perf: a magnitude operation builds its result type in one step instead of element by element
+- perf: `*`, `/`, `pow()`, and `inverse()` of dimensions, quantity specifications, and units
+  build their result type in one step instead of element by element
 - perf: a measured constant skips computing canonical units when its `standard_uncertainty`
   is in the unit of its value, as in every CODATA header
 - perf: `+`, `-`, `%`, and comparisons read an operand by reference when no conversion is
@@ -220,6 +224,8 @@ This page documents the version history and changes for the **mp-units** library
 - (!) fix: a quantity of a kind converts implicitly only into quantities of that kind, and
   a quantity declared with `subkind` starts a kind of its own
 - (!) fix: an origin offset that overflows its representation type no longer compiles
+- (!) fix: `power` accepts only a reduced exponent, so `power<F, 4, 2>` and
+  `power<F, 2, 1>` no longer compile
 - fix: fixed-point arithmetic for integer unit conversions
   (#764, based on original work by [@burnpanck](https://github.com/burnpanck) in #580)
 - fix: `utility::RealScalar` and `utility::ComplexScalar` refine `utility::Scalar`, so a real

@@ -331,6 +331,14 @@ struct quantity_spec_less : std::bool_constant<quantity_spec_less_value<Lhs, Rhs
 template<typename T1, typename T2>
 using type_list_of_quantity_spec_less = expr_less<T1, T2, quantity_spec_less>;
 
+// The symbolic-expression operations evaluate the order of `quantity_spec_less` from one key per factor
+template<>
+struct expr_order<type_list_of_quantity_spec_less> {
+  template<typename T>
+  static constexpr expr_key key{quantity_spec_sort_key<T>::root, quantity_spec_sort_key<T>::kind_root,
+                                quantity_spec_sort_key<T>::name, quantity_spec_sort_key<T>::open};
+};
+
 // The dimension of a quantity specification. Only a base quantity stores its dimension. Every other
 // specification gets it here, from its parent, its equation or its factors. A derived specification has no
 // member for it, so its dimension is computed only when something asks for it. A member would compute it for
