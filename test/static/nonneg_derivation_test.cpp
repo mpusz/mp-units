@@ -28,6 +28,14 @@
 #include <mp-units/systems/isq.h>
 #include <mp-units/systems/natural.h>
 #include <mp-units/systems/si.h>
+#if MP_UNITS_HOSTED
+#include <mp-units/utility/cartesian_vector.h>
+#ifdef MP_UNITS_IMPORT_STD
+import std;
+#else
+#include <complex>
+#endif
+#endif
 
 namespace {
 
@@ -124,6 +132,17 @@ static_assert(is_non_negative(non_negative(isq::electric_current(2. * A)).quanti
 static_assert(is_non_negative(non_negative(2. * A).quantity_spec));
 static_assert(is_non_negative(non_negative(2.).quantity_spec));
 static_assert(non_negative(2. * A).numerical_value_in(A) == 2.);
+
+// only a real scalar has a sign to state
+template<typename T>
+concept can_mark_non_negative = requires(const T& value) { non_negative(value); };
+static_assert(can_mark_non_negative<quantity<si::ampere, double>>);
+static_assert(can_mark_non_negative<double>);
+#if MP_UNITS_HOSTED
+static_assert(!can_mark_non_negative<quantity<si::ampere, std::complex<double>>>);
+static_assert(!can_mark_non_negative<quantity<si::metre, utility::cartesian_vector<double>>>);
+static_assert(!can_mark_non_negative<std::complex<double>>);
+#endif
 
 // the sign of the named result follows its equation
 static_assert(is_non_negative(isq::kinetic_energy));

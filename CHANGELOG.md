@@ -8,6 +8,8 @@ This page documents the version history and changes for the **mp-units** library
 
 ### 2.6.0 <small>TBD</small> { id="2.6.0" }
 
+- fix: `non_negative()` of a quantity requires a real scalar value, as it already did of a
+      number, so a complex or vector value is no longer marked non-negative
 - build: `scripts/clang_tidy_changed.py` runs clang-tidy on the translation units a change
       touches, also as the manual pre-commit hook `clang-tidy-changed`
 - (!) fix: the bounds of an origin whose chain ends at the natural origin of a quantity kind,

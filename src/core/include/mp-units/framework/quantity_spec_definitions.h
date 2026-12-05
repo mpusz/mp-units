@@ -771,8 +771,10 @@ inline constexpr struct non_negative {
   }
 
   // GCC 16 position 6, see `MP_UNITS_PRE_DEFERRED`
+  // Only a real scalar has a sign to state, as for a raw number below.
   template<Quantity Q>
-  [[nodiscard]] constexpr Quantity auto operator()(const Q& q) const
+    requires RepresentationOf<typename Q::rep, quantity_character{quantity_tensor_order::scalar, quantity_field::real}>
+  [[nodiscard]] constexpr Quantity auto operator()(const Q & q) const
     MP_UNITS_PRE_DEFERRED(detail::value_is_non_negative(q.numerical_value_ref_in(q.unit)))
   {
     MP_UNITS_PRE_DEFERRED_COMPAT(detail::value_is_non_negative(q.numerical_value_ref_in(q.unit)));
