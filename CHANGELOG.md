@@ -8,6 +8,8 @@ This page documents the version history and changes for the **mp-units** library
 
 ### 2.6.0 <small>TBD</small> { id="2.6.0" }
 
+- build: `scripts/clang_tidy_changed.py` runs clang-tidy on the translation units a change
+      touches, also as the manual pre-commit hook `clang-tidy-changed`
 - (!) fix: the bounds of an origin whose chain ends at the natural origin of a quantity kind,
       such as `relative_point_origin<point<m>(100.), clamp_to_range{...}>` or the origin of
       `non_negative(2. * A)`, were ignored. A point with bounds needs an ordered representation,
