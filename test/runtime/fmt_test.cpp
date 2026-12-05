@@ -975,6 +975,19 @@ TEST_CASE("quantity formatting error handling", "[quantity][fmt][exception]")
                            Catch::Matchers::Message("unknown `subentity-id` token 'X'"));
   }
 
+  SECTION("repeated subentity")
+  {
+    REQUIRE_THROWS_MATCHES(
+      MP_UNITS_STD_FMT::vformat("{::N[.1f]N[.2f]}", MP_UNITS_STD_FMT::make_format_args(acceleration)),
+      MP_UNITS_STD_FMT::format_error, Catch::Matchers::Message("repeated `subentity-id` token 'N'"));
+    REQUIRE_THROWS_MATCHES(
+      MP_UNITS_STD_FMT::vformat("{::U[P]N[.1f]U[n]}", MP_UNITS_STD_FMT::make_format_args(acceleration)),
+      MP_UNITS_STD_FMT::format_error, Catch::Matchers::Message("repeated `subentity-id` token 'U'"));
+    REQUIRE_THROWS_MATCHES(MP_UNITS_STD_FMT::vformat("{::D[P]D[U]}", MP_UNITS_STD_FMT::make_format_args(acceleration)),
+                           MP_UNITS_STD_FMT::format_error,
+                           Catch::Matchers::Message("repeated `subentity-id` token 'D'"));
+  }
+
   SECTION("an invalid subentity spec is reported by its formatter")
   {
     REQUIRE_THROWS_MATCHES(MP_UNITS_STD_FMT::vformat("{::U[x]}", MP_UNITS_STD_FMT::make_format_args(acceleration)),

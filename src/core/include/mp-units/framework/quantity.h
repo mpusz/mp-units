@@ -1757,17 +1757,25 @@ class MP_UNITS_STD_FMT::formatter<mp_units::quantity<Reference, Rep>, Char> {
   {
     if (begin == end || *begin == '}') return begin;
     if (*begin++ != ':') MP_UNITS_THROW(MP_UNITS_STD_FMT::format_error("`defaults-specs` should start with a `:`"));
+    bool seen_n = false, seen_u = false, seen_d = false;
+    const auto once = [](bool& seen, [[maybe_unused]] Char subentity) {
+      if (std::exchange(seen, true))
+        MP_UNITS_THROW(
+          MP_UNITS_STD_FMT::format_error(std::string("repeated `subentity-id` token '") + subentity + "'"));
+    };
     do {
       auto ch = *begin++;
-      // TODO check if not repeated
       switch (ch) {
         case 'N':
+          once(seen_n, ch);
           begin = parse_default_spec(ctx, begin, end, rep_formatter_, rep_spec_);
           break;
         case 'U':
+          once(seen_u, ch);
           begin = parse_default_spec(ctx, begin, end, unit_formatter_, unit_spec_);
           break;
         case 'D':
+          once(seen_d, ch);
           begin = parse_default_spec(ctx, begin, end, dimension_formatter_, dimension_spec_);
           break;
         default:

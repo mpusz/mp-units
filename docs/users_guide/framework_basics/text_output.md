@@ -601,7 +601,8 @@ In the above grammar:
     - '%' just inserts '%' character.
 - `defaults-specs` token allows overwriting defaults for the underlying formatters with the
   custom format string. Each override starts with a subentity identifier ('N', 'U', or 'D')
-  followed by the format string enclosed in square brackets.
+  followed by the format string enclosed in square brackets. Each identifier may appear
+  only once.
 
 #### Two levels of format specification
 
