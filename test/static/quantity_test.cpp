@@ -315,6 +315,19 @@ static_assert(std::convertible_to<double, quantity<isq::rotation[one]>>);
 static_assert(std::constructible_from<quantity<isq::angular_measure[one]>, double>);
 static_assert(!std::convertible_to<double, quantity<isq::angular_measure[one]>>);
 
+// a dimensionless quantity in `one` is not a number to construct another one from
+QUANTITY_SPEC(wing_cleanliness, dimensionless, subkind);
+QUANTITY_SPEC(polar_sink_factor, dimensionless, subkind);
+static_assert(!std::constructible_from<quantity<polar_sink_factor[one]>, quantity<wing_cleanliness[one]>>);
+static_assert(!std::constructible_from<quantity<polar_sink_factor[one], int>, quantity<wing_cleanliness[one], int>>);
+static_assert(!std::constructible_from<quantity<polar_sink_factor[one], float>, quantity<wing_cleanliness[one]>>);
+static_assert(!std::constructible_from<quantity<isq::strain[one]>, quantity<isq::refractive_index[one]>>);
+static_assert(!std::constructible_from<quantity<isq::angular_measure[one]>, quantity<isq::solid_angular_measure[one]>>);
+// its number and two explicit conversions the user writes are still fine
+static_assert(std::constructible_from<double, quantity<wing_cleanliness[one]>>);
+static_assert(std::constructible_from<quantity<dimensionless[one]>, quantity<wing_cleanliness[one]>>);
+static_assert(std::constructible_from<quantity<polar_sink_factor[one]>, quantity<dimensionless[one]>>);
+
 
 ///////////////////////////////////////
 // construction from another quantity

@@ -617,6 +617,21 @@ static_assert(!std::convertible_to<quantity_point<isq::length[m]>, quantity_poin
 static_assert(!std::constructible_from<quantity_point<special_height[m]>, quantity_point<isq::height[m]>>);
 static_assert(!std::convertible_to<quantity_point<isq::height[m]>, quantity_point<special_height[m]>>);
 
+// another origin of the frame doesn't make siblings convertible: the displacement of the origins is a
+// length, but the width itself never becomes a height
+inline constexpr struct zeroth_length_plus_one final : relative_point_origin<zeroth_length + 1 * isq::length[m]> {
+} zeroth_length_plus_one;
+static_assert(!std::constructible_from<quantity_point<isq::height[m], zeroth_length_plus_one>,
+                                       quantity_point<isq::width[m], zeroth_length>>);
+static_assert(!std::constructible_from<quantity_point<isq::height[m], zeroth_length>,
+                                       quantity_point<isq::width[m], zeroth_length_plus_one>>);
+static_assert(!std::constructible_from<quantity_point<isq::height[m], zeroth_length>,
+                                       quantity_point<isq::width[m], zeroth_length>>);
+static_assert(std::constructible_from<quantity_point<isq::length[m], zeroth_length_plus_one>,
+                                      quantity_point<isq::width[m], zeroth_length>>);
+static_assert(std::constructible_from<quantity_point<isq::height[m], zeroth_length_plus_one>,
+                                      quantity_point<isq::length[m], zeroth_length>>);
+
 // mixed origins
 static_assert(!std::constructible_from<quantity_point<si::metre, mean_sea_level>, quantity_point<si::metre>>);
 static_assert(!std::convertible_to<quantity_point<si::metre>, quantity_point<si::metre, mean_sea_level>>);
