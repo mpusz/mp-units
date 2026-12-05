@@ -78,6 +78,14 @@ repos:
         pass_filenames: false
         # shows the warning printed when GCC 15 isn't installed, which a passing hook would hide
         verbose: true
+      # Slow, so only on request: `pre-commit run clang-tidy-changed --hook-stage manual`.
+      # Needs a built Clang build directory under build/ and a clang-tidy on PATH.
+      - id: clang-tidy-changed
+        name: clang-tidy on the translation units a change touches
+        entry: python3 scripts/clang_tidy_changed.py
+        language: system
+        files: ^(src|test|example)/.*\.(h|hpp|cpp)$
+        stages: [manual]
       # The conventions in AGENTS.md and .claude/rules/ that a compiler doesn't check. The
       # hooks marked "added lines" read the staged diff, so the existing code isn't
       # reported and `--all-files` with nothing staged checks nothing.
