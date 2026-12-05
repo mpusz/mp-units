@@ -602,7 +602,8 @@ In the above grammar:
 - `defaults-specs` token allows overwriting defaults for the underlying formatters with the
   custom format string. Each override starts with a subentity identifier ('N', 'U', or 'D')
   followed by the format string enclosed in square brackets. Each identifier may appear
-  only once.
+  only once. A nested replacement field inside the brackets, such as `N[.{}f]`, is not
+  supported.
 
 #### Two levels of format specification
 

@@ -964,6 +964,9 @@ TEST_CASE("subentity format specs are forwarded to the unit and dimension format
   }
 }
 
+template<typename Ctx>
+concept narrowable_parse_context = requires(Ctx& ctx) { ctx.set_end(ctx.end()); };
+
 TEST_CASE("quantity formatting error handling", "[quantity][fmt][exception]")
 {
   const auto acceleration = 10. * isq::acceleration[m / s2];
@@ -995,6 +998,23 @@ TEST_CASE("quantity formatting error handling", "[quantity][fmt][exception]")
     REQUIRE_THROWS_MATCHES(MP_UNITS_STD_FMT::vformat("{::D[x]}", MP_UNITS_STD_FMT::make_format_args(acceleration)),
                            MP_UNITS_STD_FMT::format_error,
                            Catch::Matchers::Message("invalid dimension modifier specified"));
+  }
+
+  // Without `set_end` on the parse context (`std::format`, and {fmt} before it gains one), the
+  // sub-spec is parsed in a context of its own, whose automatic argument ids restart from 0: the
+  // nested field below would take `7` as the precision.
+  SECTION("nested replacement field without an argument index in a subentity spec")
+  {
+    if constexpr (!narrowable_parse_context<MP_UNITS_STD_FMT::format_parse_context>) {
+      const int before = 7;
+      const int precision = 2;
+      REQUIRE_THROWS_MATCHES(
+        MP_UNITS_STD_FMT::vformat("{} {::N[.{}f]}",
+                                  MP_UNITS_STD_FMT::make_format_args(before, acceleration, precision)),
+        MP_UNITS_STD_FMT::format_error,
+        Catch::Matchers::Message(
+          "a nested replacement field without an argument index is not supported in a `default-spec`"));
+    }
   }
 }
 

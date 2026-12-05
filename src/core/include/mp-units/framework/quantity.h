@@ -1742,7 +1742,12 @@ class MP_UNITS_STD_FMT::formatter<mp_units::quantity<Reference, Rep>, Char> {
       ptr = f.parse(ctx);
       ctx.set_end(end);
     } else {
-      // The fallback loses the argument counter: a nested `{}` restarts from argument 0.
+      // The fallback cannot continue the automatic argument ids of the enclosing format string, so
+      // a nested replacement field without an index (`{}`) would silently read the wrong argument.
+      for (auto pos = begin; pos != it;)
+        if (*pos++ == '{' && pos != it && *pos == '}')
+          MP_UNITS_THROW(MP_UNITS_STD_FMT::format_error(
+            "a nested replacement field without an argument index is not supported in a `default-spec`"));
       MP_UNITS_STD_FMT::basic_format_parse_context<Char> sub_ctx(std::basic_string_view<Char>(begin, it));
       ptr = f.parse(sub_ctx);
     }
