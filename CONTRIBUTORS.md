@@ -60,6 +60,7 @@ intended.
 - **[bourumir-wyngs](https://github.com/bourumir-wyngs)**
 - **[burnpanck](https://github.com/burnpanck)**
 - **[Cazadorro](https://github.com/Cazadorro)**
+- **[ChrisX101010](https://github.com/ChrisX101010)**
 - **[czjhoppe](https://github.com/czjhoppe)**
 - **[dbraeckelmann](https://github.com/dbraeckelmann)**
 - **[dkavolis](https://github.com/dkavolis)**
@@ -100,7 +101,7 @@ intended.
 - **[uilianries](https://github.com/uilianries)**
 - **[yasamoka](https://github.com/yasamoka)**
 
-_50 people, last updated 2026-12-02._
+_51 people, last updated 2026-12-05._
 
 <!-- CONTRIBUTORS_END -->
 
