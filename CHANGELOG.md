@@ -14,6 +14,8 @@ This page documents the version history and changes for the **mp-units** library
       such as `relative_point_origin<point<m>(100.), clamp_to_range{...}>` or the origin of
       `non_negative(2. * A)`, were ignored. A point with bounds needs an ordered representation,
       so a complex or vector value at such an origin no longer compiles
+- (!) fix: `usc::acre` and `usc::section` are based on the international foot, as NIST
+      defines them (about 4 ppm smaller); the survey values are in `usc::survey1893`
 - (!) feat: rounding policies (`truncated`, `rounded`, `rounded_down`, `rounded_up`) added
   for truncating conversions; a floating-point destination accepts only `truncated` (#534)
 - (!) feat: quantity character split into `quantity_tensor_order` and `quantity_field` axes
