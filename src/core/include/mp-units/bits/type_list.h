@@ -74,13 +74,13 @@ template<std::size_t N>
 using make_type_list_indices = __make_integer_seq<type_list_indices, std::size_t, N>;
 
 // NOLINTNEXTLINE(cppcoreguidelines-macro-usage)
-#define MP_UNITS_TYPE_LIST_INDICES(N) __make_integer_seq<::mp_units::detail::type_list_indices, std::size_t, N>
+#define MP_UNITS_TYPE_LIST_INDICES(N) __make_integer_seq<::mp_units::detail::type_list_indices, std::size_t, (N)>
 #elif MP_UNITS_HAS_BUILTIN(__integer_pack)
 template<std::size_t N>
 using make_type_list_indices = type_list_indices<std::size_t, __integer_pack(N)...>;
 
 // NOLINTNEXTLINE(cppcoreguidelines-macro-usage)
-#define MP_UNITS_TYPE_LIST_INDICES(N) ::mp_units::detail::type_list_indices<std::size_t, __integer_pack(N)...>
+#define MP_UNITS_TYPE_LIST_INDICES(N) ::mp_units::detail::type_list_indices<std::size_t, __integer_pack((N))...>
 #else
 template<std::size_t... Is>
 type_list_indices<std::size_t, Is...>* to_type_list_indices(std::index_sequence<Is...>);
@@ -90,7 +90,7 @@ using make_type_list_indices =
   std::remove_pointer_t<decltype(detail::to_type_list_indices(std::make_index_sequence<N>{}))>;
 
 // NOLINTNEXTLINE(cppcoreguidelines-macro-usage)
-#define MP_UNITS_TYPE_LIST_INDICES(N) ::mp_units::detail::make_type_list_indices<N>
+#define MP_UNITS_TYPE_LIST_INDICES(N) ::mp_units::detail::make_type_list_indices<(N)>
 #endif
 
 // The type at index `I` of a pack. `MP_UNITS_TYPE_PACK_ELEMENT(I, Pack)` spells the same without an alias,
@@ -100,16 +100,18 @@ using make_type_list_indices =
 template<std::size_t I, typename... Ts>
 using type_pack_element = Ts...[I];
 
-// NOLINTNEXTLINE(cppcoreguidelines-macro-usage)
-#define MP_UNITS_TYPE_PACK_ELEMENT(I, Pack) Pack...[I]
+// `Pack` is a pack, which can't be parenthesized
+// NOLINTNEXTLINE(cppcoreguidelines-macro-usage,bugprone-macro-parentheses)
+#define MP_UNITS_TYPE_PACK_ELEMENT(I, Pack) Pack...[(I)]
 
 #elif MP_UNITS_HAS_BUILTIN(__type_pack_element) && !MP_UNITS_TYPE_PACK_ELEMENT_HACK
 
 template<std::size_t I, typename... Ts>
 using type_pack_element = __type_pack_element<I, Ts...>;
 
-// NOLINTNEXTLINE(cppcoreguidelines-macro-usage)
-#define MP_UNITS_TYPE_PACK_ELEMENT(I, Pack) __type_pack_element<I, Pack...>
+// `Pack` is a pack, which can't be parenthesized
+// NOLINTNEXTLINE(cppcoreguidelines-macro-usage,bugprone-macro-parentheses)
+#define MP_UNITS_TYPE_PACK_ELEMENT(I, Pack) __type_pack_element<(I), Pack...>
 
 #else
 
@@ -129,8 +131,9 @@ template<std::size_t I, typename... Ts>
 using type_pack_element = decltype(detail::indexed_type_at<I>(
   static_cast<indexed_types<make_type_list_indices<sizeof...(Ts)>, Ts...>*>(nullptr)));
 
-// NOLINTNEXTLINE(cppcoreguidelines-macro-usage)
-#define MP_UNITS_TYPE_PACK_ELEMENT(I, Pack) ::mp_units::detail::type_pack_element<I, Pack...>
+// `Pack` is a pack, which can't be parenthesized
+// NOLINTNEXTLINE(cppcoreguidelines-macro-usage,bugprone-macro-parentheses)
+#define MP_UNITS_TYPE_PACK_ELEMENT(I, Pack) ::mp_units::detail::type_pack_element<(I), Pack...>
 
 #endif
 
@@ -141,10 +144,10 @@ using type_list_same = T;
 
 #if MP_UNITS_HAS_BUILTIN(__type_pack_element) && !MP_UNITS_TYPE_PACK_ELEMENT_HACK
 // NOLINTNEXTLINE(cppcoreguidelines-macro-usage)
-#define MP_UNITS_TYPE_PACK_ELEMENT_OF(I, ...) ::mp_units::detail::type_list_same<__type_pack_element<I, __VA_ARGS__>>
+#define MP_UNITS_TYPE_PACK_ELEMENT_OF(I, ...) ::mp_units::detail::type_list_same<__type_pack_element<(I), __VA_ARGS__>>
 #else
 // NOLINTNEXTLINE(cppcoreguidelines-macro-usage)
-#define MP_UNITS_TYPE_PACK_ELEMENT_OF(I, ...) ::mp_units::detail::type_pack_element<I, __VA_ARGS__>
+#define MP_UNITS_TYPE_PACK_ELEMENT_OF(I, ...) ::mp_units::detail::type_pack_element<(I), __VA_ARGS__>
 #endif
 
 // map
@@ -293,6 +296,13 @@ template<template<typename...> typename List, typename... Types, std::size_t I, 
 struct type_list_extract_impl<List<Types...>, I, type_list_indices<std::size_t, Is...>> {
   using element = MP_UNITS_TYPE_PACK_ELEMENT(I, Types);
   using rest = List<MP_UNITS_TYPE_PACK_ELEMENT((Is < I ? Is : Is + 1), Types)...>;
+};
+
+// the first element: `Is < I` would compare an unsigned index with zero, which MSVC reports (C4296)
+template<template<typename...> typename List, typename... Types, std::size_t... Is>
+struct type_list_extract_impl<List<Types...>, 0, type_list_indices<std::size_t, Is...>> {
+  using element = MP_UNITS_TYPE_PACK_ELEMENT(0, Types);
+  using rest = List<MP_UNITS_TYPE_PACK_ELEMENT(Is + 1, Types)...>;
 };
 
 template<typename List, std::size_t I>

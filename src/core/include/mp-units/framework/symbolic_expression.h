@@ -165,8 +165,9 @@ constexpr bool ratio_one = sizeof...(Den) == 0 ? Num == 1 : (... && (Num == Den)
 // The only spelling of an exponent other than one: positive, in lowest terms, and `Den` only when it is not `1`.
 // One variable template, so that the constraint of `power` is a single atom evaluated once per spelling.
 template<typename F, int Num, int... Den>
-constexpr bool valid_power_spelling = symbolic_arg<F> && sizeof...(Den) <= 1 && Num > 0 &&
-                                      (sizeof...(Den) == 0 ? Num != 1 : (... && (Den > 1 && std::gcd(Num, Den) == 1)));
+constexpr bool valid_power_spelling =
+  symbolic_arg<F> && Num > 0 &&
+  (sizeof...(Den) == 0 ? Num != 1 : sizeof...(Den) == 1 && (... && (Den > 1 && std::gcd(Num, Den) == 1)));
 
 }  // namespace detail
 
@@ -749,6 +750,9 @@ type_list<> expr_per_terms_of(const void*);
  * @tparam Ts the terms, as `To<Ts...>` spells them
  */
 template<typename OneType, typename... Ts>
+// Not CRTP, although the check takes it for one: `OneType` is the neutral element, such as `one`,
+// and it derives from `expr_fractions<OneType>`.
+// NOLINTNEXTLINE(bugprone-crtp-constructor-accessibility)
 struct expr_fractions {
   using _den_ = decltype(detail::expr_per_terms_of(static_cast<type_pack_element<sizeof...(Ts) - 1, Ts...>*>(nullptr)));
   using _num_ = type_list_slice<type_list<Ts...>, 0, sizeof...(Ts) - (type_list_size<_den_> == 0 ? 0 : 1)>;
