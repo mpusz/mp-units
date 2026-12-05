@@ -75,17 +75,28 @@ static_assert(isq::length(1 * survey1893::furlong) == isq::length(10 * survey189
 static_assert(isq::length(1 * survey1893::us_survey_mile) == isq::length(8 * survey1893::furlong));
 static_assert(isq::length(1 * survey1893::league) == isq::length(3 * survey1893::us_survey_mile));
 
-// Area
-// TODO verify the below
-// static_assert(isq::area(1 * square(survey1893::us_survey_foot)) == isq::area(144 * square(inch)));
+// Area, international (NIST: 43,560 ft² = 10 ch² = 160 rd²)
+static_assert(isq::area(1 * square(foot)) == isq::area(144 * square(inch)));
+static_assert(isq::area(1 * square(chain)) == isq::area(4356 * square(foot)));
+static_assert(isq::area(1 * acre) == isq::area(43'560 * square(foot)));
+static_assert(isq::area(1 * acre) == isq::area(10 * square(chain)));
+static_assert(isq::area(1 * acre) == isq::area(160 * square(rod)));
+static_assert(isq::area(1 * section) == isq::area(1 * square(mile)));
+
+// Area, US survey (land records before 2023)
 static_assert(isq::area(1 * square(survey1893::chain)) == isq::area(4356 * square(survey1893::us_survey_foot)));
-static_assert(isq::area(1 * acre) == isq::area(43'560 * square(survey1893::us_survey_foot)));
-static_assert(isq::area(1 * section) == isq::area(1 * square(survey1893::us_survey_mile)));
+static_assert(isq::area(1 * survey1893::acre) == isq::area(43'560 * square(survey1893::us_survey_foot)));
+static_assert(isq::area(1 * survey1893::section) == isq::area(1 * square(survey1893::us_survey_mile)));
+
+// The international and survey acres are the same unit with different values
+static_assert(utility::equivalent(usc::acre, imperial::acre));
+static_assert(isq::area(1. * usc::acre) != isq::area(1. * survey1893::acre));
 
 // Volume
 static_assert(isq::volume(1 * cubic(foot)) == isq::volume(1'728 * cubic(inch)));
 static_assert(isq::volume(1 * cubic(yard)) == isq::volume(27 * cubic(foot)));
-static_assert(isq::volume(1 * (acre * survey1893::us_survey_foot)) ==
+static_assert(isq::volume(1 * (acre * foot)) == isq::volume(43'560 * cubic(foot)));
+static_assert(isq::volume(1 * (survey1893::acre * survey1893::us_survey_foot)) ==
               isq::volume(43'560 * cubic(survey1893::us_survey_foot)));
 
 // Fluid volume

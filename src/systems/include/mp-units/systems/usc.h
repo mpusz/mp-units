@@ -75,10 +75,11 @@ inline constexpr struct furlong final : named_unit<"fur", mag<10> * chain> {} fu
 // clang-format on
 
 /**
- * The units of _length_ based on the US survey foot
+ * The units of _length_ and _area_ based on the US survey foot
  *
  * The survey foot, link, rod, chain, furlong, survey mile, and league, defined from the US
- * survey foot of 1200/3937 m, which the US deprecated as of January 1, 2023.
+ * survey foot of 1200/3937 m, which the US deprecated as of January 1, 2023. The acre and
+ * section based on the survey chain are kept for land records made before 2023.
  *
  * @code{.cpp}
  * // a boundary of 5280 ft on a land survey recorded before 2023, read as international feet by mistake
@@ -96,13 +97,18 @@ inline constexpr struct chain final : named_unit<"ch", mag<4> * rod> {} chain;
 inline constexpr struct furlong final : named_unit<"fur", mag<10> * chain> {} furlong;
 inline constexpr struct us_survey_mile final : named_unit<"mi(us)", mag<8> * furlong> {} us_survey_mile;
 inline constexpr struct league final : named_unit<"lea", mag<3> * us_survey_mile> {} league;
+
+// area, for land records made before 2023
+inline constexpr struct acre final : named_unit<"acre", mag<10> * square(chain)> {} acre;
+inline constexpr struct section final : named_unit<"section", mag<640> * acre> {} section;
 // clang-format on
 
 }  // namespace survey1893
 
 // clang-format off
 // https://en.wikipedia.org/wiki/United_States_customary_units#Area
-inline constexpr struct acre final : named_unit<"acre", mag<10> * square(survey1893::chain)> {} acre;
+// 43,560 ft² = 10 ch² = 160 rd², per NIST's revised unit conversion factors
+inline constexpr struct acre final : named_unit<"acre", mag<10> * square(chain)> {} acre;
 inline constexpr struct section final : named_unit<"section", mag<640> * acre> {} section;
 
 // NIST Handbook 44 (2026), Appendix C, Section 2, "Units of Liquid Volume" and
