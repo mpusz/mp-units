@@ -305,12 +305,15 @@ over large distances. A 10-mile survey using the wrong foot would be off by abou
     - `usc::survey1893::furlong`
     - `usc::survey1893::us_survey_mile`
     - `usc::survey1893::league`
+    - `usc::survey1893::acre`
+    - `usc::survey1893::section`
 
 !!! note "Acre Definition"
 
-    The US `acre` is defined based on the survey chain (`usc::survey1893::chain`), as
-    historically acres were measured using survey equipment. This maintains consistency
-    with historical land records.
+    The US `acre` is defined from the international chain (`usc::chain`): 43,560 ft² =
+    10 ch² = 160 rd² (4046.856 422 4 m²), as NIST defines it. The acre based on the survey
+    chain, `usc::survey1893::acre` (about 4 ppm larger), is kept for land records made before
+    2023, as NIST advises for survey units.
 
 **Code Example:**
 
@@ -324,7 +327,7 @@ quantity plot_width = 100 * usc::foot;           // Uses international foot
 
 // Legacy survey units (for historical data only)
 quantity old_survey = 5280 * usc::survey1893::us_survey_foot;  // 1609.347 m
-quantity land_area = 1 * usc::acre;                            // Based on survey chain
+quantity land_area = 1 * usc::acre;                            // Based on international chain
 
 // Difference is small but accumulates:
 // modern_mile - old_survey ≈ 3 mm per mile
@@ -335,7 +338,8 @@ quantity land_area = 1 * usc::acre;                            // Based on surve
 
 - **Modern applications**: Use `yard_pound::foot`, `yard_pound::mile`, or `usc::foot`, `usc::mile`
 - **Legacy survey data** (pre-2023): Use `usc::survey1893::us_survey_foot` and related units
-- **Land area calculations**: `usc::acre` is correctly defined using survey chain
+- **Land area calculations**: `usc::acre` is defined from the international chain;
+  use `usc::survey1893::acre` only for land records made before 2023
 - **New surveys** (post-2023): Must use international foot per NIST SP 811
 
 
@@ -509,7 +513,7 @@ quantity material_weight = 3.5 * usc::short_ton;
 
 // Legacy land surveying (pre-2023) - use survey1893 units
 quantity old_plot_length = 660 * usc::survey1893::us_survey_foot;  // 1 survey furlong
-quantity land_area = 1 * usc::acre;                                // Acre is based on survey chains
+quantity land_area = 1 * usc::acre;                                // Acre is based on the international chain
 ```
 
 
