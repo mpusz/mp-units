@@ -95,8 +95,10 @@ QUANTITY_SPEC(wave_vector, angular_repetency, quantity_tensor_order::vector);
 QUANTITY_SPEC(phase_speed, speed, angular_frequency / angular_repetency, non_negative);
 QUANTITY_SPEC(group_speed, speed,
               angular_frequency / angular_repetency);  // ISO: dω/dk, negative in backward-wave media
-QUANTITY_SPEC(damping_coefficient, inverse(time_constant),
-              possibly_negative);  // negative for self-excited oscillations
+// δ is the inverse of the time constant of an exponentially varying quantity (ISO 80000-3, 3-24), negative
+// for a growing one such as a self-excited oscillation. ISO describes the time constant itself (3-15) for a
+// decaying quantity, so it stays non-negative.
+QUANTITY_SPEC(damping_coefficient, inverse(time_constant), possibly_negative);
 QUANTITY_SPEC(logarithmic_decrement, dimensionless, damping_coefficient* period_duration);
 // γ = α + iβ (3-26.3), with α the attenuation and β the phase coefficient of a plane wave
 QUANTITY_SPEC(propagation_coefficient, inverse(length), quantity_field::complex);
