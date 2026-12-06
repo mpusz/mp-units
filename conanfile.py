@@ -360,11 +360,19 @@ class MPUnitsConan(ConanFile):
     def build(self):
         cmake = CMake(self)
         cmake.configure(build_script_folder=None if self._build_all else "src")
+        # A clang-tidy run reports every finding at once instead of stopping at the first file
+        generator = self.conf.get("tools.cmake.cmaketoolchain:generator", default="")
+        keep_going = (
+            ["-k", "0"] if self._run_clang_tidy and "Ninja" in generator else None
+        )
         if self._build_all or self.options.cxx_modules:
-            cmake.build()
+            cmake.build(build_tool_args=keep_going)
         if self._build_all:
             if not self.options.import_std:
-                cmake.build(target="all_verify_interface_header_sets")
+                cmake.build(
+                    target="all_verify_interface_header_sets",
+                    build_tool_args=keep_going,
+                )
             if can_run(self):
                 cmake.ctest(cli_args=["--output-on-failure"])
 
