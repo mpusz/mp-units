@@ -198,6 +198,9 @@ the bug setting, and `polar_scale` names the mass scale. The
 [Glide Computer](glide_computer.md) example degrades its glide ratio with the same polar
 factor and bug setting.
 
+Why these values got quantities of their own, and the masses didn't, is the subject of
+[Model Your Domain](../how_to_guides/advanced_usage/model_your_domain.md).
+
 The polar is a quadratic through three points of the curve of an SZD-48-3 Jantar Std 3, as
 the LK8000 polar files store them, in km/h and m/s. The coefficients come out in mixed
 units such as (m/s)/(km/h)²:
