@@ -50,6 +50,7 @@ This page documents the version history and changes for the **mp-units** library
 - (!) feat: `dim_angle` text symbol changed to `α`
 - (!) feat: `isq_angle` redefines every ISQ quantity that involves an angle
 - (!) feat: `league` symbol set to `lea`
+- (!) feat: `imperial::ton` and `usc::ton` print as `ton` and `tn` (were `t`)
 - (!) feat: `mp_units::zero` makes an unqualified `zero` of user code ambiguous under
   `using namespace mp_units`, and a local `zero` triggers `-Wshadow`
 - feat: CODATA fundamental physical constants added as a separate system (#820)

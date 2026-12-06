@@ -133,7 +133,7 @@ quantity heavy_mass = 2 * imperial::long_ton; // Long ton (2240 lb)
 | Unit               | Symbol | Quantity | Definition   | Notes                      |
 |--------------------|--------|----------|--------------|----------------------------|
 | stone              | st     | _mass_   | 14 lb        | UK personal weight         |
-| long ton           | —      | _mass_   | 2240 lb      | Also called "imperial ton" |
+| long ton           | ton    | _mass_   | 2240 lb      | Also called "imperial ton" |
 | long hundredweight | cwt    | _mass_   | 112 lb       | UK commerce                |
 | imperial gallon    | gal    | _volume_ | 4.54609 L    | Different from US gallon   |
 | imperial pint      | pt     | _volume_ | 1/8 imp. gal | 568.261 mL                 |
@@ -160,7 +160,7 @@ quantity shipping = 3 * usc::short_ton;                       // Short ton (2000
 
 | Unit                  | Symbol | Quantity      | Definition      | Notes                   |
 |-----------------------|--------|---------------|-----------------|-------------------------|
-| short ton             | —      | _mass_        | 2000 lb         | Standard US ton         |
+| short ton             | tn     | _mass_        | 2000 lb         | Standard US ton         |
 | short hundredweight   | cwt    | _mass_        | 100 lb          | US commerce             |
 | US liquid gallon      | gal    | _volume_      | 3.785411784 L   | Different from imperial |
 | US liquid pint        | pt     | _volume_      | 1/8 US gal      | 473.176 mL              |

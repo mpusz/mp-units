@@ -83,7 +83,8 @@ inline constexpr auto drachm = yard_pound::dram;
 inline constexpr struct stone final : named_unit<"st", mag<14> * yard_pound::pound> {} stone;
 inline constexpr struct quarter final : named_unit<"qr", mag<2> * stone> {} quarter;
 inline constexpr struct long_hundredweight final : named_unit<"cwt", mag<8> * stone> {} long_hundredweight;
-inline constexpr struct ton final : named_unit<"t", mag<2'240> * yard_pound::pound> {} ton;
+// Weights and Measures Act 1985, Schedule 1, Part VI names it "ton" and defines no abbreviation
+inline constexpr struct ton final : named_unit<"ton", mag<2'240> * yard_pound::pound> {} ton;
 inline constexpr auto long_ton = ton;
 // clang-format on
 

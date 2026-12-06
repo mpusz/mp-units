@@ -77,11 +77,11 @@ KMS Bismark, defined in appropriate units from the SI system
 length               :              823.49 ft,           274.50 yd,            251.00 m
 draft                :               30.51 ft,            10.17 yd,              9.30 m
 beam                 :              118.11 ft,            39.37 yd,             36.00 m
-mass                 :        110892517.88 lb,          49505.59 t,          50300.00 t
+mass                 :        110892517.88 lb,        49505.59 ton,          50300.00 t
 speed                :             51.04 ft/s,            30.24 kn,          56.00 km/h
 power                :    2621018.31 ft pdl/s,        148.12 hp(I),           110.45 kW
 main guns            :               14.96 in,            14.96 in,           380.00 mm
-fire shells weighing :             1763.70 lb,              0.79 t,           800.00 kg
+fire shells weighing :             1763.70 lb,            0.79 ton,           800.00 kg
 fire shells at       :           2690.29 ft/s,        1834.29 mi/h,        2952.00 km/h
 volume underwater    :         1777123.68 ft³,         50322.54 m³,       50322538.73 L
 ```

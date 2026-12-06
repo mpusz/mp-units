@@ -139,7 +139,8 @@ inline constexpr struct dry_pint final : named_unit<"pt", mag_ratio<1, 2> * dry_
 // https://www.nist.gov/document/2026-nist-handbook-44-appendix-c
 inline constexpr struct quarter final : named_unit<"qr", mag<25> * yard_pound::pound> {} quarter;
 inline constexpr struct short_hundredweight final : named_unit<"cwt", mag<100> * yard_pound::pound> {} short_hundredweight;
-inline constexpr struct ton final : named_unit<"t", mag<2'000> * yard_pound::pound> {} ton;
+// NIST Handbook 44, Appendix C: "tn" is the required abbreviation for the short ton
+inline constexpr struct ton final : named_unit<"tn", mag<2'000> * yard_pound::pound> {} ton;
 inline constexpr auto short_ton = ton;
 inline constexpr struct pennyweight final : named_unit<"dwt", mag<24> * yard_pound::grain> {} pennyweight;
 inline constexpr struct troy_once final : named_unit<"oz t", mag<20> * pennyweight> {} troy_once;
