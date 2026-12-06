@@ -31,11 +31,17 @@ types on precision and performance.
 
 ### Including Headers and Namespaces
 
-First, we either import a module or include all the necessary header files and import all
-the identifiers from the `mp_units` namespace:
+First, we include the headers of all the systems used in the example (with C++
+modules, `import mp_units;` replaces them):
 
-```cpp title="avg_speed.cpp" linenums="1"
---8<-- "example/avg_speed.cpp:28:45"
+```cpp title="avg_speed.cpp" linenums="10"
+--8<-- "example/avg_speed.cpp:37:40"
+```
+
+Then, we import all the identifiers from the `mp_units` namespace:
+
+```cpp title="avg_speed.cpp" linenums="16"
+--8<-- "example/avg_speed.cpp:43:45"
 ```
 
 ### Function Definitions
@@ -44,13 +50,13 @@ Next, we define two functions calculating average speed based on quantities of f
 and integral and floating-point representation types, respectively, and a third function
 that we introduced in the [previous example](hello_units.md):
 
-```cpp title="avg_speed.cpp" linenums="19"
+```cpp title="avg_speed.cpp" linenums="20"
 --8<-- "example/avg_speed.cpp:47:61"
 ```
 
 We also added a simple utility to print our results:
 
-```cpp title="avg_speed.cpp" linenums="34"
+```cpp title="avg_speed.cpp" linenums="36"
 --8<-- "example/avg_speed.cpp:63:69"
 ```
 
@@ -62,7 +68,7 @@ Now, let's analyze how those three utility functions behave with different sets 
 
 First, we are going to use quantities of SI units and integral representation:
 
-```cpp title="avg_speed.cpp" linenums="41"
+```cpp title="avg_speed.cpp" linenums="44"
 --8<-- "example/avg_speed.cpp:71:85"
 ```
 
@@ -85,16 +91,17 @@ representation types (the resulting speed is $108\ \mathrm{km/h}$).
 The second scenario is really similar to the previous one, but this time, function arguments
 have floating-point representation types:
 
-```cpp title="avg_speed.cpp" linenums="56"
+```cpp title="avg_speed.cpp" linenums="60"
 --8<-- "example/avg_speed.cpp:87:98"
 ```
 
 Conversion from floating-point to integral representation types is
 [considered value-truncating](../users_guide/framework_basics/value_conversions.md#value-truncating-conversions)
-and that is why now, in the first case, we need an explicit call to `value_cast<int>`.
+and that is why now, in the first case, we need to pass the `truncated` rounding policy to
+`in<int>`.
 
 In the text output, we can observe that, again, the resulting value gets truncated during
-conversions in the first cast:
+conversions in the first case:
 
 ```text
 SI units with 'double' as representation
@@ -108,13 +115,13 @@ Average speed of a car that makes 220 km in 2 h is 110 km/h.
 Next, let's do the same for integral and floating-point representations, but this time
 using mile from the yard-pound system:
 
-```cpp title="avg_speed.cpp" linenums="68"
---8<-- "example/avg_speed.cpp:100:131"
+```cpp title="avg_speed.cpp" linenums="73"
+--8<-- "example/avg_speed.cpp:100:132"
 ```
 
-One important difference here is the fact that as it is not possible to make a lossless
+One important difference here is the fact that it isn't possible to make a lossless
 conversion of miles to meters on a quantity using an integral representation type, so this
-time, we need a `value_cast<m, int>` to force it.
+time, the conversion to `m` needs the `truncated` rounding policy as well.
 
 If we check the text output of the above, we will see the following:
 
@@ -136,12 +143,12 @@ Please note how the first and third results get truncated using integral represe
 
 In the end, we repeat the scenario for CGS units:
 
-```cpp title="avg_speed.cpp" linenums="100"
---8<-- "example/avg_speed.cpp:133:164"
+```cpp title="avg_speed.cpp" linenums="107"
+--8<-- "example/avg_speed.cpp:134:166"
 ```
 
-Again, we observe `value_cast` being used in the same places and consistent truncation errors
-in the text output:
+Again, we observe the `truncated` rounding policy being used in the same places and
+consistent truncation errors in the text output:
 
 ```text
 CGS units with 'int' as representation
@@ -157,8 +164,8 @@ Average speed of a car that makes 2.2e+07 cm in 7200 s is 110 km/h.
 
 The example file ends with a simple `main()` function:
 
-```cpp title="avg_speed.cpp" linenums="132"
---8<-- "example/avg_speed.cpp:166:"
+```cpp title="avg_speed.cpp" linenums="141"
+--8<-- "example/avg_speed.cpp:168:"
 ```
 
 ## Key Takeaways
