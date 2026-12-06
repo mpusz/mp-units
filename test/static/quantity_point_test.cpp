@@ -964,6 +964,12 @@ static_assert(is_of_type<(mean_sea_level + 2 * km).in(m), quantity_point<m, mean
 static_assert(is_of_type<(mean_sea_level + 2 * km).in<double>(), quantity_point<km, mean_sea_level>>);
 static_assert(is_of_type<(mean_sea_level + 2 * km).in<double>(m), quantity_point<m, mean_sea_level>>);
 
+// an explicitly requested representation doesn't warn under `-Wconversion`, as `value_cast` doesn't
+// (`quantity_test.cpp` is built without that warning, so the `quantity` overload is checked here)
+static_assert((std::int64_t{2} * km).in<double>() == 2. * km);
+static_assert((2. * km).in<float>() == 2.f * km);
+static_assert((mean_sea_level + std::int64_t{2} * km).in<double>() == mean_sea_level + 2. * km);
+
 static_assert(is_of_type<(mean_sea_level + 2500. * m).in(km, truncated), quantity_point<km, mean_sea_level>>);
 static_assert(is_of_type<(mean_sea_level + 2500. * m).in<int>(truncated), quantity_point<m, mean_sea_level, int>>);
 static_assert(is_of_type<(mean_sea_level + 2500. * m).in<int>(km, truncated), quantity_point<km, mean_sea_level, int>>);

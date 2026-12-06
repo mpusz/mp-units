@@ -1008,7 +1008,7 @@ public:
     requires detail::RepConstructibleFrom<ToRep, rep>
   [[nodiscard]] constexpr QuantityOf<quantity_spec> auto in() const
   {
-    return quantity<reference, ToRep>{*this};
+    return detail::sudo_cast<quantity<reference, ToRep>>(*this);
   }
 
   template<RepresentationOf<quantity_spec> ToRep, UnitOf<quantity_spec> ToU>
