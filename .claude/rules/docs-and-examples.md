@@ -28,6 +28,9 @@ in headers follow the same sections. These are the traps agents fall into:
 - **Show the latest interface only.** No workaround spelling for an old compiler and no
   macro: those are not the API. A "how to define" page is the exception and shows each
   variant.
+- **An altitude is a point, a height is a delta.** In prose, comments, output, and
+  variable names, a vertical position measured from an origin is an altitude, and a climb,
+  a loss, or a difference is a height. Don't use the two words interchangeably.
 - **Write for a reader who never saw your work.** No history ("no longer compared against
   a bare 0" about a design that never shipped), no FAQ entry that justifies your own
   change, no unshipped or experimental feature advertised. History goes to the CHANGELOG;
