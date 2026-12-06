@@ -71,23 +71,23 @@ calls quantity safety.
 the domain has. Today the whole model is fifteen quantity definitions:
 
 ```cpp
-QUANTITY_SPEC(true_airspeed, isq::speed);
-QUANTITY_SPEC(sink_rate, isq::speed, isq::height / isq::duration);   // positive downwards
-QUANTITY_SPEC(climb_rate, isq::speed, isq::height / isq::duration);  // positive upwards
-QUANTITY_SPEC(wind_speed, isq::speed);
-QUANTITY_SPEC(headwind_share, dimensionless, subkind);
-QUANTITY_SPEC(headwind, isq::speed, wind_speed * headwind_share);
-QUANTITY_SPEC(mass_scale, dimensionless, subkind);
-QUANTITY_SPEC(polar_airspeed, isq::speed, true_airspeed / mass_scale);
-QUANTITY_SPEC(polar_sink_rate, sink_rate);
-QUANTITY_SPEC(polar_sink_factor, dimensionless, subkind);
-QUANTITY_SPEC(wing_cleanliness, dimensionless, subkind);
-QUANTITY_SPEC(effective_sink_rate, sink_rate,
-              polar_sink_rate * mass_scale * polar_sink_factor / wing_cleanliness);
+inline constexpr struct true_airspeed : quantity_spec<isq::speed> {} true_airspeed;
+inline constexpr struct sink_rate : quantity_spec<isq::speed, isq::height / isq::duration> {} sink_rate;    // positive downwards
+inline constexpr struct climb_rate : quantity_spec<isq::speed, isq::height / isq::duration> {} climb_rate;  // positive upwards
+inline constexpr struct wind_speed : quantity_spec<isq::speed> {} wind_speed;
+inline constexpr struct headwind_share : quantity_spec<dimensionless, subkind> {} headwind_share;
+inline constexpr struct headwind : quantity_spec<isq::speed, wind_speed * headwind_share> {} headwind;
+inline constexpr struct mass_scale : quantity_spec<dimensionless, subkind> {} mass_scale;
+inline constexpr struct polar_airspeed : quantity_spec<isq::speed, true_airspeed / mass_scale> {} polar_airspeed;
+inline constexpr struct polar_sink_rate : quantity_spec<sink_rate> {} polar_sink_rate;
+inline constexpr struct polar_sink_factor : quantity_spec<dimensionless, subkind> {} polar_sink_factor;
+inline constexpr struct wing_cleanliness : quantity_spec<dimensionless, subkind> {} wing_cleanliness;
+inline constexpr struct effective_sink_rate :
+  quantity_spec<sink_rate, polar_sink_rate * mass_scale * polar_sink_factor / wing_cleanliness> {} effective_sink_rate;
 
-QUANTITY_SPEC(departure_altitude, isq::altitude);       // where the glider leaves the thermal
-QUANTITY_SPEC(arrival_altitude, isq::altitude);         // where the glide crosses the ring
-QUANTITY_SPEC(minimum_finish_altitude, isq::altitude);  // set by the organizers
+inline constexpr struct departure_altitude : quantity_spec<isq::altitude> {} departure_altitude;            // where the glider leaves the thermal
+inline constexpr struct arrival_altitude : quantity_spec<isq::altitude> {} arrival_altitude;                // where the glide crosses the ring
+inline constexpr struct minimum_finish_altitude : quantity_spec<isq::altitude> {} minimum_finish_altitude;  // set by the organizers
 ```
 
 Some decisions were clear once I asked about them. The polar factor and the bug setting
