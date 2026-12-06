@@ -689,6 +689,17 @@ static_assert(
 static_assert(
   utility::implicitly_convertible(kind_of<isq::angular_measure * isq::mass * pow<2>(isq::length) / isq::time>,
                                   isq::rotation* isq::moment_of_inertia* isq::angular_velocity* isq::rotation));
+// a typed product too: `angular_velocity` pairs with nothing, so its equation is expanded, and the
+// `rotation` beside the angle is only a number, as in the spelled-out form
+static_assert(utility::implicitly_convertible(isq::rotation * isq::angular_velocity, isq::angular_measure / isq::time));
+static_assert(utility::implicitly_convertible(isq::rotation * isq::angular_displacement / isq::duration,
+                                              isq::angular_measure / isq::time));
+// a duration over a duration is a plain number, so the equation of `logarithmic_decrement` becomes a
+// power factor explicitly, as `dimensionless` does, while the named quantities are siblings
+static_assert(utility::explicitly_convertible(isq::damping_coefficient * isq::period_duration, isq::power_factor));
+static_assert(!utility::implicitly_convertible(isq::damping_coefficient * isq::period_duration, isq::power_factor));
+static_assert(!utility::explicitly_convertible(isq::logarithmic_decrement, isq::power_factor));
+static_assert(utility::castable(isq::logarithmic_decrement, isq::power_factor));
 // at any depth: the factor that brings the angle in can sit a second equation down
 // (`angular_acceleration` is defined over `angular_velocity`), repeat, or come with several numbers
 static_assert(

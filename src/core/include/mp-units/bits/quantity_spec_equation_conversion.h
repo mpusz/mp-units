@@ -816,8 +816,10 @@ template<typename Factors, typename Q>
 // (source or target) itself. Two named siblings of different kind roots pair as `none`, and for a
 // typed source that refusal is final unless such an equation is the bridge between them:
 // `coordinate_time / lorentz_factor -> proper_time`, where `lorentz_factor` is defined as
-// `coordinate_time / proper_time`. A mention of the tree alone is not enough, so that
-// `rotation * angular_velocity -> angular_measure / time` stays refused (see P1).
+// `coordinate_time / proper_time`. A mention of the tree alone is not enough to defer the pair
+// (see P1): `rotation * angular_velocity -> angular_measure / time` doesn't wait for the angle inside
+// `angular_velocity`, which is reached only because `angular_velocity` pairs with nothing and is
+// expanded instead (see `expands_instead_of_pairing`).
 template<typename Root, typename Factors, typename... Ts>
 [[nodiscard]] consteval bool any_remaining_equation_names(type_list<Ts...>)
 {
@@ -1447,16 +1449,36 @@ template<typename Q>
     }(type_list_join<typename equation_of<Q>::_num_, typename equation_of<Q>::_den_>{});
 }
 
-template<typename... Ts>
-[[nodiscard]] consteval bool any_names_own_branch(type_list<Ts...>)
-{
-  return (... || detail::equation_names_own_branch<expr_type<Ts>>());
-}
+// Whether the equation of `Q`, or that of a factor it mentions, recursively, has a factor of the tree
+// of some factor of `List`.
+template<typename Q, typename List>
+constexpr bool equation_reaches_tree_in = false;
 
-// Every factor of one list, from position `I` on, whose equation has a factor of its own tree is
-// expanded in turn and the best rank is kept. The search stops at the first `implicit`.
+template<typename Q, typename... Ts>
+constexpr bool equation_reaches_tree_in<Q, type_list<Ts...>> =
+  (... || mentions_transitively<hierarchy_root<expr_type<Ts>>, Q>);
+
+// Whether `Q` is expanded instead of paired: its equation has a factor of its own tree, or `Q` is
+// left without a partner, in whole or in part (it is among the `Unpaired` factors), and its equation
+// reaches the tree of a factor of the other side (`Other`). Such a factor relates to nothing by position, so only its
+// equation can bring the partner another factor needs: in `sink_rate * (length / speed) -> height`, the `height` of
+// `sink_rate = height / duration`, which is a better partner for the target than the `length` that would otherwise pair
+// with it as a downcast.
+template<typename Q, typename Other, typename Unpaired>
+constexpr bool expands_instead_of_pairing =
+  detail::equation_names_own_branch<Q>() || (names_base<Q, Unpaired> && equation_reaches_tree_in<Q, Other>);
+
+template<typename Other, typename Unpaired, typename List>
+constexpr bool any_expands_instead_of_pairing = false;
+
+template<typename Other, typename Unpaired, typename... Ts>
+constexpr bool any_expands_instead_of_pairing<Other, Unpaired, type_list<Ts...>> =
+  (... || expands_instead_of_pairing<expr_type<Ts>, Other, Unpaired>);
+
+// Every factor of one list, from position `I` on, that is expanded instead of paired is expanded in
+// turn and the best rank is kept. The search stops at the first `implicit`.
 template<bool Source, bool InNum, std::size_t I, conversion_rank Rank, typename FromNum, typename FromDen,
-         typename ToNum, typename ToDen, kind_source SourceIsKind>
+         typename ToNum, typename ToDen, kind_source SourceIsKind, typename Unpaired>
 [[nodiscard]] consteval conversion_rank best_own_tree_expansion()
 {
   using list = conditional<Source, conditional<InNum, FromNum, FromDen>, conditional<InNum, ToNum, ToDen>>;
@@ -1465,7 +1487,9 @@ template<bool Source, bool InNum, std::size_t I, conversion_rank Rank, typename 
   else {
     using factor = expr_type<type_list_element<list, I>>;
     constexpr conversion_rank here = [] {
-      if constexpr (!detail::equation_names_own_branch<factor>())
+      if constexpr (!expands_instead_of_pairing<
+                      factor, conditional<Source, type_list_join<ToNum, ToDen>, type_list_join<FromNum, FromDen>>,
+                      Unpaired>)
         return conversion_rank::none;
       else if constexpr (Source)
         return detail::expand_source<Rank, FromNum, FromDen, ToNum, ToDen, InNum, I, SourceIsKind>();
@@ -1475,8 +1499,8 @@ template<bool Source, bool InNum, std::size_t I, conversion_rank Rank, typename 
     if constexpr (here == conversion_rank::implicit)
       return here;
     else {
-      constexpr conversion_rank rest =
-        detail::best_own_tree_expansion<Source, InNum, I + 1, Rank, FromNum, FromDen, ToNum, ToDen, SourceIsKind>();
+      constexpr conversion_rank rest = detail::best_own_tree_expansion<Source, InNum, I + 1, Rank, FromNum, FromDen,
+                                                                       ToNum, ToDen, SourceIsKind, Unpaired>();
       return here > rest ? here : rest;
     }
   }
@@ -1490,25 +1514,29 @@ template<bool Source, bool InNum, std::size_t I, conversion_rank Rank, typename 
 // running rank (`none` included), expanding each such factor is tried as well and the best rank is
 // kept, so that a quantity and its own equation convert to each other implicitly. The paired result
 // is kept as one of the alternatives: `notional / count -> fee` remains `cast`, as `price -> fee` is.
+// A factor left without a partner (`Unpaired`) is tried as well when its equation reaches the tree
+// of a factor on the other side (see `expands_instead_of_pairing`). A factor that paired is not, so that
+// `energy * time / period_duration -> kinetic_energy` stays `explicit_only`, as `energy ->
+// kinetic_energy` is.
 template<conversion_rank Rank, typename FromNum, typename FromDen, typename ToNum, typename ToDen,
-         kind_source SourceIsKind>
+         kind_source SourceIsKind, typename Unpaired>
 [[nodiscard]] consteval conversion_rank own_tree_expansion()
 {
   using enum conversion_rank;
   constexpr conversion_rank from_num =
-    detail::best_own_tree_expansion<true, true, 0, Rank, FromNum, FromDen, ToNum, ToDen, SourceIsKind>();
+    detail::best_own_tree_expansion<true, true, 0, Rank, FromNum, FromDen, ToNum, ToDen, SourceIsKind, Unpaired>();
   if constexpr (from_num == implicit)
     return from_num;
   else {
     constexpr conversion_rank from_den =
-      detail::best_own_tree_expansion<true, false, 0, Rank, FromNum, FromDen, ToNum, ToDen, SourceIsKind>();
+      detail::best_own_tree_expansion<true, false, 0, Rank, FromNum, FromDen, ToNum, ToDen, SourceIsKind, Unpaired>();
     if constexpr (from_den == implicit)
       return from_den;
     else {
       constexpr conversion_rank to_num =
-        detail::best_own_tree_expansion<false, true, 0, Rank, FromNum, FromDen, ToNum, ToDen, SourceIsKind>();
-      constexpr conversion_rank to_den =
-        detail::best_own_tree_expansion<false, false, 0, Rank, FromNum, FromDen, ToNum, ToDen, SourceIsKind>();
+        detail::best_own_tree_expansion<false, true, 0, Rank, FromNum, FromDen, ToNum, ToDen, SourceIsKind, Unpaired>();
+      constexpr conversion_rank to_den = detail::best_own_tree_expansion<false, false, 0, Rank, FromNum, FromDen, ToNum,
+                                                                         ToDen, SourceIsKind, Unpaired>();
       return detail::max({from_num, from_den, to_num, to_den});
     }
   }
@@ -1553,9 +1581,14 @@ template<conversion_rank Rank, typename FromNum, typename FromDen, typename ToNu
       }();
       // nested so that the factors are scanned only when the paired path lost rank
       if constexpr (paired < Rank) {
-        if constexpr (detail::any_names_own_branch(type_list_join<FromNum, FromDen, ToNum, ToDen>{})) {
+        using from = type_list_join<FromNum, FromDen>;
+        using to = type_list_join<ToNum, ToDen>;
+        using unpaired = type_list_join<typename num::from_rest, typename den::from_rest, typename num::to_rest,
+                                        typename den::to_rest>;
+        if constexpr (any_expands_instead_of_pairing<to, unpaired, from> ||
+                      any_expands_instead_of_pairing<from, unpaired, to>) {
           constexpr conversion_rank expanded =
-            detail::own_tree_expansion<Rank, FromNum, FromDen, ToNum, ToDen, SourceIsKind>();
+            detail::own_tree_expansion<Rank, FromNum, FromDen, ToNum, ToDen, SourceIsKind, unpaired>();
           return expanded > paired ? expanded : paired;
         } else
           return paired;
