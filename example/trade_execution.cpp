@@ -47,14 +47,13 @@ inline constexpr struct dim_currency final : base_dimension<"$"> {} dim_currency
 
 QUANTITY_SPEC(currency, dim_currency);
 QUANTITY_SPEC(market_quantity, dimensionless, subkind);
-QUANTITY_SPEC(notional_value, currency, currency* market_quantity, subkind);
+QUANTITY_SPEC(price, currency / market_quantity);
+QUANTITY_SPEC(trade_value, currency, price* market_quantity);
 
-inline constexpr auto Qty = market_quantity;
-
-static_assert(!utility::implicitly_convertible(notional_value, currency));
-static_assert(!utility::implicitly_convertible(currency, notional_value));
-static_assert(utility::explicitly_convertible(notional_value, currency));
-static_assert(utility::explicitly_convertible(currency, notional_value));
+static_assert(utility::implicitly_convertible(price * market_quantity, trade_value));
+static_assert(utility::implicitly_convertible(trade_value / market_quantity, price));
+static_assert(utility::implicitly_convertible(trade_value, currency));
+static_assert(!utility::implicitly_convertible(currency, trade_value));
 
 // clang-format off
 inline constexpr struct us_dollar   final : named_unit<"USD",   kind_of<currency>>             {} us_dollar;
@@ -62,6 +61,7 @@ inline constexpr struct us_dollar_2 final : named_unit<"USD_2", mag_power<10, -2
 inline constexpr struct us_dollar_4 final : named_unit<"USD_4", mag_power<10, -4> * us_dollar> {} us_dollar_4;
 inline constexpr struct us_dollar_6 final : named_unit<"USD_6", mag_power<10, -6> * us_dollar> {} us_dollar_6;
 inline constexpr struct us_dollar_8 final : named_unit<"USD_8", mag_power<10, -8> * us_dollar> {} us_dollar_8;
+inline constexpr struct share       final : named_unit<"sh",    one, kind_of<market_quantity>> {} share;
 // clang-format on
 
 namespace unit_symbols {
@@ -71,24 +71,23 @@ inline constexpr auto USD_2 = us_dollar_2;
 inline constexpr auto USD_4 = us_dollar_4;
 inline constexpr auto USD_6 = us_dollar_6;
 inline constexpr auto USD_8 = us_dollar_8;
+inline constexpr auto sh = share;
 
 }  // namespace unit_symbols
 
 // Prices are affine: $0 is a meaningful absolute reference, not an arbitrary offset
-using Price = quantity_point<currency[us_dollar]>;
-using Shares = quantity<market_quantity[one], int>;
-using Notional = quantity<notional_value[us_dollar_8], std::int64_t>;
+using Price = quantity_point<price[us_dollar / share]>;
+using Shares = quantity<market_quantity[share], int>;
+using TradeValue = quantity<trade_value[us_dollar_8], std::int64_t>;
 
 struct Fill {
   Price price;
   Shares qty;
 };
 
-[[nodiscard]] Notional notional(const Fill& f)
+[[nodiscard]] TradeValue fill_value(const Fill& f)
 {
-  const quantity price_in_usd8 = f.price.delta_from_zero().in<std::int64_t>(us_dollar_8, rounded);
-  // `notional_value` is a kind of its own, so the product of a price and a quantity becomes one explicitly
-  return notional_value(price_in_usd8 * f.qty);
+  return f.price.delta_from_zero().in<std::int64_t>(us_dollar_8 / share, rounded) * f.qty;
 }
 
 std::ostream& operator<<(std::ostream& os, const Fill& f) { return os << f.qty << " @ " << f.price; }
@@ -99,36 +98,37 @@ int main()
 
   // Three partial fills of a single buy order
   const std::array fills = {
-    Fill{Price{12.95 * USD}, Qty(137)},
-    Fill{Price{12.40 * USD}, Qty(126)},
-    Fill{Price{12.70 * USD}, Qty(85)},
+    Fill{Price{12.95 * USD / sh}, 137 * sh},
+    Fill{Price{12.40 * USD / sh}, 126 * sh},
+    Fill{Price{12.70 * USD / sh}, 85 * sh},
   };
 
-  // Notional = price × shares; the derived 'notional_value' quantity spec enforces this
-  // Notional bad = fills[0].price.delta_from_zero() + fills[1].price.delta_from_zero();  // does not
+  // Trade value = price × shares; the derived 'trade_value' quantity spec enforces this
+  // TradeValue bad = fills[0].price.delta_from_zero() + fills[1].price.delta_from_zero();  // does not
   // compile
 
-  Notional total_notional = {};
+  TradeValue total_value = {};
   Shares total_qty = {};
   for (const auto& f : fills) {
-    total_notional += notional(f);
+    total_value += fill_value(f);
     total_qty += f.qty;
   }
 
-  // Dividing notional by shares recovers currency (not notional_value), enforced at compile time
-  // Notional bad = total_notional / total_qty;  // does not compile
-  const quantity cost_basis_raw = currency(total_notional / total_qty);
+  // Dividing the trade value by shares recovers a price (not trade_value), enforced at compile time
+  // TradeValue bad = total_value / total_qty;  // does not compile
+  // The average is the only division; an integer one would truncate, so it is done in `double`
+  const quantity cost_basis_raw = value_cast<double>(total_value) / total_qty;
   const Price cost_basis{cost_basis_raw};
-  const Price cost_basis_r2{currency(round<USD_2>(cost_basis_raw))};
-  const Price cost_basis_r4{currency(round<USD_4>(cost_basis_raw))};
-  const Price cost_basis_r6{currency(round<USD_6>(cost_basis_raw))};
-  const Price cost_basis_r8{currency(round<USD_8>(cost_basis_raw))};
+  const Price cost_basis_r2{round<USD_2 / sh>(cost_basis_raw)};
+  const Price cost_basis_r4{round<USD_4 / sh>(cost_basis_raw)};
+  const Price cost_basis_r6{round<USD_6 / sh>(cost_basis_raw)};
+  const Price cost_basis_r8{round<USD_8 / sh>(cost_basis_raw)};
 
   std::cout << "Fills:\n";
-  for (const auto& f : fills) std::cout << "  " << f << "  (notional: " << notional(f) << ")\n";
+  for (const auto& f : fills) std::cout << "  " << f << "  (value: " << fill_value(f) << ")\n";
   std::cout << std::setprecision(12);
-  std::cout << "Total:              " << total_qty << " shares,  notional: " << total_notional << "\n";
-  std::cout << "Cost basis (exact): " << cost_basis << "\n";
+  std::cout << "Total:              " << total_qty << ",  value: " << total_value << "\n";
+  std::cout << "Cost basis:         " << cost_basis << "\n";
   std::cout << "Cost basis (USD_2): " << cost_basis_r2 << "\n";
   std::cout << "Cost basis (USD_4): " << cost_basis_r4 << "\n";
   std::cout << "Cost basis (USD_6): " << cost_basis_r6 << "\n";
