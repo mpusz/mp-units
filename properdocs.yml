@@ -302,6 +302,7 @@ nav:
           - Working with Measurement Uncertainty: how_to_guides/advanced_usage/working_with_measurement_uncertainty.md
           - Working with Photometric Conditions: how_to_guides/advanced_usage/photometric_conditions.md
           - Ensure Ultimate Safety: how_to_guides/advanced_usage/ultimate_safety.md
+          - Model Your Domain: how_to_guides/advanced_usage/model_your_domain.md
           - Working With Nondimensionalized Physics: how_to_guides/advanced_usage/nondimensionalization.md
       - Integration:
           - Integration Guides: how_to_guides/integration/index.md
