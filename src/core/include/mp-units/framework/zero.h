@@ -27,6 +27,7 @@
 #include <mp-units/framework/customization_points.h>
 #include <mp-units/framework/quantity_concepts.h>
 #include <mp-units/framework/representation_concepts.h>
+#include <mp-units/framework/unit.h>
 
 #ifndef MP_UNITS_IN_MODULE_INTERFACE
 #ifdef MP_UNITS_IMPORT_STD
@@ -68,7 +69,11 @@ struct zero_t {
              requires { representation_values<Rep>::zero(); }
   [[nodiscard]] friend constexpr auto operator<=>(const quantity<R, Rep>& lhs, zero_t)
   {
-    return lhs.numerical_value_ref_in(get_unit(R)) <=> representation_values<Rep>::zero();
+    // in a unit with a negative magnitude, a positive number is a negative value
+    if constexpr (detail::is_positive_canonical_unit_mag<get_unit(R)>)
+      return lhs.numerical_value_ref_in(get_unit(R)) <=> representation_values<Rep>::zero();
+    else
+      return representation_values<Rep>::zero() <=> lhs.numerical_value_ref_in(get_unit(R));
   }
 
   // quantity-like types, such as `std::chrono::duration` once `mp-units/systems/si/chrono.h` is included
@@ -92,7 +97,10 @@ struct zero_t {
   [[nodiscard]] friend constexpr auto operator<=>(const T& lhs, zero_t)
   {
     using rep = quantity_like_traits<T>::rep;
-    return quantity_like_traits<T>::to_numerical_value(lhs) <=> representation_values<rep>::zero();
+    if constexpr (detail::is_positive_canonical_unit_mag<get_unit(quantity_like_traits<T>::reference)>)
+      return quantity_like_traits<T>::to_numerical_value(lhs) <=> representation_values<rep>::zero();
+    else
+      return representation_values<rep>::zero() <=> quantity_like_traits<T>::to_numerical_value(lhs);
   }
 
   // The conversions are defined in `zero_t`, not in `quantity`, to keep everything about zero in

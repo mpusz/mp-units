@@ -69,6 +69,67 @@ static_assert(!invalid_conversion<quantity<neg_m, int>, m>);
 [[maybe_unused]] constexpr auto lowest_negated = (std::numeric_limits<int>::min() * (mag<-1> * m)).in(m);
 
 // ============================================================================
+// Ordering
+// ============================================================================
+
+// against zero
+static_assert(2. * neg_m < zero);
+static_assert(!(2. * neg_m > zero));
+static_assert((2. * neg_m <=> zero) == std::partial_ordering::less);
+static_assert((-2. * neg_m <=> zero) == std::partial_ordering::greater);
+static_assert(0. * neg_m == zero);
+static_assert(2 * neg_m < zero);
+static_assert(-2 * neg_m > zero);
+
+// two values in the same unit: -4 m is greater than -6 m
+static_assert(2. * neg_m > 3. * neg_m);
+static_assert(!(2. * neg_m < 3. * neg_m));
+static_assert(2 * neg_m > 3 * neg_m);
+static_assert(std::int8_t{2} * neg_m > 3 * neg_m);
+// an unsigned and a signed integer take another path
+static_assert(2 * neg_m > 3U * neg_m);
+static_assert(3U * neg_m < 2 * neg_m);
+
+// against a positive unit: these convert to `m`
+static_assert(2. * neg_m < 3. * m);
+static_assert(2. * neg_m < -3. * m);
+static_assert(-2. * neg_m > 3. * m);
+
+static_assert(std::max(2. * neg_m, 3. * neg_m) == 2. * neg_m);
+static_assert(std::min(2. * neg_m, 3. * neg_m) == 3. * neg_m);
+
+MP_UNITS_DIAGNOSTIC_PUSH
+MP_UNITS_DIAGNOSTIC_IGNORE_DEPRECATED
+static_assert(is_lt_zero(2. * neg_m));
+static_assert(!is_gt_zero(2. * neg_m));
+static_assert(is_lteq_zero(2. * neg_m));
+static_assert(!is_gteq_zero(2. * neg_m));
+static_assert(is_gt_zero(-2. * neg_m));
+MP_UNITS_DIAGNOSTIC_POP
+
+// `min()` and `max()` give the lowest and the highest value, so their numbers are swapped
+static_assert(quantity<neg_m, int>::min().numerical_value_in(neg_m) == std::numeric_limits<int>::max());
+static_assert(quantity<neg_m, int>::max().numerical_value_in(neg_m) == std::numeric_limits<int>::min());
+static_assert(quantity<neg_m, int>::min() < quantity<neg_m, int>::max());
+static_assert(std::numeric_limits<quantity<neg_m, int>>::lowest() == quantity<neg_m, int>::min());
+static_assert(std::numeric_limits<quantity<neg_m, double>>::infinity() > zero);
+static_assert(std::numeric_limits<quantity<neg_m, double>>::epsilon() > zero);
+static_assert(std::numeric_limits<quantity<neg_m, double>>::round_error() > zero);
+static_assert(std::numeric_limits<quantity<neg_m, double>>::denorm_min() > zero);
+
+// ============================================================================
+// abs
+// ============================================================================
+
+#if MP_UNITS_HOSTED && (__cpp_lib_constexpr_cmath || MP_UNITS_COMP_GCC)
+static_assert(abs(-2. * neg_m) == 4. * m);
+static_assert(abs(2. * neg_m) == 4. * m);
+static_assert(abs(2 * neg_m) == 4 * m);
+static_assert(abs(-2 * neg_m) == 4 * m);
+static_assert(abs(2. * neg_m) > zero);
+#endif
+
+// ============================================================================
 // Roots and powers
 // ============================================================================
 
@@ -114,5 +175,105 @@ static_assert(sqrt(4. * pow<2>(neg_m)) == 4. * m);
 static_assert(pow<2>(2. * neg_m) == 16. * m2);
 static_assert(pow<3>(1. * neg_m) == -8. * m3);
 #endif
+
+// ============================================================================
+// Rounding to a whole number of a negative-magnitude unit
+// ============================================================================
+
+// 5 m lies between 4 m (-2 neg_m) and 6 m (-3 neg_m), and -5 m between -6 m (3 neg_m) and -4 m (2 neg_m)
+static_assert(floor<neg_m>(5 * m) == -2 * neg_m);
+static_assert(ceil<neg_m>(5 * m) == -3 * neg_m);
+static_assert(floor<neg_m>(-5 * m) == 3 * neg_m);
+static_assert(ceil<neg_m>(-5 * m) == 2 * neg_m);
+// the nearest whole number, and the even one in a tie
+static_assert(round<neg_m>(5 * m) == -2 * neg_m);
+static_assert(round<neg_m>(7 * m) == -4 * neg_m);
+static_assert(round<neg_m>(-3 * m) == 2 * neg_m);
+
+#if MP_UNITS_HOSTED && (__cpp_lib_constexpr_cmath || MP_UNITS_COMP_GCC)
+static_assert(floor<neg_m>(5. * m) == -2. * neg_m);
+static_assert(ceil<neg_m>(5. * m) == -3. * neg_m);
+static_assert(floor<neg_m>(-5. * m) == 3. * neg_m);
+static_assert(ceil<neg_m>(-5. * m) == 2. * neg_m);
+static_assert(round<neg_m>(5.2 * m) == -3. * neg_m);
+static_assert(round<neg_m>(4.8 * m) == -2. * neg_m);
+static_assert(round<neg_m>(5. * m) == -2. * neg_m);
+static_assert(round<neg_m>(7. * m) == -4. * neg_m);
+#endif
+
+// the rounding policies of a conversion round the value, as floor and ceil do
+static_assert((5. * m).in<int>(neg_m, rounded_down) == -2 * neg_m);
+static_assert((5. * m).in<int>(neg_m, rounded_up) == -3 * neg_m);
+static_assert((-5. * m).in<int>(neg_m, rounded_down) == 3 * neg_m);
+static_assert((-5. * m).in<int>(neg_m, rounded_up) == 2 * neg_m);
+static_assert((5. * m).in<int>(neg_m, rounded) == -2 * neg_m);
+static_assert((5 * m).in(neg_m, rounded_down) == -2 * neg_m);
+static_assert((5 * m).in(neg_m, rounded_up) == -3 * neg_m);
+// a narrowing in the same unit, too
+static_assert((2.5 * neg_m).in<int>(neg_m, rounded_down) == 3 * neg_m);
+static_assert((2.5 * neg_m).in<int>(neg_m, rounded_up) == 2 * neg_m);
+
+// ============================================================================
+// non_negative(x)
+// ============================================================================
+
+// -2 neg_m is 4 m: a non-negative value whose number is negative
+static_assert(non_negative(-2. * neg_m) == 4. * m);
+
+// ============================================================================
+// Bounds of a point
+// ============================================================================
+
+// a non-negative quantity is checked at its natural origin
+using length_pt = quantity_point<isq::length[neg_m], natural_point_origin<isq::length>>;
+static_assert(length_pt::is_within_bounds(-2. * isq::length[neg_m], natural_point_origin<isq::length>));
+static_assert(!length_pt::is_within_bounds(2. * isq::length[neg_m], natural_point_origin<isq::length>));
+
+// a range given in metres checks the value of a point stored in `neg_m`
+QUANTITY_SPEC(neg_mag_track, isq::length);
+inline constexpr struct track_origin final : absolute_point_origin<neg_mag_track, check_in_range{-10. * m, 10. * m}> {
+} track_origin;
+using track_pt = quantity_point<neg_mag_track[neg_m], track_origin>;
+static_assert(track_pt::is_within_bounds(4. * neg_mag_track[neg_m], track_origin));    // -8 m
+static_assert(track_pt::is_within_bounds(-4. * neg_mag_track[neg_m], track_origin));   // 8 m
+static_assert(!track_pt::is_within_bounds(6. * neg_mag_track[neg_m], track_origin));   // -12 m
+static_assert(!track_pt::is_within_bounds(-6. * neg_mag_track[neg_m], track_origin));  // 12 m
+
+QUANTITY_SPEC(neg_mag_clamped, isq::length);
+inline constexpr struct clamped_origin final :
+    absolute_point_origin<neg_mag_clamped, clamp_to_range{-10. * m, 10. * m}> {
+} clamped_origin;
+static_assert(quantity_point<neg_mag_clamped[neg_m], clamped_origin>{4. * neg_mag_clamped[neg_m], clamped_origin}
+                .delta_from(clamped_origin) == -8. * m);
+static_assert(quantity_point<neg_mag_clamped[neg_m], clamped_origin>{6. * neg_mag_clamped[neg_m], clamped_origin}
+                .delta_from(clamped_origin) == -10. * m);
+static_assert(quantity_point<neg_mag_clamped[neg_m], clamped_origin>{-6. * neg_mag_clamped[neg_m], clamped_origin}
+                .delta_from(clamped_origin) == 10. * m);
+
+QUANTITY_SPEC(neg_mag_wrapped, isq::length);
+inline constexpr struct wrapped_origin final : absolute_point_origin<neg_mag_wrapped, wrap_to_range{-10 * m, 10 * m}> {
+} wrapped_origin;
+// 12 m wraps to -8 m, and -12 m to 8 m
+static_assert(quantity_point<neg_mag_wrapped[neg_m], wrapped_origin, int>{-6 * neg_mag_wrapped[neg_m], wrapped_origin}
+                .delta_from(wrapped_origin) == -8 * m);
+static_assert(quantity_point<neg_mag_wrapped[neg_m], wrapped_origin, int>{6 * neg_mag_wrapped[neg_m], wrapped_origin}
+                .delta_from(wrapped_origin) == 8 * m);
+static_assert(quantity_point<neg_mag_wrapped[neg_m], wrapped_origin>{-6. * neg_mag_wrapped[neg_m], wrapped_origin}
+                .delta_from(wrapped_origin) == -8. * m);
+
+QUANTITY_SPEC(neg_mag_reflected, isq::length);
+inline constexpr struct reflected_origin final :
+    absolute_point_origin<neg_mag_reflected, reflect_in_range{-10 * m, 10 * m}> {
+} reflected_origin;
+// 12 m reflects to 8 m, and -12 m to -8 m
+static_assert(quantity_point<neg_mag_reflected[neg_m], reflected_origin, int>{-6 * neg_mag_reflected[neg_m],
+                                                                              reflected_origin}
+                .delta_from(reflected_origin) == 8 * m);
+static_assert(quantity_point<neg_mag_reflected[neg_m], reflected_origin, int>{6 * neg_mag_reflected[neg_m],
+                                                                              reflected_origin}
+                .delta_from(reflected_origin) == -8 * m);
+static_assert(quantity_point<neg_mag_reflected[neg_m], reflected_origin>{-6. * neg_mag_reflected[neg_m],
+                                                                         reflected_origin}
+                .delta_from(reflected_origin) == 8. * m);
 
 }  // namespace

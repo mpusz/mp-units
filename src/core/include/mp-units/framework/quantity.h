@@ -403,13 +403,28 @@ template<typename Q1, typename Q2, typename Cmp>
 }
 
 template<typename Q1, typename Q2, typename Cmp>
-  requires CommonlyComparableQuantities<Q1, Q2>
-[[nodiscard]] constexpr auto compare_quantities(const Q1& lhs, const Q2& rhs, Cmp cmp)
+[[nodiscard]] constexpr auto compare_numbers_in_common_unit(const Q1& lhs, const Q2& rhs, Cmp cmp)
 {
   if constexpr (DifferentlySignedIntegers<Q1, Q2>)
     return compare_differently_signed_integers(lhs, rhs, cmp);
   else
     return compare_in_common_type(lhs, rhs, cmp);
+}
+
+template<typename Q1, typename Q2, typename Cmp>
+  requires CommonlyComparableQuantities<Q1, Q2>
+[[nodiscard]] constexpr auto compare_quantities(const Q1& lhs, const Q2& rhs, Cmp cmp)
+{
+  // The numbers are compared in the common unit, and a negative magnitude of that unit reverses
+  // the order of the values they stand for.
+  // Equality doesn't depend on the order, so it skips the sign check.
+  if constexpr (std::is_same_v<Cmp, std::compare_three_way>) {
+    if constexpr (!is_positive_canonical_unit_mag<std::common_type_t<Q1, Q2>::unit>)
+      return compare_numbers_in_common_unit(rhs, lhs, cmp);
+    else
+      return compare_numbers_in_common_unit(lhs, rhs, cmp);
+  } else
+    return compare_numbers_in_common_unit(lhs, rhs, cmp);
 }
 
 template<typename T>
@@ -831,16 +846,25 @@ public:
     return {representation_values<rep>::zero(), reference};
   }
 
+  // In a unit with a negative magnitude, `max()` of the representation is the lowest value.
   [[nodiscard]] static constexpr quantity min()
-    requires requires { representation_values<rep>::min(); }
+    requires(detail::is_positive_canonical_unit_mag<unit> ? requires { representation_values<rep>::min(); }
+                                                          : requires { representation_values<rep>::max(); })
   {
-    return {representation_values<rep>::min(), reference};
+    if constexpr (detail::is_positive_canonical_unit_mag<unit>)
+      return {representation_values<rep>::min(), reference};
+    else
+      return {representation_values<rep>::max(), reference};
   }
 
   [[nodiscard]] static constexpr quantity max()
-    requires requires { representation_values<rep>::max(); }
+    requires(detail::is_positive_canonical_unit_mag<unit> ? requires { representation_values<rep>::max(); }
+                                                          : requires { representation_values<rep>::min(); })
   {
-    return {representation_values<rep>::max(), reference};
+    if constexpr (detail::is_positive_canonical_unit_mag<unit>)
+      return {representation_values<rep>::max(), reference};
+    else
+      return {representation_values<rep>::min(), reference};
   }
 
   // construction and assignment
@@ -1325,6 +1349,24 @@ template<QuantitySpec auto QS, typename FwdValue>
   return quantity{std::forward<FwdValue>(val), QS[one]};
 }
 
+// Whether the value a number stands for in the unit U isn't negative. In a unit with a negative
+// magnitude, a non-negative value has a non-positive number. Like `value_is_non_negative`, it is
+// `true` for a NaN and for a type without `<`.
+template<auto U, typename T>
+[[nodiscard]] constexpr bool value_in_is_non_negative(const T& number)
+{
+  if constexpr (is_positive_canonical_unit_mag<U>)
+    return value_is_non_negative(number);
+  else
+    return value_is_non_positive(number);
+}
+
+template<auto R, typename Rep>
+[[nodiscard]] constexpr bool quantity_is_non_negative(const quantity<R, Rep>& qty)
+{
+  return value_in_is_non_negative<get_unit(R)>(qty.numerical_value_ref_in(get_unit(R)));
+}
+
 // Defines the result of the `std::common_type` specializations below. The common representation is a
 // defaulted template parameter so that Clang diagnostics show the plain type (e.g. `int`) rather
 // than `std::common_type_t<short, unsigned char>`.
@@ -1373,6 +1415,15 @@ struct std::common_type<Value, mp_units::quantity<R, Rep>> : std::common_type<mp
 template<auto R, typename Rep>
   requires std::numeric_limits<Rep>::is_specialized
 class std::numeric_limits<mp_units::quantity<R, Rep>> : public std::numeric_limits<Rep> {
+  // The number itself, negated in a unit with a negative magnitude, so that its value is positive
+  static constexpr Rep positive_value(Rep number) noexcept
+  {
+    if constexpr (mp_units::detail::is_positive_canonical_unit_mag<mp_units::quantity<R, Rep>::unit>)
+      return number;
+    else
+      return -number;
+  }
+
 public:
   static constexpr mp_units::quantity<R, Rep> min() noexcept
     requires requires { mp_units::quantity<R, Rep>::min(); }
@@ -1386,7 +1437,7 @@ public:
     return mp_units::quantity<R, Rep>::max();
   }
 
-  // min() of a quantity is already the lowest value of its representation (representation_values).
+  // min() of a quantity is already its lowest value, in a unit with a negative magnitude too.
   static constexpr mp_units::quantity<R, Rep> lowest() noexcept
     requires requires { mp_units::quantity<R, Rep>::min(); }
   {
@@ -1396,19 +1447,19 @@ public:
   static constexpr mp_units::quantity<R, Rep> epsilon() noexcept
     requires requires { std::numeric_limits<Rep>::epsilon(); }
   {
-    return {std::numeric_limits<Rep>::epsilon(), R};
+    return {positive_value(std::numeric_limits<Rep>::epsilon()), R};
   }
 
   static constexpr mp_units::quantity<R, Rep> round_error() noexcept
     requires requires { std::numeric_limits<Rep>::round_error(); }
   {
-    return {std::numeric_limits<Rep>::round_error(), R};
+    return {positive_value(std::numeric_limits<Rep>::round_error()), R};
   }
 
   static constexpr mp_units::quantity<R, Rep> infinity() noexcept
     requires requires { std::numeric_limits<Rep>::infinity(); }
   {
-    return {std::numeric_limits<Rep>::infinity(), R};
+    return {positive_value(std::numeric_limits<Rep>::infinity()), R};
   }
 
   static constexpr mp_units::quantity<R, Rep> quiet_NaN() noexcept
@@ -1426,7 +1477,7 @@ public:
   static constexpr mp_units::quantity<R, Rep> denorm_min() noexcept
     requires requires { std::numeric_limits<Rep>::denorm_min(); }
   {
-    return {std::numeric_limits<Rep>::denorm_min(), R};
+    return {positive_value(std::numeric_limits<Rep>::denorm_min()), R};
   }
 };
 
