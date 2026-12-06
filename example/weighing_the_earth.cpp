@@ -65,15 +65,14 @@ QUANTITY_SPEC(gravity_magnitude, isq::speed / isq::duration);
                                                                const QuantityOf<isq::duration> auto& total_time,
                                                                int swings)
 {
-  const QuantityOf<isq::duration> auto period = total_time / swings;
-  return gravity_magnitude(1 * (mag<4> * pow<2>(π)) * pendulum_length / pow<2>(period));
+  const quantity period = isq::period_duration(total_time / swings);
+  return gravity_magnitude(4 * pow<2>(π) * pendulum_length / pow<2>(period));
 }
 
 [[nodiscard]] QuantityOf<isq::mass> auto sphere_mass_from_surface_gravity(
   const QuantityOf<gravity_magnitude> auto& surface_gravity, const QuantityOf<isq::radius> auto& radius)
 {
-  const quantity G = uncertain{1.0} * iau::newtonian_constant_of_gravitation;
-  return surface_gravity * pow<2>(radius) / G;
+  return surface_gravity * pow<2>(radius) / iau::newtonian_constant_of_gravitation;
 }
 
 }  // namespace
@@ -116,8 +115,10 @@ int main()
   std::cout << MP_UNITS_STD_FMT::format("  pendulum length        = {:.1e}\n", from_length);
   std::cout << MP_UNITS_STD_FMT::format("  period (squared)       = {:.1e}\n", from_period);
   std::cout << MP_UNITS_STD_FMT::format("  Earth radius (sq.)     = {:.1e}\n", from_radius);
-  std::cout << MP_UNITS_STD_FMT::format("  G (CODATA 2018)        = {:.1e}\n", from_G);
-  std::cout << MP_UNITS_STD_FMT::format("  combined in quadrature = {:.3e}\n", combined);
-  std::cout << MP_UNITS_STD_FMT::format("  reported by the result = {:.3e}\n",
-                                        relative_standard_uncertainty(earth_mass));
+  std::cout << MP_UNITS_STD_FMT::format("  G (CODATA 2022)        = {:.1e}\n", from_G);
+  std::cout << MP_UNITS_STD_FMT::format("  combined in quadrature = {:.4e}\n", combined);
+  // `earth_mass` is still expressed in a unit containing `G`, so only the conversion to
+  // kilograms brings in `G`'s uncertainty
+  std::cout << MP_UNITS_STD_FMT::format("  reported by the result = {:.4e}\n",
+                                        relative_standard_uncertainty(earth_mass.in(kg)));
 }
