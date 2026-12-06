@@ -766,11 +766,13 @@ flowchart TD
 
 **Any other kind lost, or gained by a source that isn't a kind,** ranks the conversion at
 best `explicit`: `1 / isq::angular_measure` to `dimensionless` loses a denominator angle,
-and `isq::arc_length / isq::radius` to `isq::angular_measure` gains a numerator one. A
-kind source (`kind_of<K>`, which has no position below `K` yet) gains a kind without this
-cap. When a quantity converts and the target's kind tree root names the declared kind (see
-[Kinds in equations](#kinds-in-equations)), the cap applies again. This doesn't hold when
-the library checks which units a quantity specification accepts.
+and `isq::arc_length / isq::radius` to `isq::angular_measure` gains a numerator one.
+`pow<3>(isq::angular_measure)` to `isq::angular_measure` loses two angles, and it is
+`explicit` as well. A kind source (`kind_of<K>`, which has no position below `K` yet)
+gains a kind without this cap. When a quantity converts and the target's kind tree root
+names the declared kind (see [Kinds in equations](#kinds-in-equations)), the cap applies
+again. This doesn't hold when the library checks which units a quantity specification
+accepts.
 `isq::angular_measure / isq::time` names the angle, so `1 / s` becomes it only explicitly,
 while _angular frequency_ gets its angle from its ISQ definition, and `1 / s` becomes one
 implicitly:
@@ -779,6 +781,8 @@ implicitly:
 static_assert(!utility::implicitly_convertible(inverse(isq::angular_measure), dimensionless));
 static_assert(!utility::implicitly_convertible(isq::arc_length / isq::radius, isq::angular_measure));
 static_assert(utility::explicitly_convertible(isq::arc_length / isq::radius, isq::angular_measure));
+static_assert(!utility::implicitly_convertible(pow<3>(isq::angular_measure), isq::angular_measure));
+static_assert(utility::explicitly_convertible(pow<3>(isq::angular_measure), isq::angular_measure));
 static_assert(!utility::implicitly_convertible(isq::angular_measure * isq::radius, isq::arc_length));
 static_assert(utility::explicitly_convertible(isq::angular_measure * isq::radius, isq::arc_length));
 static_assert(!utility::implicitly_convertible(kind_of<inverse(isq::time)>, isq::angular_measure / isq::time));

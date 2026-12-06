@@ -1176,6 +1176,28 @@ static_assert(convertible(dimensionless / storage_capacity, dimensionless) == ex
 static_assert(convertible(dimensionless * storage_capacity, dimensionless) == explicit_only);
 static_assert(convertible(inverse(transfer_rate), period_duration) == explicit_only);
 
+// a declared kind with a larger power on one side, in the numerators or in the denominators of both,
+// is lost or gained, however large the difference
+static_assert(convertible(pow<2>(storage_capacity), storage_capacity) == explicit_only);
+static_assert(convertible(pow<3>(storage_capacity), storage_capacity) == explicit_only);
+static_assert(convertible(storage_capacity, pow<2>(storage_capacity)) == explicit_only);
+static_assert(convertible(dimensionless / pow<3>(storage_capacity), dimensionless / storage_capacity) == explicit_only);
+static_assert(convertible(pow<3>(angular_measure), angular_measure) == explicit_only);
+// two siblings that each carry an unrelated count the other lacks don't convert, and neither do they when
+// one has the count in the numerator and the other in the denominator. Divided by the count the target
+// carries, the source only loses kinds, and the siblings convert with a cast, also when it is divided by
+// a power of that count
+QUANTITY_SPEC_(headwind_share, dimensionless, subkind);
+QUANTITY_SPEC_(headwind, speed, north_speed* headwind_share);
+QUANTITY_SPEC_(polar_speed, speed, east_speed / sink_factor);
+static_assert(convertible(headwind, polar_speed) == none);
+static_assert(convertible(headwind * sink_factor, polar_speed) == none);
+static_assert(convertible(headwind / sink_factor, polar_speed) == cast);
+static_assert(convertible(headwind / pow<2>(sink_factor), polar_speed) == cast);
+static_assert(convertible(headwind / pow<3>(sink_factor), polar_speed) == cast);
+static_assert(convertible(headwind, speed) == explicit_only);
+static_assert(convertible(speed, polar_speed) == explicit_only);
+
 static_assert(convertible(dimensionless / time, kind_of<dimensionless / time>) == implicit);
 static_assert(convertible(angular_measure / time, kind_of<dimensionless / time>) == explicit_only);
 static_assert(convertible(solid_angular_measure / time, kind_of<dimensionless / time>) == explicit_only);
