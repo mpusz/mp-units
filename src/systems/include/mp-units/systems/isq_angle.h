@@ -49,7 +49,7 @@
  * const quantity force = isq_angle::force(500 * N);
  * const quantity angle = isq_angle::angular_measure(90. * deg);
  * const quantity torque =
- *   isq_angle::torque(lever * force * angular::sin(angle) / (1 * isq_angle::cotes_angle));
+ *   isq_angle::torque(lever * force * angular::sin(angle) / isq_angle::cotes_angle);
  * std::cout << torque.in(N * m / rad) << '\n';  // 100 m N/rad
  * @endcode
  *
