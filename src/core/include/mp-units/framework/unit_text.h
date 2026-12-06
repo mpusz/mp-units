@@ -285,11 +285,13 @@ constexpr auto unit_symbol_result = unit_symbol_impl<fmt, CharT>(U{});
  * Because the view never dangles, it can serve as a lookup key:
  *
  * @code{.cpp}
- * // exchange rates looked up by the symbols of two currency units
+ * // exchange rates looked up by the symbols of two currency units, in the basic character set,
+ * // so that a unit printed as `€` is looked up as `EUR`
  * template<Unit auto From, Unit auto To>
  * double exchange_rate(const std::map<std::pair<std::string_view, std::string_view>, double>& rates)
  * {
- *   return rates.at({unit_symbol(From), unit_symbol(To)});
+ *   constexpr auto fmt = unit_symbol_formatting{.char_set = character_set::basic};
+ *   return rates.at({unit_symbol<fmt>(From), unit_symbol<fmt>(To)});
  * }
  * @endcode
  *

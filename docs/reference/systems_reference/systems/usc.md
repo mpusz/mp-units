@@ -44,7 +44,7 @@
 | <span id="rod"></span><code>rod</code> | rd | `rd` | <code>mag<25> * <wbr>[link](#link)</code> |
 | <span id="section"></span><code>section</code> | section | `section` | <code>mag<640> * <wbr>[acre](#acre)</code> |
 | <span id="short_hundredweight"></span><code>short_<wbr>hundredweight</code> | cwt | `cwt` | <code>mag<100> * <wbr>[yard_<wbr>pound::pound](yard_pound.md#pound)</code> |
-| <span id="short_ton"></span><code>short_<wbr>ton</code> | t | — | alias to [ton](#ton) |
+| <span id="short_ton"></span><code>short_<wbr>ton</code> | tn | — | alias to [ton](#ton) |
 | <span id="shot"></span><code>shot</code> | jig | `jig` | <code>mag<3> * <wbr>[tablespoon](#tablespoon)</code> |
 | <span id="survey1893-chain"></span><code>survey1893::chain</code> | ch | — | <code>mag<4> * <wbr>[survey1893::rod](#survey1893-rod)</code> |
 | <span id="survey1893-furlong"></span><code>survey1893::furlong</code> | fur | — | <code>mag<10> * <wbr>[survey1893::chain](#survey1893-chain)</code> |
@@ -55,7 +55,7 @@
 | <span id="survey1893-us_survey_mile"></span><code>survey1893::us_<wbr>survey_<wbr>mile</code> | mi(us) | — | <code>mag<8> * <wbr>[survey1893::furlong](#survey1893-furlong)</code> |
 | <span id="tablespoon"></span><code>tablespoon</code> | tbsp | `tbsp` | <code>mag_ratio<1, 2> * <wbr>[fluid_<wbr>ounce](#fluid_ounce)</code> |
 | <span id="teaspoon"></span><code>teaspoon</code> | tsp | `tsp` | <code>mag_ratio<1, 3> * <wbr>[tablespoon](#tablespoon)</code> |
-| <span id="ton"></span><code>ton</code> | t | `t` | <code>mag<2'000> * <wbr>[yard_<wbr>pound::pound](yard_pound.md#pound)</code> |
+| <span id="ton"></span><code>ton</code> | tn | `t` | <code>mag<2'000> * <wbr>[yard_<wbr>pound::pound](yard_pound.md#pound)</code> |
 | <span id="troy_once"></span><code>troy_<wbr>once</code> | oz t | `oz_t` | <code>mag<20> * <wbr>[pennyweight](#pennyweight)</code> |
 | <span id="troy_pound"></span><code>troy_<wbr>pound</code> | lb t | `lb_t` | <code>mag<12> * <wbr>[troy_<wbr>once](#troy_once)</code> |
 

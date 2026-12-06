@@ -157,6 +157,9 @@ static_assert(isq::mass(1 * oz_t) == isq::mass(480 * gr));
 static_assert(isq::mass(1 * lb_t) == isq::mass(12 * oz_t));
 static_assert(isq::mass(1 * lb_t) == isq::mass(5'760 * gr));
 
+// the short ton prints the NIST abbreviation, not the symbol of the tonne
+static_assert(unit_symbol(usc::ton) == "tn");
+
 // Pressure
 // the conventional inHg is exactly 25.4 conventional mmHg, 3386.388 640 341 Pa
 static_assert(utility::equivalent(inHg, mag_ratio<254, 10>* iupac::millimetre_of_mercury));
