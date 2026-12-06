@@ -42,22 +42,32 @@ int main()
 {
   using namespace mp_units;
   using namespace mp_units::si;
-  using namespace mp_units::si::unit_symbols;
+  // selected unit symbols only, as `si::unit_symbols::h` (hour) would collide with the Planck constant below
+  using si::unit_symbols::C;
+  using si::unit_symbols::Hz;
+  using si::unit_symbols::J;
+  using si::unit_symbols::K;
+  using si::unit_symbols::lm;
+  using si::unit_symbols::m;
+  using si::unit_symbols::mol;
+  using si::unit_symbols::s;
+  using si::unit_symbols::W;
 
-  std::cout << "The seven defining constants of the SI and the seven corresponding units they define:\n";
-  std::cout << MP_UNITS_STD_FMT::format("- hyperfine transition frequency of Cs: {} = {::N[.0f]}\n",
-                                        1. * hyperfine_structure_transition_frequency_of_cs,
-                                        (1. * hyperfine_structure_transition_frequency_of_cs).in(Hz));
-  std::cout << MP_UNITS_STD_FMT::format("- speed of light in vacuum:             {} = {::N[.0f]}\n",
-                                        1. * speed_of_light_in_vacuum, (1. * speed_of_light_in_vacuum).in(m / s));
-  std::cout << MP_UNITS_STD_FMT::format("- Planck constant:                      {} = {::N[.8e]}\n",
-                                        1. * planck_constant, (1. * planck_constant).in(J * s));
-  std::cout << MP_UNITS_STD_FMT::format("- elementary charge:                    {} = {::N[.9e]}\n",
-                                        1. * elementary_charge, (1. * elementary_charge).in(C));
-  std::cout << MP_UNITS_STD_FMT::format("- Boltzmann constant:                   {} = {::N[.6e]}\n",
-                                        1. * boltzmann_constant, (1. * boltzmann_constant).in(J / K));
-  std::cout << MP_UNITS_STD_FMT::format("- Avogadro constant:                    {} = {::N[.8e]}\n",
-                                        1. * avogadro_constant, (1. * avogadro_constant).in(one / mol));
-  std::cout << MP_UNITS_STD_FMT::format("- luminous efficacy:                    {} = {}\n", 1. * luminous_efficacy,
-                                        (1. * luminous_efficacy).in(lm / W));
+  constexpr quantity Delta_nu_Cs = 1. * hyperfine_structure_transition_frequency_of_cs;
+  constexpr quantity c = 1. * speed_of_light_in_vacuum;
+  constexpr quantity h = 1. * planck_constant;
+  constexpr quantity e = 1. * elementary_charge;
+  constexpr quantity k = 1. * boltzmann_constant;
+  constexpr quantity N_A = 1. * avogadro_constant;
+  constexpr quantity K_cd = 1. * luminous_efficacy;
+
+  std::cout << "The seven defining constants of the SI and their values in SI units:\n";
+  std::cout << MP_UNITS_STD_FMT::format("- hyperfine transition frequency of Cs: {} = {}\n", Delta_nu_Cs,
+                                        Delta_nu_Cs.in(Hz));
+  std::cout << MP_UNITS_STD_FMT::format("- speed of light in vacuum:             {} = {}\n", c, c.in(m / s));
+  std::cout << MP_UNITS_STD_FMT::format("- Planck constant:                      {} = {}\n", h, h.in(J * s));
+  std::cout << MP_UNITS_STD_FMT::format("- elementary charge:                    {} = {}\n", e, e.in(C));
+  std::cout << MP_UNITS_STD_FMT::format("- Boltzmann constant:                   {} = {}\n", k, k.in(J / K));
+  std::cout << MP_UNITS_STD_FMT::format("- Avogadro constant:                    {} = {}\n", N_A, N_A.in(inverse(mol)));
+  std::cout << MP_UNITS_STD_FMT::format("- luminous efficacy:                    {} = {}\n", K_cd, K_cd.in(lm / W));
 }
