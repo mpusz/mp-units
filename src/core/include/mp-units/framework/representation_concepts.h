@@ -388,6 +388,18 @@ template<typename T>
     return true;
 }
 
+// The same test for a value that isn't positive: `!(0 < v)`, so that a NaN passes.
+template<typename T>
+[[nodiscard]] constexpr bool value_is_non_positive(const T& value)
+{
+  if constexpr (requires {
+                  { (value - value) < value } -> std::convertible_to<bool>;
+                })
+    return !((value - value) < value);
+  else
+    return true;
+}
+
 }  // namespace detail
 
 

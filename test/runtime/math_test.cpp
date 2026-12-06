@@ -1000,6 +1000,34 @@ TEST_CASE("'hypot()', 'pow()', and 'exp()' postconditions accept what they must"
   MP_UNITS_DIAGNOSTIC_POP
 }
 
+// In a unit with a negative magnitude a non-negative value has a non-positive number, so these results
+// are checked with `!(0 < v)`, and a NaN has to pass that too. One unit of `neg_m` is -2 m.
+TEST_CASE("results in a unit with a negative magnitude", "[math][nan]")
+{
+  constexpr auto neg_m = mag<-2> * m;
+  const auto nan = std::numeric_limits<double>::quiet_NaN();
+
+  SECTION("hypot is non-negative")
+  {
+    REQUIRE(hypot(3. * neg_m, 4. * neg_m) == 10. * m);
+    REQUIRE(hypot(-3. * neg_m, -4. * neg_m) == 10. * m);
+    REQUIRE(hypot(2. * neg_m, 4. * neg_m, 4. * neg_m) == 12. * m);
+    REQUIRE(hypot(2. * neg_m, 4. * neg_m, 4. * neg_m) > zero);
+  }
+
+  SECTION("abs is non-negative") { REQUIRE(abs(2. * neg_m) == 4. * m); }
+
+  SECTION("a NaN propagates through abs") { REQUIRE(isnan(abs(nan * neg_m))); }
+
+  SECTION("a NaN propagates through hypot")
+  {
+    REQUIRE(isnan(hypot(nan * neg_m, 1. * neg_m)));
+    REQUIRE(isnan(hypot(nan * neg_m, 1. * neg_m, 1. * neg_m)));
+  }
+
+  SECTION("a NaN passes non_negative") { REQUIRE(isnan(non_negative(nan * neg_m))); }
+}
+
 // `round` breaks a tie by testing the parity of the lower candidate, which casts it to
 // `std::int64_t`. Once the ULP reaches 1 the value is already integral, the two candidates compare
 // equal, and the difference test reports a tie that is not one - so a huge value took the tie path
