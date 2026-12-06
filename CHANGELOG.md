@@ -16,6 +16,9 @@ This page documents the version history and changes for the **mp-units** library
       such as `relative_point_origin<point<m>(100.), clamp_to_range{...}>` or the origin of
       `non_negative(2. * A)`, were ignored. A point with bounds needs an ordered representation,
       so a complex or vector value at such an origin no longer compiles
+- (!) fix: a quantity format spec that repeats `N[...]`, `U[...]`, or `D[...]` is an error
+- (!) fix: with a runtime format string, a nested replacement field without an argument index
+  in `N[...]`, `U[...]`, or `D[...]` read the wrong argument, and is an error now
 - (!) feat: rounding policies (`truncated`, `rounded`, `rounded_down`, `rounded_up`) added
   for truncating conversions; a floating-point destination accepts only `truncated` (#534)
 - (!) feat: quantity character split into `quantity_tensor_order` and `quantity_field` axes

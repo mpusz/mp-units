@@ -1009,8 +1009,98 @@ TEST_CASE("quantity formatting with FMT_COMPILE", "[quantity][fmt]")
 }
 #endif
 
-// TODO provide basic tests if format string when provided in a quantity formatter are passed to respective dimensions
-// and units formatters (detail formatting tests for dimensions and units are done separately)
+// The detailed unit and dimension formatting tests are above; these check only that the quantity
+// formatter forwards `U[...]` and `D[...]`. Without a width the pre-parsed sub-formatters write
+// the output, and with one the `std::format` backend applies the specs again through
+// `vformat_to`, so both paths are covered.
+TEST_CASE("subentity format specs are forwarded to the unit and dimension formatters", "[quantity][fmt]")
+{
+  const auto acceleration = 10 * isq::acceleration[m / s2];
+
+  SECTION("unit")
+  {
+    CHECK(MP_UNITS_STD_FMT::format("{::U[P]}", acceleration) == "10 m/s^2");
+    CHECK(MP_UNITS_STD_FMT::format("{::U[n]}", acceleration) == "10 m s⁻²");
+    CHECK(MP_UNITS_STD_FMT::format("{::U[nd]}", acceleration) == "10 m⋅s⁻²");
+    CHECK(MP_UNITS_STD_FMT::format("{:%U:U[*^9]}", acceleration) == "**m/s²***");
+  }
+
+  SECTION("dimension")
+  {
+    CHECK(MP_UNITS_STD_FMT::format("{:%N %U %D:D[P]}", acceleration) == "10 m/s² LT^-2");
+    CHECK(MP_UNITS_STD_FMT::format("{:%D:D[*^9]}", acceleration) == "**LT⁻²***");
+  }
+
+  SECTION("all subentities")
+  {
+    CHECK(MP_UNITS_STD_FMT::format("{:%N %U %D:N[.1f]U[P]D[P]}", 10. * isq::acceleration[m / s2]) ==
+          "10.0 m/s^2 LT^-2");
+  }
+
+  SECTION("with a quantity width")
+  {
+    CHECK(MP_UNITS_STD_FMT::format("{:>14:U[P]}", acceleration) == "      10 m/s^2");
+    CHECK(MP_UNITS_STD_FMT::format("{:*<16:U[nd]}", acceleration) == "10 m⋅s⁻²********");
+    CHECK(MP_UNITS_STD_FMT::format("{:>12%U:U[*^9P]}", acceleration) == "   **m/s^2**");
+    CHECK(MP_UNITS_STD_FMT::format("{:>20%N %U %D:D[P]}", acceleration) == "       10 m/s² LT^-2");
+    CHECK(MP_UNITS_STD_FMT::format("{:>12%D:D[*^9]}", acceleration) == "   **LT⁻²***");
+    CHECK(MP_UNITS_STD_FMT::format("{:{}:U[P]}", acceleration, 14) == "      10 m/s^2");
+  }
+}
+
+template<typename Ctx>
+concept narrowable_parse_context = requires(Ctx& ctx) { ctx.set_end(ctx.end()); };
+
+TEST_CASE("quantity formatting error handling", "[quantity][fmt][exception]")
+{
+  const auto acceleration = 10. * isq::acceleration[m / s2];
+
+  SECTION("unknown subentity")
+  {
+    REQUIRE_THROWS_MATCHES(MP_UNITS_STD_FMT::vformat("{::X[P]}", MP_UNITS_STD_FMT::make_format_args(acceleration)),
+                           MP_UNITS_STD_FMT::format_error,
+                           Catch::Matchers::Message("unknown `subentity-id` token 'X'"));
+  }
+
+  SECTION("repeated subentity")
+  {
+    REQUIRE_THROWS_MATCHES(
+      MP_UNITS_STD_FMT::vformat("{::N[.1f]N[.2f]}", MP_UNITS_STD_FMT::make_format_args(acceleration)),
+      MP_UNITS_STD_FMT::format_error, Catch::Matchers::Message("repeated `subentity-id` token 'N'"));
+    REQUIRE_THROWS_MATCHES(
+      MP_UNITS_STD_FMT::vformat("{::U[P]N[.1f]U[n]}", MP_UNITS_STD_FMT::make_format_args(acceleration)),
+      MP_UNITS_STD_FMT::format_error, Catch::Matchers::Message("repeated `subentity-id` token 'U'"));
+    REQUIRE_THROWS_MATCHES(MP_UNITS_STD_FMT::vformat("{::D[P]D[U]}", MP_UNITS_STD_FMT::make_format_args(acceleration)),
+                           MP_UNITS_STD_FMT::format_error,
+                           Catch::Matchers::Message("repeated `subentity-id` token 'D'"));
+  }
+
+  SECTION("an invalid subentity spec is reported by its formatter")
+  {
+    REQUIRE_THROWS_MATCHES(MP_UNITS_STD_FMT::vformat("{::U[x]}", MP_UNITS_STD_FMT::make_format_args(acceleration)),
+                           MP_UNITS_STD_FMT::format_error, Catch::Matchers::Message("invalid unit modifier specified"));
+    REQUIRE_THROWS_MATCHES(MP_UNITS_STD_FMT::vformat("{::D[x]}", MP_UNITS_STD_FMT::make_format_args(acceleration)),
+                           MP_UNITS_STD_FMT::format_error,
+                           Catch::Matchers::Message("invalid dimension modifier specified"));
+  }
+
+  // Without `set_end` on the parse context (`std::format`, and {fmt} before it gains one), the
+  // sub-spec is parsed in a context of its own, whose automatic argument ids restart from 0: the
+  // nested field below would take `7` as the precision.
+  SECTION("nested replacement field without an argument index in a subentity spec")
+  {
+    if constexpr (!narrowable_parse_context<MP_UNITS_STD_FMT::format_parse_context>) {
+      const int before = 7;
+      const int precision = 2;
+      REQUIRE_THROWS_MATCHES(
+        MP_UNITS_STD_FMT::vformat("{} {::N[.{}f]}",
+                                  MP_UNITS_STD_FMT::make_format_args(before, acceleration, precision)),
+        MP_UNITS_STD_FMT::format_error,
+        Catch::Matchers::Message(
+          "a nested replacement field without an argument index is not supported in a `default-spec`"));
+    }
+  }
+}
 
 TEST_CASE("quantity numerical value formatting for `std` arithmetic types", "[quantity][fmt]")
 {
