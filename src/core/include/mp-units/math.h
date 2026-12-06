@@ -128,14 +128,17 @@ template<auto R, typename Rep>
  * @see @ref inverse for the power of -1
  */
 template<std::intmax_t Num, std::intmax_t Den = 1, auto R, typename Rep>
-  requires(Den != 0) && requires(Rep v) {
-    representation_values<Rep>::one();
-    requires requires { pow(v, 1.0); }
+  requires(Den != 0) &&
+          // an even root of a negative magnitude isn't real
+          (detail::ratio{Num, Den}.den % 2 != 0 || detail::is_positive_canonical_unit_mag<get_unit(R)>) &&
+          requires(Rep v) {
+            representation_values<Rep>::one();
+            requires requires { pow(v, 1.0); }
 #if MP_UNITS_HOSTED
-               || requires { std::pow(v, 1.0); }
+                       || requires { std::pow(v, 1.0); }
 #endif
-               ;
-  }
+                       ;
+          }
 [[nodiscard]] constexpr quantity<detail::pow_reference<Num, Den, R>, Rep> pow(const quantity<R, Rep>& q)
   MP_UNITS_PRE(detail::ratio{Num, Den}.den % 2 != 0 || detail::value_is_non_negative(q.numerical_value_ref_in(q.unit)))
     MP_UNITS_POST(r : !(Num % Den == 0 && (Num / Den) % 2 == 0) ||
@@ -199,10 +202,14 @@ template<std::intmax_t Num, std::intmax_t Den = 1, auto R, typename Rep>
  * @see @ref hypot for the square root of a sum of squares
  */
 template<auto R, typename Rep>
-  requires requires(Rep v) { sqrt(v); }
+  requires(
+            requires(Rep v) { sqrt(v); }
 #if MP_UNITS_HOSTED
-           || requires(Rep v) { std::sqrt(v); }
+            || requires(Rep v) { std::sqrt(v); }
 #endif
+            ) &&
+          // the square root of a negative magnitude isn't real
+          detail::is_positive_canonical_unit_mag<get_unit(R)>
 [[nodiscard]] constexpr quantity<detail::pow_reference<1, 2, R>, Rep> sqrt(const quantity<R, Rep>& q)
   MP_UNITS_PRE(detail::value_is_non_negative(q.numerical_value_ref_in(q.unit)))
     MP_UNITS_POST(r : detail::value_is_non_negative(r.numerical_value_ref_in(r.unit)))

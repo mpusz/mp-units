@@ -489,10 +489,21 @@ struct unit_interface : reference_operators {
    * @see @ref inverse for the power of -1
    */
   template<std::intmax_t Num, std::intmax_t Den, Unit U>
-    requires(Den != 0)
+    requires(Den != 0) &&
+            // an even root of a negative magnitude isn't real
+            (detail::ratio{Num, Den}.den % 2 != 0 || detail::is_positive_canonical_unit_mag<U{}>)
   [[nodiscard]] friend consteval Unit auto pow(U u)
   {
-    return detail::expr_pow<Num, Den, derived_unit, struct one>(u);
+    // A root with an even index is the principal one, which is positive. The algebra simplifies
+    // `pow<1, 2>(pow<2>(u))` to `u`, and that is negative if the magnitude of `u` is. Only an even
+    // root checks the sign, so that an integral power doesn't instantiate that check.
+    if constexpr (detail::ratio{Num, Den}.den % 2 == 0) {
+      if constexpr (!detail::is_positive_canonical_unit_mag<detail::expr_pow<Num, Den, derived_unit, struct one>(U{})>)
+        return mag<-1> * detail::expr_pow<Num, Den, derived_unit, struct one>(u);
+      else
+        return detail::expr_pow<Num, Den, derived_unit, struct one>(u);
+    } else
+      return detail::expr_pow<Num, Den, derived_unit, struct one>(u);
   }
 
   /**
@@ -523,7 +534,12 @@ struct unit_interface : reference_operators {
    *
    * @see @ref pow for any rational power
    */
-  [[nodiscard]] friend consteval Unit auto sqrt(Unit auto u) { return pow<1, 2>(u); }
+  template<Unit U>
+    requires detail::is_positive_canonical_unit_mag<U{}>
+  [[nodiscard]] friend consteval Unit auto sqrt(U u)
+  {
+    return pow<1, 2>(u);
+  }
   /**
    * Computes the cube root of a unit
    *

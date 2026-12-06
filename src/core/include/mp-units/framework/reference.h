@@ -26,6 +26,7 @@
 #include <mp-units/bits/config.h>
 #include <mp-units/bits/hacks.h>
 #include <mp-units/bits/module_macros.h>
+#include <mp-units/bits/ratio.h>
 #include <mp-units/compat_macros.h>
 #include <mp-units/framework/quantity_concepts.h>
 #include <mp-units/framework/quantity_point_concepts.h>
@@ -33,6 +34,7 @@
 #include <mp-units/framework/reference_concepts.h>
 #include <mp-units/framework/reference_operators.h>
 #include <mp-units/framework/representation_concepts.h>
+#include <mp-units/framework/unit.h>
 
 #ifndef MP_UNITS_IN_MODULE_INTERFACE
 #ifdef MP_UNITS_IMPORT_STD
@@ -389,8 +391,11 @@ constexpr Reference auto non_negative_reference = with_sign<sign_class::non_nega
 
 // A power of one value. An even numerator gives a square and an even denominator a
 // principal root, so neither is negative.
+// The constraint repeats the one of `pow` on a unit, so that a return type naming this variable
+// template is a substitution failure: Clang before 21 substitutes it before checking the function's
+// constraints (CWG2369).
 template<std::intmax_t Num, std::intmax_t Den, Reference auto R>
-  requires(Den != 0)
+  requires(Den != 0) && (ratio{Num, Den}.den % 2 != 0 || is_positive_canonical_unit_mag<get_unit(R)>)
 constexpr Reference auto pow_reference =
   with_sign<value_pow_sign<Num, Den>(sign_of<MP_UNITS_NONCONST_TYPE(get_quantity_spec(R))>())>(pow<Num, Den>(R));
 
