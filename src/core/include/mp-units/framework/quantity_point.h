@@ -1064,7 +1064,7 @@ template<detail::PointOrigin auto PO, Quantity Q>
 // Uses compile-time lookup to find the bounds owner and its offset from PO — at most a
 // single runtime translate/apply/un-translate with no recursive function calls.
 template<detail::PointOrigin auto PO, auto R, typename Rep>
-constexpr quantity<R, Rep> enforce_bounds(quantity<R, Rep> q)
+constexpr quantity<R, Rep> enforce_bounds(const quantity<R, Rep>& q)
 {
   static_assert(bounds_exact_in<PO, quantity<R, Rep>>(),
                 "the point's quantity type cannot hold a bound or the offset to the origin whose bounds apply");

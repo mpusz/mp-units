@@ -205,7 +205,7 @@ concept CheckingPolicyFor = requires(const Policy& policy, const V& v) {
 // a value the policy rejects violates the precondition of the public operation storing it, which
 // that operation states and checks itself. An adjusting policy's result is returned.
 template<typename Policy, Quantity V>
-constexpr V apply_bounds_policy(const Policy& policy, V v)
+constexpr V apply_bounds_policy(const Policy& policy, const V& v)
 {
   if constexpr (CheckingPolicyFor<Policy, V>) {
     if constexpr (HasConstraintViolationHandler<typename V::rep>)
