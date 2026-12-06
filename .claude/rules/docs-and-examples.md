@@ -21,6 +21,10 @@ in headers follow the same sections. These are the traps agents fall into:
   `std::vector<double>`. Drop to a number only where the language or another library
   requires it (`std::atomic`, SIMD, a C API, linear algebra), say why in a comment, and
   convert back at once. The same correction was needed twice, twelve days apart.
+- **Advanced examples model a real slice of a project.** Keep the hard parts of the domain
+  (how a value is really measured, the method's bias, the design and API friction it causes)
+  instead of simplifying them away so that the library looks neat. A simplification the
+  example keeps is named on the page.
 - **Show the latest interface only.** No workaround spelling for an old compiler and no
   macro: those are not the API. A "how to define" page is the exception and shows each
   variant.

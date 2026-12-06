@@ -233,8 +233,8 @@ propagation of uncertainty of GUM 5.1.2, evaluated as the calculation runs, so t
 equals what a full Jacobian of the formula gives, however the formula is written, wherever
 the derivatives exist. The
 [Final Glide Uncertainty](../../examples/final_glide_uncertainty.md) example shows the
-difference on a real calculation: the independent model reports ±147.7 m or ±111.3 m for
-two writings of the same function, and `tracked` ±90.8 m for both.
+difference on a real calculation: the independent model reports ±200.6 m or ±145.6 m for
+two writings of the same function, and `tracked` ±132.8 m for both.
 
 ### Creating measurements
 

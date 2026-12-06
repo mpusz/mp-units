@@ -15,6 +15,8 @@ tags:
 
 # UAV: Multiple Altitude Reference Systems
 
+[Try it live on Compiler Explorer](godbolt){ .md-button }
+
 <!-- markdownlint-disable MD013 -->
 **Library:**
 
