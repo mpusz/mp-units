@@ -89,6 +89,23 @@ static_assert(isq::volume(1 * (acre * survey1893::us_survey_foot)) ==
               isq::volume(43'560 * cubic(survey1893::us_survey_foot)));
 
 // Fluid volume
+// NIST Handbook 44 (2026), Appendix C
+// (https://www.nist.gov/document/2026-nist-handbook-44-appendix-c).
+// Section 2, "Units of Liquid Volume" and "Apothecaries Units of Liquid Volume":
+// 4 qt = 8 pt = 32 gi = 128 fl oz = 1 024 fl dr = 61 440 min = 1 gal = 231 in^3.
+// Section 2 rounds the fluid ounce and the fluid dram; these asserts use the whole-number
+// relations. Section 5, "Units of Capacity or Volume", marks 1 cup = 8 fl oz,
+// 1 tbsp = 1/2 fl oz, and 1 tsp = 1/3 tbsp as exact: 16 c, 256 tbsp, and 768 tsp per gallon.
+static_assert(isq::volume(1 * gal) == isq::volume(231 * cubic(inch)));
+static_assert(isq::volume(4 * qt) == isq::volume(231 * cubic(inch)));
+static_assert(isq::volume(8 * pt) == isq::volume(231 * cubic(inch)));
+static_assert(isq::volume(32 * gi) == isq::volume(231 * cubic(inch)));
+static_assert(isq::volume(128 * fl_oz) == isq::volume(231 * cubic(inch)));
+static_assert(isq::volume(1'024 * fl_dr) == isq::volume(231 * cubic(inch)));
+static_assert(isq::volume(61'440 * min) == isq::volume(231 * cubic(inch)));
+static_assert(isq::volume(16 * c) == isq::volume(231 * cubic(inch)));
+static_assert(isq::volume(256 * tbsp) == isq::volume(231 * cubic(inch)));
+static_assert(isq::volume(768 * tsp) == isq::volume(231 * cubic(inch)));
 static_assert(isq::volume(1 * fl_dr) == isq::volume(60 * min));
 static_assert(isq::volume(1 * tsp) == isq::volume(80 * min));
 static_assert(isq::volume(1 * tbsp) == isq::volume(3 * tsp));
@@ -100,11 +117,21 @@ static_assert(isq::volume(1 * pt) == isq::volume(2 * c));
 static_assert(isq::volume(1 * qt) == isq::volume(2 * pt));
 static_assert(isq::volume(1 * pot) == isq::volume(2 * qt));
 static_assert(isq::volume(1 * gal) == isq::volume(4 * qt));
+// Section 5, footnote 22: a liquid barrel is 31 to 42 gallons. It names both the 31 1/2-gallon
+// barrel of many state laws and the 42-gallon barrel of crude oil.
 static_assert(isq::volume(2 * bbl) == isq::volume(63 * gal));
 static_assert(isq::volume(3 * oil_barrel) == isq::volume(4 * bbl));
 static_assert(isq::volume(2 * hogshead) == isq::volume(3 * oil_barrel));
 
 // Dry volume
+// Appendix C, Section 5 marks 1 bu = 2 150.42 in^3 as exact. Section 2 builds the peck, the
+// dry quart, and the dry pint from it (4 pk = 32 dry qt = 64 dry pt = 1 bu). 50 bu cancels
+// the hundredths: 2 150.42 * 50 = 107 521. The dry barrel is 7 056 in^3 (Section 5); the
+// "105 dry quarts" printed beside it is rounded.
+static_assert(isq::volume(50 * bu) == isq::volume(107'521 * cubic(inch)));
+static_assert(isq::volume(200 * pk) == isq::volume(107'521 * cubic(inch)));
+static_assert(isq::volume(1'600 * dry_qt) == isq::volume(107'521 * cubic(inch)));
+static_assert(isq::volume(3'200 * dry_pt) == isq::volume(107'521 * cubic(inch)));
 static_assert(isq::volume(1 * dry_qt) == isq::volume(2 * dry_pt));
 static_assert(isq::volume(1 * dry_gal) == isq::volume(4 * dry_qt));
 static_assert(isq::volume(1 * pk) == isq::volume(2 * dry_gal));
@@ -112,16 +139,23 @@ static_assert(isq::volume(1 * bu) == isq::volume(4 * pk));
 static_assert(isq::volume(1 * dry_bbl) == isq::volume(7056 * cubic(inch)));
 
 // Mass
+// Appendix C, Section 2, "Avoirdupois Units of Mass" and "Troy Units of Mass", and Section 5,
+// "Units of Mass": 1 cwt = 100 lb, 1 short ton = 2 000 lb, 1 dwt = 24 gr, 1 oz t = 480 gr,
+// and 1 lb t = 5 760 gr, each exact. `pound` and `grain` themselves are defined in yard_pound.h.
 static_assert(isq::mass(7'000 * gr) == isq::mass(1 * lb));
 static_assert(isq::mass(32 * dr) == isq::mass(875 * gr));
 static_assert(isq::mass(1 * oz) == isq::mass(16 * dr));
 static_assert(isq::mass(1 * lb) == isq::mass(16 * oz));
 static_assert(isq::mass(1 * qr) == isq::mass(25 * lb));
 static_assert(isq::mass(1 * cwt) == isq::mass(4 * qr));
+static_assert(isq::mass(1 * cwt) == isq::mass(100 * lb));
 static_assert(isq::mass(1 * t) == isq::mass(20 * cwt));
+static_assert(isq::mass(1 * t) == isq::mass(2'000 * lb));
 static_assert(isq::mass(1 * dwt) == isq::mass(24 * gr));
 static_assert(isq::mass(1 * oz_t) == isq::mass(20 * dwt));
+static_assert(isq::mass(1 * oz_t) == isq::mass(480 * gr));
 static_assert(isq::mass(1 * lb_t) == isq::mass(12 * oz_t));
+static_assert(isq::mass(1 * lb_t) == isq::mass(5'760 * gr));
 
 // Pressure
 // the conventional inHg is exactly 25.4 conventional mmHg, 3386.388 640 341 Pa
