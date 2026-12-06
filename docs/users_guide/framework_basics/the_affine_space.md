@@ -640,14 +640,12 @@ arithmetic operations.
 
     **Type Safety with `subkind`**: All geographic quantity specs use `subkind` to prevent
     accidental mixing of different angle types (e.g., `latitude + longitude`, `bearing + heading`).
-    This requires explicit conversion when using trigonometric functions:
+    A trigonometric function takes every angle, so a latitude needs no conversion:
 
     ```cpp
     // snippet-after: example/include/geographic.h
     // snippet-setup: const geographic::latitude<double> lat = geographic::equator + 45. * geographic::geo_latitude[si::degree];
-    // Convert to plain angular_measure for trig functions
-    const quantity<isq::angular_measure[si::degree]> lat_angle = isq::angular_measure(lat.delta_from(geographic::equator));
-    const quantity result = si::sin(lat_angle);  // Works with angular_measure
+    const quantity result = si::sin(lat.delta_from(geographic::equator));  // a geo_latitude
     ```
 
     The current framework handles all wrapping schemes and coordinate transformations expressible
