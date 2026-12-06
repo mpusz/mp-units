@@ -297,6 +297,8 @@ This page documents the version history and changes for the **mp-units** library
 - fix: two different kinds of one tree also wait for the equation of a kind factor that
   names one of them, as `hep::coordinate_time / kind_of<hep::lorentz_factor>` shows
 - fix: a product converts through an equation that names a factor's own parent
+- fix: a factor that pairs with nothing is also tried through its equation, so a product
+  with a named quantity converts as the one with its spelled-out equation does
 - fix: the common unit of an angle unit and a unit of a number measures an angle
 - (!) fix: the common reference of two units keeps a common quantity specification narrower
   than the quantity of their common unit, so `0.5 * (mag_ratio<1, 2> / s) + 1 * Hz + 1 * Bq`
