@@ -116,6 +116,8 @@ The repository's own conventions for `src/`. None can be guessed from nearby cod
   number when there is one (`std::is_base_of_v` where `std::derived_from` is expected, a
   static metadata member read where an accessor exists). Reviewers who haven't seen the
   measurements ask exactly that. Never remove one; `detail` and `bits/` need none.
+- **Find the page for a `docs:` link in the docs index**, which isn't committed: run
+  `python3 scripts/docs_index.py`, then ``grep '^- `quantity_point`' docs/.index.md``.
 
 ## Compile time
 
