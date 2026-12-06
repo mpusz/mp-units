@@ -275,6 +275,12 @@ This page documents the version history and changes for the **mp-units** library
 - fix: constraint failures report the mistake in a sentence
 - fix: Clang diagnostics print plain representation types
 - fix: GCC type names in diagnostics no longer end in a `std::string_view` alias
+- fix: the format error for a number spec such as `{:.2f}` on a quantity suggests
+  `{::N[.2f]}`
+- fix: GCC prints the whole message of the format-spec errors of `quantity`,
+  `uncertain`, and `utility::at_most_one_of`
+- fix: truncation and scaling-overflow diagnostics suggest a rounding policy, a
+  floating-point representation type, or one with a wider range
 - fix: an overflowing scaling factor is an unsatisfied constraint on Clang too
 - fix: an even root of a negative magnitude, a magnitude exponent beyond `int`, and an
   integral magnitude value that does not fit the requested integer type are unsatisfied
