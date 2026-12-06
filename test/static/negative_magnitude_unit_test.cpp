@@ -225,6 +225,17 @@ static_assert((2.5 * neg_m).in<int>(neg_m, rounded_up) == 2 * neg_m);
 // -2 neg_m is 4 m: a non-negative value whose number is negative
 static_assert(non_negative(-2. * neg_m) == 4. * m);
 
+// an infinity has a sign too: -inf m is negative, and so is +inf neg_m
+inline constexpr double inf = std::numeric_limits<double>::infinity();
+static_assert(!detail::value_is_non_negative(-inf));
+static_assert(detail::value_is_non_negative(inf));
+static_assert(!detail::value_is_non_positive(inf));
+static_assert(detail::value_is_non_positive(-inf));
+static_assert(!detail::value_is_non_negative(-inf * m));
+static_assert(!detail::value_is_non_negative(inf * neg_m));
+static_assert(detail::value_is_non_negative(-inf * neg_m));
+static_assert(!detail::value_in_is_non_negative<neg_m>(inf));
+
 // ============================================================================
 // Bounds of a point
 // ============================================================================
