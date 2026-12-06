@@ -168,6 +168,12 @@ constexpr rounding_mode rounding_mode_of = std::is_same_v<Policy, truncated_t>  
                                            : std::is_same_v<Policy, rounded_down_t> ? rounding_mode::rounded_down
                                                                                     : rounding_mode::rounded_up;
 
+// The mode that rounds a negated value the way `Mode` rounds the value itself
+template<rounding_mode Mode>
+constexpr rounding_mode mirrored_rounding_mode = Mode == rounding_mode::rounded_down ? rounding_mode::rounded_up
+                                                 : Mode == rounding_mode::rounded_up ? rounding_mode::rounded_down
+                                                                                     : Mode;
+
 }  // namespace detail
 
 }  // namespace mp_units

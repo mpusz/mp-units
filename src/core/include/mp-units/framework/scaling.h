@@ -631,6 +631,18 @@ template<typename From, typename To, UnitMagnitude auto M>
     return !is_rational(M);
 }
 
+// `-v`, except that a signed integer wraps where `-v` overflows, as for `-1` times the lowest
+// value, the way a result too large for a positive factor wraps when it is narrowed
+template<typename T>
+[[nodiscard]] constexpr T wrapping_negate(const T& value)
+{
+  if constexpr (std::is_integral_v<T> && std::is_signed_v<T>) {
+    using U = std::make_unsigned_t<T>;
+    return static_cast<T>(static_cast<U>(U{} - static_cast<U>(value)));
+  } else
+    return -value;
+}
+
 template<typename To, rounding_mode Mode, UnitMagnitude M, typename From>
   requires UnitMagnitudeScalable<From>
 [[nodiscard]] constexpr auto scale_impl(M m, const From& value)
@@ -691,7 +703,12 @@ template<typename To, rounding_mode Mode, UnitMagnitude M, typename From>
     // (safe_int's overflow checks, cartesian_vector's element-wise operations) with a
     // factor of `wider_int_for` its element type, which propagates through them.
     // static_cast<To> triggers the wrapper's checked narrowing constructor when needed.
-    return static_cast<To>(scale_int<M{}, Mode, To>(value));
+    // The terms of a factor are read as unsigned integers, so a negative factor scales by its
+    // absolute value, rounded the mirrored way, and the result is negated.
+    if constexpr (magnitude_is_positive<M{}>)
+      return static_cast<To>(scale_int<M{}, Mode, To>(value));
+    else
+      return static_cast<To>(wrapping_negate(scale_int<abs_magnitude(M{}), mirrored_rounding_mode<Mode>, To>(value)));
   }
 }
 
