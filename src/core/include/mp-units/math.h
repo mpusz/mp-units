@@ -83,15 +83,21 @@ template<auto R, typename Rep>
            || requires(Rep v) { std::abs(v); }
 #endif
 [[nodiscard]] constexpr quantity<detail::non_negative_reference<R>, Rep> abs(const quantity<R, Rep>& q)
-  MP_UNITS_POST(r : detail::value_is_non_negative(r.numerical_value_ref_in(r.unit)))
+  MP_UNITS_POST(r : detail::quantity_is_non_negative(r))
 {
 #if MP_UNITS_HOSTED || __cpp_lib_freestanding_cstdlib >= 202306L
   using std::abs;
 #endif
   // The body checks the value the result is built from. A named result would cost a copy constructor
   // and a `numerical_value_ref_in` instantiation for every result type, even where the check is empty.
-  const Rep value = static_cast<Rep>(abs(q.numerical_value_ref_in(q.unit)));
-  MP_UNITS_POST_COMPAT(detail::value_is_non_negative(value));
+  // In a unit with a negative magnitude, a non-negative value has a non-positive number.
+  const Rep value = [&] {
+    if constexpr (detail::is_positive_canonical_unit_mag<get_unit(R)>)
+      return static_cast<Rep>(abs(q.numerical_value_ref_in(q.unit)));
+    else
+      return static_cast<Rep>(-abs(q.numerical_value_ref_in(q.unit)));
+  }();
+  MP_UNITS_POST_COMPAT(detail::value_in_is_non_negative<get_unit(R)>(value));
   return {value, detail::non_negative_reference<R>};
 }
 
@@ -282,14 +288,14 @@ template<ReferenceOf<dimensionless> auto R, typename Rep>
            || requires(Rep v) { std::exp(v); }
 #endif
 [[deprecated("2.6.0: Call `exp` on `q.numerical_value_in(one)` instead")]] [[nodiscard]] constexpr quantity<R, Rep> exp(
-  const quantity<R, Rep>& q) MP_UNITS_POST(r : detail::value_is_non_negative(r.numerical_value_ref_in(r.unit)))
+  const quantity<R, Rep>& q) MP_UNITS_POST(r : detail::quantity_is_non_negative(r))
 {
 #if MP_UNITS_HOSTED
   using std::exp;
 #endif
   const quantity<R, Rep> result = value_cast<get_unit(R)>(
     quantity{static_cast<Rep>(exp(q.numerical_value_in(one))), detail::clone_reference_with<one>(R)});
-  MP_UNITS_POST_COMPAT(detail::value_is_non_negative(result.numerical_value_ref_in(result.unit)));
+  MP_UNITS_POST_COMPAT(detail::quantity_is_non_negative(result));
   return result;
 }
 
@@ -691,9 +697,18 @@ template<Unit auto To, auto R, typename Rep>
 #if MP_UNITS_HOSTED
     using std::floor;
 #endif
-    return {static_cast<Rep>(floor(res.numerical_value_ref_in(res.unit))), res.reference};
+    // in a unit with a negative magnitude, the floor of the value is the ceil of the number
+    if constexpr (detail::is_positive_canonical_unit_mag<To>)
+      return {static_cast<Rep>(floor(res.numerical_value_ref_in(res.unit))), res.reference};
+    else
+      return {static_cast<Rep>(-floor(-res.numerical_value_ref_in(res.unit))), res.reference};
   } else {
-    if (res > q) return res - quantity{representation_values<Rep>::one(), res.reference};
+    if (res > q) {
+      if constexpr (detail::is_positive_canonical_unit_mag<To>)
+        return res - quantity{representation_values<Rep>::one(), res.reference};
+      else
+        return res + quantity{representation_values<Rep>::one(), res.reference};
+    }
     return res;
   }
 }
@@ -737,12 +752,19 @@ template<Unit auto To, auto R, auto PO, typename Rep>
 #endif
     // `res` may be measured from another origin than `qp`: a point in `deg_C` converted to `K` is
     // measured from absolute zero
-    return ReturnType{
-      quantity{static_cast<Rep>(floor(res.quantity_ref_from(res.point_origin).numerical_value_ref_in(res.unit))),
-               res.reference},
-      res.point_origin};
+    const Rep& number = res.quantity_ref_from(res.point_origin).numerical_value_ref_in(res.unit);
+    // in a unit with a negative magnitude, the floor of the value is the ceil of the number
+    if constexpr (detail::is_positive_canonical_unit_mag<To>)
+      return ReturnType{quantity{static_cast<Rep>(floor(number)), res.reference}, res.point_origin};
+    else
+      return ReturnType{quantity{static_cast<Rep>(-floor(-number)), res.reference}, res.point_origin};
   } else {
-    if (res > qp) return res - quantity{representation_values<Rep>::one(), res.reference};
+    if (res > qp) {
+      if constexpr (detail::is_positive_canonical_unit_mag<To>)
+        return res - quantity{representation_values<Rep>::one(), res.reference};
+      else
+        return res + quantity{representation_values<Rep>::one(), res.reference};
+    }
     return res;
   }
 }
@@ -791,9 +813,18 @@ template<Unit auto To, auto R, typename Rep>
 #if MP_UNITS_HOSTED
     using std::ceil;
 #endif
-    return {static_cast<Rep>(ceil(res.numerical_value_ref_in(res.unit))), res.reference};
+    // in a unit with a negative magnitude, the ceil of the value is the floor of the number
+    if constexpr (detail::is_positive_canonical_unit_mag<To>)
+      return {static_cast<Rep>(ceil(res.numerical_value_ref_in(res.unit))), res.reference};
+    else
+      return {static_cast<Rep>(-ceil(-res.numerical_value_ref_in(res.unit))), res.reference};
   } else {
-    if (res < q) return res + quantity{representation_values<Rep>::one(), res.reference};
+    if (res < q) {
+      if constexpr (detail::is_positive_canonical_unit_mag<To>)
+        return res + quantity{representation_values<Rep>::one(), res.reference};
+      else
+        return res - quantity{representation_values<Rep>::one(), res.reference};
+    }
     return res;
   }
 }
@@ -837,12 +868,19 @@ template<Unit auto To, auto R, auto PO, typename Rep>
 #endif
     // `res` may be measured from another origin than `qp`: a point in `deg_C` converted to `K` is
     // measured from absolute zero
-    return ReturnType{
-      quantity{static_cast<Rep>(ceil(res.quantity_ref_from(res.point_origin).numerical_value_ref_in(res.unit))),
-               res.reference},
-      res.point_origin};
+    const Rep& number = res.quantity_ref_from(res.point_origin).numerical_value_ref_in(res.unit);
+    // in a unit with a negative magnitude, the ceil of the value is the floor of the number
+    if constexpr (detail::is_positive_canonical_unit_mag<To>)
+      return ReturnType{quantity{static_cast<Rep>(ceil(number)), res.reference}, res.point_origin};
+    else
+      return ReturnType{quantity{static_cast<Rep>(-ceil(-number)), res.reference}, res.point_origin};
   } else {
-    if (res < qp) return res + quantity{representation_values<Rep>::one(), res.reference};
+    if (res < qp) {
+      if constexpr (detail::is_positive_canonical_unit_mag<To>)
+        return res + quantity{representation_values<Rep>::one(), res.reference};
+      else
+        return res - quantity{representation_values<Rep>::one(), res.reference};
+    }
     return res;
   }
 }
@@ -882,7 +920,13 @@ template<Unit auto To, auto R, typename Rep>
   } && std::constructible_from<std::int64_t, Rep>
 {
   const auto res_low = mp_units::floor<To>(q);
-  const auto res_high = res_low + quantity{representation_values<Rep>::one(), res_low.reference};
+  // the next whole number up in value, which is one less in a unit with a negative magnitude
+  const auto res_high = [&] {
+    if constexpr (detail::is_positive_canonical_unit_mag<To>)
+      return res_low + quantity{representation_values<Rep>::one(), res_low.reference};
+    else
+      return res_low - quantity{representation_values<Rep>::one(), res_low.reference};
+  }();
   const auto diff0 = q - res_low;
   const auto diff1 = res_high - q;
   if (diff0 == diff1) {
@@ -930,7 +974,13 @@ template<Unit auto To, auto R, auto PO, typename Rep>
   } && std::constructible_from<std::int64_t, Rep>
 {
   const auto res_low = mp_units::floor<To>(qp);
-  const auto res_high = res_low + quantity{representation_values<Rep>::one(), res_low.reference};
+  // the next whole number up in value, which is one less in a unit with a negative magnitude
+  const auto res_high = [&] {
+    if constexpr (detail::is_positive_canonical_unit_mag<To>)
+      return res_low + quantity{representation_values<Rep>::one(), res_low.reference};
+    else
+      return res_low - quantity{representation_values<Rep>::one(), res_low.reference};
+  }();
   const auto diff0 = qp - res_low;
   const auto diff1 = res_high - qp;
   if (diff0 == diff1) {
@@ -1012,16 +1062,21 @@ template<auto R1, typename Rep1, auto R2, typename Rep2>
   }
 [[nodiscard]] constexpr QuantityOf<decltype(std::declval<quantity<R1, Rep1>>() +
                                             std::declval<quantity<R2, Rep2>>())::quantity_spec> auto
-hypot(const quantity<R1, Rep1>& x, const quantity<R2, Rep2>& y)
-  MP_UNITS_POST(r : detail::value_is_non_negative(r.numerical_value_ref_in(r.unit)))
+hypot(const quantity<R1, Rep1>& x, const quantity<R2, Rep2>& y) MP_UNITS_POST(r : detail::quantity_is_non_negative(r))
 {
   constexpr auto ref = decltype(std::declval<quantity<R1, Rep1>>() + std::declval<quantity<R2, Rep2>>())::reference;
   constexpr auto unit = get_unit(ref);
 #if MP_UNITS_HOSTED
   using std::hypot;
 #endif
-  const auto value = hypot(x.numerical_value_in(unit), y.numerical_value_in(unit));
-  MP_UNITS_POST_COMPAT(detail::value_is_non_negative(value));
+  // negated in a unit with a negative magnitude: see `value_in_is_non_negative`
+  const auto value = [&] {
+    if constexpr (detail::is_positive_canonical_unit_mag<unit>)
+      return hypot(x.numerical_value_in(unit), y.numerical_value_in(unit));
+    else
+      return -hypot(x.numerical_value_in(unit), y.numerical_value_in(unit));
+  }();
+  MP_UNITS_POST_COMPAT(detail::value_in_is_non_negative<unit>(value));
   return quantity{value, detail::non_negative_reference<ref>};
 }
 
@@ -1061,15 +1116,21 @@ template<auto R1, typename Rep1, auto R2, typename Rep2, auto R3, typename Rep3>
 // The unit of `(x + y) + z` can.
 [[nodiscard]] constexpr QuantityOf<get_quantity_spec(mp_units::detail::find_common_reference(R1, R2, R3))> auto hypot(
   const quantity<R1, Rep1>& x, const quantity<R2, Rep2>& y, const quantity<R3, Rep3>& z)
-  MP_UNITS_POST(r : detail::value_is_non_negative(r.numerical_value_ref_in(r.unit)))
+  MP_UNITS_POST(r : detail::quantity_is_non_negative(r))
 {
   constexpr auto ref = mp_units::detail::find_common_reference(R1, R2, R3);
   constexpr auto unit = get_unit(ref);
 #if MP_UNITS_HOSTED
   using std::hypot;
 #endif
-  const auto value = hypot(x.numerical_value_in(unit), y.numerical_value_in(unit), z.numerical_value_in(unit));
-  MP_UNITS_POST_COMPAT(detail::value_is_non_negative(value));
+  // negated in a unit with a negative magnitude: see `value_in_is_non_negative`
+  const auto value = [&] {
+    if constexpr (detail::is_positive_canonical_unit_mag<unit>)
+      return hypot(x.numerical_value_in(unit), y.numerical_value_in(unit), z.numerical_value_in(unit));
+    else
+      return -hypot(x.numerical_value_in(unit), y.numerical_value_in(unit), z.numerical_value_in(unit));
+  }();
+  MP_UNITS_POST_COMPAT(detail::value_in_is_non_negative<unit>(value));
   return quantity{value, detail::non_negative_reference<ref>};
 }
 

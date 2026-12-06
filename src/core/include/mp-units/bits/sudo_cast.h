@@ -51,6 +51,11 @@ template<typename T, typename Other>
 using maybe_common_type =
   conditional<has_common_type_v<T, Other>, std::common_type<T, Other>, std::type_identity<T>>::type;
 
+// A policy rounds the value. A unit with a negative magnitude orders its numbers the other way, so a
+// directed rounding of the number goes in the other direction.
+template<rounding_mode Mode, Unit auto U>
+constexpr rounding_mode number_rounding_mode = is_positive_canonical_unit_mag<U> ? Mode : mirrored_rounding_mode<Mode>;
+
 /**
  * Explicit cast between different quantity types
  *
@@ -73,8 +78,8 @@ template<Quantity To, rounding_mode Mode = rounding_mode::truncated, typename Fw
     // is narrowed to an integral destination (`silent_cast` truncates that case)
     if constexpr (Mode != rounding_mode::truncated && treat_as_floating_point<typename From::rep> &&
                   !treat_as_floating_point<typename To::rep>)
-      return To{detail::silent_cast<typename To::rep>(
-                  detail::round_fp<Mode>(std::forward<FwdFrom>(q).numerical_value_is_an_implementation_detail_)),
+      return To{detail::silent_cast<typename To::rep>(detail::round_fp<number_rounding_mode<Mode, To::unit>>(
+                  std::forward<FwdFrom>(q).numerical_value_is_an_implementation_detail_)),
                 To::reference};
     else
       return To{
@@ -84,8 +89,15 @@ template<Quantity To, rounding_mode Mode = rounding_mode::truncated, typename Fw
     constexpr UnitMagnitude auto c_mag =
       mp_units::detail::get_canonical_unit(From::unit).mag / mp_units::detail::get_canonical_unit(To::unit).mag;
 
-    return quantity{scale_impl<typename To::rep, Mode>(c_mag, q.numerical_value_is_an_implementation_detail_),
-                    To::reference};
+    // in this branch, only a directed rounding checks the sign of the unit, so other conversions don't
+    // instantiate that check
+    if constexpr (Mode == rounding_mode::rounded_down || Mode == rounding_mode::rounded_up)
+      return quantity{scale_impl<typename To::rep, number_rounding_mode<Mode, To::unit>>(
+                        c_mag, q.numerical_value_is_an_implementation_detail_),
+                      To::reference};
+    else
+      return quantity{scale_impl<typename To::rep, Mode>(c_mag, q.numerical_value_is_an_implementation_detail_),
+                      To::reference};
   }
 }
 
