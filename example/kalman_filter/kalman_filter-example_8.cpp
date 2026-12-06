@@ -66,11 +66,10 @@ int main()
   using state = estimate::state_type;
 
   const quantity process_noise_variance = delta<pow<2>(deg_C)>(0.15);
-  const estimate initial{state{qp{delta<deg_C>(10.)}}, delta<deg_C>(100.)};
-  const std::array measurements = {qp{delta<deg_C>(50.486)}, qp{delta<deg_C>(50.963)}, qp{delta<deg_C>(51.597)},
-                                   qp{delta<deg_C>(52.001)}, qp{delta<deg_C>(52.518)}, qp{delta<deg_C>(53.05)},
-                                   qp{delta<deg_C>(53.438)}, qp{delta<deg_C>(53.858)}, qp{delta<deg_C>(54.465)},
-                                   qp{delta<deg_C>(55.114)}};
+  const estimate initial{state{point<deg_C>(10.)}, delta<deg_C>(100.)};
+  const std::array measurements = {
+    point<deg_C>(50.486), point<deg_C>(50.963), point<deg_C>(51.597), point<deg_C>(52.001), point<deg_C>(52.518),
+    point<deg_C>(53.05),  point<deg_C>(53.438), point<deg_C>(53.858), point<deg_C>(54.465), point<deg_C>(55.114)};
   const quantity measurement_error = delta<deg_C>(0.1);
   const quantity measurement_variance = pow<2>(measurement_error);
 

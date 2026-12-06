@@ -57,10 +57,10 @@ int main()
 {
   using namespace mp_units::si::unit_symbols;
   using qp = quantity_point<isq::displacement[m]>;
-  using state = kalman::system_state<qp, quantity_point<isq::velocity[m / s]>>;
+  using state = kalman::system_state<qp, quantity<isq::velocity[m / s]>>;
 
-  const quantity interval = isq::duration(5 * s);
-  const state initial{qp{30 * km}, quantity_point{50 * m / s}};
+  const quantity interval = 5 * s;
+  const state initial{qp{30 * km}, 50 * m / s};
   const std::array measurements = {qp{30'221 * m}, qp{30'453 * m}, qp{30'906 * m}, qp{30'999 * m}, qp{31'368 * m},
                                    qp{31'978 * m}, qp{32'526 * m}, qp{33'379 * m}, qp{34'698 * m}, qp{36'275 * m}};
   std::array gain = {0.2 * one, 0.1 * one};
