@@ -1459,6 +1459,34 @@ template<typename FormatContext, typename Char>
 
 #endif
 
+namespace mp_units::detail {
+
+// Whether the `defaults-specs` starting at `begin` hold, inside the brackets of a `default-spec`,
+// a nested replacement field without an argument index (`{}`). The scan stops at the `}` that
+// closes the replacement field of the quantity. Not a member of the quantity formatter, which is
+// instantiated for every quantity type that is formatted.
+template<std::forward_iterator It>
+[[nodiscard]] constexpr bool contains_unindexed_replacement_field(It begin, It end)
+{
+  int depth = 0;
+  for (auto pos = begin; pos != end; ++pos) {
+    if (*pos == '[')
+      ++depth;
+    else if (*pos == ']')
+      --depth;
+    else if (*pos == '}' && depth == 0)
+      return false;
+    else if (*pos == '{' && depth > 0) {
+      auto next = pos;
+      ++next;
+      if (next != end && *next == '}') return true;
+    }
+  }
+  return false;
+}
+
+}  // namespace mp_units::detail
+
 
 //
 // Grammar
@@ -1742,7 +1770,6 @@ class MP_UNITS_STD_FMT::formatter<mp_units::quantity<Reference, Rep>, Char> {
       ptr = f.parse(ctx);
       ctx.set_end(end);
     } else {
-      // The fallback loses the argument counter: a nested `{}` restarts from argument 0.
       MP_UNITS_STD_FMT::basic_format_parse_context<Char> sub_ctx(std::basic_string_view<Char>(begin, it));
       ptr = f.parse(sub_ctx);
     }
@@ -1757,22 +1784,30 @@ class MP_UNITS_STD_FMT::formatter<mp_units::quantity<Reference, Rep>, Char> {
   {
     if (begin == end || *begin == '}') return begin;
     if (*begin++ != ':') MP_UNITS_THROW(MP_UNITS_STD_FMT::format_error("`defaults-specs` should start with a `:`"));
+    if constexpr (!requires { ctx.set_end(end); }) {
+      // Without `set_end`, `parse_default_spec` parses each spec in a context of its own, which cannot
+      // continue the automatic argument ids of the enclosing format string, so a nested replacement
+      // field without an index (`{}`) would silently read the wrong argument.
+      if (mp_units::detail::contains_unindexed_replacement_field(begin, end))
+        MP_UNITS_THROW(MP_UNITS_STD_FMT::format_error(
+          "a nested replacement field without an argument index is not supported in a `default-spec`"));
+    }
+    // One throw site for an unknown and a repeated token: this is instantiated for every quantity
+    // type that is formatted, so each extra site costs emitted code.
+    unsigned seen = 0;
     do {
       auto ch = *begin++;
-      // TODO check if not repeated
-      switch (ch) {
-        case 'N':
-          begin = parse_default_spec(ctx, begin, end, rep_formatter_, rep_spec_);
-          break;
-        case 'U':
-          begin = parse_default_spec(ctx, begin, end, unit_formatter_, unit_spec_);
-          break;
-        case 'D':
-          begin = parse_default_spec(ctx, begin, end, dimension_formatter_, dimension_spec_);
-          break;
-        default:
-          MP_UNITS_THROW(MP_UNITS_STD_FMT::format_error(std::string("unknown `subentity-id` token '") + ch + "'"));
-      }
+      const unsigned bit = ch == 'N' ? 1U : ch == 'U' ? 2U : ch == 'D' ? 4U : 0U;
+      if (bit == 0 || (seen & bit) != 0)
+        MP_UNITS_THROW(MP_UNITS_STD_FMT::format_error(std::string(bit == 0 ? "unknown" : "repeated") +
+                                                      " `subentity-id` token '" + ch + "'"));
+      seen |= bit;
+      if (ch == 'N')
+        begin = parse_default_spec(ctx, begin, end, rep_formatter_, rep_spec_);
+      else if (ch == 'U')
+        begin = parse_default_spec(ctx, begin, end, unit_formatter_, unit_spec_);
+      else
+        begin = parse_default_spec(ctx, begin, end, dimension_formatter_, dimension_spec_);
     } while (begin != end && *begin != '}');
     return begin;
   }

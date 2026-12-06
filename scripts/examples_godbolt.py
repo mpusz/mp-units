@@ -25,6 +25,16 @@ BUTTON = re.compile(
 )
 LEADING_COMMENT = re.compile(r"\A\s*(?://[^\n]*\n\s*|/\*.*?\*/\s*)+", re.S)
 
+# A header of `example/include` (such as `geographic.h`) is not a Compiler Explorer library. The site
+# pastes into the source a file that an `#include <https://...>` names, fetching it in the browser,
+# so the hook points the include at the file on `master`, the branch the `trunk` library comes from.
+# Until a change to such a header reaches `master`, the button runs the header as it is there.
+EXAMPLE_INCLUDE = ROOT / "example" / "include"
+LOCAL_INCLUDE = re.compile(r'^#include "([^"]+)"$', re.M)
+RAW_HEADER_URL = (
+    "https://raw.githubusercontent.com/mpusz/mp-units/master/example/include/"
+)
+
 # Toolchain of the button. Rules (the maintainer's):
 #  - the compiler is always a concrete release, the newest one, never `trunk`: a trunk compiler is
 #    slower on Compiler Explorer and the examples already hit its timeouts (GCC 16.2 times out on
@@ -102,6 +112,19 @@ def godbolt_url(source: str, extra_libs: tuple[tuple[str, str], ...] = ()) -> st
     return url.translate({ord("'"): "%27", ord("("): "%28", ord(")"): "%29"})
 
 
+def remote_includes(source: str, example: Path) -> str:
+    """Points each `#include "..."` of a header from `example/include` at its URL on `master`."""
+
+    def remote(m: re.Match) -> str:
+        if not (EXAMPLE_INCLUDE / m.group(1)).is_file():
+            raise FileNotFoundError(
+                f"{example} includes {m.group(1)}, which is not in {EXAMPLE_INCLUDE}"
+            )
+        return f"#include <{RAW_HEADER_URL}{m.group(1)}>"
+
+    return LOCAL_INCLUDE.sub(remote, source)
+
+
 def on_page_markdown(markdown, page, config, files):
     if not page.file.src_uri.startswith("examples/"):
         return markdown
@@ -115,6 +138,7 @@ def on_page_markdown(markdown, page, config, files):
     source = LEADING_COMMENT.sub(
         "", example.read_text(encoding="utf-8").replace("\r\n", "\n"), count=1
     )
+    source = remote_includes(source, example)
     url = godbolt_url(source, EXTRA_LIBS.get(example.stem, ()))
     return BUTTON.sub(
         lambda m: f"[Try it live on Compiler Explorer]({url}){m.group(1)}",
