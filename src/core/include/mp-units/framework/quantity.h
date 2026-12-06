@@ -61,6 +61,7 @@ import std;
 #include <type_traits>
 #include <utility>
 #if MP_UNITS_HOSTED
+#include <string_view>
 #if !MP_UNITS_USE_FMTLIB
 #include <locale>  // for `vformat_to` in the width path of the quantity formatter
 #endif
@@ -93,36 +94,42 @@ template<typename T, typename Arg>
 concept RepConstructibleFrom =
   std::constructible_from<T, Arg> &&
   (treat_as_floating_point<T> || !treat_as_floating_point<std::remove_cvref_t<Arg>> ||
-   unsatisfied<"Conversion from floating-point '{}' to non-floating-point '{}' is truncating">(
-     type_name<std::remove_cvref_t<Arg>>(), type_name<T>()));
+   unsatisfied<"Conversion from floating-point '{}' to non-floating-point '{}' is truncating; use a rounding "
+               "policy such as 'truncated'">(type_name<std::remove_cvref_t<Arg>>(), type_name<T>()));
 
 template<typename T, typename Arg>
 concept RepAssignableFrom =
   std::assignable_from<T&, Arg> &&
   (treat_as_floating_point<T> || !treat_as_floating_point<std::remove_cvref_t<Arg>> ||
-   unsatisfied<"Assignment from floating-point '{}' to non-floating-point '{}' is truncating">(
-     type_name<std::remove_cvref_t<Arg>>(), type_name<T>()));
+   unsatisfied<"Assignment from floating-point '{}' to non-floating-point '{}' is truncating; use a "
+               "floating-point representation type">(type_name<std::remove_cvref_t<Arg>>(), type_name<T>()));
 
 template<auto FromUnit, auto ToUnit, typename Rep>
-concept ImplicitScaling = UnitChangeCastable<FromUnit, ToUnit, Rep> &&
-                          (mp_units::implicitly_scalable<FromUnit, Rep, ToUnit, Rep> ||
-                           unsatisfied<"Scaling from '{}' to '{}' is truncating for '{}' representation type">(
-                             unit_symbol(FromUnit), unit_symbol(ToUnit), type_name<Rep>()));
+concept ImplicitScaling =
+  UnitChangeCastable<FromUnit, ToUnit, Rep> &&
+  (mp_units::implicitly_scalable<FromUnit, Rep, ToUnit, Rep> ||
+   unsatisfied<"Scaling from '{}' to '{}' is truncating for '{}' representation type; use a rounding policy "
+               "such as 'truncated' or a floating-point representation type">(unit_symbol(FromUnit),
+                                                                              unit_symbol(ToUnit), type_name<Rep>()));
 
 // A change of unit and representation that keeps the quantity specification.
 template<auto FromUnit, typename FromRep, auto ToUnit, typename ToRep>
 concept ImplicitUnitChange = UnitChangeCastable<FromUnit, ToUnit, ToRep> &&
                              (mp_units::implicitly_scalable<FromUnit, FromRep, ToUnit, ToRep> ||
-                              unsatisfied<"Conversion from '{}' as '{}' to '{}' as '{}' is truncating">(
-                                unit_symbol(FromUnit), type_name<FromRep>(), unit_symbol(ToUnit), type_name<ToRep>()));
+                              unsatisfied<"Conversion from '{}' as '{}' to '{}' as '{}' is truncating; use a "
+                                          "rounding policy such as 'truncated' or a floating-point "
+                                          "representation type">(unit_symbol(FromUnit), type_name<FromRep>(),
+                                                                 unit_symbol(ToUnit), type_name<ToRep>()));
 
 // A conversion that may change the quantity specification as well: the units' kinds have to relate
 // on their own, so that `rad/s` doesn't become `Hz` with the number kept.
 template<auto FromUnit, typename FromRep, auto ToUnit, typename ToRep>
 concept ImplicitConversion = ExplicitlyCastable<FromUnit, ToUnit, ToRep> &&
                              (mp_units::implicitly_scalable<FromUnit, FromRep, ToUnit, ToRep> ||
-                              unsatisfied<"Conversion from '{}' as '{}' to '{}' as '{}' is truncating">(
-                                unit_symbol(FromUnit), type_name<FromRep>(), unit_symbol(ToUnit), type_name<ToRep>()));
+                              unsatisfied<"Conversion from '{}' as '{}' to '{}' as '{}' is truncating; use a "
+                                          "rounding policy such as 'truncated' or a floating-point "
+                                          "representation type">(unit_symbol(FromUnit), type_name<FromRep>(),
+                                                                 unit_symbol(ToUnit), type_name<ToRep>()));
 
 template<typename QTo, typename QFrom>
 concept QuantityConstructibleFrom =
@@ -135,8 +142,8 @@ template<typename T, typename Rep>
 concept ScalarRepConvertible =
   !Quantity<T> && Scalar<T> &&
   (treat_as_floating_point<Rep> || !treat_as_floating_point<T> ||
-   unsatisfied<"Scaling a non-floating-point '{}' quantity by a floating-point '{}' scalar is truncating">(
-     type_name<Rep>(), type_name<T>()));
+   unsatisfied<"Scaling a non-floating-point '{}' quantity by a floating-point '{}' scalar is truncating; use a "
+               "floating-point representation type">(type_name<Rep>(), type_name<T>()));
 
 template<auto R>
 concept UnitOne =
@@ -1541,6 +1548,22 @@ template<std::forward_iterator It>
   return false;
 }
 
+// Throws unless `quantity-specs` start with the '%' of a `conversion-spec`, and points a number
+// spec, such as `.2f`, to `N[...]`. Not a member of the quantity formatter, so that its throw
+// sites are emitted once per character type. Each message stays on the line of its throw, as GCC
+// prints only that line.
+template<typename Char>
+constexpr void check_quantity_specs_start(Char first)
+{
+  if (first == '%') return;
+  // the first characters of common number format specs, such as `.2f`, `e`, or `+`
+  constexpr std::string_view number_spec_start = ".+- #0123456789aAbBdeEfFgGLoxX";
+  for (const char spec_start : number_spec_start)
+    if (first == static_cast<Char>(spec_start))
+      MP_UNITS_THROW(MP_UNITS_STD_FMT::format_error("number format specs go inside `N[...]`, e.g. `{::N[.2f]}`"));
+  MP_UNITS_THROW(MP_UNITS_STD_FMT::format_error("`quantity-specs` should start with a `conversion-spec` ('%')"));
+}
+
 }  // namespace mp_units::detail
 
 
@@ -1749,9 +1772,7 @@ class MP_UNITS_STD_FMT::formatter<mp_units::quantity<Reference, Rep>, Char> {
   constexpr const It parse_quantity_specs(It begin, It end, Handler& handler) const
   {
     if (begin == end || *begin == ':' || *begin == '}') return begin;
-    if (*begin != '%')
-      MP_UNITS_THROW(MP_UNITS_STD_FMT::format_error(
-        "`quantity-specs` should start with a `conversion-spec` ('%' characters expected)"));
+    mp_units::detail::check_quantity_specs_start(*begin);
     auto ptr = begin;
     while (ptr != end) {
       auto ch = *ptr;
