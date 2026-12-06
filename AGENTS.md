@@ -45,6 +45,9 @@ does not drop because a model wrote the code; follow the
   refactor one where the physics needs it and mark it `(!)` in the CHANGELOG. API shape
   and type-system semantics are proposed first, as above, and a new quantity outside the
   ISQ always needs the maintainer's approval.
+- **Read [Model Your Domain](docs/how_to_guides/advanced_usage/model_your_domain.md)
+  before you model.** It applies to every example, test, or system that defines
+  quantities, picks their relations, or adds a cast.
 - **When a request is ambiguous, ask or state your assumptions.** If you cannot find a
   real use for something, ask for one instead of inventing it: an invented motivation is
   exactly what a committee reviewer takes apart.

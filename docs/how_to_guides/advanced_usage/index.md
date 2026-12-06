@@ -14,6 +14,7 @@ quantity calculations.
 - [Working with Measurement Uncertainty](working_with_measurement_uncertainty.md) - Propagate measurement uncertainty with the `uncertain<T>` representation type and bring measured constants (CODATA, IAU) into a calculation with their uncertainty
 - [Working with Photometric Conditions](photometric_conditions.md) - Keep photopic, scotopic, mesopic, and custom (e.g. melanopic) quantities in separate kind trees so that values weighted with different spectral sensitivity functions never mix, while their quotients (like the S/P ratio) stay well-formed
 - [Ensure Ultimate Safety](ultimate_safety.md) - Combine `constrained` reps, `constraint_violation_handler`, and `check_in_range` for guaranteed bounds enforcement
+- [Model Your Domain](model_your_domain.md) - Decide when a value deserves a quantity of its own, which relation to give it, and what it costs, with every decision shown on the Final Glide Uncertainty example
 - [Working With Nondimensionalized Physics](nondimensionalization.md) - Use mp-units alongside natural units and dimensionless quantities, covering the complete scale-in/scale-out workflow and tradeoffs
 <!-- markdownlint-enable MD013 -->
 
