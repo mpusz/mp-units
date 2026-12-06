@@ -224,7 +224,7 @@ quantity_point<isq::altitude[m], airfield, Rep> arrival_height(const final_glide
     glide.sink_factor * scale * polar_sink(polar, airspeed / scale) / glide.bugs;
   // over the ground the glider flies its airspeed less the headwind
   const quantity ground_speed = isq::speed(airspeed) - isq::speed(wind);
-  const quantity<isq::duration[s], Rep> time_to_goal = (glide.distance - finish_ring_radius) / ground_speed;
+  const quantity time_to_goal = (glide.distance - finish_ring_radius) / ground_speed;
   // The effective sink rate carries the kinds of its factors, so it becomes a plain sink rate only
   // explicitly.
   return glide.height - sink_rate(sink) * time_to_goal;
