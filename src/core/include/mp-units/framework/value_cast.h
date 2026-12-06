@@ -55,8 +55,17 @@ template<typename Rep, Unit UFrom, Unit UTo>
     return false;
   else if constexpr (std::totally_ordered_with<Rep, std::uintmax_t> &&
                      requires(Rep v) { representation_values<Rep>::max(); }) {
-    const auto factor = try_get_value<std::uintmax_t>(
-      numerator(mp_units::detail::get_canonical_unit(UFrom{}).mag / mp_units::detail::get_canonical_unit(UTo{}).mag));
+    constexpr UnitMagnitude auto ratio =
+      mp_units::detail::get_canonical_unit(UFrom{}).mag / mp_units::detail::get_canonical_unit(UTo{}).mag;
+    // The sign of a negative factor overflows only a type that has no negative values, and then for
+    // every non-zero value. Otherwise only its absolute value can overflow.
+    if constexpr (!magnitude_is_positive<ratio> && requires {
+                    representation_values<Rep>::min();
+                    representation_values<Rep>::zero();
+                  }) {
+      if (!(representation_values<Rep>::min() < representation_values<Rep>::zero())) return true;
+    }
+    const auto factor = try_get_value<std::uintmax_t>(numerator(abs_magnitude(ratio)));
     if (!factor.has_value())
       return true;  // factor overflows uintmax_t => certainly overflows Rep too
     else if constexpr (std::is_integral_v<Rep>)
