@@ -28,27 +28,28 @@ The library provides `isq_angle`, an alternative ISQ system that treats angles a
 dimensional quantities rather than dimensionless:
 
 ```cpp
---8<-- "example/strong_angular_quantities.cpp:42:50"
+--8<-- "example/strong_angular_quantities.cpp:42:52"
 ```
 
 In this system:
 
-- `isq_angle::position_vector` represents a _position_ with angular dependence
-- `isq_angle::force` represents _force_ with angular considerations
+- `isq_angle::position_vector` and `isq_angle::force` are the same _position vector_ and
+  _force_ as in `isq`; they carry no angle
 - `isq_angle::angular_measure` explicitly represents _angles_ (not dimensionless)
 - `isq_angle::torque` has dimensions that include angular components
 
 ### Dimensional Torque Calculation
 
-The torque formula **τ = r × F × sin(θ)** is implemented with full dimensional checking:
+The torque formula **τ = r F sin θ** is implemented with full dimensional checking:
 
 ```cpp
---8<-- "example/strong_angular_quantities.cpp:50:50"
+--8<-- "example/strong_angular_quantities.cpp:52:52"
 ```
 
-The division by `cotes_angle` normalizes the angular measure to work correctly with
-the dimensional analysis system, ensuring that the resulting torque has the proper
-dimensions.
+`isq_angle` defines _moment of force_ as **r** × **F** divided by the Cotes angle (exactly
+1 rad), so _torque_ is expressed in N m/rad. `angular::sin` returns a dimensionless
+quantity, so `lever * force * angular::sin(angle)` has no angle in it; the division by
+`cotes_angle` supplies the 1/rad that the definition requires.
 
 ### Working with Angles as Quantities
 
@@ -56,7 +57,7 @@ Unlike treating _angles_ as dimensionless (radians as pure numbers), this approa
 _angles_ first-class quantities:
 
 ```cpp
---8<-- "example/strong_angular_quantities.cpp:49:49"
+--8<-- "example/strong_angular_quantities.cpp:51:51"
 ```
 
 This enables:
@@ -70,7 +71,7 @@ This enables:
 The result is displayed with explicit angular units:
 
 ```cpp
---8<-- "example/strong_angular_quantities.cpp:51:52"
+--8<-- "example/strong_angular_quantities.cpp:54:55"
 ```
 
 **Sample Output:**
