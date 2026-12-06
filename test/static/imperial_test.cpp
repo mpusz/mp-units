@@ -72,4 +72,7 @@ static_assert(1 * isq::mass[qr] == 2 * isq::mass[st]);
 static_assert(1 * isq::mass[cwt] == 112 * isq::mass[lb]);
 static_assert(1 * isq::mass[t] == 20 * isq::mass[cwt]);
 
+// the long ton prints its name, not the symbol of the tonne
+static_assert(unit_symbol(ton) == "ton");
+
 }  // namespace

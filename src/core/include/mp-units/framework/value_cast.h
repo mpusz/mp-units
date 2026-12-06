@@ -86,8 +86,8 @@ template<auto FromU, auto ToU, typename Rep>
 concept ExplicitlyCastable =
   UnitConvertibleTo<MP_UNITS_NTTP_HACK(decltype(FromU)), ToU> &&
   (!scaling_overflows_non_zero_values<Rep>(FromU, ToU) ||
-   unsatisfied<"The result of scaling '{}' to '{}' overflows the '{}' representation type">(FromU, ToU,
-                                                                                            type_name<Rep>())) &&
+   unsatisfied<"The result of scaling '{}' to '{}' overflows the '{}' representation type; use a "
+               "representation type with a wider range">(FromU, ToU, type_name<Rep>())) &&
   (std::convertible_to<Rep, value_type_t<Rep>> || FromU == ToU || !integer_wrapper_without_element<Rep, Rep> ||
    is_rational(mp_units::detail::get_canonical_unit(FromU).mag / mp_units::detail::get_canonical_unit(ToU).mag) ||
    unsatisfied<"Scaling '{}' to '{}' takes an irrational factor, which an integral '{}' that does not convert to its "
@@ -103,8 +103,8 @@ template<auto FromU, auto ToU, typename Rep>
 concept UnitChangeCastable =
   (FromU == ToU || ConvertibleUnits<FromU, ToU>) &&
   (!scaling_overflows_non_zero_values<Rep>(FromU, ToU) ||
-   unsatisfied<"The result of scaling '{}' to '{}' overflows the '{}' representation type">(FromU, ToU,
-                                                                                            type_name<Rep>())) &&
+   unsatisfied<"The result of scaling '{}' to '{}' overflows the '{}' representation type; use a "
+               "representation type with a wider range">(FromU, ToU, type_name<Rep>())) &&
   (std::convertible_to<Rep, value_type_t<Rep>> || FromU == ToU || !integer_wrapper_without_element<Rep, Rep> ||
    is_rational(mp_units::detail::get_canonical_unit(FromU).mag / mp_units::detail::get_canonical_unit(ToU).mag) ||
    unsatisfied<"Scaling '{}' to '{}' takes an irrational factor, which an integral '{}' that does not convert to its "

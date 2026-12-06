@@ -2793,8 +2793,7 @@ struct MP_UNITS_STD_FMT::formatter<mp_units::utility::uncertain<T, Model>, Char>
         MP_UNITS_THROW(MP_UNITS_STD_FMT::format_error("dynamic precision is not supported with the '~' format option"));
       const int precision = mp_units::utility::parse_nonnegative_int(it, end, -1);
       if (precision <= 0)
-        MP_UNITS_THROW(MP_UNITS_STD_FMT::format_error(
-          "the precision of the '~' format option is a number of significant digits and must be positive"));
+        MP_UNITS_THROW(MP_UNITS_STD_FMT::format_error("the '~' precision (significant digits) must be positive"));
       specs_.significant_digits = precision;
     }
     if (it != end && *it == 'L') {
@@ -2817,8 +2816,7 @@ public:
     if (spec_end == begin || *(spec_end - 1) != '~') return formatter<T, Char>::parse(ctx);
 
     if constexpr (!std::floating_point<T>)
-      MP_UNITS_THROW(MP_UNITS_STD_FMT::format_error(
-        "the '~' (concise uncertainty) format option requires a floating-point representation type"));
+      MP_UNITS_THROW(MP_UNITS_STD_FMT::format_error("the '~' option requires a floating-point representation type"));
 
     concise_ = true;
     parse_concise_specs(begin, spec_end - 1, ctx);
