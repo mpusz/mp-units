@@ -452,7 +452,7 @@ flowchart TD
     left{step 2:<br>both sides the same?} -- yes --> done([go to step 3])
     left -- no --> twin{a twin whose kind<br>the other side lacks?}
     twin -- yes --> r_no
-    twin -- no --> pair[pair the factors of every<br>tree found on both sides,<br>except siblings still waiting<br>and quantities whose kind<br>roots define their equations<br>and would pair as none;<br>if that loses rank, also try<br>expanding a factor whose<br>equation has a factor<br>of its own tree]
+    twin -- no --> pair[pair the factors of every<br>tree found on both sides,<br>except siblings still waiting<br>and quantities whose kind<br>roots define their equations<br>and would pair as none;<br>if that loses rank, also try<br>expanding a factor whose<br>equation has a factor<br>of its own tree, or one reaching a<br>tree on the other side if<br>some of it paired with nothing]
     pair --> apart{a pair ranking none, or<br>different roots of one<br>dimension left unpaired,<br>neither equation mentioning<br>the other's tree?}
     apart -- yes --> r_no([none])
     apart -- no --> paired{anything paired?}
@@ -545,6 +545,26 @@ The rules say which operation applies when more than one could:
     ranks the quotient through the equations of its factors. That gives
     `length / pixel_count`, and its conversion to `height` is a downcast, `explicit`. The
     named `pixel_pitch` to `height` is a `cast` between siblings.
+
+    When the paired path ranks below the rank reached so far, the library also tries
+    expanding a factor that pairs with nothing, in whole or in part, when its equation,
+    directly or through the equations of the factors it names, has a factor of a tree
+    found on the other side. With `sink_rate` a _speed_ defined as
+    `isq::height / isq::duration`, `sink_rate * (isq::length / isq::speed)` to
+    `isq::height` pairs the _length_ with the _height_, a downcast, and `sink_rate` has no
+    partner. Its equation brings a _height_, which pairs with the target, and the _length_
+    over the _speed_ is a _duration_ that cancels the _duration_ of the equation. So the
+    conversion is `implicit`, as it is for the spelled-out
+    `isq::height / isq::duration * (isq::length / isq::speed)`.
+    A factor that paired in full is still expanded only when its equation has a factor of
+    its own tree, so `isq::energy * isq::time / isq::period_duration` to
+    `isq::kinetic_energy` stays `explicit`, as `isq::energy` to `isq::kinetic_energy` is.
+
+    ```cpp
+    inline constexpr struct sink_rate final : quantity_spec<isq::speed, isq::height / isq::duration> {} sink_rate;
+
+    static_assert(utility::implicitly_convertible(sink_rate * (isq::length / isq::speed), isq::height));
+    ```
 
 - **Different roots stay apart.** Two named quantities of the same dimension from
     different trees, left over after pairing, end the conversion with `none`, unless the
