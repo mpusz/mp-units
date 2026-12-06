@@ -90,8 +90,8 @@ The example uses a separate `geographic` module that provides type-safe geograph
 
 ### Position and Coordinates
 
-```cpp title="geographic.h" linenums="96"
---8<-- "example/include/geographic.h:96:184"
+```cpp title="geographic.h" linenums="95"
+--8<-- "example/include/geographic.h:95:183"
 ```
 
 The module defines **six distinct angle types** for geographic and aviation use:
@@ -112,20 +112,18 @@ All types use **`subkind`** to prevent accidental mixing (e.g., `latitude + long
 
 ### Great Circle Distance
 
-```cpp title="geographic.h" linenums="377"
---8<-- "example/include/geographic.h:377:377"
+```cpp title="geographic.h" linenums="376"
+--8<-- "example/include/geographic.h:376:376"
 ```
 
 The `spherical_distance` function calculates the shortest _distance_ between two points
-on Earth's surface using the great-circle formula. Since _latitude_ and _longitude_ use
-`subkind`, the function explicitly converts them to plain `angular_measure` for
-trigonometric operations:
+on Earth's surface using the great-circle formula. The angles from the equator and from
+the prime meridian are each a `subkind`, so one can't be added to the other, but the
+trigonometric functions take both as they are:
 
-```cpp title="geographic.h" linenums="384"
---8<-- "example/include/geographic.h:384:387"
+```cpp title="geographic.h" linenums="383"
+--8<-- "example/include/geographic.h:383:386"
 ```
-
-This ensures type safety while allowing mathematical operations when explicitly intended.
 
 ### Waypoint Definition
 

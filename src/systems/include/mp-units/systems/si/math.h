@@ -58,6 +58,9 @@ namespace mp_units::si {
  * quantity east = speed * si::sin(heading);  // 6 m/s
  * @endcode
  *
+ * A quantity of a `subkind` of _angular measure_, such as `isq::loss_angle` or a user's bearing, is
+ * accepted too: the function accepts every angle.
+ *
  * An integral representation is converted to floating point before the angle is converted to
  * radians, so `si::sin(90 * deg)` is `1`.
  *
@@ -67,11 +70,13 @@ namespace mp_units::si {
  * @see @ref si::asin for the inverse
  * @see @ref angular::sin for the version of the `angular` system
  */
-template<ReferenceOf<isq::angular_measure> auto R, typename Rep>
-  requires requires(const quantity<R, Rep>& q, Rep v) {
-    q.numerical_value_in(radian, truncated);
-    requires requires { sin(v); } || requires { std::sin(v); };
-  }
+template<Reference auto R, typename Rep>
+  requires(mp_units::utility::implicitly_convertible(get_quantity_spec(R), isq::angular_measure) ||
+           mp_units::utility::is_derived_from(get_quantity_spec(R), isq::angular_measure)) &&
+          requires(const quantity<R, Rep>& q, Rep v) {
+            q.numerical_value_in(radian, truncated);
+            requires requires { sin(v); } || requires { std::sin(v); };
+          }
 [[nodiscard]] inline QuantityOf<dimensionless> auto sin(const quantity<R, Rep>& q)
 {
   using std::sin;
@@ -98,6 +103,9 @@ template<ReferenceOf<isq::angular_measure> auto R, typename Rep>
  * quantity north = speed * si::cos(heading);  // 10.3923 m/s
  * @endcode
  *
+ * A quantity of a `subkind` of _angular measure_, such as `isq::loss_angle` or a user's bearing, is
+ * accepted too: the function accepts every angle.
+ *
  * An integral representation is converted to floating point before the angle is converted to
  * radians, so `si::cos(180 * deg)` is `-1`.
  *
@@ -107,11 +115,13 @@ template<ReferenceOf<isq::angular_measure> auto R, typename Rep>
  * @see @ref si::acos for the inverse
  * @see @ref angular::cos for the version of the `angular` system
  */
-template<ReferenceOf<isq::angular_measure> auto R, typename Rep>
-  requires requires(const quantity<R, Rep>& q, Rep v) {
-    q.numerical_value_in(radian, truncated);
-    requires requires { cos(v); } || requires { std::cos(v); };
-  }
+template<Reference auto R, typename Rep>
+  requires(mp_units::utility::implicitly_convertible(get_quantity_spec(R), isq::angular_measure) ||
+           mp_units::utility::is_derived_from(get_quantity_spec(R), isq::angular_measure)) &&
+          requires(const quantity<R, Rep>& q, Rep v) {
+            q.numerical_value_in(radian, truncated);
+            requires requires { cos(v); } || requires { std::cos(v); };
+          }
 [[nodiscard]] inline QuantityOf<dimensionless> auto cos(const quantity<R, Rep>& q)
 {
   using std::cos;
@@ -137,6 +147,9 @@ template<ReferenceOf<isq::angular_measure> auto R, typename Rep>
  * quantity rise = 200. * m * si::tan(slope);  // 17.4977 m
  * @endcode
  *
+ * A quantity of a `subkind` of _angular measure_, such as `isq::loss_angle` or a user's bearing, is
+ * accepted too: the function accepts every angle.
+ *
  * An integral representation is converted to floating point before the angle is converted to
  * radians, so `si::tan(45 * deg)` is close to `1` instead of `0` (the tangent of 45° truncated to 0 rad).
  *
@@ -146,11 +159,13 @@ template<ReferenceOf<isq::angular_measure> auto R, typename Rep>
  * @see @ref si::atan for the inverse
  * @see @ref angular::tan for the version of the `angular` system
  */
-template<ReferenceOf<isq::angular_measure> auto R, typename Rep>
-  requires requires(const quantity<R, Rep>& q, Rep v) {
-    q.numerical_value_in(radian, truncated);
-    requires requires { tan(v); } || requires { std::tan(v); };
-  }
+template<Reference auto R, typename Rep>
+  requires(mp_units::utility::implicitly_convertible(get_quantity_spec(R), isq::angular_measure) ||
+           mp_units::utility::is_derived_from(get_quantity_spec(R), isq::angular_measure)) &&
+          requires(const quantity<R, Rep>& q, Rep v) {
+            q.numerical_value_in(radian, truncated);
+            requires requires { tan(v); } || requires { std::tan(v); };
+          }
 [[nodiscard]] inline QuantityOf<dimensionless> auto tan(const quantity<R, Rep>& q)
 {
   using std::tan;

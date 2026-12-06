@@ -22,6 +22,7 @@
 
 #include <mp-units/bits/compiler.h>
 #include <mp-units/math.h>  // IWYU pragma: keep
+#include <mp-units/systems/angular.h>
 #include <mp-units/systems/isq.h>
 #include <mp-units/systems/si.h>
 #include <mp-units/systems/yard_pound.h>
@@ -69,6 +70,45 @@ concept invalid_trig_arguments = requires {
   requires !requires { si::sin(Length); };  // not an angle
 };
 static_assert(invalid_trig_arguments<0.5 * one, 2. * m>);
+
+// a trigonometric function takes every angle: a `subkind` of an angular measure, its children, and
+// their differences too, but still no other dimensionless quantity
+QUANTITY_SPEC(test_bearing, isq::angular_measure, subkind);
+QUANTITY_SPEC(test_wind_bearing, test_bearing);
+QUANTITY_SPEC(test_cleanliness, dimensionless, subkind);
+QUANTITY_SPEC(test_angular_bearing, angular::angle, subkind);
+
+template<auto Angle>
+concept trig_argument = requires {
+  si::sin(Angle);
+  si::cos(Angle);
+  si::tan(Angle);
+};
+static_assert(trig_argument<30. * deg>);
+static_assert(trig_argument<isq::loss_angle(0.01 * rad)>);  // IEC 80000-6 6-55: δ = arctan d
+static_assert(trig_argument<test_bearing(30. * deg)>);
+static_assert(trig_argument<test_bearing(30 * deg)>);
+static_assert(trig_argument<test_wind_bearing(30. * deg)>);
+static_assert(trig_argument<test_bearing(30. * deg) - test_bearing(40. * deg)>);
+static_assert(trig_argument<isq::angular_velocity(1. * rad / s) * isq::duration(1. * s)>);
+
+template<auto Number, auto Subkind, auto Solid>
+concept invalid_trig_subkind_arguments = requires {
+  requires !requires { si::sin(Number); };
+  requires !requires { si::cos(Subkind); };  // a dimensionless subkind is no angle
+  requires !requires { si::tan(Solid); };    // nor is a solid angle
+};
+static_assert(invalid_trig_subkind_arguments<dimensionless(0.5 * one), test_cleanliness(0.5 * one),
+                                             isq::solid_angular_measure(1. * sr)>);
+
+template<auto Angle>
+concept angular_trig_argument = requires {
+  angular::sin(Angle);
+  angular::cos(Angle);
+  angular::tan(Angle);
+};
+static_assert(angular_trig_argument<30. * angular::unit_symbols::deg>);
+static_assert(angular_trig_argument<test_angular_bearing(30. * angular::unit_symbols::deg)>);
 
 #if __cpp_lib_constexpr_cmath || MP_UNITS_COMP_GCC
 
