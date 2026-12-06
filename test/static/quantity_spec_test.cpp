@@ -569,6 +569,19 @@ static_assert(!utility::interconvertible(width, length));
 static_assert(!utility::interconvertible(length, width));
 static_assert(!utility::interconvertible(speed, special_speed));
 
+// descent follows the parents, also across a `subkind` boundary, and never the equation
+static_assert(utility::is_derived_from(angular_measure, angular_measure));
+static_assert(utility::is_derived_from(special_angular_measure, angular_measure));
+static_assert(utility::is_derived_from(angular_measure, dimensionless));
+static_assert(!utility::implicitly_convertible(angular_measure, dimensionless));
+static_assert(utility::is_derived_from(kind_of<angular_measure>, angular_measure));
+static_assert(utility::is_derived_from(width, length));
+static_assert(!utility::is_derived_from(length, width));
+static_assert(!utility::is_derived_from(solid_angular_measure, angular_measure));
+static_assert(!utility::is_derived_from(arc_length / radius, angular_measure));
+static_assert(!utility::is_derived_from(kind_of<dimensionless>, angular_measure));
+static_assert(!utility::is_derived_from(length / time, speed));
+
 using namespace detail;
 
 using enum conversion_rank;

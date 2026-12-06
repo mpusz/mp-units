@@ -168,6 +168,43 @@ MP_UNITS_EXPORT template<QuantitySpec QS1, QuantitySpec QS2>
   return mp_units::utility::implicitly_convertible(qs1, qs2) && mp_units::utility::implicitly_convertible(qs2, qs1);
 }
 
+/**
+ * Tests whether a quantity specification is another one or descends from it
+ *
+ * The test follows the parents of `spec` up its hierarchy tree, across the boundary of a quantity
+ * declared with `subkind` too. A kind, such as the one of `deg`, stands for the quantity it is a
+ * kind of. A derived quantity specification written as an expression, such as
+ * `isq::arc_length / isq::radius`, has no parent, so it descends from nothing. An operation that is
+ * defined for every quantity of a branch, the way a trigonometric function is for every angle,
+ * constrains on it:
+ *
+ * @code{.cpp}
+ * inline constexpr struct bearing final : quantity_spec<isq::angular_measure, subkind> {} bearing;
+ *
+ * static_assert(utility::is_derived_from(bearing, isq::angular_measure));
+ * static_assert(!utility::implicitly_convertible(bearing, isq::angular_measure));
+ * static_assert(!utility::is_derived_from(isq::angular_measure, bearing));
+ * @endcode
+ *
+ * @param spec the quantity specification tested
+ * @param root the quantity specification it may descend from
+ * @return `true` if `spec` is `root` or one of its descendants
+ *
+ * @tparam QS the type of the quantity specification tested
+ * @tparam Root the type of the quantity specification it may descend from
+ *
+ * @see @ref utility::implicitly_convertible, which stops at a `subkind`
+ */
+MP_UNITS_EXPORT template<QuantitySpec QS, mp_units::detail::NamedQuantitySpec Root>
+[[nodiscard]] consteval bool is_derived_from([[maybe_unused]] QS spec, [[maybe_unused]] Root root)
+{
+  using plain = MP_UNITS_NONCONST_TYPE(mp_units::detail::strip_sign(QS{}));
+  if constexpr (mp_units::detail::QuantityKindSpec<plain>)
+    return mp_units::detail::is_ancestor_or_self<Root, MP_UNITS_NONCONST_TYPE(plain::_quantity_spec_)>();
+  else
+    return mp_units::detail::is_ancestor_or_self<Root, plain>();
+}
+
 }  // namespace utility
 
 namespace detail {

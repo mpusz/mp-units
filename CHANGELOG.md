@@ -72,6 +72,10 @@ This page documents the version history and changes for the **mp-units** library
   keeps the exact unit exact (#902)
 - feat: range-validated quantity points added (bounds policies of point origins)
 - feat: `is_within_bounds` and `try_make` added for bounded quantity points
+- feat: `sin()`, `cos()`, and `tan()` accept a `subkind` of an angle, such as
+  `isq::loss_angle`
+- feat: `utility::is_derived_from()` tests whether a quantity specification descends from
+  another, across a `subkind` too
 - feat: `zero` compares against quantities and `std::chrono::duration`, and initializes
   them
 - feat: `safe_int` and `constrained` representation types added

@@ -58,6 +58,8 @@ namespace mp_units::angular {
  * quantity east = speed * angular::sin(heading);  // 6 m/s
  * @endcode
  *
+ * A quantity of a `subkind` of _angle_ is accepted too: the function accepts every angle.
+ *
  * An integral representation is converted to floating point before the angle is converted to
  * radians, so `angular::sin(90 * deg)` is `1`.
  *
@@ -67,8 +69,10 @@ namespace mp_units::angular {
  * @see @ref angular::asin for the inverse
  * @see @ref si::sin for the SI version
  */
-template<ReferenceOf<angle> auto R, typename Rep>
-  requires requires(Rep v) { sin(v); } || requires(Rep v) { std::sin(v); }
+template<Reference auto R, typename Rep>
+  requires(mp_units::utility::implicitly_convertible(get_quantity_spec(R), angle) ||
+           mp_units::utility::is_derived_from(get_quantity_spec(R), angle)) &&
+          (requires(Rep v) { sin(v); } || requires(Rep v) { std::sin(v); })
 [[nodiscard]] inline QuantityOf<dimensionless> auto sin(const quantity<R, Rep>& q)
 {
   using std::sin;
@@ -95,6 +99,8 @@ template<ReferenceOf<angle> auto R, typename Rep>
  * quantity north = speed * angular::cos(heading);  // 10.3923 m/s
  * @endcode
  *
+ * A quantity of a `subkind` of _angle_ is accepted too: the function accepts every angle.
+ *
  * An integral representation is converted to floating point before the angle is converted to
  * radians, so `angular::cos(180 * deg)` is `-1`.
  *
@@ -104,8 +110,10 @@ template<ReferenceOf<angle> auto R, typename Rep>
  * @see @ref angular::acos for the inverse
  * @see @ref si::cos for the SI version
  */
-template<ReferenceOf<angle> auto R, typename Rep>
-  requires requires(Rep v) { cos(v); } || requires(Rep v) { std::cos(v); }
+template<Reference auto R, typename Rep>
+  requires(mp_units::utility::implicitly_convertible(get_quantity_spec(R), angle) ||
+           mp_units::utility::is_derived_from(get_quantity_spec(R), angle)) &&
+          (requires(Rep v) { cos(v); } || requires(Rep v) { std::cos(v); })
 [[nodiscard]] inline QuantityOf<dimensionless> auto cos(const quantity<R, Rep>& q)
 {
   using std::cos;
@@ -131,6 +139,8 @@ template<ReferenceOf<angle> auto R, typename Rep>
  * quantity rise = 200. * si::metre * angular::tan(slope);  // 17.4977 m
  * @endcode
  *
+ * A quantity of a `subkind` of _angle_ is accepted too: the function accepts every angle.
+ *
  * An integral representation is converted to floating point before the angle is converted to
  * radians, so `angular::tan(45 * deg)` is close to `1` instead of `0` (the tangent of 45° truncated to 0 rad).
  *
@@ -140,8 +150,10 @@ template<ReferenceOf<angle> auto R, typename Rep>
  * @see @ref angular::atan for the inverse
  * @see @ref si::tan for the SI version
  */
-template<ReferenceOf<angle> auto R, typename Rep>
-  requires requires(Rep v) { tan(v); } || requires(Rep v) { std::tan(v); }
+template<Reference auto R, typename Rep>
+  requires(mp_units::utility::implicitly_convertible(get_quantity_spec(R), angle) ||
+           mp_units::utility::is_derived_from(get_quantity_spec(R), angle)) &&
+          (requires(Rep v) { tan(v); } || requires(Rep v) { std::tan(v); })
 [[nodiscard]] inline QuantityOf<dimensionless> auto tan(const quantity<R, Rep>& q)
 {
   using std::tan;
