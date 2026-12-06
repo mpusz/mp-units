@@ -43,31 +43,31 @@ relationships. The example demonstrates all five starting points:
 From **_energy_** (E):
 
 ```cpp
---8<-- "example/spectroscopy_units.cpp:83:86"
+--8<-- "example/spectroscopy_units.cpp:83:85"
 ```
 
 From **_wavenumber_** (ν̃):
 
 ```cpp
---8<-- "example/spectroscopy_units.cpp:87:90"
+--8<-- "example/spectroscopy_units.cpp:87:88"
 ```
 
 From **_frequency_** (ν):
 
 ```cpp
---8<-- "example/spectroscopy_units.cpp:91:94"
+--8<-- "example/spectroscopy_units.cpp:90:91"
 ```
 
 From **_temperature_** (T):
 
 ```cpp
---8<-- "example/spectroscopy_units.cpp:95:98"
+--8<-- "example/spectroscopy_units.cpp:93:95"
 ```
 
 From **_wavelength_** (λ):
 
 ```cpp
---8<-- "example/spectroscopy_units.cpp:99:102"
+--8<-- "example/spectroscopy_units.cpp:97:98"
 ```
 
 Each starting quantity produces a complete row in the conversion table, demonstrating the
@@ -94,17 +94,17 @@ comparison:
 ```text
 | Energy          | Wavenumber      | Frequency       | Temperature     | Wavelength      |
 | --------------- | --------------- | --------------- | --------------- | --------------- |
-| 1 eV            | 1 eV h⁻¹ c⁻¹    | 1 eV/h          | 1 eV/k          | 1 h c/eV        |
-| 1 h c/cm        | 1 1/cm          | 1 c/cm          | 1 h c cm⁻¹ k⁻¹  | 1 cm            |
-| 1 h THz         | 1 THz/c         | 1 THz           | 1 h THz/k       | 1 c/THz         |
-| 1 K k           | 1 K k h⁻¹ c⁻¹   | 1 K k/h         | 1 K             | 1 h c K⁻¹ k⁻¹   |
-| 1 h c/µm        | 1 1/µm          | 1 c/µm          | 1 h c µm⁻¹ k⁻¹  | 1 µm            |
+| 1 eV            | 1 eV h⁻¹ c⁻¹    | 1 eV h⁻¹        | 1 eV k⁻¹        | 1 h c eV⁻¹      |
+| 1 h c cm⁻¹      | 1 cm⁻¹          | 1 c cm⁻¹        | 1 h c cm⁻¹ k⁻¹  | 1 cm            |
+| 1 h THz         | 1 THz c⁻¹       | 1 THz           | 1 h THz k⁻¹     | 1 c THz⁻¹       |
+| 1 K k           | 1 K k h⁻¹ c⁻¹   | 1 K k h⁻¹       | 1 K             | 1 h c K⁻¹ k⁻¹   |
+| 1 h c µm⁻¹      | 1 µm⁻¹          | 1 c µm⁻¹        | 1 h c µm⁻¹ k⁻¹  | 1 µm            |
 | --------------- | --------------- | --------------- | --------------- | --------------- |
-| 1 eV            | 8065.54 1/cm    | 241.799 THz     | 11604.5 K       | 1.23984 µm      |
-| 0.000123984 eV  | 1 1/cm          | 0.0299792 THz   | 1.43878 K       | 10000 µm        |
-| 0.00413567 eV   | 33.3564 1/cm    | 1 THz           | 47.9924 K       | 299.792 µm      |
-| 8.61733e-05 eV  | 0.695035 1/cm   | 0.0208366 THz   | 1 K             | 14387.8 µm      |
-| 1.23984 eV      | 10000 1/cm      | 299.792 THz     | 14387.8 K       | 1 µm            |
+| 1 eV            | 8065.54 cm⁻¹    | 241.799 THz     | 11604.5 K       | 1.23984 µm      |
+| 0.000123984 eV  | 1 cm⁻¹          | 0.0299792 THz   | 1.43878 K       | 10000 µm        |
+| 0.00413567 eV   | 33.3564 cm⁻¹    | 1 THz           | 47.9924 K       | 299.792 µm      |
+| 8.61733e-05 eV  | 0.695035 cm⁻¹   | 0.0208366 THz   | 1 K             | 14387.8 µm      |
+| 1.23984 eV      | 10000 cm⁻¹      | 299.792 THz     | 14387.8 K       | 1 µm            |
 ```
 
 The symbolic table demonstrates how **faster-than-lightspeed constants** are preserved
