@@ -68,9 +68,13 @@ template<typename Rep, Unit UFrom, Unit UTo>
     const auto factor = try_get_value<std::uintmax_t>(numerator(abs_magnitude(ratio)));
     if (!factor.has_value())
       return true;  // factor overflows uintmax_t => certainly overflows Rep too
-    else if constexpr (std::is_integral_v<Rep>)
-      return !std::in_range<Rep>(*factor);
-    else
+    else if constexpr (std::is_integral_v<Rep>) {
+      // the lowest value of a signed type is one further from zero than the highest
+      if constexpr (!magnitude_is_positive<ratio>)
+        return !std::in_range<Rep>(*factor - 1);
+      else
+        return !std::in_range<Rep>(*factor);
+    } else
       return *factor > representation_values<Rep>::max();
   } else
     // if the representation is not totally ordered with std::uintmax_t or does not have max() defined

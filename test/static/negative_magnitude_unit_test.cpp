@@ -65,6 +65,11 @@ template<typename Q, auto U>
 concept invalid_conversion = !requires(Q qty) { qty.in(U); };
 static_assert(invalid_conversion<quantity<neg_m, unsigned>, m>);
 static_assert(!invalid_conversion<quantity<neg_m, int>, m>);
+// -128 fits an `int8_t`, so a factor of -128 overflows only some values, and -129 every one
+static_assert(!invalid_conversion<quantity<mag<-128> * m, std::int8_t>, m>);
+static_assert((std::int8_t{1} * (mag<-128> * m)).in(m) == std::int8_t{-128} * m);
+static_assert(invalid_conversion<quantity<mag<-129> * m, std::int8_t>, m>);
+static_assert(invalid_conversion<quantity<mag<128> * m, std::int8_t>, m>);
 // -1 times the lowest value is a constant expression, so it isn't UB
 [[maybe_unused]] constexpr auto lowest_negated = (std::numeric_limits<int>::min() * (mag<-1> * m)).in(m);
 
