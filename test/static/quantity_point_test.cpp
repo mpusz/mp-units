@@ -2321,6 +2321,54 @@ static_assert(value_cast<quantity_point<si::degree_Celsius, si::ice_point, unsig
                 .delta_from(si::ice_point)
                 .numerical_value_in(si::degree_Celsius) == 0u);
 
+// An origin names the quantity of an offset made of a unit alone, a `subkind` on the way included
+QUANTITY_SPEC(fluid_head, isq::height, subkind);
+QUANTITY_SPEC(water_head, isq::height, subkind);
+QUANTITY_SPEC(gauge_head, fluid_head);
+
+inline constexpr struct tank_bottom final : absolute_point_origin<fluid_head> {
+} tank_bottom;
+
+inline constexpr struct gauge_zero final : relative_point_origin<tank_bottom + gauge_head(2 * m)> {
+} gauge_zero;
+
+static_assert(is_of_type<tank_bottom + 1 * m, quantity_point<fluid_head[m], tank_bottom, int>>);
+static_assert(is_of_type<1 * m + tank_bottom, quantity_point<fluid_head[m], tank_bottom, int>>);
+static_assert(is_of_type<tank_bottom - 1 * m, quantity_point<fluid_head[m], tank_bottom, int>>);
+static_assert(is_of_type<gauge_zero + 1 * m, quantity_point<gauge_head[m], gauge_zero, int>>);
+static_assert(is_of_type<gauge_zero - 1 * m, quantity_point<gauge_head[m], gauge_zero, int>>);
+static_assert((gauge_zero + 1 * m).delta_from(tank_bottom) == fluid_head(3 * m));
+
+template<auto Origin>
+concept invalid_kind_offsets = requires {
+  // a typed quantity is not made of a unit alone: it says what it is, and the origin doesn't override that
+  requires !requires { Origin + isq::length(1 * m); };
+  requires !requires { Origin + isq::height(1 * m); };
+  requires !requires { isq::height(1 * m) + Origin; };
+  requires !requires { Origin - isq::height(1 * m); };
+  requires !requires { Origin + water_head(1 * m); };
+  // a unit of another kind
+  requires !requires { Origin + 1 * s; };
+  requires !requires { Origin + 1 * one; };
+};
+static_assert(invalid_kind_offsets<tank_bottom>);
+static_assert(invalid_kind_offsets<gauge_zero>);
+
+// `one` measures an angle too, so a number is an offset an origin of an angle names, even across a `subkind`
+QUANTITY_SPEC(test_bearing, isq::angular_measure, subkind);
+
+inline constexpr struct test_north final : absolute_point_origin<test_bearing> {
+} test_north;
+
+inline constexpr struct zeroth_angle final : absolute_point_origin<isq::angular_measure> {
+} zeroth_angle;
+
+static_assert(is_of_type<test_north + 1. * rad, quantity_point<test_bearing[rad], test_north, double>>);
+static_assert(is_of_type<test_north + 1. * one, quantity_point<test_bearing[one], test_north, double>>);
+static_assert(is_of_type<1. * one + test_north, quantity_point<test_bearing[one], test_north, double>>);
+static_assert(is_of_type<test_north - 1. * one, quantity_point<test_bearing[one], test_north, double>>);
+static_assert(is_of_type<zeroth_angle + 1. * one, quantity_point<isq::angular_measure[one], zeroth_angle, double>>);
+
 //////////////////
 // explicit conversion
 //////////////////

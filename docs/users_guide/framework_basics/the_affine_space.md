@@ -317,6 +317,20 @@ Finally, please note that it is not allowed to subtract two point origins define
 of `absolute_point_origin` (e.g., `origin - origin`) as those do not contain information
 about the unit, so we cannot determine a resulting `quantity` type.
 
+An origin also says which quantity an offset made of a unit alone measures. `240. * deg`
+may be any angle, so it doesn't convert implicitly to a quantity declared with `subkind`,
+such as a bearing. Added to an origin of a bearing, it measures a bearing. A typed
+quantity says what it is itself, so a typed angle that isn't a bearing is still rejected:
+
+```cpp
+inline constexpr struct bearing final : quantity_spec<isq::angular_measure, subkind> {} bearing;
+inline constexpr struct north final : absolute_point_origin<bearing> {} north;
+
+quantity_point<bearing[deg], north> course1 = north + 240. * deg;
+quantity_point<bearing[deg], north> course2 = north + bearing(240. * deg);
+// quantity_point<bearing[deg], north> bad = north + isq::angular_measure(240. * deg);  // ❌
+```
+
 #### Modeling independent spaces in one domain
 
 Absolute point origins are also perfect for establishing independent spaces even if the

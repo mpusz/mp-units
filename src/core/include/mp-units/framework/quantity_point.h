@@ -501,6 +501,15 @@ constexpr bool exact_origin_comparison = requires {
   requires exact_origin_sign<PO1, PO2>.exists;
 };
 
+// An offset made of a unit alone, such as `240. * deg`, has the kind of its unit, so it may be any
+// quantity of that kind. An origin names which one: its quantity specification is the quantity
+// the offset measures, so the origin may take it although a `subkind` on the way rejects the
+// implicit conversion. A typed quantity keeps the usual rules.
+template<PointOrigin PO, QuantitySpec QS>
+constexpr bool origin_names_kind_offset = requires {
+  requires QuantityKindSpec<QS>;
+  requires mp_units::utility::is_derived_from(PO::_quantity_spec_, QS::_quantity_spec_);
+};
 
 struct point_origin_interface {
   /**
@@ -534,21 +543,27 @@ struct point_origin_interface {
   }
 
   template<detail::PointOrigin PO, typename FwdQ, Quantity Q = std::remove_cvref_t<FwdQ>>
-    requires PointOriginFor<PO, Q::quantity_spec>
+    requires(PointOriginFor<PO, Q::quantity_spec> ||
+             detail::origin_names_kind_offset<PO, MP_UNITS_NONCONST_TYPE(Q::quantity_spec)>)
   [[nodiscard]] friend constexpr QuantityPoint auto operator+(PO po, FwdQ&& q)
   {
-    return quantity_point{std::forward<FwdQ>(q), po};
+    if constexpr (PointOriginFor<PO, Q::quantity_spec>)
+      return quantity_point{std::forward<FwdQ>(q), po};
+    else
+      return quantity_point{PO::_quantity_spec_(std::forward<FwdQ>(q)), po};
   }
 
   template<typename FwdQ, detail::PointOrigin PO, Quantity Q = std::remove_cvref_t<FwdQ>>
-    requires PointOriginFor<PO, Q::quantity_spec>
+    requires(PointOriginFor<PO, Q::quantity_spec> ||
+             detail::origin_names_kind_offset<PO, MP_UNITS_NONCONST_TYPE(Q::quantity_spec)>)
   [[nodiscard]] friend constexpr QuantityPoint auto operator+(FwdQ&& q, PO po)
   {
     return po + std::forward<FwdQ>(q);
   }
 
   template<detail::PointOrigin PO, Quantity Q>
-    requires PointOriginFor<PO, Q::quantity_spec>
+    requires(PointOriginFor<PO, Q::quantity_spec> ||
+             detail::origin_names_kind_offset<PO, MP_UNITS_NONCONST_TYPE(Q::quantity_spec)>)
   [[nodiscard]] friend constexpr QuantityPoint auto operator-(PO po, const Q& q)
     requires requires { -q; }
   {
