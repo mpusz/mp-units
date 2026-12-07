@@ -198,6 +198,58 @@ template<typename... Us>
   return mp_units::detail::unit_mag_is_positive(u._common_unit_);
 }
 
+// The same sign for a unit that code uses, kept apart from the one above that the definitions of
+// units check (see `is_positive_canonical_unit_mag`). A named unit is positive: its definition
+// requires it.
+template<symbol_text Symbol, auto... Args>
+[[nodiscard]] consteval bool used_unit_mag_is_positive(const named_unit<Symbol, Args...>&)
+{
+  return true;
+}
+
+template<symbol_text Symbol, Unit auto U, auto... Args>
+[[nodiscard]] consteval bool used_unit_mag_is_positive(const named_constant<Symbol, U, Args...>&)
+{
+  return mp_units::detail::used_unit_mag_is_positive(U);
+}
+
+template<typename F, int Num, int... Den>
+[[nodiscard]] consteval bool used_unit_mag_is_positive(const power<F, Num, Den...>&)
+{
+  return mp_units::detail::used_unit_mag_is_positive(F{}) || Num % 2 == 0;
+}
+
+template<typename... Us>
+[[nodiscard]] consteval bool used_unit_mag_is_positive(const type_list<Us...>&)
+{
+  return (0U + ... + static_cast<unsigned>(!mp_units::detail::used_unit_mag_is_positive(Us{}))) % 2 == 0;
+}
+
+template<typename... Expr>
+[[nodiscard]] consteval bool used_unit_mag_is_positive(const derived_unit_impl<Expr...>&)
+{
+  return mp_units::detail::used_unit_mag_is_positive(typename derived_unit<Expr...>::_num_{}) ==
+         mp_units::detail::used_unit_mag_is_positive(typename derived_unit<Expr...>::_den_{});
+}
+
+template<auto M, typename U>
+[[nodiscard]] consteval bool used_unit_mag_is_positive(const scaled_unit_impl<M, U>&)
+{
+  return check_magnitude_is_positive(M) == mp_units::detail::used_unit_mag_is_positive(U{});
+}
+
+template<symbol_text Symbol, auto M, auto U>
+[[nodiscard]] consteval bool used_unit_mag_is_positive(const prefixed_unit<Symbol, M, U>&)
+{
+  return check_magnitude_is_positive(M) == mp_units::detail::used_unit_mag_is_positive(U);
+}
+
+template<typename... Us>
+[[nodiscard]] consteval bool used_unit_mag_is_positive(const common_unit<Us...>& common)
+{
+  return mp_units::detail::used_unit_mag_is_positive(common._common_unit_);
+}
+
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // The common unit (`find_common_unit`) of a set of units. The set is the inputs with every
 // `common_unit` replaced by its members. Its minimal members are the units of the set that no other
