@@ -21,7 +21,9 @@ Before contributing, we strongly recommend familiarizing yourself with the
 ## Where to Start
 
 - See [good first issues](https://github.com/mpusz/mp-units/labels/good%20first%20issue)
-  for beginner-friendly tasks.
+  for beginner-friendly tasks. Before you start working on an issue, say so in a comment
+  on it and check that nobody else has an open pull request for it, so that two people
+  don't do the same work.
 - [help wanted](https://github.com/mpusz/mp-units/labels/help%20wanted) and
   [high priority](https://github.com/mpusz/mp-units/labels/high%20priority)
   labels highlight other important work.
