@@ -95,6 +95,11 @@ concept NamedUnitArgument =
   unsatisfied<"'{}' is neither a unit, a quantity kind, a point origin nor 'no_space_before_unit_symbol'">(
     type_name(V));
 
+// Reached through a typed parameter: in C++26, Clang 24 rejects a fold that passes a pack of `auto` parameters to a
+// concept taking `auto` ("a non-type template parameter cannot have type 'auto'", llvm/llvm-project#249779).
+template<typename T, T V>
+concept NamedUnitArgumentOf = NamedUnitArgument<V>;
+
 template<auto... Args>
 concept AtMostOnePointOrigin =
   (std::size_t{0} + ... + std::size_t{PointOrigin<MP_UNITS_NTTP_HACK(decltype(Args))>}) <= 1 ||
@@ -128,7 +133,7 @@ concept PropertiesComeLast =
 // A single argument is the unit's definition, so most units skip the checks on the properties.
 template<auto... Args>
 concept NamedUnitArguments =
-  (... && NamedUnitArgument<Args>) &&
+  (... && NamedUnitArgumentOf<decltype(Args), Args>) &&
   ((std::size_t{0} + ... + ((void)Args, std::size_t{1})) == 1 ||
    (AtMostOnePointOrigin<Args...> && AtMostOneNoSpaceTag<Args...> && PropertiesComeLast<Args...>));
 
