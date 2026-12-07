@@ -34,10 +34,13 @@ import std;
 #ifdef MP_UNITS_MODULES
 import mp_units;
 #else
+#include <mp-units/systems/isq/mechanics.h>
+#include <mp-units/systems/si.h>
 #include <mp-units/utility/cartesian_tensor.h>
 #endif
 
 using namespace mp_units;
+using namespace mp_units::si::unit_symbols;
 using Catch::Matchers::WithinRel;
 using namespace std::complex_literals;
 
@@ -366,6 +369,43 @@ TEST_CASE("cartesian_tensor text output", "[tensor][fmt][ostream]")
     SECTION("iostream") { CHECK(os.str() == "[[1.5, 2, 3], [4, 5, 6], [7, 8, 9]]"); }
 
     SECTION("fmt with default format {}") { CHECK(MP_UNITS_STD_FMT::format("{}", t) == os.str()); }
+  }
+
+  SECTION("format spec applies to each element")
+  {
+    SECTION("precision")
+    {
+      CHECK(MP_UNITS_STD_FMT::format(
+              "{:.2f}", utility::cartesian_tensor{1.234, 5.678, 9.1, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0}) ==
+            "[[1.23, 5.68, 9.10], [1.00, 2.00, 3.00], [4.00, 5.00, 6.00]]");
+    }
+
+    SECTION("width with alignment")
+    {
+      CHECK(MP_UNITS_STD_FMT::format("{:>6}", utility::cartesian_tensor{1, 22, 333, 4, 55, 666, 7, 88, 999}) ==
+            "[[     1,     22,    333], [     4,     55,    666], [     7,     88,    999]]");
+    }
+
+    SECTION("integer element with a sign")
+    {
+      CHECK(MP_UNITS_STD_FMT::format("{:+}", utility::cartesian_tensor{1, -2, 3, -4, 5, -6, 7, -8, 9}) ==
+            "[[+1, -2, +3], [-4, +5, -6], [+7, -8, +9]]");
+    }
+
+    SECTION("invalid spec throws")
+    {
+      const utility::cartesian_tensor tensor{1, 2, 3, 4};
+      CHECK_THROWS_AS(MP_UNITS_STD_FMT::vformat("{:Q}", MP_UNITS_STD_FMT::make_format_args(tensor)),
+                      MP_UNITS_STD_FMT::format_error);
+    }
+
+    SECTION("quantity N[...] spec")
+    {
+      CHECK(MP_UNITS_STD_FMT::format(
+              "{::N[.2f]}",
+              isq::stress(utility::cartesian_tensor{100.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0} * MPa)) ==
+            "[[100.00, 0.00, 0.00], [0.00, 0.00, 0.00], [0.00, 0.00, 0.00]] MPa");
+    }
   }
 }
 

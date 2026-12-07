@@ -679,15 +679,30 @@ struct std::tuple_element<Idx, mp_units::utility::cartesian_vector<T, N>> {
 };
 
 #if MP_UNITS_HOSTED
-// TODO use parse and use formatter for the underlying type
 template<typename T, std::size_t N, typename Char>
-struct MP_UNITS_STD_FMT::formatter<mp_units::utility::cartesian_vector<T, N>, Char> :
-    formatter<std::basic_string_view<Char>, Char> {
+struct MP_UNITS_STD_FMT::formatter<mp_units::utility::cartesian_vector<T, N>, Char> {
+  // The format spec is the spec of the element type: it is parsed by the element formatter and
+  // applied to every element on its own, while the brackets and the ", " separators stay fixed.
+  MP_UNITS_STD_FMT::formatter<T, Char> element_formatter_{};
+
+  template<typename ParseContext>
+  constexpr auto parse(ParseContext& ctx)
+  {
+    return element_formatter_.parse(ctx);
+  }
+
   template<typename FormatContext>
   auto format(const mp_units::utility::cartesian_vector<T, N>& vec, FormatContext& ctx) const
   {
     auto out = format_to(ctx.out(), "[");
-    for (std::size_t i = 0; i < N; ++i) out = format_to(out, "{}{}", i == 0 ? "" : ", ", vec[i]);
+    for (std::size_t i = 0; i < N; ++i) {
+      if (i != 0) out = format_to(out, ", ");
+      // the element formatter writes at `ctx.out()`, so advance the context past what
+      // `format_to` wrote above before asking it to format the next element
+      ctx.advance_to(out);
+      out = element_formatter_.format(vec[i], ctx);
+    }
+    ctx.advance_to(out);
     return format_to(out, "]");
   }
 };

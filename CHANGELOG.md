@@ -91,6 +91,7 @@ This page documents the version history and changes for the **mp-units** library
 - feat: `integration_{eigen,glm,blaze}` Conan options and
   `MP_UNITS_BUILD_INTEGRATION_{EIGEN,GLM,BLAZE}` CMake options added (#843)
 - feat: `cartesian_tensor` representation type added
+- feat: `cartesian_vector` and `cartesian_tensor` formatters take a format spec and apply it to each element (#963)
 - feat: `polar_vector` and `spherical_vector` conversion facades added
 - feat: complex vector and tensor quantities supported
 - feat: vector quantity decomposition and component-wise construction added
