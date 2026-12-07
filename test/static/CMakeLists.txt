@@ -56,6 +56,7 @@ add_library(
     iupac_test.cpp
     limits_test.cpp
     natural_test.cpp
+    negative_magnitude_unit_test.cpp
     nonneg_derivation_test.cpp
     photometric_test.cpp
     prime_test.cpp

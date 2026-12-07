@@ -971,8 +971,7 @@ library respects that choice throughout unit conversion.
     The design preference order is therefore:
     **exact integer > exact rational > approximate irrational**.
 
-<!-- markdownlint-disable-next-line MD042 -->
-[](){ #why-widened-integers-for-the-rational-path }
+<span id="why-widened-integers-for-the-rational-path"></span>
 
 ??? question "Why widened integers for the rational path?"
 

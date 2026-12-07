@@ -366,6 +366,23 @@ concept DetectedScalar = (DetectedRealScalar<T> || DetectedComplexScalar<T>) && 
 
 namespace detail {
 
+// The zero a value's sign is read against: the `zero()` of a quantity, which compares by value in
+// a unit with a negative magnitude, then the one of `representation_values` for a scalar made from
+// an `int`, and `value - value` for any other type. `value - value` is a NaN for an infinity, which
+// would pass both predicates below. It can't call `get_zero`, whose header includes this one.
+template<typename T>
+[[nodiscard]] constexpr T sign_zero(const T& value)
+{
+  if constexpr (requires {
+                  { T::zero() } -> std::convertible_to<T>;
+                })
+    return T::zero();
+  else if constexpr (scalar_values<T>)
+    return representation_values<T>::zero();
+  else
+    return value - value;
+}
+
 // A total predicate, for a contract that has to appear on a declaration. A declaration contract
 // cannot be wrapped in `if constexpr`, and an unconditional predicate would narrow the set of
 // representations a function accepts: `abs` supports a complex `quantity`, and an unguarded
@@ -378,12 +395,23 @@ template<typename T>
   // `!(v < 0)` and not `v >= 0`: every comparison with a NaN is false, so the positive form reports
   // a NaN as negative, and on a `quantity` it is worse than it looks - `>=` rewrites to
   // `(lhs <=> rhs) >= 0`, and `partial_ordering::unordered >= 0` is false too. `abs` of a NaN is a
-  // NaN and has to pass. The zero is `value - value` because the header defining `get_zero`
-  // includes this one.
+  // NaN and has to pass.
   if constexpr (requires {
-                  { value < (value - value) } -> std::convertible_to<bool>;
+                  { value < sign_zero(value) } -> std::convertible_to<bool>;
                 })
-    return !(value < (value - value));
+    return !(value < sign_zero(value));
+  else
+    return true;
+}
+
+// The same test for a value that isn't positive: `!(0 < v)`, so that a NaN passes.
+template<typename T>
+[[nodiscard]] constexpr bool value_is_non_positive(const T& value)
+{
+  if constexpr (requires {
+                  { sign_zero(value) < value } -> std::convertible_to<bool>;
+                })
+    return !(sign_zero(value) < value);
   else
     return true;
 }

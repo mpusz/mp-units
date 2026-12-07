@@ -17,6 +17,12 @@ permissions:
   contents: write
   pull-requests: write
 
+# One run at a time: they all push to the same `update-contributors` branch. A newer pending run
+# replaces an older pending one, and a running one is never cancelled halfway through.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
 jobs:
   update-contributors:
     runs-on: ubuntu-latest

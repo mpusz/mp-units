@@ -61,6 +61,7 @@ import std;
 #include <type_traits>
 #include <utility>
 #if MP_UNITS_HOSTED
+#include <string_view>
 #if !MP_UNITS_USE_FMTLIB
 #include <locale>  // for `vformat_to` in the width path of the quantity formatter
 #endif
@@ -93,36 +94,42 @@ template<typename T, typename Arg>
 concept RepConstructibleFrom =
   std::constructible_from<T, Arg> &&
   (treat_as_floating_point<T> || !treat_as_floating_point<std::remove_cvref_t<Arg>> ||
-   unsatisfied<"Conversion from floating-point '{}' to non-floating-point '{}' is truncating">(
-     type_name<std::remove_cvref_t<Arg>>(), type_name<T>()));
+   unsatisfied<"Conversion from floating-point '{}' to non-floating-point '{}' is truncating; use a rounding "
+               "policy such as 'truncated'">(type_name<std::remove_cvref_t<Arg>>(), type_name<T>()));
 
 template<typename T, typename Arg>
 concept RepAssignableFrom =
   std::assignable_from<T&, Arg> &&
   (treat_as_floating_point<T> || !treat_as_floating_point<std::remove_cvref_t<Arg>> ||
-   unsatisfied<"Assignment from floating-point '{}' to non-floating-point '{}' is truncating">(
-     type_name<std::remove_cvref_t<Arg>>(), type_name<T>()));
+   unsatisfied<"Assignment from floating-point '{}' to non-floating-point '{}' is truncating; use a "
+               "floating-point representation type">(type_name<std::remove_cvref_t<Arg>>(), type_name<T>()));
 
 template<auto FromUnit, auto ToUnit, typename Rep>
-concept ImplicitScaling = UnitChangeCastable<FromUnit, ToUnit, Rep> &&
-                          (mp_units::implicitly_scalable<FromUnit, Rep, ToUnit, Rep> ||
-                           unsatisfied<"Scaling from '{}' to '{}' is truncating for '{}' representation type">(
-                             unit_symbol(FromUnit), unit_symbol(ToUnit), type_name<Rep>()));
+concept ImplicitScaling =
+  UnitChangeCastable<FromUnit, ToUnit, Rep> &&
+  (mp_units::implicitly_scalable<FromUnit, Rep, ToUnit, Rep> ||
+   unsatisfied<"Scaling from '{}' to '{}' is truncating for '{}' representation type; use a rounding policy "
+               "such as 'truncated' or a floating-point representation type">(unit_symbol(FromUnit),
+                                                                              unit_symbol(ToUnit), type_name<Rep>()));
 
 // A change of unit and representation that keeps the quantity specification.
 template<auto FromUnit, typename FromRep, auto ToUnit, typename ToRep>
 concept ImplicitUnitChange = UnitChangeCastable<FromUnit, ToUnit, ToRep> &&
                              (mp_units::implicitly_scalable<FromUnit, FromRep, ToUnit, ToRep> ||
-                              unsatisfied<"Conversion from '{}' as '{}' to '{}' as '{}' is truncating">(
-                                unit_symbol(FromUnit), type_name<FromRep>(), unit_symbol(ToUnit), type_name<ToRep>()));
+                              unsatisfied<"Conversion from '{}' as '{}' to '{}' as '{}' is truncating; use a "
+                                          "rounding policy such as 'truncated' or a floating-point "
+                                          "representation type">(unit_symbol(FromUnit), type_name<FromRep>(),
+                                                                 unit_symbol(ToUnit), type_name<ToRep>()));
 
 // A conversion that may change the quantity specification as well: the units' kinds have to relate
 // on their own, so that `rad/s` doesn't become `Hz` with the number kept.
 template<auto FromUnit, typename FromRep, auto ToUnit, typename ToRep>
 concept ImplicitConversion = ExplicitlyCastable<FromUnit, ToUnit, ToRep> &&
                              (mp_units::implicitly_scalable<FromUnit, FromRep, ToUnit, ToRep> ||
-                              unsatisfied<"Conversion from '{}' as '{}' to '{}' as '{}' is truncating">(
-                                unit_symbol(FromUnit), type_name<FromRep>(), unit_symbol(ToUnit), type_name<ToRep>()));
+                              unsatisfied<"Conversion from '{}' as '{}' to '{}' as '{}' is truncating; use a "
+                                          "rounding policy such as 'truncated' or a floating-point "
+                                          "representation type">(unit_symbol(FromUnit), type_name<FromRep>(),
+                                                                 unit_symbol(ToUnit), type_name<ToRep>()));
 
 template<typename QTo, typename QFrom>
 concept QuantityConstructibleFrom =
@@ -135,8 +142,8 @@ template<typename T, typename Rep>
 concept ScalarRepConvertible =
   !Quantity<T> && Scalar<T> &&
   (treat_as_floating_point<Rep> || !treat_as_floating_point<T> ||
-   unsatisfied<"Scaling a non-floating-point '{}' quantity by a floating-point '{}' scalar is truncating">(
-     type_name<Rep>(), type_name<T>()));
+   unsatisfied<"Scaling a non-floating-point '{}' quantity by a floating-point '{}' scalar is truncating; use a "
+               "floating-point representation type">(type_name<Rep>(), type_name<T>()));
 
 template<auto R>
 concept UnitOne =
@@ -403,13 +410,28 @@ template<typename Q1, typename Q2, typename Cmp>
 }
 
 template<typename Q1, typename Q2, typename Cmp>
-  requires CommonlyComparableQuantities<Q1, Q2>
-[[nodiscard]] constexpr auto compare_quantities(const Q1& lhs, const Q2& rhs, Cmp cmp)
+[[nodiscard]] constexpr auto compare_numbers_in_common_unit(const Q1& lhs, const Q2& rhs, Cmp cmp)
 {
   if constexpr (DifferentlySignedIntegers<Q1, Q2>)
     return compare_differently_signed_integers(lhs, rhs, cmp);
   else
     return compare_in_common_type(lhs, rhs, cmp);
+}
+
+template<typename Q1, typename Q2, typename Cmp>
+  requires CommonlyComparableQuantities<Q1, Q2>
+[[nodiscard]] constexpr auto compare_quantities(const Q1& lhs, const Q2& rhs, Cmp cmp)
+{
+  // The numbers are compared in the common unit, and a negative magnitude of that unit reverses
+  // the order of the values they stand for.
+  // Equality doesn't depend on the order, so it skips the sign check.
+  if constexpr (std::is_same_v<Cmp, std::compare_three_way>) {
+    if constexpr (!is_positive_canonical_unit_mag<std::common_type_t<Q1, Q2>::unit>)
+      return compare_numbers_in_common_unit(rhs, lhs, cmp);
+    else
+      return compare_numbers_in_common_unit(lhs, rhs, cmp);
+  } else
+    return compare_numbers_in_common_unit(lhs, rhs, cmp);
 }
 
 template<typename T>
@@ -831,16 +853,25 @@ public:
     return {representation_values<rep>::zero(), reference};
   }
 
+  // In a unit with a negative magnitude, `max()` of the representation is the lowest value.
   [[nodiscard]] static constexpr quantity min()
-    requires requires { representation_values<rep>::min(); }
+    requires(detail::is_positive_canonical_unit_mag<unit> ? requires { representation_values<rep>::min(); }
+                                                          : requires { representation_values<rep>::max(); })
   {
-    return {representation_values<rep>::min(), reference};
+    if constexpr (detail::is_positive_canonical_unit_mag<unit>)
+      return {representation_values<rep>::min(), reference};
+    else
+      return {representation_values<rep>::max(), reference};
   }
 
   [[nodiscard]] static constexpr quantity max()
-    requires requires { representation_values<rep>::max(); }
+    requires(detail::is_positive_canonical_unit_mag<unit> ? requires { representation_values<rep>::max(); }
+                                                          : requires { representation_values<rep>::min(); })
   {
-    return {representation_values<rep>::max(), reference};
+    if constexpr (detail::is_positive_canonical_unit_mag<unit>)
+      return {representation_values<rep>::max(), reference};
+    else
+      return {representation_values<rep>::min(), reference};
   }
 
   // construction and assignment
@@ -877,8 +908,11 @@ public:
   {
   }
 
+  // A quantity is never a number here. A quantity in `one` converts explicitly to its number, and
+  // taking it as a number would turn any such quantity into any other, sibling kinds included. A
+  // quantity converts only through the converting constructors below.
   template<typename Value>
-    requires detail::ExplicitFromNumber<reference> && detail::RepConstructibleFrom<rep, Value> &&
+    requires detail::ExplicitFromNumber<reference> && (!Quantity<Value>) && detail::RepConstructibleFrom<rep, Value> &&
              (!std::convertible_to<Value, rep>)
   [[nodiscard]] constexpr explicit quantity(Value val) : numerical_value_is_an_implementation_detail_(std::move(val))
   {
@@ -886,8 +920,8 @@ public:
 
   // a tuple-like value of the components is not a truncated number: it composes the whole (below)
   template<typename Value>
-    requires detail::ExplicitFromNumber<reference> && (!detail::RepConstructibleFrom<rep, Value>) &&
-               (!detail::ComposableFromTupleLike<reference, rep, Value>)
+    requires detail::ExplicitFromNumber<reference> && (!Quantity<Value>) &&
+               (!detail::RepConstructibleFrom<rep, Value>) && (!detail::ComposableFromTupleLike<reference, rep, Value>)
   constexpr explicit(!std::convertible_to<Value, rep> ||
                      !mp_units::utility::implicitly_convertible(quantity_spec, dimensionless)) quantity(Value val)
 #if MP_UNITS_HAS_DELETED_FUNCTION_MESSAGE
@@ -981,7 +1015,7 @@ public:
     requires detail::RepConstructibleFrom<ToRep, rep>
   [[nodiscard]] constexpr QuantityOf<quantity_spec> auto in() const
   {
-    return quantity<reference, ToRep>{*this};
+    return detail::sudo_cast<quantity<reference, ToRep>>(*this);
   }
 
   template<RepresentationOf<quantity_spec> ToRep, UnitOf<quantity_spec> ToU>
@@ -1124,8 +1158,10 @@ public:
   }
 
   // conversion operators
+  // Not to another quantity: direct-initialization would call this through the copy or move
+  // constructor and convert between any two quantities in `one`, sibling kinds included.
   template<typename V_, std::constructible_from<rep> Value = std::remove_cvref_t<V_>>
-    requires detail::ExplicitFromNumber<reference>
+    requires detail::ExplicitFromNumber<reference> && (!Quantity<Value>)
   [[nodiscard]] explicit constexpr operator V_() const&
   {
     return numerical_value_is_an_implementation_detail_;
@@ -1320,6 +1356,24 @@ template<QuantitySpec auto QS, typename FwdValue>
   return quantity{std::forward<FwdValue>(val), QS[one]};
 }
 
+// Whether the value a number stands for in the unit U isn't negative. In a unit with a negative
+// magnitude, a non-negative value has a non-positive number. Like `value_is_non_negative`, it is
+// `true` for a NaN and for a type without `<`.
+template<auto U, typename T>
+[[nodiscard]] constexpr bool value_in_is_non_negative(const T& number)
+{
+  if constexpr (is_positive_canonical_unit_mag<U>)
+    return value_is_non_negative(number);
+  else
+    return value_is_non_positive(number);
+}
+
+template<auto R, typename Rep>
+[[nodiscard]] constexpr bool quantity_is_non_negative(const quantity<R, Rep>& qty)
+{
+  return value_in_is_non_negative<get_unit(R)>(qty.numerical_value_ref_in(get_unit(R)));
+}
+
 // Defines the result of the `std::common_type` specializations below. The common representation is a
 // defaulted template parameter so that Clang diagnostics show the plain type (e.g. `int`) rather
 // than `std::common_type_t<short, unsigned char>`.
@@ -1368,6 +1422,15 @@ struct std::common_type<Value, mp_units::quantity<R, Rep>> : std::common_type<mp
 template<auto R, typename Rep>
   requires std::numeric_limits<Rep>::is_specialized
 class std::numeric_limits<mp_units::quantity<R, Rep>> : public std::numeric_limits<Rep> {
+  // The number itself, negated in a unit with a negative magnitude, so that its value is positive
+  static constexpr Rep positive_value(Rep number) noexcept
+  {
+    if constexpr (mp_units::detail::is_positive_canonical_unit_mag<mp_units::quantity<R, Rep>::unit>)
+      return number;
+    else
+      return -number;
+  }
+
 public:
   static constexpr mp_units::quantity<R, Rep> min() noexcept
     requires requires { mp_units::quantity<R, Rep>::min(); }
@@ -1381,7 +1444,7 @@ public:
     return mp_units::quantity<R, Rep>::max();
   }
 
-  // min() of a quantity is already the lowest value of its representation (representation_values).
+  // min() of a quantity is already its lowest value, in a unit with a negative magnitude too.
   static constexpr mp_units::quantity<R, Rep> lowest() noexcept
     requires requires { mp_units::quantity<R, Rep>::min(); }
   {
@@ -1391,19 +1454,19 @@ public:
   static constexpr mp_units::quantity<R, Rep> epsilon() noexcept
     requires requires { std::numeric_limits<Rep>::epsilon(); }
   {
-    return {std::numeric_limits<Rep>::epsilon(), R};
+    return {positive_value(std::numeric_limits<Rep>::epsilon()), R};
   }
 
   static constexpr mp_units::quantity<R, Rep> round_error() noexcept
     requires requires { std::numeric_limits<Rep>::round_error(); }
   {
-    return {std::numeric_limits<Rep>::round_error(), R};
+    return {positive_value(std::numeric_limits<Rep>::round_error()), R};
   }
 
   static constexpr mp_units::quantity<R, Rep> infinity() noexcept
     requires requires { std::numeric_limits<Rep>::infinity(); }
   {
-    return {std::numeric_limits<Rep>::infinity(), R};
+    return {positive_value(std::numeric_limits<Rep>::infinity()), R};
   }
 
   static constexpr mp_units::quantity<R, Rep> quiet_NaN() noexcept
@@ -1421,7 +1484,7 @@ public:
   static constexpr mp_units::quantity<R, Rep> denorm_min() noexcept
     requires requires { std::numeric_limits<Rep>::denorm_min(); }
   {
-    return {std::numeric_limits<Rep>::denorm_min(), R};
+    return {positive_value(std::numeric_limits<Rep>::denorm_min()), R};
   }
 };
 
@@ -1483,6 +1546,22 @@ template<std::forward_iterator It>
     }
   }
   return false;
+}
+
+// Throws unless `quantity-specs` start with the '%' of a `conversion-spec`, and points a number
+// spec, such as `.2f`, to `N[...]`. Not a member of the quantity formatter, so that its throw
+// sites are emitted once per character type. Each message stays on the line of its throw, as GCC
+// prints only that line.
+template<typename Char>
+constexpr void check_quantity_specs_start(Char first)
+{
+  if (first == '%') return;
+  // the first characters of common number format specs, such as `.2f`, `e`, or `+`
+  constexpr std::string_view number_spec_start = ".+- #0123456789aAbBdeEfFgGLoxX";
+  for (const char spec_start : number_spec_start)
+    if (first == static_cast<Char>(spec_start))
+      MP_UNITS_THROW(MP_UNITS_STD_FMT::format_error("number format specs go inside `N[...]`, e.g. `{::N[.2f]}`"));
+  MP_UNITS_THROW(MP_UNITS_STD_FMT::format_error("`quantity-specs` should start with a `conversion-spec` ('%')"));
 }
 
 }  // namespace mp_units::detail
@@ -1693,9 +1772,7 @@ class MP_UNITS_STD_FMT::formatter<mp_units::quantity<Reference, Rep>, Char> {
   constexpr const It parse_quantity_specs(It begin, It end, Handler& handler) const
   {
     if (begin == end || *begin == ':' || *begin == '}') return begin;
-    if (*begin != '%')
-      MP_UNITS_THROW(MP_UNITS_STD_FMT::format_error(
-        "`quantity-specs` should start with a `conversion-spec` ('%' characters expected)"));
+    mp_units::detail::check_quantity_specs_start(*begin);
     auto ptr = begin;
     while (ptr != end) {
       auto ch = *ptr;

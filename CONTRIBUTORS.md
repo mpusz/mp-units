@@ -61,6 +61,7 @@ intended.
 - **[burnpanck](https://github.com/burnpanck)**
 - **[Cazadorro](https://github.com/Cazadorro)**
 - **[ChrisX101010](https://github.com/ChrisX101010)**
+- **[cursoragent](https://github.com/cursoragent)**
 - **[czjhoppe](https://github.com/czjhoppe)**
 - **[dbraeckelmann](https://github.com/dbraeckelmann)**
 - **[Dhruv-ux-dev](https://github.com/Dhruv-ux-dev)**
@@ -102,7 +103,7 @@ intended.
 - **[uilianries](https://github.com/uilianries)**
 - **[yasamoka](https://github.com/yasamoka)**
 
-_52 people, last updated 2026-12-05._
+_53 people, last updated 2026-12-06._
 
 <!-- CONTRIBUTORS_END -->
 

@@ -55,13 +55,26 @@ template<typename Rep, Unit UFrom, Unit UTo>
     return false;
   else if constexpr (std::totally_ordered_with<Rep, std::uintmax_t> &&
                      requires(Rep v) { representation_values<Rep>::max(); }) {
-    const auto factor = try_get_value<std::uintmax_t>(
-      numerator(mp_units::detail::get_canonical_unit(UFrom{}).mag / mp_units::detail::get_canonical_unit(UTo{}).mag));
+    constexpr UnitMagnitude auto ratio =
+      mp_units::detail::get_canonical_unit(UFrom{}).mag / mp_units::detail::get_canonical_unit(UTo{}).mag;
+    // The sign of a negative factor overflows only a type that has no negative values, and then for
+    // every non-zero value. Otherwise only its absolute value can overflow.
+    if constexpr (!magnitude_is_positive<ratio> && requires {
+                    representation_values<Rep>::min();
+                    representation_values<Rep>::zero();
+                  }) {
+      if (!(representation_values<Rep>::min() < representation_values<Rep>::zero())) return true;
+    }
+    const auto factor = try_get_value<std::uintmax_t>(numerator(abs_magnitude(ratio)));
     if (!factor.has_value())
       return true;  // factor overflows uintmax_t => certainly overflows Rep too
-    else if constexpr (std::is_integral_v<Rep>)
-      return !std::in_range<Rep>(*factor);
-    else
+    else if constexpr (std::is_integral_v<Rep>) {
+      // the lowest value of a signed type is one further from zero than the highest
+      if constexpr (!magnitude_is_positive<ratio>)
+        return !std::in_range<Rep>(*factor - 1);
+      else
+        return !std::in_range<Rep>(*factor);
+    } else
       return *factor > representation_values<Rep>::max();
   } else
     // if the representation is not totally ordered with std::uintmax_t or does not have max() defined
@@ -73,8 +86,8 @@ template<auto FromU, auto ToU, typename Rep>
 concept ExplicitlyCastable =
   UnitConvertibleTo<MP_UNITS_NTTP_HACK(decltype(FromU)), ToU> &&
   (!scaling_overflows_non_zero_values<Rep>(FromU, ToU) ||
-   unsatisfied<"The result of scaling '{}' to '{}' overflows the '{}' representation type">(FromU, ToU,
-                                                                                            type_name<Rep>())) &&
+   unsatisfied<"The result of scaling '{}' to '{}' overflows the '{}' representation type; use a "
+               "representation type with a wider range">(FromU, ToU, type_name<Rep>())) &&
   (std::convertible_to<Rep, value_type_t<Rep>> || FromU == ToU || !integer_wrapper_without_element<Rep, Rep> ||
    is_rational(mp_units::detail::get_canonical_unit(FromU).mag / mp_units::detail::get_canonical_unit(ToU).mag) ||
    unsatisfied<"Scaling '{}' to '{}' takes an irrational factor, which an integral '{}' that does not convert to its "
@@ -90,8 +103,8 @@ template<auto FromU, auto ToU, typename Rep>
 concept UnitChangeCastable =
   (FromU == ToU || ConvertibleUnits<FromU, ToU>) &&
   (!scaling_overflows_non_zero_values<Rep>(FromU, ToU) ||
-   unsatisfied<"The result of scaling '{}' to '{}' overflows the '{}' representation type">(FromU, ToU,
-                                                                                            type_name<Rep>())) &&
+   unsatisfied<"The result of scaling '{}' to '{}' overflows the '{}' representation type; use a "
+               "representation type with a wider range">(FromU, ToU, type_name<Rep>())) &&
   (std::convertible_to<Rep, value_type_t<Rep>> || FromU == ToU || !integer_wrapper_without_element<Rep, Rep> ||
    is_rational(mp_units::detail::get_canonical_unit(FromU).mag / mp_units::detail::get_canonical_unit(ToU).mag) ||
    unsatisfied<"Scaling '{}' to '{}' takes an irrational factor, which an integral '{}' that does not convert to its "

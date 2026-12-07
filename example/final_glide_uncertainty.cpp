@@ -132,28 +132,36 @@ quantity<polar_sink_rate[m / s], Rep> sink_rate_horner(const glide_polar& polar,
   return (polar.quad * airspeed + polar.lin) * airspeed + polar.constant;
 }
 
-// Heights above the airfield are points measured from it, and a climb or a loss of height is the
+// Altitudes above the airfield are points measured from it, and a climb or a loss of height is the
 // difference of two of them.
 inline constexpr struct airfield final : absolute_point_origin<isq::altitude> {
 } airfield;
 
+// No calculation needs to tell the altitude now apart from any other altitude, so it stays a
+// plain altitude. The altitudes that mark a phase of the flight are inputs to different steps of
+// the computation, and passing one where another belongs is a bug. Each gets a quantity of its
+// own, and code turns an altitude into one of them only explicitly.
+QUANTITY_SPEC(departure_altitude, isq::altitude);       // where the glider leaves the thermal
+QUANTITY_SPEC(arrival_altitude, isq::altitude);         // where the glide crosses the finish ring
+QUANTITY_SPEC(minimum_finish_altitude, isq::altitude);  // set by the organizers over the ring
+
 template<typename Rep>
 struct final_glide {
-  quantity_point<isq::altitude[m], airfield, Rep> height;  // above the airfield
-  quantity<isq::distance[km], Rep> distance;               // to the center of the airfield
-  quantity<true_airspeed[km / h], Rep> airspeed_error;     // of the indicator the pilot holds the speed on
-  quantity<isq::height[m], Rep> climb;                     // gained in the thermal during the climb time
-  quantity<isq::speed[km / h], Rep> fastest_circling;      // the highest ground speed in a circle
-  quantity<isq::speed[km / h], Rep> slowest_circling;      // the lowest ground speed in a circle
-  bearing<Rep> fastest_track;                              // where the glider flies at the highest ground speed
-  bearing<Rep> course;                                     // to the airfield
-  quantity<isq::duration[min], Rep> climb_time;            // of the measured climb
-  quantity<headwind[km / h], Rep> wind_change;             // between the thermal and the glide
-  quantity<polar_sink_factor[one], Rep> sink_factor;       // how well the published polar matches this glider
-  quantity<wing_cleanliness[percent], Rep> bugs;           // the setting of the flight computer
-  quantity<kg, Rep> empty_mass;                            // from the weighing report
-  quantity<kg, Rep> crew_mass;                             // the pilot with the parachute and everything else on board
-  quantity<L, Rep> water_ballast;                          // in the wing tanks
+  quantity_point<isq::altitude[m], airfield, Rep> altitude;  // above the airfield
+  quantity<isq::distance[km], Rep> distance;                 // to the center of the airfield
+  quantity<true_airspeed[km / h], Rep> airspeed_error;       // of the indicator the pilot holds the speed on
+  quantity<isq::height[m], Rep> climb;                       // gained in the thermal during the climb time
+  quantity<isq::speed[km / h], Rep> fastest_circling;        // the highest ground speed in a circle
+  quantity<isq::speed[km / h], Rep> slowest_circling;        // the lowest ground speed in a circle
+  bearing<Rep> fastest_track;                                // where the glider flies at the highest ground speed
+  bearing<Rep> course;                                       // to the airfield
+  quantity<isq::duration[min], Rep> climb_time;              // of the measured climb
+  quantity<headwind[km / h], Rep> wind_change;               // between the thermal and the glide
+  quantity<polar_sink_factor[one], Rep> sink_factor;         // how well the published polar matches this glider
+  quantity<wing_cleanliness[percent], Rep> bugs;             // the setting of the flight computer
+  quantity<kg, Rep> empty_mass;                              // from the weighing report
+  quantity<kg, Rep> crew_mass;                               // the pilot, the parachute, and everything else on board
+  quantity<L, Rep> water_ballast;                            // in the wing tanks
 };
 
 // a liter of water ballast counted as 1 kg, as LK8000 does (the real density is about 0.998 kg/L)
@@ -211,9 +219,9 @@ quantity<true_airspeed[km / h], Rep> macready_speed(const final_glide<Rep>& glid
 // The pilot holds the commanded speed on the airspeed indicator, so the glider flies it with the
 // error of the indicator.
 template<typename Rep, std::invocable<const glide_polar&, const quantity<polar_airspeed[km / h], Rep>&> PolarSink>
-quantity_point<isq::altitude[m], airfield, Rep> arrival_height(const final_glide<Rep>& glide, const glide_polar& polar,
-                                                               PolarSink polar_sink,
-                                                               quantity<true_airspeed[km / h]> speed)
+quantity_point<arrival_altitude[m], airfield, Rep> predict_arrival(const final_glide<Rep>& glide,
+                                                                   const glide_polar& polar, PolarSink polar_sink,
+                                                                   quantity<true_airspeed[km / h]> speed)
 {
   const quantity<true_airspeed[km / h], Rep> airspeed = speed + glide.airspeed_error;
   const quantity wind = headwind_of(glide);
@@ -224,20 +232,20 @@ quantity_point<isq::altitude[m], airfield, Rep> arrival_height(const final_glide
     glide.sink_factor * scale * polar_sink(polar, airspeed / scale) / glide.bugs;
   // over the ground the glider flies its airspeed less the headwind
   const quantity ground_speed = isq::speed(airspeed) - isq::speed(wind);
-  const quantity<isq::duration[s], Rep> time_to_goal = (glide.distance - finish_ring_radius) / ground_speed;
+  const quantity time_to_goal = (glide.distance - finish_ring_radius) / ground_speed;
   // The effective sink rate carries the kinds of its factors, so it becomes a plain sink rate only
-  // explicitly.
-  return glide.height - sink_rate(sink) * time_to_goal;
+  // explicitly. The altitude that remains at the ring is the arrival altitude.
+  return arrival_altitude(glide.altitude - sink_rate(sink) * time_to_goal);
 }
 
-// The climb from the height now to the height of the departure, at the climb rate measured in the
+// The climb from the altitude now to the altitude of the departure, at the climb rate measured in the
 // thermal, and the glide at the commanded speed.
 template<typename Rep>
 quantity<isq::duration[min], Rep> time_to_goal(const final_glide<Rep>& glide, quantity<true_airspeed[km / h]> speed,
-                                               quantity_point<isq::altitude[m], airfield> leave_height)
+                                               quantity_point<departure_altitude[m], airfield> departure)
 {
   const quantity<true_airspeed[km / h], Rep> airspeed = speed + glide.airspeed_error;
-  return (leave_height - glide.height) / climb_rate_of(glide) +
+  return (departure - glide.altitude) / climb_rate_of(glide) +
          (glide.distance - finish_ring_radius) / (isq::speed(airspeed) - isq::speed(headwind_of(glide)));
 }
 
@@ -249,7 +257,7 @@ quantity<isq::duration[min], Rep> time_to_goal(const final_glide<Rep>& glide, qu
 template<typename Model>
 final_glide<uncertain<double, Model>> measure_inputs(const quantity<L, uncertain<double, Model>>& water)
 {
-  return {.height = airfield + measure<Model>(1200., 15.) * m,
+  return {.altitude = airfield + measure<Model>(1200., 15.) * m,
           .distance = measure<Model>(30., 0.01) * km,
           .airspeed_error = measure<Model>(0., 2.) * (km / h),
           .climb = measure<Model>(600., 15.) * m,
@@ -277,14 +285,14 @@ struct water_dump {
   [[nodiscard]] quantity<L, uncertain<double, Model>> water_left() const { return capacity - rate * duration; }
 };
 
-// The arrival height depends on fifteen of the seventeen measurements, all but the climb and its
+// The arrival altitude depends on fifteen of the seventeen measurements, all but the climb and its
 // duration, so a tracked value needs room for fifteen sources.
 using glide_model = tracked<15>;
 
-// The glide costs the same height whatever height it starts from, so to cross the ring at the
-// minimum finish height on average, the glider climbs as much higher as it would now miss it by.
-quantity<isq::altitude[m]> climb_for_expected_arrival(
-  const quantity<isq::altitude[m], uncertain<double, glide_model>>& margin)
+// The glide costs the same height whatever altitude it starts from, so to cross the ring at the
+// minimum finish altitude on average, the glider climbs as much higher as it would now miss it by.
+quantity<isq::height[m]> climb_for_expected_arrival(
+  const quantity<isq::height[m], uncertain<double, glide_model>>& margin)
 {
   return -central_value(margin);
 }
@@ -303,10 +311,9 @@ double one_sided_coverage_factor(double probability)
   return factor;
 }
 
-// To be lower than the minimum finish height at most once in twenty glides, the glider climbs
-// another expanded uncertainty of the margin, if the arrival height is normally distributed.
-quantity<isq::altitude[m]> climb_for_safe_arrival(
-  const quantity<isq::altitude[m], uncertain<double, glide_model>>& margin)
+// To be lower than the minimum finish altitude at most once in twenty glides, the glider climbs
+// another expanded uncertainty of the margin, if the arrival altitude is normally distributed.
+quantity<isq::height[m]> climb_for_safe_arrival(const quantity<isq::height[m], uncertain<double, glide_model>>& margin)
 {
   return climb_for_expected_arrival(margin) + expanded_uncertainty(margin, one_sided_coverage_factor(1. / 20.));
 }
@@ -329,10 +336,10 @@ int main()
     std::cout << "independent model\n";
     std::cout << MP_UNITS_STD_FMT::format(
       "  polar a·V² + b·V + c   : {::N[.1f]}\n",
-      arrival_height(glide, polar, sink_rate_expanded<uncertain<double>>, speed).delta_from(airfield));
+      predict_arrival(glide, polar, sink_rate_expanded<uncertain<double>>, speed).delta_from(airfield));
     std::cout << MP_UNITS_STD_FMT::format(
       "  polar (a·V + b)·V + c  : {::N[.1f]}\n",
-      arrival_height(glide, polar, sink_rate_horner<uncertain<double>>, speed).delta_from(airfield));
+      predict_arrival(glide, polar, sink_rate_horner<uncertain<double>>, speed).delta_from(airfield));
   }
 
   // Every value records which measurements it depends on, so each one is counted once.
@@ -341,22 +348,25 @@ int main()
   const auto glide = measure_inputs<glide_model>(dump.water_left());
   // the flight computer commands the MacCready speed for the climb rate of this thermal
   const quantity speed = central_value(macready_speed(glide, polar));
-  const quantity_point arrival = arrival_height(glide, polar, sink_rate_expanded<measured>, speed);
+  const quantity_point arrival = predict_arrival(glide, polar, sink_rate_expanded<measured>, speed);
   std::cout << MP_UNITS_STD_FMT::format("tracked model, at {::N[.1f]}\n", speed);
   std::cout << MP_UNITS_STD_FMT::format("  polar a·V² + b·V + c   : {::N[.1f]}\n", arrival.delta_from(airfield));
   std::cout << MP_UNITS_STD_FMT::format(
     "  polar (a·V + b)·V + c  : {::N[.1f]}\n",
-    arrival_height(glide, polar, sink_rate_horner<measured>, speed).delta_from(airfield));
+    predict_arrival(glide, polar, sink_rate_horner<measured>, speed).delta_from(airfield));
 
-  // when to leave the thermal, for the minimum finish height the organizers set over the ring
-  const quantity_point finish_height = airfield + 150. * m;
-  // how far above the minimum finish height the glider would cross the ring if it left now
-  const quantity margin = arrival - finish_height;
-  const quantity_point expected_leave = central_value(glide.height) + climb_for_expected_arrival(margin);
-  const quantity_point leave = central_value(glide.height) + climb_for_safe_arrival(margin);
+  // when to leave the thermal, for the minimum finish altitude the organizers set over the ring
+  const quantity_point<minimum_finish_altitude[m], airfield> finish_altitude = airfield + 150. * m;
+  // How far above the minimum finish altitude the glider would cross the ring if it left now. The
+  // difference of two altitudes is a height only explicitly.
+  const quantity margin = isq::height(arrival - finish_altitude);
+  // the altitude now plus the climb still needed is where the glider departs
+  const quantity_point expected_leave =
+    departure_altitude(central_value(glide.altitude) + climb_for_expected_arrival(margin));
+  const quantity_point leave = departure_altitude(central_value(glide.altitude) + climb_for_safe_arrival(margin));
   const quantity time = time_to_goal(glide, speed, leave);
   std::cout << MP_UNITS_STD_FMT::format("\nleave at {::N[.0f]} to cross the ring at {} on average\n",
-                                        expected_leave.delta_from(airfield), finish_height.delta_from(airfield));
+                                        expected_leave.delta_from(airfield), finish_altitude.delta_from(airfield));
   std::cout << MP_UNITS_STD_FMT::format("leave at {::N[.0f]} to be lower at most once in twenty glides\n",
                                         leave.delta_from(airfield));
   std::cout << MP_UNITS_STD_FMT::format("time to goal: {::N[.2f]}\n", time);
@@ -368,7 +378,7 @@ int main()
       std::cout << MP_UNITS_STD_FMT::format("  {:<12} {::N[7.1f]}  {::N[5.1f]}\n", name, part,
                                             (pow<2>(part) / pow<2>(standard_uncertainty(result))).in(percent));
     };
-    show("height", glide.height.delta_from(airfield));
+    show("altitude", glide.altitude.delta_from(airfield));
     show("distance", glide.distance);
     show("airspeed", glide.airspeed_error);
     show("climb", glide.climb);
@@ -386,20 +396,21 @@ int main()
     show("dump rate", dump.rate);
     show("dump time", dump.duration);
   };
-  std::cout << "\nuncertainty budget of the arrival height\n";
+  std::cout << "\nuncertainty budget of the arrival altitude\n";
   print_budget(arrival.delta_from(airfield));
   std::cout << "\nuncertainty budget of the time to goal\n";
   print_budget(time.in(s));
 
   // Dry tanks and full tanks are both known well: nothing more drips out, or the water reaches the
-  // filler cap. Each mass has its own MacCready speed and its own departure height.
+  // filler cap. Each mass has its own MacCready speed and its own departure altitude.
   std::cout << "\nwater ballast\n";
   const auto show_ballast = [&](std::string_view label, const quantity<L, measured>& ballast) {
     const auto with_ballast = measure_inputs<glide_model>(ballast);
     const quantity commanded = central_value(macready_speed(with_ballast, polar));
     const quantity margin_at =
-      arrival_height(with_ballast, polar, sink_rate_horner<measured>, commanded) - finish_height;
-    const quantity_point leave_at = central_value(with_ballast.height) + climb_for_safe_arrival(margin_at);
+      isq::height(predict_arrival(with_ballast, polar, sink_rate_horner<measured>, commanded) - finish_altitude);
+    const quantity_point leave_at =
+      departure_altitude(central_value(with_ballast.altitude) + climb_for_safe_arrival(margin_at));
     std::cout << MP_UNITS_STD_FMT::format("  {:<4} {:>16} : {::N[.0f]}, leave at {::N[.0f]}, finish in {::N[.1f]}\n",
                                           label, MP_UNITS_STD_FMT::format("{::N[.1f]}", ballast), commanded,
                                           leave_at.delta_from(airfield),
