@@ -27,11 +27,13 @@
 #include <mp-units/systems/yard_pound.h>
 #include <mp-units/utility/constrained.h>
 #include <mp-units/utility/safe_int.h>
+#include <mp-units/ext/format.h>
 #ifdef MP_UNITS_IMPORT_STD
 import std;
 #else
 #include <cstdint>
 #include <limits>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 #endif
@@ -408,5 +410,77 @@ TEST_CASE("safe_int * constrained operations", "[safe_int][cross-wrapper][throw]
   {
     REQUIRE_THROWS_AS(C{10} % S{0}, std::overflow_error);
     REQUIRE_THROWS_AS(S{10} % C{0}, std::overflow_error);
+  }
+}
+
+// ============================================================================
+// Text output: operator<< and std::format
+// ============================================================================
+
+TEST_CASE("safe_int text output", "[safe_int][fmt][ostream]")
+{
+  SECTION("operator<<")
+  {
+    SECTION("one-byte signed type prints as a number, not a character")
+    {
+      std::ostringstream os;
+      os << safe_int<std::int8_t>{65};
+      CHECK(os.str() == "65");
+    }
+
+    SECTION("one-byte unsigned type prints as a number, not a character")
+    {
+      std::ostringstream os;
+      os << safe_int<std::uint8_t>{200};
+      CHECK(os.str() == "200");
+    }
+
+    SECTION("int prints a negative value")
+    {
+      std::ostringstream os;
+      os << safe_int<int>{-7};
+      CHECK(os.str() == "-7");
+    }
+
+    SECTION("int64_t prints a value outside the int32_t range")
+    {
+      std::ostringstream os;
+      os << safe_int<std::int64_t>{9'876'543'210};
+      CHECK(os.str() == "9876543210");
+    }
+  }
+
+  SECTION("std::format")
+  {
+    SECTION("default format prints the value")
+    {
+      CHECK(MP_UNITS_STD_FMT::format("{}", safe_int<std::int8_t>{65}) == "65");
+      CHECK(MP_UNITS_STD_FMT::format("{}", safe_int<std::uint8_t>{200}) == "200");
+      CHECK(MP_UNITS_STD_FMT::format("{}", safe_int<int>{-7}) == "-7");
+      CHECK(MP_UNITS_STD_FMT::format("{}", safe_int<std::int64_t>{9'876'543'210}) == "9876543210");
+    }
+
+    SECTION("format spec is passed to the integer formatter")
+    {
+      CHECK(MP_UNITS_STD_FMT::format("{:>5}", safe_int<int>{42}) == "   42");
+      CHECK(MP_UNITS_STD_FMT::format("{:x}", safe_int<int>{255}) == "ff");
+    }
+  }
+
+  SECTION("quantity with a safe_int representation")
+  {
+    const auto distance = safe_int<int>{42} * m;
+
+    SECTION("iostream")
+    {
+      std::ostringstream os;
+      os << distance;
+      CHECK(os.str() == "42 m");
+    }
+
+    SECTION("fmt with default format {}")
+    {
+      CHECK(MP_UNITS_STD_FMT::format("{}", distance) == "42 m");
+    }
   }
 }
