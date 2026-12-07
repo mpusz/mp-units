@@ -942,6 +942,9 @@ def remove_abandoned_runs(parent):
 
 # A precompiled header costs about as much to build as it saves on this many compiles.
 PCH_MIN_COMPILES = 4
+# Some filesystems store modification times coarsely, so a file changed just before a run
+# can show a time a little earlier than the run's start.
+TIMESTAMP_MARGIN_NS = 2_000_000_000
 
 
 class ResultCache:
@@ -970,8 +973,10 @@ class ResultCache:
     MAX_AGE_DAYS = 30
     MAX_VARIANTS = 8  # the outcomes kept for one entry, the latest first
 
-    def __init__(self, root, work, cxx):
+    def __init__(self, root, work, cxx, started=None):
         self.work = work
+        # the run's start in `time.time_ns()`, from when a file's modification time is compared
+        self.started = time.time_ns() if started is None else started
         self.root = root / "results"
         self.root.mkdir(exist_ok=True)
         stale = time.time() - self.MAX_AGE_DAYS * 86400
@@ -983,7 +988,12 @@ class ResultCache:
         ).stdout
         self.compiler = f"{shutil.which(cxx)}\0{version}"
         self.digests = {}
+        # whether each file changed during the run, as `touched` found it
+        self.stamps = {}
         self.hits = self.misses = 0
+        # files changed during the run, and the compiles that read them (hits included)
+        self.changed = set()
+        self.affected = 0
         self.lock = threading.Lock()  # for the counts, updated from every worker
 
     def portable(self, text):
@@ -1019,6 +1029,51 @@ class ResultCache:
             "\0".join(f"{f}\0{self.digest(f)}" for f in files).encode()
         ).hexdigest()
 
+    def modified(self, name):
+        """Whether the file `name` was modified since the run began, as a fresh `stat` says.
+
+        A file modified since the run began (less a margin for coarse timestamps) may hold
+        other contents than the ones hashed, and a file that is gone counts as changed too.
+        """
+        try:
+            return (
+                Path(self.local(name)).stat().st_mtime_ns
+                >= self.started - TIMESTAMP_MARGIN_NS
+            )
+        except OSError:
+            return True
+
+    def note_changed(self, changed):
+        """Records the files of `changed` that changed during the run, and the compile."""
+        if changed:
+            with self.lock:
+                self.affected += 1
+                self.changed.update(str(Path(self.local(name))) for name in changed)
+
+    def settled(self, deps):
+        """Whether no file in `deps` changed during this run, so its outcome may be kept.
+
+        Checked with a fresh `stat`, as this is done before a store, which is rare.
+        """
+        changed = [name for name in deps if self.modified(name)]
+        self.note_changed(changed)
+        return not changed
+
+    def touched(self, deps):
+        """Whether a file in `deps` changed during this run, for a cache hit.
+
+        A hit stores nothing, so each file's `stat` is taken once per run and kept, which
+        keeps the check off the cost of every hit.
+        """
+        changed = []
+        for name in deps:
+            if name not in self.stamps:
+                self.stamps[name] = self.modified(name)
+            if self.stamps[name]:
+                changed.append(name)
+        self.note_changed(changed)
+        return bool(changed)
+
     def compile(self, cmd, src, text, pch, stub, prepare, execute=None):
         """`cmd` run on `src` holding `text`, which includes the precompiled header `pch`.
 
@@ -1049,6 +1104,7 @@ class ResultCache:
         for known in variants:
             if self.fingerprint(known["deps"]) == known["fingerprint"]:
                 os.utime(entry)
+                self.touched(known["deps"])  # counted, but a hit is kept as it is
                 with self.lock:
                     self.hits += 1
                 return subprocess.CompletedProcess(
@@ -1088,6 +1144,10 @@ class ResultCache:
             deps = sorted(
                 {self.portable(d) for d in deps if not d.startswith(generated)}
             )
+            # Not kept when a file it read changed during the run: the outcome may be
+            # for contents the file no longer has, and it would be replayed for them.
+            if not self.settled(deps):
+                return r
             new = {
                 "returncode": r.returncode,
                 "stderr": self.portable(r.stderr.replace(str(src), self.SRC)),
@@ -1108,6 +1168,8 @@ class ResultCache:
 
 
 def build(args, work, selected):
+    # before anything is written, so a file changed from here on is noticed
+    started = time.time_ns()
     inc = [f"-I{d}" for d in INCLUDE_DIRS + EXTRA_INCLUDE_DIRS] + [f"-I{TEMPLATES}"]
 
     def flags(std):
@@ -1208,7 +1270,9 @@ def build(args, work, selected):
         Path(f"{h}.deps").write_text("\n".join(files), encoding="utf-8")
         os.replace(partial, f"{h}.gch")
 
-    cache = None if args.no_cache else ResultCache(result_cache(), work, args.cxx)
+    cache = (
+        None if args.no_cache else ResultCache(result_cache(), work, args.cxx, started)
+    )
 
     def compile_one(src, text, std, tpl, pch):
         cmd = [*flags(std), f"-I{work}", "-fsyntax-only"]
@@ -1403,6 +1467,24 @@ def build(args, work, selected):
             f"{cache.hits} of {cache.hits + cache.misses} compiles reused from the cache",
             flush=True,
         )
+        if cache.changed:
+            names = ", ".join(
+                sorted(
+                    (
+                        str(Path(p).relative_to(ROOT))
+                        if Path(p).is_relative_to(ROOT)
+                        else p
+                    )
+                    for p in cache.changed
+                )
+            )
+            print(
+                f"warning: files changed during the run: {names}. "
+                f"{cache.affected} compile(s) read them. Outcomes not already in the cache "
+                "were not stored, and reused ones may predate the change, "
+                "so run the check again. This does not mean the results are wrong.",
+                flush=True,
+            )
     # embedded files, and the samples compiled only as another one's context, are not reported
     results = [
         r for r in results if not r.embed and (selected is None or r.origin in selected)
