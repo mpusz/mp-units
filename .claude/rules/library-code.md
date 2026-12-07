@@ -105,9 +105,11 @@ The repository's own conventions for `src/`. None can be guessed from nearby cod
 - **A compiler-bug macro wraps the real code** (`MP_UNITS_NTTP_HACK(decltype(QS))`), is
   named `..._HACK` in `bits/hacks.h`, branches on the buggy versions only (`==`, or a
   range closed with `<=`, never an open `>=`; hook `hack-version-branch`), and names the
-  bug report. A spelling difference with both branches correct goes in
-  `compat_macros.h`. No other header defines macros, and no macro is ever documented as
-  API.
+  bug report. It carries an `UPSTREAM(...)` line per affected compiler, `none` when no
+  report is filed, and an `#ifndef` around its condition, so that defining that macro to 0
+  switches the hack off; both are described at the top of `hacks.h`. A spelling difference
+  with both branches correct goes in `compat_macros.h`. No other header defines macros,
+  and no macro is ever documented as API.
 - **No bare `throw` in core**: use `MP_UNITS_THROW`, which aborts in freestanding builds.
   Check that every standard facility you add is freestanding-friendly.
 - **Comments explain why.** Never delete a comment you don't understand, and never write
