@@ -84,11 +84,17 @@ jobs:
           queries: security-and-quality
           # cpp/unused-static-function flags every Catch2 TEST_CASE (registered through a static
           # object it doesn't see as a use) and consteval helpers called only in static_assert;
-          # a really unused static function already fails the build through -Wunused-function
+          # a really unused static function already fails the build through -Wunused-function;
+          # cpp/complex-condition counts operators in conditions written that way on purpose:
+          # constraints that pair each condition with `detail::unsatisfied<"...">` for the
+          # diagnostic, `if constexpr` chains nested to instantiate less, and the character-width
+          # table taken from fmtlib
           config: |
             query-filters:
               - exclude:
                   id: cpp/unused-static-function
+              - exclude:
+                  id: cpp/complex-condition
 
       # ℹ️ Command-line programs to run using the OS shell.
       # 📚 See https://docs.github.com/en/actions/using-workflows/workflow-syntax-for-github-actions#jobsjob_idstepsrun
