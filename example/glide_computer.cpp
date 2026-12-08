@@ -907,13 +907,13 @@ void example()
   const glider_condition condition = {polar_sink_factor(1.05 * one), wing_cleanliness(90. * percent)};
   const auto waypoints = get_waypoints();
   const auto weather_conditions = get_weather_conditions();
-  const task t = {waypoints[0], waypoints[1], waypoints[0]};
+  const task flight_task = {waypoints[0], waypoints[1], waypoints[0]};
   const aircraft_tow tow = {400 * m, 1.6 * m / s};
   const timestamp start_time(std::chrono::system_clock::now());
 
   print(gliders, condition);
   print(weather_conditions);
-  print(t, sfty, tow);
+  print(flight_task, sfty, tow);
   print_wind_effect(gliders, condition);
 
   print_circling(gliders, weather_conditions, condition);
@@ -930,23 +930,24 @@ void example()
     std::cout << MP_UNITS_STD_FMT::format("| {:<21} |", sailplane.name);
     for (const auto& [name, today] : weather_conditions) {
       const rate_of_climb climb = circle_in(today.thermal, sailplane, condition).climb;
-      const duration time = flight_time(estimate(start_time, sailplane, condition, today, climb, t, sfty, tow));
+      const duration time =
+        flight_time(estimate(start_time, sailplane, condition, today, climb, flight_task, sfty, tow));
       std::cout << MP_UNITS_STD_FMT::format(" {:>7:N[.0f]}, {:>11:N[.1f]} |", value_cast<min>(time),
-                                            (t.get_distance() / time).in(km / h));
+                                            (flight_task.get_distance() / time).in(km / h));
     }
     std::cout << "\n";
   }
   std::cout << "\n";
 
-  print_ballast(gliders, weather_conditions, condition, start_time, t, sfty, tow);
+  print_ballast(gliders, weather_conditions, condition, start_time, flight_task, sfty, tow);
 
   // one flight in detail
   const glider& sailplane = gliders[3];
   const auto& [name, today] = weather_conditions[1];
   std::cout << "One flight in detail: " << sailplane.name << ", " << name << " thermals\n\n";
   const flight_estimate flight = estimate(start_time, sailplane, condition, today,
-                                          circle_in(today.thermal, sailplane, condition).climb, t, sfty, tow);
-  print_legs(t, flight);
+                                          circle_in(today.thermal, sailplane, condition).climb, flight_task, sfty, tow);
+  print_legs(flight_task, flight);
   print_phases(flight);
 }
 
