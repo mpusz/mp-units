@@ -24,6 +24,7 @@
 
 // IWYU pragma: private, include <mp-units/framework.h>
 #include <mp-units/bits/module_macros.h>
+#include <mp-units/bits/quantity_spec_hierarchy_conversion.h>
 #include <mp-units/bits/unsatisfied.h>
 #include <mp-units/compat_macros.h>
 #include <mp-units/framework/quantity_concepts.h>
@@ -34,6 +35,8 @@
 #ifdef MP_UNITS_IMPORT_STD
 import std;
 #else
+#include <concepts>
+#include <limits>
 #include <type_traits>
 #endif
 #endif
@@ -107,6 +110,52 @@ template<QuantitySpec auto ToQS, typename FwdQP, QuantityPoint QP = std::remove_
   return quantity_point{quantity_cast<ToQS>(std::forward<FwdQP>(qp).quantity_from_origin_is_an_implementation_detail_),
                         // NOLINTNEXTLINE(bugprone-use-after-move)
                         qp.point_origin};
+}
+
+/**
+ * Converts a quantity to its opposite quantity, negating the value
+ *
+ * The two quantities are declared opposite with @ref opposite_of, and measure one thing in
+ * opposite directions, so the value changes its sign. This is the only direct conversion between
+ * them. A cast or an explicit conversion would keep the sign while the meaning flips. The source
+ * may be any descendant that stays in the pair. The target may be the nearest declared opposite
+ * of the source, or an ancestor or a descendant of it that is still opposite. A non-negative
+ * target is rejected, because its value would be negative:
+ *
+ * @code{.cpp}
+ * // snippet-setup: QUANTITY_SPEC(sink_rate, isq::speed, possibly_negative);
+ * // snippet-setup: QUANTITY_SPEC(climb_rate, isq::speed, possibly_negative, opposite_of<sink_rate>);
+ * quantity climb = climb_rate(2.5 * m / s);
+ * quantity sink = to_opposite<sink_rate>(climb);  // -2.5 m/s
+ * @endcode
+ *
+ * The value is negated as by the unary minus of the quantity. An unsigned integer type is
+ * rejected, and so is a wrapper that specializes `std::numeric_limits` for one, as
+ * `utility::safe_int<unsigned>` does. Negating the lowest value of a built-in signed integer of
+ * at least the rank of `int` is undefined. A narrower one is promoted to `int`, and
+ * `utility::safe_int<int>` reports the overflow through its error policy.
+ *
+ * @tparam ToQS the quantity specification of the result, opposite to the one of the argument
+ */
+template<QuantitySpec auto ToQS, typename FwdQ, Quantity Q = std::remove_cvref_t<FwdQ>>
+  requires((detail::NamedQuantitySpec<MP_UNITS_NONCONST_TYPE(ToQS)> &&
+            detail::NamedQuantitySpec<std::remove_const_t<decltype(detail::strip_sign(Q::quantity_spec))>> &&
+            detail::convertible_to_opposite<std::remove_const_t<decltype(detail::strip_sign(Q::quantity_spec))>,
+                                            MP_UNITS_NONCONST_TYPE(ToQS)>) ||
+           detail::unsatisfied<"'{}' is not opposite to '{}'">(detail::type_name(Q::quantity_spec),
+                                                               detail::type_name(ToQS))) &&
+          // `-value` is well-formed for an unsigned integer too, so an integer type, built in or wrapped,
+          // is also asked whether it is signed
+          ((requires(const typename Q::rep value) {
+             { -value } -> std::common_with<typename Q::rep>;
+           } &&
+            (!std::numeric_limits<typename Q::rep>::is_specialized ||
+             !std::numeric_limits<typename Q::rep>::is_integer || std::numeric_limits<typename Q::rep>::is_signed)) ||
+           detail::unsatisfied<"'{}' has no negative values">(detail::type_name<typename Q::rep>())) &&
+          requires { typename quantity<make_reference(ToQS, Q::unit), typename Q::rep>; }
+[[nodiscard]] constexpr Quantity auto to_opposite(FwdQ&& qty)
+{
+  return quantity{-std::forward<FwdQ>(qty).numerical_value_is_an_implementation_detail_, make_reference(ToQS, Q::unit)};
 }
 
 }  // namespace mp_units

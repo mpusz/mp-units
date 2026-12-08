@@ -14,6 +14,8 @@ flowchart LR
     isq_length --- isq_altitude
     isq_height["<b><a href="../../systems/isq/#height" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::height</a></b>"]
     isq_altitude --- isq_height
+    isq_depth["<b><a href="../../systems/isq/#depth" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::depth</a></b>"]
+    isq_length --- isq_depth
     isq_displacement["<b><a href="../../systems/isq/#displacement" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::displacement</a></b>"]
     isq_length --- isq_displacement
     isq_Burgers_vector["<b><a href="../../systems/isq/#Burgers_vector" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::Burgers_vector</a></b>"]
@@ -60,4 +62,9 @@ flowchart LR
     isq_radius --- isq_radius_of_curvature
     isq_thickness["<b><a href="../../systems/isq/#thickness" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::thickness</a></b>"]
     isq_width --- isq_thickness
+    isq_altitude <-- opposite --> isq_depth
 ```
+
+**Legend:**
+
+- A double arrow labeled _opposite_ joins two [opposite quantities](../../../users_guide/framework_basics/systems_of_quantities.md#opposite-quantities) (declared with `opposite_of`). The pair holds for their descendants too, and only `to_opposite` converts directly between them.
