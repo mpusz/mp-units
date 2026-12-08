@@ -21,9 +21,13 @@ Before contributing, we strongly recommend familiarizing yourself with the
 ## Where to Start
 
 - See [good first issues](https://github.com/mpusz/mp-units/labels/good%20first%20issue)
-  for beginner-friendly tasks. Before you start working on an issue, say so in a comment
-  on it and check that nobody else has an open pull request for it, so that two people
-  don't do the same work.
+  for beginner-friendly tasks. Before you start working on one, comment `/take` on it.
+  This assigns the issue to you, unless someone else already has it. Work only on an
+  issue assigned to you. We don't accept a pull request for an issue assigned to someone
+  else or to nobody, so that two people don't do the same work.
+- You can hold one good first issue at a time. These issues are meant for new
+  contributors, so `/take` on a second one doesn't assign it while your first is still
+  open. If you want to do more, the issues labeled help wanted have no such limit.
 - [help wanted](https://github.com/mpusz/mp-units/labels/help%20wanted) and
   [high priority](https://github.com/mpusz/mp-units/labels/high%20priority)
   labels highlight other important work.
