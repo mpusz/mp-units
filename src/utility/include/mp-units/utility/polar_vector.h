@@ -376,3 +376,15 @@ polar_vector(quantity<VR, V>)
   -> polar_vector<detail::magnitude_reference_of<VR, V>, si::radian, std::tuple_element_t<0, V>>;
 
 }  // namespace mp_units::utility
+
+#if MP_UNITS_HOSTED
+template<auto RadiusRef, auto AngleUnit, std::floating_point Rep, typename Char>
+struct MP_UNITS_STD_FMT::formatter<mp_units::utility::polar_vector<RadiusRef, AngleUnit, Rep>, Char> :
+    formatter<std::basic_string_view<Char>, Char> {
+  template<typename FormatContext>
+  auto format(const mp_units::utility::polar_vector<RadiusRef, AngleUnit, Rep>& v, FormatContext& ctx) const
+  {
+    return format_to(ctx.out(), "(r = {}, θ = {})", v._r_, v._theta_);
+  }
+};
+#endif

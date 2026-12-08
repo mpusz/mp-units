@@ -23,12 +23,14 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 #include <mp-units/compat_macros.h>  // QUANTITY_SPEC - a macro, so needed even in the module build
+#include <mp-units/ext/format.h>
 #ifdef MP_UNITS_IMPORT_STD
 import std;
 #else
 #include <cmath>
 #include <numbers>
 #include <sstream>
+#include <string>
 #endif
 #ifdef MP_UNITS_MODULES
 import mp_units;
@@ -426,3 +428,37 @@ TEST_CASE("angle unit is an extension point via radian_of", "[polar][spherical][
     CHECK(sph == sph.tilted_by(360.0 * degree));
   }
 }
+
+TEST_CASE("polar_vector and spherical_vector std::format support", "[polar][spherical][fmt]")
+{
+  SECTION("polar_vector default formatting matches operator<<")
+  {
+    const polar_vector p{2.0 * m, 0.5 * rad};
+    std::ostringstream os;
+    os << p;
+    CHECK(MP_UNITS_STD_FMT::format("{}", p) == os.str());
+    CHECK(MP_UNITS_STD_FMT::format("{}", p) == "(r = 2 m, θ = 0.5 rad)");
+  }
+
+  SECTION("spherical_vector default formatting matches operator<<")
+  {
+    const spherical_vector s{2.0 * m, 0.5 * rad, 0.3 * rad};
+    std::ostringstream os;
+    os << s;
+    CHECK(MP_UNITS_STD_FMT::format("{}", s) == os.str());
+    CHECK(MP_UNITS_STD_FMT::format("{}", s) == "(r = 2 m, θ = 0.5 rad, φ = 0.3 rad)");
+  }
+
+  SECTION("polar_vector with degree unit")
+  {
+    const polar_vector p{3.0 * m, 90.0 * deg};
+    CHECK(MP_UNITS_STD_FMT::format("{}", p) == "(r = 3 m, θ = 90°)");
+  }
+
+  SECTION("spherical_vector with degree unit")
+  {
+    const spherical_vector s{3.0 * m, 45.0 * deg, 30.0 * deg};
+    CHECK(MP_UNITS_STD_FMT::format("{}", s) == "(r = 3 m, θ = 45°, φ = 30°)");
+  }
+}
+
