@@ -49,18 +49,18 @@ void print_header(const kalman::SystemState auto& initial)
 void print(auto iteration, QuantityPoint auto measured, const kalman::SystemState auto& current,
            const kalman::SystemState auto& next)
 {
-  std::cout << MP_UNITS_STD_FMT::vformat("{:2} | {:8} | {:23:0[:N[.2f]]1[:N[.2f]]} | {:23:0[:N[.2f]]1[:N[.2f]]}\n",
-                                         MP_UNITS_STD_FMT::make_format_args(iteration, measured, current, next));
+  std::cout << MP_UNITS_STD_FMT::format("{:2} | {:8} | {:23:0[:N[.2f]]1[:N[.2f]]} | {:23:0[:N[.2f]]1[:N[.2f]]}\n",
+                                        iteration, measured, current, next);
 }
 
 int main()
 {
   using namespace mp_units::si::unit_symbols;
   using qp = quantity_point<isq::displacement[m]>;
-  using state = kalman::system_state<qp, quantity_point<isq::velocity[m / s]>>;
+  using state = kalman::system_state<qp, quantity<isq::velocity[m / s]>>;
 
-  const quantity interval = isq::duration(5 * s);
-  const state initial{qp{30 * km}, quantity_point{40 * m / s}};
+  const quantity interval = 5 * s;
+  const state initial{qp{30 * km}, 40 * m / s};
   const std::array measurements = {qp{30'171 * m}, qp{30'353 * m}, qp{30'756 * m}, qp{30'799 * m}, qp{31'018 * m},
                                    qp{31'278 * m}, qp{31'276 * m}, qp{31'379 * m}, qp{31'748 * m}, qp{32'175 * m}};
   std::array gain = {0.2 * one, 0.1 * one};

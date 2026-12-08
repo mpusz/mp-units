@@ -145,17 +145,19 @@ $$V(t) = V_0 \cdot e^{-\frac{t}{RC}}$$
 The exponential function takes a number, and `numerical_value_in(one)` gives the number of
 a _dimensionless_ quantity:
 
-```cpp title="capacitor_time_curve.cpp"hl_lines="18"
---8<-- "example/capacitor_time_curve.cpp:38:61"
+```cpp title="capacitor_time_curve.cpp" hl_lines="10 21"
+--8<-- "example/capacitor_time_curve.cpp:37:62"
 ```
 
 **How it works:**
 
-1. **RC time constant**: `RR * CC` results in a _time_ quantity (Ω·F = s)
-2. **Dimensionless ratio**: `tt / (RR * CC)` divides _time_ by _time_ → _dimensionless_
+1. **RC time constant**: `RR * CC` results in a _time_ quantity (Ω·F = s), stored as
+   `tau`, an `isq::time_constant`
+2. **Dimensionless ratio**: `tt / tau` divides _time_ by _time_ → _dimensionless_
 3. **Exponential function**: `numerical_value_in(one)` gives the number of the
-   _dimensionless_ ratio, and `std::exp` is computed on it. It doesn't compile for a
-   quantity that has a dimension
+   _dimensionless_ ratio, and `exp` is computed on it. It doesn't compile for a quantity
+   that has a dimension. The call is unqualified after `using std::exp`, so it also works
+   for a representation type with its own `exp`
 4. **Dimension restoration**: Multiplying by `V0` gives the result being a _voltage_ quantity
 
 The library automatically verifies dimensional correctness at compile time, preventing
@@ -166,7 +168,7 @@ common physics errors.
 Rather than manually selecting output units, the example uses `invoke_with_prefixed()`:
 
 ```cpp title="capacitor_time_curve.cpp"
---8<-- "example/capacitor_time_curve.cpp:55:57"
+--8<-- "example/capacitor_time_curve.cpp:57:59"
 ```
 
 This function automatically:

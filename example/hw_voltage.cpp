@@ -76,11 +76,10 @@ std::optional<hw_voltage_quantity_point> read_hw_voltage()
   return point<hw_voltage_unit>(local_copy);  // use the non-volatile copy
 }
 
-void print(QuantityPoint auto qp)
+void print(hw_voltage_quantity_point qp)
 {
-  std::cout << MP_UNITS_STD_FMT::format(
-                 "{:10} ({:5})", qp,
-                 value_cast<double, si::volt>(qp).delta_from(natural_point_origin<isq::voltage>).in(si::volt))
+  std::cout << MP_UNITS_STD_FMT::format("{:10} ({:5})", qp,
+                                        qp.in<double>(si::volt).point_for(natural_point_origin<isq::voltage>))
             << "\n";
 }
 
