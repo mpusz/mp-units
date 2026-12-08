@@ -21,7 +21,8 @@ paths:
 - **Our own variables carry the `MP_UNITS_` prefix.** Never depend on a CMake variable
   that CMake is removing; add a prefixed one of ours instead.
 - **A workaround in the build gets a why comment next to it**, naming the tool version
-  and the bug, so it can be removed when the tool is fixed.
+  and the bug, so it can be removed when the tool is fixed, and an `UPSTREAM(...)` line in
+  the format given at the top of `src/core/include/mp-units/bits/hacks.h`.
 - **A new pre-commit hook must work where CI runs it.** `ci-formatting.yml` runs
   `pre-commit run --all-files` on a stock Ubuntu runner; a hook needing GCC 15 failed
   there (#883). Replay the workflow's invocation before pushing. A hook that checks only

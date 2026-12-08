@@ -497,7 +497,7 @@ class MPUnitsConan(ConanFile):
             # package is supported - revisit then.
             self.cpp_info.components["integrations"].requires = ["core"]
 
-            # https://github.com/llvm/llvm-project/issues/131410
+            # UPSTREAM(clang 20.1, llvm#131410, fixed in 20.2)
             if (
                 compiler == "clang"
                 and Version(compiler.version).major == 20
