@@ -67,9 +67,9 @@ using mp_units::utility::uncertain;
 
 QUANTITY_SPEC(true_airspeed, isq::speed);
 // positive downwards, as the manufacturer publishes the polar
-QUANTITY_SPEC(sink_rate, isq::speed, isq::height / isq::duration);
-// positive upwards, as a variometer shows it in a thermal
-QUANTITY_SPEC(climb_rate, isq::speed, isq::height / isq::duration);
+QUANTITY_SPEC(sink_rate, isq::speed, isq::height / isq::duration, possibly_negative);
+// positive upwards, as a variometer shows it in a thermal, and opposite to a sink rate
+QUANTITY_SPEC(climb_rate, isq::speed, isq::height / isq::duration, possibly_negative, opposite_of<sink_rate>);
 // The glide meets only the share of the wind that blows against the course, so the headwind is
 // the wind speed times that share, and the wind speed alone doesn't become one.
 QUANTITY_SPEC(wind_speed, isq::speed);
@@ -210,8 +210,8 @@ quantity<true_airspeed[km / h], Rep> macready_speed(const final_glide<Rep>& glid
   // cast.
   const quantity wind = quantity_cast<polar_airspeed>(headwind_of(glide) / scale);
   // Marked on the sink axis of the polar the glider flies, above the speed axis: a climb is a
-  // negative sink. A climb rate isn't a sink rate, so that takes a cast too.
-  const quantity climb_mark = quantity_cast<effective_sink_rate>(-climb_rate_of(glide));
+  // negative sink.
+  const quantity climb_mark = to_opposite<effective_sink_rate>(climb_rate_of(glide));
   const quantity<polar_sink_rate[m / s], Rep> mark = climb_mark * glide.bugs / (glide.sink_factor * scale);
   return scale * (wind + sqrt(pow<2>(wind) + (polar.constant - mark + polar.lin * wind) / polar.quad));
 }

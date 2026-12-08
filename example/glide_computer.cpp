@@ -79,12 +79,16 @@ namespace glide_computer {
 using namespace mp_units;
 
 // https://en.wikipedia.org/wiki/Rate_of_climb
-QUANTITY_SPEC(rate_of_climb_speed, mp_units::isq::speed, mp_units::isq::height / mp_units::isq::duration);
+QUANTITY_SPEC(rate_of_climb_speed, mp_units::isq::speed, mp_units::isq::height / mp_units::isq::duration,
+              mp_units::possibly_negative);
+// The glide ratio divides by how fast the glider sinks, which is the rate of climb measured downwards.
+QUANTITY_SPEC(sink_rate, mp_units::isq::speed, mp_units::isq::height / mp_units::isq::duration,
+              mp_units::possibly_negative, mp_units::opposite_of<rate_of_climb_speed>);
 
 // The glide ratio of the manufacturer's polar is degraded by two independent factors, so the one the glider
 // actually flies is a quantity of its own. Each factor is a `subkind`: it can't be added to or compared with
 // the other, a plain number doesn't become one implicitly, and a factor can't be applied twice unnoticed.
-QUANTITY_SPEC(glide_ratio, mp_units::dimensionless, mp_units::isq::speed / rate_of_climb_speed);
+QUANTITY_SPEC(glide_ratio, mp_units::dimensionless, mp_units::isq::speed / sink_rate);
 QUANTITY_SPEC(polar_glide_ratio, glide_ratio);
 // how many times faster this glider sinks than its polar says (1 for factory performance)
 QUANTITY_SPEC(polar_sink_factor, mp_units::dimensionless, mp_units::subkind);
@@ -158,7 +162,7 @@ struct glider_condition {
 
 constexpr mp_units::quantity<polar_glide_ratio[mp_units::one]> polar_glide_ratio_at(const glider::polar_point& polar)
 {
-  return polar_glide_ratio(polar.speed / -polar.climb);
+  return polar_glide_ratio(polar.speed / to_opposite<sink_rate>(polar.climb));
 }
 
 // The return type accepts only a polar glide ratio times the cleanliness over the sink factor: leaving a factor
@@ -489,8 +493,8 @@ circling circle_in(const thermal& lift, const glider& g, const glider_condition&
   // speed does.
   const polar_speed on_polar = 1.1 * g.stall_speed;
   const airspeed straight_speed = scale * on_polar;
-  const quantity straight_sink =
-    rate_of_climb_speed(-straight_speed / effective_glide_ratio_at({on_polar, climb_at(polar, on_polar)}, c));
+  const quantity straight_sink = to_opposite<rate_of_climb_speed>(
+    sink_rate(straight_speed / effective_glide_ratio_at({on_polar, climb_at(polar, on_polar)}, c)));
   circling best{};
   bool first = true;
   for (quantity bank = 15. * bank_angle[si::degree]; bank <= 70. * bank_angle[si::degree];
