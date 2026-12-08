@@ -23,8 +23,12 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_exception.hpp>
 #include <mp-units/bits/text_tools.h>
+#ifdef MP_UNITS_IMPORT_STD
+import std;
+#else
 #include <array>
 #include <stdexcept>
+#endif
 
 TEST_CASE("UTF-8 is transcoded to UTF-16 and UTF-32 code units", "[utf8]")
 {
