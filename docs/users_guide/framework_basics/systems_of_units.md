@@ -405,7 +405,7 @@ Unit symbols introduce a lot of short identifiers into the current namespace. Th
 they are opt-in. A user has to explicitly "import" them from a dedicated `unit_symbols`
 namespace:
 
-=== "using-declaration"
+=== "using-directive"
 
     ```cpp
     using namespace si::unit_symbols;
@@ -414,7 +414,7 @@ namespace:
     quantity q2 = 42 * km / h;
     ```
 
-=== "using-directive"
+=== "using-declaration"
 
     ```cpp
     using si::unit_symbols::m;
@@ -425,6 +425,15 @@ namespace:
     quantity q1 = 42 * m / s;
     quantity q2 = 42 * km / h;
     ```
+
+!!! tip
+
+    Many unit symbols are a single letter, such as `d` (day), `t` (tonne), or `m`
+    (metre). After a using-directive, a local `const quantity d = 220 * km;` shadows the
+    symbol `d`, and Clang `-Wshadow` warns about it, also when the directive is in the
+    same function. A variable `d` in the global namespace makes its uses ambiguous, and
+    one in a named namespace silently hides the symbol. Using-declarations of only the
+    symbols you need avoid all three.
 
 We also provide alternative object identifiers using UTF-8 characters in their names for most
 unit symbols. The code using UTF-8 looks nicer, but it is harder to type on the keyboard.

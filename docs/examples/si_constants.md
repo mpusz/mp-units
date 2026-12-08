@@ -37,7 +37,9 @@ As always, we start with the inclusion of all the needed header files.
 
 ### Printing SI Constants
 
-The main part of the example prints all of the SI-defining constants:
+The main part of the example prints all of the SI-defining constants. It names each
+constant once as a quantity, such as `1. * planck_constant`, and prints it before and
+after converting it to SI units:
 
 ```cpp title="si_constants.cpp" linenums="13"
 --8<-- "example/si_constants.cpp:41:"
@@ -46,7 +48,7 @@ The main part of the example prints all of the SI-defining constants:
 ## Output
 
 ```text
-The seven defining constants of the SI and the seven corresponding units they define:
+The seven defining constants of the SI and their values in SI units:
 - hyperfine transition frequency of Cs: 1 Δν_Cs = 9192631770 Hz
 - speed of light in vacuum:             1 c = 299792458 m/s
 - Planck constant:                      1 h = 6.62607015e-34 J s
@@ -69,7 +71,7 @@ get the actual numeric value of the constant.
 
 The name comes from the speed of light constant `c`. In the SI system:
 
-- The speed of light is defined as exactly `1 c` (by definition)
+- The speed of light is stored as the number `1` in the unit `c`
 - Only when converted to `m/s` do we get the numeric value `299792458 m/s`
 
 This approach provides several benefits:

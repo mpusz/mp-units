@@ -30,36 +30,39 @@ units, and format output in various ways.
 
 ### Including Headers and Namespaces
 
-First, we either import the `mp_units` module or include the headers for:
+First, we include the headers for:
 
 - an International System of Quantities (ISQ),
 - an International System of Units (SI),
-- units derived from the Yard and Pound (1959 international agreement),
-- text formatting and stream output support.
+- units derived from the Yard and Pound (1959 international agreement).
 
-```cpp title="hello_units.cpp" linenums="1"
---8<-- "example/hello_units.cpp:28:43"
+```cpp title="hello_units.cpp" linenums="12"
+--8<-- "example/hello_units.cpp:39:41"
 ```
+
+With C++ modules, `import mp_units;` replaces these three headers. The output code below
+also needs `<mp-units/ext/format.h>`, `<iomanip>`, and `<iostream>`.
 
 Also, to shorten the definitions, we "import" all the symbols from the `mp_units` namespace.
 
-```cpp title="hello_units.cpp" linenums="16"
---8<-- "example/hello_units.cpp:44:45"
+```cpp title="hello_units.cpp" linenums="17"
+--8<-- "example/hello_units.cpp:44:44"
 ```
 
 ### Defining a Generic Speed Function
 
 Next, we define a simple function that calculates the average speed based on the provided
-arguments of length and time:
+arguments of path length and duration:
 
-```cpp title="hello_units.cpp" linenums="17"
+```cpp title="hello_units.cpp" linenums="19"
 --8<-- "example/hello_units.cpp:46:49"
 ```
 
-The above function template takes any quantities implicitly convertible to `isq::length`
-and `isq::duration`, respectively. Those quantities can use any compatible unit and a
-representation type. The function returns a result of a straightforward equation and ensures
-that its quantity type is implicitly convertible to `isq::speed`.
+The above function template takes any quantities implicitly convertible to
+`isq::path_length` and `isq::duration`, respectively. Those quantities can use any
+compatible unit and a representation type. The function returns a result of a
+straightforward equation and ensures that its quantity type is implicitly convertible to
+`isq::speed`.
 
 !!! tip
 
@@ -69,7 +72,7 @@ that its quantity type is implicitly convertible to `isq::speed`.
 
 ### Using Unit Symbols
 
-```cpp title="hello_units.cpp" linenums="21"
+```cpp title="hello_units.cpp" linenums="24"
 --8<-- "example/hello_units.cpp:51:54"
 ```
 
@@ -79,31 +82,32 @@ implicitly while including a header file.
 
 ### Creating and Converting Quantities
 
-```cpp title="hello_units.cpp" linenums="25"
---8<-- "example/hello_units.cpp:56:62"
+```cpp title="hello_units.cpp" linenums="29"
+--8<-- "example/hello_units.cpp:56:63"
 ```
 
-- Lines `25` & `26` create a quantity of kind `isq::length / isq::duration` with the numbers
+- Lines `29` & `30` create a quantity of kind `isq::length / isq::duration` with the numbers
   and units provided. Such quantities can be converted or assigned to any other quantity
   with a matching kind.
-- Line `27` calls our function template with quantities of kind `isq::length` and
+- Line `31` calls our function template with quantities of kind `isq::length` and
   `isq::duration` and number and units provided.
-- Line `28` explicitly provides quantity types of the quantities passed to a function template.
+- Line `32` explicitly provides quantity types of the quantities passed to a function template.
   This time, those will not be quantity kinds anymore and will have
   [more restrictive conversion rules](../users_guide/framework_basics/simple_and_typed_quantities.md#quantity_cast-to-force-unsafe-conversions).
-- Line `29` changes the unit of a quantity `v3` to `m / s` in a
+- Lines `33` & `34` change the units of `v3` and `v4` to `m / s` in a
   [value-preserving way](../users_guide/framework_basics/value_conversions.md#value-preserving-conversions)
   (floating-point representations are considered to be value-preserving).
-- Line `30` does a similar operation, but this time, it would also succeed for
-  [value-truncating cases](../users_guide/framework_basics/value_conversions.md#value-truncating-conversions)
-  (if that was the case).
-- Line `31` does a [value-truncating conversion](../users_guide/framework_basics/value_conversions.md#value-truncating-conversions)
-  of changing the underlying representation type from `double` to `int`.
+- Line `35` does a [value-truncating conversion](../users_guide/framework_basics/value_conversions.md#value-truncating-conversions)
+  of changing the underlying representation type from `double` to `int`. The `truncated`
+  rounding policy states that dropping the fractional part is intended.
+- Line `36` changes the unit of the integral `v1` to `m / s`. The factor from `km / h` to
+  `m / s` is $5/18$, which isn't an integer, so `v1.in(m / s)` doesn't compile for an
+  `int` representation, and the conversion needs a rounding policy too.
 
 ### Formatting Output
 
-```cpp title="hello_units.cpp" linenums="32"
---8<-- "example/hello_units.cpp:64"
+```cpp title="hello_units.cpp" linenums="38"
+--8<-- "example/hello_units.cpp:65"
 ```
 
 The above presents [various ways to print a quantity](../users_guide/framework_basics/text_output.md).
@@ -111,9 +115,10 @@ Both stream insertion operations and `std::format` facilities are supported.
 
 !!! tip
 
-    `MP_UNITS_STD_FMT` is used for compatibility reasons. If a specific compiler does not
-    support `std::format` or a user prefers to use the `{fmt}` library, this macro will
-    resolve to `fmt` namespace. Otherwise, the `std` namespace will be used.
+    The example uses `MP_UNITS_STD_FMT` so that it also builds with compilers that don't
+    support `std::format`, and when mp-units is configured to use the `{fmt}` library. The
+    macro resolves to the `fmt` namespace in that case, and to `std` otherwise. Code that
+    uses only `std::format` can call it directly.
 
     More about it can be found in the [Wide Compatibility](../how_to_guides/integration/wide_compatibility.md#mp_units_std_fmt)
     chapter.

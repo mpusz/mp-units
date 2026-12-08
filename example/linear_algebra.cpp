@@ -134,6 +134,9 @@ namespace {
 template<typename Q>
 concept has_vector_components = requires { requires tensor_order<typename Q::rep> == 1; };
 
+// Prints the elements one by one, because GLM has no stream output without its experimental `gtx/io.hpp`,
+// Eigen and Blaze print a column, and the `cartesian_vector` formatter takes no format spec for the
+// elements
 template<Quantity Q>
   requires has_vector_components<Q>
 void print(std::string_view name, const Q& q)
@@ -147,13 +150,6 @@ template<Quantity Q>
 void print(std::string_view name, const Q& q)
 {
   std::cout << name << " = " << q << "\n";
-}
-
-// A decomposed component is a 1D-vector quantity: it has vector character but stores a single value.
-template<Quantity Q>
-void print_component(std::string_view name, const Q& q)
-{
-  std::cout << "  " << name << " = " << q.numerical_value_in(q.unit) << " " << unit_symbol(Q::unit) << "\n";
 }
 
 void drone_flight()
@@ -182,12 +178,12 @@ void drone_flight()
 
   // decompose the same velocity into its named 1D-vector component quantities
   const auto [forward, lateral, vertical] = velocity;
-  print_component("forward        ", forward);
-  print_component("lateral        ", lateral);
-  print_component("vertical       ", vertical);
+  print("  forward        ", forward);
+  print("  lateral        ", lateral);
+  print("  vertical       ", vertical);
 
   // a single axis can also be pulled out by its quantity spec
-  print_component("lateral (by QS)", get<lateral_velocity>(velocity));
+  print("  lateral (by QS)", get<lateral_velocity>(velocity));
 }
 
 }  // namespace

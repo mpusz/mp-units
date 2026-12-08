@@ -58,15 +58,18 @@ Since currency exchange rates vary over time, users must supply their own runtim
 conversion functions. The example implements a time-stamped rate lookup:
 
 ```cpp
---8<-- "example/currency.cpp:69:81"
+--8<-- "example/currency.cpp:69:83"
 ```
 
 Note that paired rates are not exact inverses of each other: the asymmetry encodes the
-bid/ask spread that a real market maker charges. The `exchange_to` functions apply the
-appropriate rate and return the converted quantity:
+bid/ask spread that a real market maker charges. `exchange_rate<us_dollar, euro>` returns
+a `quantity<euro / us_dollar>`, and the map is keyed by the basic-charset unit symbols, so
+a unit defined with `symbol_text{"€", "EUR"}` is also found as `"EUR"`.
+The `exchange_to` functions multiply the amount by the rate, so `USD` cancels and the
+result is in `EUR`:
 
 ```cpp
---8<-- "example/currency.cpp:83:94"
+--8<-- "example/currency.cpp:85:95"
 ```
 
 Two overloads are provided: one for plain quantities (_holdings_, amounts) and one for
@@ -77,8 +80,9 @@ Two overloads are provided: one for plain quantities (_holdings_, amounts) and o
 The example uses both types deliberately:
 
 - **`quantity_point`** for _prices_ — a price of $100 is an absolute reference; $0 is
-  meaningful. Two prices in different currencies **cannot be added** — the type system
-  rejects both forms:
+  meaningful. Two points **can't be added** at all, so the first form below is rejected
+  whatever the currencies; the second, which adds the underlying quantities, is rejected
+  because the currencies differ:
 
   ```cpp
   // snippet-after: example/currency.cpp:decls
@@ -104,7 +108,7 @@ The example uses both types deliberately:
   const quantity pos_usd = 14'230 * USD;
   const quantity pos_eur =  4'902 * EUR;
   // auto sum = pos_usd + pos_eur;                  // ❌ must convert first
-  const quantity pos_eur_usd = round<USD>(exchange_to<us_dollar>(pos_eur, timestamp)).in<int>(rounded);
+  const quantity pos_eur_usd = exchange_to<us_dollar>(pos_eur, timestamp).in<int>(rounded);
   const quantity total_usd = pos_usd + pos_eur_usd; // ok — same unit
   ```
 
@@ -112,23 +116,18 @@ The example uses both types deliberately:
 
 Portfolio positions are held in their native _currencies_ as plain `quantity` values.
 Adding positions across currencies does not compile, making the type system enforce the
-discipline of explicit FX conversion:
+discipline of explicit FX conversion.
 
-```cpp
---8<-- "example/currency.cpp:112:124"
-```
-
-The rounding decision is made explicitly at the call site: `round<USD>` rounds to the
-nearest whole dollar; `floor<USD>` or `ceil<USD>` could be substituted depending on the
-desired settlement convention. `.in<int>(rounded)` changes the representation type to `int`
-so the result stays consistent with the integer-valued input positions. The value is already
-a whole number of dollars at that point, so the policy only states which neighbor to pick
-if it ever stops being one, and `rounded` is the honest answer for money.
+The rounding decision is made explicitly at the call site, in one step.
+`.in<int>(rounded)` changes the representation type to `int`, matching the integer input
+positions. It rounds to the nearest whole dollar, and a tie goes to the even one.
+`rounded_down` or `rounded_up` could be substituted depending on the desired settlement
+convention.
 
 ## Example Usage
 
 ```cpp
---8<-- "example/currency.cpp:96:132"
+--8<-- "example/currency.cpp:97:133"
 ```
 
 **Sample Output:**
@@ -149,8 +148,8 @@ Portfolio total (USD): 27568 USD
   measurable quantities
 - **Type Safety for Finance**: Prevents mixing _currencies_ without explicit conversion,
   caught at compile time
-- **Affine Space Design**: `quantity_point` correctly models _prices_ (absolute), while
-  `quantity` correctly models _holdings_ (additive)
+- **Affine Space Design**: _prices_ are points, so two of them can't be summed by
+  mistake, while _holdings_ are quantities that add freely
 - **Explicit Rounding**: The bid/ask spread and rounding convention are visible at the
   call site, not hidden inside a conversion helper
 - **Domain Modeling**: The dimensional analysis pattern applies to any domain with
