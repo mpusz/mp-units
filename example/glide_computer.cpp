@@ -20,10 +20,12 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+#include <mp-units/ext/contracts.h>
+// the include above stays before the `import mp_units;` in `geographic.h`: after it, Clang 17 skips the header,
+// which the global module fragment of `mp_units` already included, and `gsl_Expects` is undeclared
 #include "geographic.h"
 #include <mp-units/bits/diagnostics.h>
 #include <mp-units/compat_macros.h>
-#include <mp-units/ext/contracts.h>
 #include <mp-units/ext/format.h>
 #ifdef MP_UNITS_IMPORT_STD
 import std;
