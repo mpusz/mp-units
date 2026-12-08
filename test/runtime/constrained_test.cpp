@@ -23,6 +23,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <mp-units/bits/config.h>
 #include <mp-units/bits/diagnostics.h>
+#include <mp-units/ext/format.h>
 #include <mp-units/framework.h>
 #include <mp-units/systems/isq/space_and_time.h>
 #include <mp-units/systems/si.h>
@@ -98,6 +99,16 @@ TEST_CASE("constrained as quantity_point representation", "[constrained][quantit
     auto pt = latitude_qp(80.0 * geo_latitude_qs[deg], geo_equator);
     CHECK_THROWS_AS(pt += 20.0 * geo_latitude_qs[deg], std::domain_error);  // 80 + 20 = 100 > 90
   }
+}
+
+TEST_CASE("constrained text output", "[constrained][fmt]")
+{
+  const constrained<double, throw_policy> value{1.5};
+  CHECK(MP_UNITS_STD_FMT::format("{}", value) == "1.5");
+  CHECK(MP_UNITS_STD_FMT::format("{:>6}", value) == "   1.5");
+
+  const constrained<double, throw_policy> precise{1.234};
+  CHECK(MP_UNITS_STD_FMT::format("{:.2f}", precise) == "1.23");
 }
 
 #endif  // MP_UNITS_HOSTED

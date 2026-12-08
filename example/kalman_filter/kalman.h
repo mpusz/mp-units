@@ -28,48 +28,52 @@
 import std;
 #else
 #include <algorithm>
+#include <array>
+#include <iterator>
 #include <locale>
+#include <string>
 #include <tuple>
+#include <utility>
 #endif
 #ifdef MP_UNITS_MODULES
 import mp_units;
 #else
-#include <mp-units/ext/algorithm.h>
 #include <mp-units/framework/quantity.h>
 #include <mp-units/framework/quantity_point.h>
 #include <mp-units/math.h>
 #include <mp-units/systems/isq/base_quantities.h>
+#include <mp-units/utility/format.h>
 #endif
 
 namespace kalman {
 
 namespace detail {
 
-template<mp_units::Dimension auto... Ds>
+template<mp_units::QuantitySpec auto... QSs>
 constexpr bool are_time_derivatives = true;
 
-template<mp_units::Dimension auto D1, mp_units::Dimension auto D2, mp_units::Dimension auto... Ds>
-constexpr bool are_time_derivatives<D1, D2, Ds...> =
-  (D1 / D2 == mp_units::isq::dim_time) && are_time_derivatives<D2, Ds...>;
+template<mp_units::QuantitySpec auto QS1, mp_units::QuantitySpec auto QS2, mp_units::QuantitySpec auto... QSs>
+constexpr bool are_time_derivatives<QS1, QS2, QSs...> =
+  mp_units::utility::implicitly_convertible(QS1 / mp_units::isq::duration, QS2) && are_time_derivatives<QS2, QSs...>;
 
 }  // namespace detail
 
-// system state
-template<mp_units::QuantityPoint... QPs>
-  requires(sizeof...(QPs) > 0) && (sizeof...(QPs) <= 3) && detail::are_time_derivatives<QPs::dimension...>
+// system state: a point (e.g. position) followed by its time derivatives (e.g. velocity), which are deltas
+template<mp_units::QuantityPoint QP, mp_units::Quantity... Qs>
+  requires(sizeof...(Qs) <= 2) && detail::are_time_derivatives<QP::quantity_spec, Qs::quantity_spec...>
 class system_state {
-  std::tuple<QPs...> variables_;
+  std::tuple<QP, Qs...> variables_;
 public:
-  constexpr explicit system_state(QPs... qps) : variables_(std::move(qps)...) {}
+  constexpr explicit system_state(QP qp, Qs... qs) : variables_(std::move(qp), std::move(qs)...) {}
 
   template<std::size_t Idx>
-  [[nodiscard]] friend constexpr auto& get(system_state<QPs...>& s)
+  [[nodiscard]] friend constexpr auto& get(system_state<QP, Qs...>& s)
   {
     return get<Idx>(s.variables_);
   }
 
   template<std::size_t Idx>
-  [[nodiscard]] friend constexpr const auto& get(const system_state<QPs...>& s)
+  [[nodiscard]] friend constexpr const auto& get(const system_state<QP, Qs...>& s)
   {
     return get<Idx>(s.variables_);
   }
@@ -80,7 +84,7 @@ concept SystemState = mp_units::is_specialization_of<T, system_state>;
 
 
 // system state estimation
-template<mp_units::QuantityPoint QP, mp_units::QuantityPoint... Rest>
+template<mp_units::QuantityPoint QP, mp_units::Quantity... Rest>
   requires requires { typename system_state<QP, Rest...>; }
 class system_state_estimate {
 public:
@@ -118,62 +122,60 @@ template<typename QP, mp_units::QuantityPointOf<QP::quantity_spec> QM, mp_units:
   return system_state<QP>{get<0>(predicted) + gain * (measured - get<0>(predicted))};
 }
 
-template<typename QP1, typename QP2, mp_units::QuantityPointOf<QP1::quantity_spec> QM,
+template<typename QP1, typename Q2, mp_units::QuantityPointOf<QP1::quantity_spec> QM,
          mp_units::QuantityOf<mp_units::dimensionless> K, mp_units::QuantityOf<mp_units::isq::duration> T>
-[[nodiscard]] constexpr system_state<QP1, QP2> state_update(const system_state<QP1, QP2>& predicted, QM measured,
-                                                            std::array<K, 2> gain, T interval)
+[[nodiscard]] constexpr system_state<QP1, Q2> state_update(const system_state<QP1, Q2>& predicted, QM measured,
+                                                           std::array<K, 2> gain, T interval)
 {
   const auto qp1 = fma(get<0>(gain), measured - get<0>(predicted), get<0>(predicted));
-  const auto qp2 = fma(get<1>(gain), (measured - get<0>(predicted)) / interval, get<1>(predicted));
-  return system_state<QP1, QP2>{qp1, qp2};
+  const auto q2 = fma(get<1>(gain), (measured - get<0>(predicted)) / interval, get<1>(predicted));
+  return system_state<QP1, Q2>{qp1, q2};
 }
 
-template<typename QP1, typename QP2, typename QP3, mp_units::QuantityPointOf<QP1::quantity_spec> QM,
+template<typename QP1, typename Q2, typename Q3, mp_units::QuantityPointOf<QP1::quantity_spec> QM,
          mp_units::QuantityOf<mp_units::dimensionless> K, mp_units::QuantityOf<mp_units::isq::duration> T>
-[[nodiscard]] constexpr system_state<QP1, QP2, QP3> state_update(const system_state<QP1, QP2, QP3>& predicted,
-                                                                 QM measured, std::array<K, 3> gain, T interval)
+[[nodiscard]] constexpr system_state<QP1, Q2, Q3> state_update(const system_state<QP1, Q2, Q3>& predicted, QM measured,
+                                                               std::array<K, 3> gain, T interval)
 {
   const auto qp1 = fma(get<0>(gain), measured - get<0>(predicted), get<0>(predicted));
-  const auto qp2 = fma(get<1>(gain), (measured - get<0>(predicted)) / interval, get<1>(predicted));
-  const auto qp3 = fma(get<2>(gain), (measured - get<0>(predicted)) / (interval * interval / 2), get<2>(predicted));
-  return system_state<QP1, QP2, QP3>{qp1, qp2, qp3};
+  const auto q2 = fma(get<1>(gain), (measured - get<0>(predicted)) / interval, get<1>(predicted));
+  const auto q3 = fma(get<2>(gain), (measured - get<0>(predicted)) / (interval * interval / 2), get<2>(predicted));
+  return system_state<QP1, Q2, Q3>{qp1, q2, q3};
 }
 
 // covariance update
 template<mp_units::Quantity Q, mp_units::QuantityOf<mp_units::dimensionless> K>
 [[nodiscard]] constexpr Q covariance_update(Q uncertainty, K gain)
 {
-  return (1 * mp_units::one - gain) * uncertainty;
+  return (1 - gain) * uncertainty;
 }
 
-template<mp_units::QuantityPoint... QPs, mp_units::QuantityPoint QP, mp_units::QuantityOf<mp_units::dimensionless> K>
-[[nodiscard]] constexpr system_state_estimate<QPs...> state_estimate_update(
-  const system_state_estimate<QPs...>& previous, QP measurement, K gain)
+template<mp_units::QuantityPoint QP, mp_units::Quantity... Qs, mp_units::QuantityPoint QM,
+         mp_units::QuantityOf<mp_units::dimensionless> K>
+[[nodiscard]] constexpr system_state_estimate<QP, Qs...> state_estimate_update(
+  const system_state_estimate<QP, Qs...>& previous, QM measurement, K gain)
 {
   return {state_update(previous.state(), measurement, gain), covariance_update(previous.variance(), gain)};
 };
 
 
 // state extrapolation
-template<typename QP1, typename QP2, mp_units::QuantityOf<mp_units::isq::duration> T>
-[[nodiscard]] constexpr system_state<QP1, QP2> state_extrapolation(const system_state<QP1, QP2>& estimated, T interval)
+template<typename QP1, typename Q2, mp_units::QuantityOf<mp_units::isq::duration> T>
+[[nodiscard]] constexpr system_state<QP1, Q2> state_extrapolation(const system_state<QP1, Q2>& estimated, T interval)
 {
-  auto to_quantity = [](const auto& qp) { return qp.quantity_ref_from(qp.point_origin); };
-  const auto qp1 = fma(to_quantity(get<1>(estimated)), interval, get<0>(estimated));
-  const auto qp2 = get<1>(estimated);
-  return system_state<QP1, QP2>{qp1, qp2};
+  const auto qp1 = fma(get<1>(estimated), interval, get<0>(estimated));
+  const auto q2 = get<1>(estimated);
+  return system_state<QP1, Q2>{qp1, q2};
 }
 
-template<typename QP1, typename QP2, typename QP3, mp_units::QuantityOf<mp_units::isq::duration> T>
-[[nodiscard]] constexpr system_state<QP1, QP2, QP3> state_extrapolation(const system_state<QP1, QP2, QP3>& estimated,
-                                                                        T interval)
+template<typename QP1, typename Q2, typename Q3, mp_units::QuantityOf<mp_units::isq::duration> T>
+[[nodiscard]] constexpr system_state<QP1, Q2, Q3> state_extrapolation(const system_state<QP1, Q2, Q3>& estimated,
+                                                                      T interval)
 {
-  auto to_quantity = [](const auto& qp) { return qp.quantity_ref_from(qp.point_origin); };
-  const auto qp1 = to_quantity(get<2>(estimated)) * pow<2>(interval) / 2 +
-                   fma(to_quantity(get<1>(estimated)), interval, get<0>(estimated));
-  const auto qp2 = fma(to_quantity(get<2>(estimated)), interval, get<1>(estimated));
-  const auto qp3 = get<2>(estimated);
-  return system_state<QP1, QP2, QP3>{qp1, qp2, qp3};
+  const auto qp1 = get<2>(estimated) * pow<2>(interval) / 2 + fma(get<1>(estimated), interval, get<0>(estimated));
+  const auto q2 = fma(get<2>(estimated), interval, get<1>(estimated));
+  const auto q3 = get<2>(estimated);
+  return system_state<QP1, Q2, Q3>{qp1, q2, q3};
 }
 
 // covariance extrapolation
@@ -186,12 +188,12 @@ template<mp_units::Quantity Q1, mp_units::Quantity Q2>
 
 }  // namespace kalman
 
-template<typename... QPs, typename Char>
-class MP_UNITS_STD_FMT::formatter<kalman::system_state<QPs...>, Char> {
+template<typename... Ts, typename Char>
+class MP_UNITS_STD_FMT::formatter<kalman::system_state<Ts...>, Char> {
   using format_specs = mp_units::utility::fill_align_width_format_specs<Char>;
   format_specs specs_{};
-  std::array<std::basic_string<Char>, sizeof...(QPs)> format_str_;
-  std::tuple<MP_UNITS_STD_FMT::formatter<typename QPs::quantity_type, Char>...> formatters_{};
+  std::array<std::basic_string<Char>, sizeof...(Ts)> format_str_;
+  std::tuple<MP_UNITS_STD_FMT::formatter<Ts, Char>...> formatters_{};
 
   template<std::forward_iterator It, typename Formatter>
   constexpr It parse_default_spec(It begin, It end, Formatter& f, std::string& format_str)
@@ -231,33 +233,33 @@ class MP_UNITS_STD_FMT::formatter<kalman::system_state<QPs...>, Char> {
     if (*begin++ != ':') throw MP_UNITS_STD_FMT::format_error("`defaults-specs` should start with a `:`");
     do {
       auto c = *begin++;
-      if (c < '0' || c >= static_cast<char>('0' + sizeof...(QPs)))
+      if (c < '0' || c >= static_cast<char>('0' + sizeof...(Ts)))
         throw MP_UNITS_STD_FMT::format_error(std::string("unknown `subentity-id` token '") + c + "'");
       const size_t idx = static_cast<size_t>(c - '0');
-      begin = parse_default_spec(begin, end, idx, std::index_sequence_for<QPs...>{});
+      begin = parse_default_spec(begin, end, idx, std::index_sequence_for<Ts...>{});
     } while (begin != end && *begin != '}');
     return begin;
   }
 
   template<typename OutputIt, typename FormatContext, std::size_t Idx>
-  OutputIt format_system_state(OutputIt out, const kalman::system_state<QPs...>& s, FormatContext& ctx,
+  OutputIt format_system_state(OutputIt out, const kalman::system_state<Ts...>& s, FormatContext& ctx,
                                std::index_sequence<Idx>) const
   {
     const std::locale locale = MP_UNITS_FMT_LOCALE(ctx.locale());
-    auto f = [&](const std::basic_string<Char>& str, const mp_units::QuantityPoint auto& qp) {
-      return MP_UNITS_STD_FMT::vformat_to(out, locale, str, MP_UNITS_STD_FMT::make_format_args(qp));
+    auto f = [&](const std::basic_string<Char>& str, const auto& v) {
+      return MP_UNITS_STD_FMT::vformat_to(out, locale, str, MP_UNITS_STD_FMT::make_format_args(v));
     };
     return f(get<Idx>(format_str_), get<Idx>(s));
   }
 
   template<typename OutputIt, typename FormatContext, std::size_t Idx, std::size_t... Rest>
     requires(sizeof...(Rest) > 0)
-  OutputIt format_system_state(OutputIt out, const kalman::system_state<QPs...>& s, FormatContext& ctx,
+  OutputIt format_system_state(OutputIt out, const kalman::system_state<Ts...>& s, FormatContext& ctx,
                                std::index_sequence<Idx, Rest...>) const
   {
     const std::locale locale = MP_UNITS_FMT_LOCALE(ctx.locale());
-    auto f = [&](const std::basic_string<Char>& str, const mp_units::QuantityPoint auto& qp) {
-      return MP_UNITS_STD_FMT::vformat_to(out, locale, str, MP_UNITS_STD_FMT::make_format_args(qp));
+    auto f = [&](const std::basic_string<Char>& str, const auto& v) {
+      return MP_UNITS_STD_FMT::vformat_to(out, locale, str, MP_UNITS_STD_FMT::make_format_args(v));
     };
     return f(get<Idx>(format_str_), get<Idx>(s)), ((*out++ = ' ', f(get<Rest>(format_str_), get<Rest>(s))), ...);
   }
@@ -279,18 +281,18 @@ public:
   }
 
   template<typename FormatContext>
-  auto format(const kalman::system_state<QPs...>& s, FormatContext& ctx) const -> decltype(ctx.out())
+  auto format(const kalman::system_state<Ts...>& s, FormatContext& ctx) const -> decltype(ctx.out())
   {
     auto specs = specs_;
     mp_units::utility::handle_dynamic_spec<mp_units::utility::width_checker>(specs.width, specs.width_ref, ctx);
 
     if (specs.width == 0) {
       // Avoid extra copying if width is not specified
-      format_system_state(ctx.out(), s, ctx, std::index_sequence_for<QPs...>{});
+      format_system_state(ctx.out(), s, ctx, std::index_sequence_for<Ts...>{});
       return ctx.out();
     }
     std::basic_string<Char> quantity_buffer;
-    format_system_state(std::back_inserter(quantity_buffer), s, ctx, std::index_sequence_for<QPs...>{});
+    format_system_state(std::back_inserter(quantity_buffer), s, ctx, std::index_sequence_for<Ts...>{});
 
     return mp_units::utility::write_padded<Char>(ctx.out(), std::basic_string_view<Char>{quantity_buffer}, specs.width,
                                                  specs.align, specs.fill);

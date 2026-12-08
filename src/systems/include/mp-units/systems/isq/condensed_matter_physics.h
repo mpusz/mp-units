@@ -78,7 +78,8 @@ QUANTITY_SPEC(thermodynamic_Gruneisen_parameter, dimensionless,
 // TODO item 12-14 is minus the logarithmic derivative of an angular frequency with respect to
 // volume, which awaits the logarithmic-quantities framework, so it carries no defining equation yet
 QUANTITY_SPEC(Gruneisen_parameter, dimensionless);  // 12-14
-// not in ISO 80000; items 12-15.1 and 12-15.2 are both mean free paths and are compared with each other
+// item 9-38 of ISO 80000-9; items 12-15.1 and 12-15.2 are both mean free paths and are compared with
+// each other
 QUANTITY_SPEC(mean_free_path, distance);
 QUANTITY_SPEC(mean_free_path_of_phonons, mean_free_path);                                     // 12-15.1
 QUANTITY_SPEC(mean_free_path_of_electrons, mean_free_path);                                   // 12-15.2
@@ -124,8 +125,9 @@ QUANTITY_SPEC(effective_mass, mass, possibly_negative);  // 12-30
 // carrier dynamics (ISO 80000-12:2019, items 12-32 to 12-34)
 QUANTITY_SPEC(relaxation_time, time_constant);   // 12-32.1
 QUANTITY_SPEC(carrier_lifetime, time_constant);  // 12-32.2
-// TODO item 12-33 (diffusion length) is the square root of a diffusion coefficient of ISO 80000-9
-// item 9-39 times a carrier lifetime, and the diffusion coefficient is not modelled yet
+// TODO item 12-33 (diffusion length) is the square root of a diffusion coefficient times a carrier
+// lifetime. Its definition takes the diffusion coefficient from ISO 80000-10 (item 10-64) and its
+// remark from ISO 80000-9 (item 9-39), and neither is modelled yet
 QUANTITY_SPEC(exchange_integral, energy);  // 12-34
 
 // magnetic and superconducting transitions (ISO 80000-12:2019, items 12-35 to 12-38)

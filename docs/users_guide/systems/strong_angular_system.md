@@ -182,13 +182,15 @@ Here's an example using `isq_angle` to calculate _torque_ with proper dimensiona
 // snippet-template: systems
 using namespace mp_units;
 using namespace mp_units::si::unit_symbols;
+// Inside a function, these hide the `si` `deg` and `rad` of the directive above.
+// In the global namespace, both would be visible and `deg` and `rad` would be ambiguous.
 using mp_units::angular::unit_symbols::deg;
 using mp_units::angular::unit_symbols::rad;
 
 const quantity lever = isq_angle::position_vector(20 * cm);
 const quantity force = isq_angle::force(500 * N);
 const quantity angle = isq_angle::angular_measure(90. * deg);
-const quantity torque = isq_angle::torque(lever * force * angular::sin(angle) / (1 * isq_angle::cotes_angle));
+const quantity torque = isq_angle::torque(lever * force * angular::sin(angle) / isq_angle::cotes_angle);
 
 std::cout << "Applying a perpendicular force of " << force << " to a " << lever << " long lever results in "
           << torque.in(N * m / rad) << " of torque.\n";
@@ -197,7 +199,7 @@ std::cout << "Applying a perpendicular force of " << force << " to a " << lever 
 The above program prints:
 
 ```text
-Applying a perpendicular force of 500 N to a 20 cm long lever results in 100 N m/rad of torque.
+Applying a perpendicular force of 500 N to a 20 cm long lever results in 100 m N/rad of torque.
 ```
 
 !!! note

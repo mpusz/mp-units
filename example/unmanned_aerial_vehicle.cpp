@@ -91,7 +91,7 @@ struct MP_UNITS_STD_FMT::formatter<QP, Char> : formatter<typename QP::quantity_t
   template<typename FormatContext>
   auto format(const QP& a, FormatContext& ctx) const -> decltype(ctx.out())
   {
-    formatter<typename QP::quantity_type, Char>::format(a - a.absolute_point_origin, ctx);
+    ctx.advance_to(formatter<typename QP::quantity_type, Char>::format(a - a.absolute_point_origin, ctx));
     return MP_UNITS_STD_FMT::format_to(ctx.out(), " HAE({})", to_text(QP::absolute_point_origin.egm));
   }
 };
@@ -134,7 +134,7 @@ struct MP_UNITS_STD_FMT::formatter<hal_altitude, Char> : formatter<hal_altitude:
   template<typename FormatContext>
   auto format(const hal_altitude& a, FormatContext& ctx) const -> decltype(ctx.out())
   {
-    formatter<hal_altitude::quantity_type, Char>::format(a.delta_from(height_above_launch), ctx);
+    ctx.advance_to(formatter<hal_altitude::quantity_type, Char>::format(a.delta_from(height_above_launch), ctx));
     return MP_UNITS_STD_FMT::format_to(ctx.out(), " HAL");
   }
 };

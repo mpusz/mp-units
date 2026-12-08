@@ -28,6 +28,7 @@ import std;
 #else
 #include <cmath>
 #include <numbers>
+#include <sstream>
 #endif
 #ifdef MP_UNITS_MODULES
 import mp_units;
@@ -186,6 +187,21 @@ TEST_CASE("polar_vector", "[polar]")
     CHECK_THAT((polar_vector{1.0 * m, 30.0 * deg + 3.0 * 360.0 * deg}).theta().numerical_value_in(deg),
                WithinAbs(30.0, tol));
   }
+
+  SECTION("text output")
+  {
+    std::ostringstream stream;
+    stream << polar_vector{2.0 * m, 0.5 * rad};
+    CHECK(stream.str() == "(r = 2 m, θ = 0.5 rad)");
+
+    stream.str("");
+    stream << polar_vector{2.0 * m, 90.0 * deg};
+    CHECK(stream.str() == "(r = 2 m, θ = 90°)");
+
+    stream.str("");
+    stream << polar_vector{2.0 * m, 400.0 * deg};
+    CHECK(stream.str() == "(r = 2 m, θ = 40°)");
+  }
 }
 
 TEST_CASE("spherical_vector", "[spherical]")
@@ -274,6 +290,17 @@ TEST_CASE("spherical_vector", "[spherical]")
     CHECK(sph.radius().numerical_value_in(m) == 0.0);
     CHECK(sph.theta().numerical_value_in(rad) == 0.0);
     CHECK(sph.phi().numerical_value_in(rad) == 0.0);
+  }
+
+  SECTION("text output")
+  {
+    std::ostringstream stream;
+    stream << spherical_vector{2.0 * m, 0.5 * rad, 1.0 * rad};
+    CHECK(stream.str() == "(r = 2 m, θ = 0.5 rad, φ = 1 rad)");
+
+    stream.str("");
+    stream << spherical_vector{2.0 * m, 45.0 * deg, 90.0 * deg};
+    CHECK(stream.str() == "(r = 2 m, θ = 45°, φ = 90°)");
   }
 }
 

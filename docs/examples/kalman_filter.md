@@ -25,7 +25,7 @@ tags:
 - [`kalman_filter-example_3.cpp`](https://github.com/mpusz/mp-units/blob/c54d18e4892d8b4c0173054750aca5507fbf8e2e/example/kalman_filter/kalman_filter-example_3.cpp) - Vehicle tracking with acceleration (α-β filter)
 - [`kalman_filter-example_4.cpp`](https://github.com/mpusz/mp-units/blob/c54d18e4892d8b4c0173054750aca5507fbf8e2e/example/kalman_filter/kalman_filter-example_4.cpp) - Full α-β-γ filter
 - [`kalman_filter-example_5.cpp`](https://github.com/mpusz/mp-units/blob/c54d18e4892d8b4c0173054750aca5507fbf8e2e/example/kalman_filter/kalman_filter-example_5.cpp) - Building height (Kalman filter)
-- [`kalman_filter-example_6.cpp`](https://github.com/mpusz/mp-units/blob/c54d18e4892d8b4c0173054750aca5507fbf8e2e/example/kalman_filter/kalman_filter-example_6.cpp) - Gold bar temperature (Kalman filter)
+- [`kalman_filter-example_6.cpp`](https://github.com/mpusz/mp-units/blob/c54d18e4892d8b4c0173054750aca5507fbf8e2e/example/kalman_filter/kalman_filter-example_6.cpp) - Constant liquid temperature (Kalman filter)
 - [`kalman_filter-example_7.cpp`](https://github.com/mpusz/mp-units/blob/c54d18e4892d8b4c0173054750aca5507fbf8e2e/example/kalman_filter/kalman_filter-example_7.cpp) - Liquid temperature (Kalman filter)
 - [`kalman_filter-example_8.cpp`](https://github.com/mpusz/mp-units/blob/c54d18e4892d8b4c0173054750aca5507fbf8e2e/example/kalman_filter/kalman_filter-example_8.cpp) - Warming liquid (Kalman filter)
 <!-- markdownlint-enable MD013 -->
@@ -64,21 +64,20 @@ header provides generic, type-safe abstractions for Kalman filtering:
 ### System State Representation
 
 ```cpp
---8<-- "example/kalman_filter/kalman.h:58:76"
+--8<-- "example/kalman_filter/kalman.h:61:80"
 ```
 
 The `system_state` class template:
 
-- Stores 1-3 related **quantity points** (absolute values on a measurement scale)
+- Stores a **quantity point** (a value on a measurement scale) followed by up to two of
+  its time derivatives, which are **deltas**
 - Enforces **time-derivative relationships** via concept constraints
 - Supports: _position_-only, _position-velocity_, or _position-velocity-acceleration_ states
-- Uses `quantity_point` to distinguish absolute values (e.g., _altitude_ above sea level)
-  from relative quantities
 
 ### State Estimation with Uncertainty
 
 ```cpp
---8<-- "example/kalman_filter/kalman.h:83:103"
+--8<-- "example/kalman_filter/kalman.h:87:107"
 ```
 
 The `system_state_estimate` combines:
@@ -107,12 +106,13 @@ All operations preserve dimensional correctness:
 
     - Type-safe blending between prediction and measurement
     - Automatic unit cancellation in variance division
-    - Range validation (always between 0 and 1)
+
+    The gain lies between 0 and 1 because both variances are non-negative.
 
 === "State Update"
 
     ```cpp
-    --8<-- "example/kalman_filter/kalman.h:115:119"
+    --8<-- "example/kalman_filter/kalman.h:119:123"
     ```
 
     State update computes: **state_new = state_pred + K × (measurement − state_pred)**
@@ -124,13 +124,12 @@ All operations preserve dimensional correctness:
 === "State Extrapolation"
 
     ```cpp
-    --8<-- "example/kalman_filter/kalman.h:158:165"
+    --8<-- "example/kalman_filter/kalman.h:163:169"
     ```
 
     Projects state forward in time using physics:
 
     - **position_new = position + velocity × Δt**
-    - Handles quantity_point to quantity conversions automatically
     - For 3-state systems, includes **½ × acceleration × Δt²** term
 
 === "Covariance Update"
@@ -139,7 +138,7 @@ All operations preserve dimensional correctness:
     template<Quantity Q, QuantityOf<dimensionless> K>
     [[nodiscard]] constexpr Q covariance_update(Q uncertainty, K gain)
     {
-      return (1 * one - gain) * uncertainty;
+      return (1 - gain) * uncertainty;
     }
     ```
 
@@ -180,7 +179,7 @@ Simple fixed-gain filters with manually tuned gains:
 
 - Only **_position_ is measured** (e.g., GPS coordinates)
 - **_Velocity_ and _acceleration_ are estimated** from position innovations
-- Gains distributed across state variables: α for _position_, β for vel_ocity, γ for _acceleration_
+- Gains distributed across state variables: α for _position_, β for _velocity_, γ for _acceleration_
 
 === "Example 1: Simple α Filter"
 
@@ -212,11 +211,11 @@ Simple fixed-gain filters with manually tuned gains:
     using qp = quantity_point<isq::displacement[m]>;
     using state = kalman::system_state<
       qp,
-      quantity_point<isq::velocity[m/s]>
+      quantity<isq::velocity[m/s]>
     >;
 
-    const quantity interval = isq::duration(5 * s);
-    const state initial{qp{30 * km}, quantity_point{40 * m/s}};
+    const quantity interval = 5 * s;
+    const state initial{qp{30 * km}, 40 * m/s};
     std::array gain = {0.2 * one, 0.1 * one};  // α and β
 
     state next = state_extrapolation(initial, interval);
@@ -235,16 +234,16 @@ Simple fixed-gain filters with manually tuned gains:
 === "Example 4: α-β-γ Filter"
 
     ```cpp
-    // snippet-after: example/kalman_filter/kalman_filter-example_3.cpp
+    // snippet-after: example/kalman_filter/kalman_filter-example_4.cpp
     using qp = quantity_point<isq::displacement[m]>;
     using state = kalman::system_state<
       qp,
-      quantity_point<isq::velocity[m/s]>,
-      quantity_point<isq::acceleration[m/s2]>
+      quantity<isq::velocity[m/s]>,
+      quantity<isq::acceleration[m/s2]>
     >;
 
-    const quantity interval = isq::duration(5 * s);
-    const state initial{qp{30 * km}, quantity_point{50 * m/s}, quantity_point{0 * m/s2}};
+    const quantity interval = 5. * s;
+    const state initial{qp{30 * km}, 50 * m/s, 0 * m/s2};
     std::array gain = {0.5 * one, 0.4 * one, 0.1 * one};  // α, β, γ
 
     state next = state_extrapolation(initial, interval);
@@ -318,10 +317,10 @@ Where:
     using qp = quantity_point<deg_C>;
     using estimate = kalman::system_state_estimate<qp>;
     // snippet-setup: using state = estimate::state_type;
-    // snippet-setup: const std::array measurements = {qp{delta<deg_C>(50.486)}, qp{delta<deg_C>(50.963)}};
+    // snippet-setup: const std::array measurements = {point<deg_C>(50.486), point<deg_C>(50.963)};
 
     const quantity process_noise_variance = delta<pow<2>(deg_C)>(0.15);
-    const estimate initial{state{qp{delta<deg_C>(10.)}}, delta<deg_C>(100.)}; // 10°C ± 100°C
+    const estimate initial{state{point<deg_C>(10.)}, delta<deg_C>(100.)};  // 10°C ± 100°C
     const quantity measurement_error = delta<deg_C>(0.1);
     const quantity measurement_variance = pow<2>(measurement_error);
 
@@ -367,24 +366,23 @@ are relative (differences or deltas). The type system prevents mixing them incor
 
 ```cpp
 // snippet-after: example/kalman_filter/kalman.h
-// snippet-setup: auto to_quantity = [](const auto& qp) { return qp.quantity_ref_from(qp.point_origin); };
 // snippet-setup: const quantity_point position_qp = point<m>(30'000.);
-// snippet-setup: const quantity_point velocity_qp = point<m / s>(40.);
-// snippet-setup: const quantity acceleration_qp = 2. * m / s2;
+// snippet-setup: const quantity velocity = 40. * m / s;
+// snippet-setup: const quantity acceleration = 2. * m / s2;
 // snippet-setup: const quantity time_interval = 5. * s;
 // State extrapolation: position_new = position + velocity × time
-auto qp1 = fma(to_quantity(velocity_qp), time_interval, position_qp);
-//         ↑                 ↑             ↑              ↑
-//         |                 |             |              quantity_point<m>
-//         |                 quantity<m/s> quantity<s>
-//         |                 └─────── quantity<m> ────────┘
+auto qp1 = fma(velocity, time_interval, position_qp);
+//         ↑   ↑         ↑              ↑
+//         |   |         quantity<s>    quantity_point<m>
+//         |   quantity<m/s>
+//         |   └──── quantity<m> ────┘
 //         quantity_point<m>
 
 // Acceleration contribution: ½ × acceleration × time²
-auto term = acceleration_qp * pow<2>(time_interval) / 2;
-//          ↑                  ↑
-//          quantity<m/s²>     quantity<s²>
-//          └──────── quantity<m> ──────────┘
+auto term = acceleration * pow<2>(time_interval) / 2;
+//          ↑              ↑
+//          quantity<m/s²> quantity<s²>
+//          └────────── quantity<m> ───────────┘
 ```
 
 Every operation preserves physical dimensions, caught at **compile time**.
@@ -420,16 +418,18 @@ system_state<quantity_point<isq::mass[g]>>
 
 // 2-state (position + velocity)
 system_state<quantity_point<isq::displacement[m]>,
-             quantity_point<isq::velocity[m/s]>>
+             quantity<isq::velocity[m/s]>>
 
 // 3-state (position + velocity + acceleration)
 system_state<quantity_point<isq::displacement[m]>,
-             quantity_point<isq::velocity[m/s]>,
-             quantity_point<isq::acceleration[m/s2]>>
+             quantity<isq::velocity[m/s]>,
+             quantity<isq::acceleration[m/s2]>>
 ```
 
-The concept constraint `are_time_derivatives<QPs::dimension...>` ensures state variables
-have the correct dimensional relationships (each is the time derivative of the previous).
+The constraint `are_time_derivatives<QP::quantity_spec, Qs::quantity_spec...>` checks
+that the quantity of each state variable divided by _duration_ converts implicitly to the
+quantity of the next one: _displacement_ divided by _duration_ converts to _velocity_, and
+_velocity_ divided by _duration_ to _acceleration_.
 
 ### 5. Measurement Unit Flexibility
 
@@ -459,11 +459,11 @@ while preserving dimensional correctness.
 ```cpp
 // snippet-after: example/kalman_filter/kalman_filter-example_2.cpp:decls
 // snippet-setup: using qp = quantity_point<isq::displacement[m]>;
-// snippet-setup: using state = kalman::system_state<qp, quantity_point<isq::velocity[m / s]>>;
+// snippet-setup: using state = kalman::system_state<qp, quantity<isq::velocity[m / s]>>;
 // snippet-setup: const int iteration = 1;
 // snippet-setup: const qp measured{30'221 * m};
-// snippet-setup: const state current_state{qp{30'244.2 * m}, quantity_point{49.42 * m / s}};
-// snippet-setup: const state next_state{qp{30'491.3 * m}, quantity_point{49.42 * m / s}};
+// snippet-setup: const state current_state{qp{30'244.2 * m}, 49.42 * m / s};
+// snippet-setup: const state next_state{qp{30'491.3 * m}, 49.42 * m / s};
 std::cout << MP_UNITS_STD_FMT::format(
   "{:2} | {:8} | {:23:0[:N[.2f]]1[:N[.2f]]} | {:23:0[:N[.2f]]1[:N[.2f]]}\n",
   iteration, measured, current_state, next_state

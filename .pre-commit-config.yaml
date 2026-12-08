@@ -87,7 +87,7 @@ repos:
         description: a new local, parameter, or capture named after a unit symbol or one lowercase letter
         entry: python3 scripts/check_conventions.py unit-symbol-names
         language: system
-        files: ^(src|test)/.*\.(h|cpp)$
+        files: ^(src|test|example)/.*\.(h|cpp)$
       - id: bits-no-export
         name: bits/ exports nothing
         language: pygrep

@@ -3,7 +3,6 @@ tags:
 - Level - Intermediate
 - System - SI
 - Feature - Affine Space
-- Feature - Volatile Quantities
 - Feature - Text Formatting
 - Domain - Embedded Systems
 - Domain - Electronics
@@ -18,7 +17,7 @@ tags:
 This example demonstrates how to use `quantity_point` and custom origins to model hardware
 measurements with both scaling and offset. It implements a realistic embedded scenario where
 a 16-bit hardware register maps the _voltage_ range [$-10\ \mathrm{V}$, $10\ \mathrm{V}$]
-to raw values [$-32767$, $32767$].
+to raw values [$0$, $65534$], and the raw value $65535$ signals an error.
 
 As explained in [The Affine Space](../users_guide/framework_basics/the_affine_space.md),
 measurements should be modeled as `quantity_point` rather than plain `quantity` when they
@@ -107,21 +106,18 @@ This is the standard embedded practice for working with hardware registers:
 - **Predictable behavior**: Exactly one hardware access per call
 - **Efficiency**: No redundant register reads
 - **Safety**: Error checking before constructing typed quantities
-- **Library compatibility**: `quantity_point` constructors work with non-volatile values
 
 !!! note "Volatile and mp-units"
 
-    The **mp-units** library works seamlessly with values read from `volatile` memory.
-    Simply copy the volatile value to a local variable before constructing quantities
-    or quantity points. This pattern is standard in embedded systems and provides the
-    best balance of safety and efficiency.
+    The local copy isn't a library requirement:
+    `point<hw_voltage_unit>(hw_voltage_value)` compiles as well.
 
 ### Output
 
 The example reads three hardware values and displays them in both hardware units and SI volts:
 
 ```cpp title="hw_voltage.cpp"
---8<-- "example/hw_voltage.cpp:87:"
+--8<-- "example/hw_voltage.cpp:86:"
 ```
 
 Output:

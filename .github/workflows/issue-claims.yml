@@ -1,0 +1,103 @@
+name: Issue claims
+
+# A contributor claims an issue by commenting `/take` on it. A good first issue goes to one
+# person at a time, and each person holds one good first issue at a time (see
+# CONTRIBUTING.md, "Where to Start"). Maintainers are exempt from the limit.
+
+on:
+  # No job checks out code, and the comment text reaches only the `if` below, never a shell.
+  issue_comment: # zizmor: ignore[dangerous-triggers]
+    types: [created]
+  issues:
+    types: [assigned]
+  pull_request:
+    types: [opened, reopened, edited, synchronize]
+
+permissions: {}
+
+env:
+  LABEL: good first issue
+
+jobs:
+  take:
+    if: >-
+      github.event_name == 'issue_comment' && !github.event.issue.pull_request &&
+      startsWith(github.event.comment.body, '/take')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      ISSUE: ${{ github.event.issue.number }}
+      CLAIMANT: ${{ github.event.comment.user.login }}
+      COMMENT_ID: ${{ github.event.comment.id }}
+    steps:
+      - name: Assign the issue to the commenter
+        run: |
+          assignees=$(gh issue view "$ISSUE" --json assignees --jq '[.assignees[].login] | join(", @")')
+          if [ -n "$assignees" ]; then
+            gh issue comment "$ISSUE" --body "@$CLAIMANT, this issue is already assigned to @$assignees."
+            exit 0
+          fi
+          is_gfi=$(gh issue view "$ISSUE" --json labels --jq "any(.labels[]; .name == \"$LABEL\")")
+          if [ "$is_gfi" = true ]; then
+            held=$(gh issue list --assignee "$CLAIMANT" --label "$LABEL" --state open --json number --jq '[.[] | "#\(.number)"] | join(", ")')
+            if [ -n "$held" ]; then
+              gh issue comment "$ISSUE" --body "@$CLAIMANT, you already have $held. Please finish it before you take another good first issue; the issues labeled help wanted have no such limit."
+              exit 0
+            fi
+          fi
+          gh issue edit "$ISSUE" --add-assignee "$CLAIMANT"
+          gh api -X POST "repos/$GH_REPO/issues/comments/$COMMENT_ID/reactions" -f content='+1' > /dev/null
+
+  limit:
+    # An assignment made by the `take` job above uses GITHUB_TOKEN and doesn't trigger this
+    # event, so this job sees only assignments made by hand.
+    if: github.event_name == 'issues' && contains(github.event.issue.labels.*.name, 'good first issue')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      ISSUE: ${{ github.event.issue.number }}
+      ASSIGNEE: ${{ github.event.assignee.login }}
+    steps:
+      - name: Undo a second good first issue assignment
+        run: |
+          permission=$(gh api "repos/$GH_REPO/collaborators/$ASSIGNEE/permission" --jq .permission 2> /dev/null || echo none)
+          case "$permission" in admin | maintain | write) exit 0 ;; esac
+          others=$(gh issue list --assignee "$ASSIGNEE" --label "$LABEL" --state open --json number \
+            --jq "[.[] | select(.number != $ISSUE) | \"#\(.number)\"] | join(\", \")")
+          if [ -n "$others" ]; then
+            gh issue edit "$ISSUE" --remove-assignee "$ASSIGNEE"
+            gh issue comment "$ISSUE" --body "Unassigned @$ASSIGNEE: they already have $others, and a contributor holds one good first issue at a time."
+          fi
+
+  pull-request:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: read
+      pull-requests: read
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+      AUTHOR: ${{ github.event.pull_request.user.login }}
+    steps:
+      - name: Check that the author holds each good first issue the pull request closes
+        run: |
+          not_held=$(gh pr view "$PR" --json closingIssuesReferences --jq '.closingIssuesReferences[].number' |
+            while read -r issue; do
+              gh issue view "$issue" --json number,labels,assignees --jq \
+                "select(any(.labels[]; .name == \"$LABEL\")) | select(all(.assignees[]; .login != \"$AUTHOR\")) | \"#\(.number)\""
+            done | paste -sd, -)
+          if [ -n "$not_held" ]; then
+            echo "::error::$not_held is a good first issue not assigned to @$AUTHOR. Comment \`/take\` on it first; see CONTRIBUTING.md, \"Where to Start\"."
+            exit 1
+          fi
