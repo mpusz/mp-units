@@ -164,12 +164,12 @@ jobs:
         shell: bash
         run: |
           cmake --preset conan-default -DMP_UNITS_BUILD_INSTALL=OFF
-          cmake --build --preset conan-release --target hello_units unit_tests_static
+          cmake --build --preset conan-release --target hello_units-headers unit_tests_static
 
       - name: Build with each hack switched off
         shell: bash
         run: |
-          bash .github/scripts/hacks_off.sh build Release hello_units unit_tests_static -- \
+          bash .github/scripts/hacks_off.sh build Release hello_units-headers unit_tests_static -- \
             --preset conan-default -DMP_UNITS_BUILD_INSTALL=OFF
 
   report:
