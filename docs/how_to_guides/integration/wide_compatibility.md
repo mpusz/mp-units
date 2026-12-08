@@ -236,19 +236,20 @@ or [ms-gsl](https://github.com/microsoft/GSL).
 
 // preferred: precondition declared on the function itself (C++26 `pre`),
 // with an in-body check for the GSL backends
-void process_speed(quantity<si::metre / si::second, int> speed) MP_UNITS_PRE(speed > 0 * m / s)
+void process_speed(quantity<si::metre / si::second, int> speed) MP_UNITS_PRE(!(speed <= 0 * m / s))
 {
-  MP_UNITS_EXPECTS(speed > 0 * m / s);  // GSL backends only - pre() already checks it above
+  MP_UNITS_EXPECTS(!(speed <= 0 * m / s));  // GSL backends only - pre() already checks it above
   // ...
-  MP_UNITS_ASSERT(result > 0);          // Assertion (checked by the active backend)
+  MP_UNITS_ASSERT(result > 0);              // Assertion (checked by the active backend)
 }
 
-// fallback: in-body precondition checked by the active backend; use it where `pre()`
-// cannot be used yet (compilers still fail to constant-evaluate some `pre()` predicates,
-// so a `pre()` on a function like this one could break its compile-time uses)
-constexpr quantity<one> ratio_of(quantity<si::metre> lhs, quantity<si::metre> rhs)
+// a position GCC 16 can't compile a `pre()` in (a function template with a deduced return
+// type): the precondition stays on the declaration, disabled there, and the body checks it
+template<Quantity Q>
+constexpr auto ratio_of(Q lhs, Q rhs)
+  MP_UNITS_PRE_DEFERRED(rhs != rhs.zero())
 {
-  MP_UNITS_PRECONDITION(rhs != 0 * m);
+  MP_UNITS_PRE_DEFERRED_COMPAT(rhs != rhs.zero());
   return lhs / rhs;
 }
 ```
@@ -262,21 +263,23 @@ Available macros:
 - `MP_UNITS_EXPECTS(expr)`/`MP_UNITS_EXPECTS_DEBUG(expr)` - GSL-backends-only precondition
   check (no-op under C++26 contracts). Their behavior is consistent with
   [gsl-lite contract checking](https://github.com/gsl-lite/gsl-lite?tab=readme-ov-file#contract-checking-configuration-macros).
+- `MP_UNITS_PRE_DEFERRED(...)`/`MP_UNITS_PRE_DEFERRED_COMPAT(...)` - For a position where
+  a compiler can't compile a `pre()` yet (GCC 16 has six, listed in `compat_macros.h`). The
+  precondition stays on the declaration, disabled there on such a compiler, and the body
+  checks the same predicate instead, as it always does on the GSL backends, so a fixed
+  compiler picks it up with no edit.
 - `MP_UNITS_PRECONDITION(expr)`/`MP_UNITS_PRECONDITION_DEBUG(expr)` - Backend-independent
   in-body precondition check (debug-only in the second form); expands to the GSL or the
-  C++26 contracts check, whichever backend is active. A fallback for functions that cannot
-  use `MP_UNITS_PRE` yet - current compilers still fail to constant-evaluate some `pre()`
-  predicates, which would break compile-time uses of the function.
-- `MP_UNITS_PRE_BODY(...)`/`MP_UNITS_PRE_BODY_DEBUG(...)` - C++26-contracts-only in-body
-  precondition check (no-op under the GSL backends); a workaround for functions that cannot
-  declare their precondition with `MP_UNITS_PRE` yet (e.g., due to compiler limitations) -
-  declaring preconditions on the function is the target solution.
+  C++26 contracts check, whichever backend is active. The plain form is only for a
+  predicate well-formed for only some of the representations a template accepts: it can
+  sit in an `if constexpr` branch, which a declaration contract can't. The `_DEBUG` form is
+  for a check too costly for a release build.
 - `MP_UNITS_ASSERT(expr)`/`MP_UNITS_ASSERT_DEBUG(expr)` - Assertion check (debug-only in
   the second form); checked by whichever backend is active.
 
-`MP_UNITS_PRECONDITION*`, `MP_UNITS_PRE_BODY*`, and (under the C++26 contracts backend)
-`MP_UNITS_ASSERT*` expand to statements, not expressions - use them only as standalone
-statements followed by a semicolon.
+`MP_UNITS_PRECONDITION*`, `MP_UNITS_PRE_DEFERRED_COMPAT`, and (under the C++26 contracts
+backend) `MP_UNITS_ASSERT*` expand to statements, not expressions - use them only as
+standalone statements followed by a semicolon.
 
 !!! note "Configuration"
 
@@ -310,10 +313,10 @@ QUANTITY_SPEC(flight_distance, isq::length);
 
 quantity<flight_distance[km]> calculate_distance(quantity<isq::speed[km / h]> speed,
                                                  quantity<isq::time[h]> duration)
-  MP_UNITS_PRE(speed > 0 * km / h) MP_UNITS_PRE(duration > 0 * h)
+  MP_UNITS_PRE(!(speed <= 0 * km / h)) MP_UNITS_PRE(!(duration <= 0 * h))
 {
-  MP_UNITS_EXPECTS(speed > 0 * km / h);
-  MP_UNITS_EXPECTS(duration > 0 * h);
+  MP_UNITS_EXPECTS(!(speed <= 0 * km / h));
+  MP_UNITS_EXPECTS(!(duration <= 0 * h));
 
   return flight_distance(speed * duration);
 }

@@ -21,7 +21,7 @@ tags:
 <!-- markdownlint-disable MD013 -->
 **Library:**
 
-- [`include/geographic.h`](https://github.com/mpusz/mp-units/blob/master/example/include/geographic.h) - Geographic primitives: bounded coordinates (_latitude_, _longitude_, _elevation_) and orientation angles (_azimuth_, _bearing_, _heading_) with overflow policies and type-safe `subkind` constraints
+- [`include/geographic.h`](https://github.com/mpusz/mp-units/blob/master/example/include/geographic.h) - Geographic primitives: bounded coordinates (_latitude_, _longitude_, _elevation_) and orientation angles (_azimuth_, _bearing_, _CCW bearing_) with overflow policies and type-safe `subkind` constraints
 
 **Example:**
 
@@ -227,8 +227,8 @@ the north, is still a `wind_bearing`.
 
 The course of each leg comes from the positions of its waypoints:
 
-```cpp title="geographic.h" linenums="408"
---8<-- "example/include/geographic.h:408:423"
+```cpp title="geographic.h" linenums="407"
+--8<-- "example/include/geographic.h:407:422"
 ```
 
 The components of the wind and the _ground speed_ on a leg follow the wind triangle:
@@ -264,7 +264,7 @@ and in a narrow, strong one at more than 50°:
 ![The lift](glide_computer_thermal.svg){style="width:80%;display:block;margin:0 auto"}
 
 A thermal is given by its lift in the center and its radius, and the bank angle is a
-quantity of its own, so it can't be mixed up with a course:
+`subkind`, so it can't be mixed up with a course:
 
 ```cpp title="glide_computer.cpp" linenums="209"
 --8<-- "example/glide_computer.cpp:209:213"
@@ -335,7 +335,7 @@ Two of the gliders can carry water in their wings: the Jantar 150 L and the Dian
 A heavier glider moves every point of its polar along its line through the origin, by the
 square root of the mass ratio: it flies faster at the same _glide ratio_, and sinks faster
 at a low _speed_. The published polar is read at the _polar airspeed_, the true one over
-that scale, and the scale is a quantity of its own:
+that scale, and the scale is a `subkind`:
 
 ```cpp title="glide_computer.cpp" linenums="114"
 --8<-- "example/glide_computer.cpp:114:117"
@@ -409,18 +409,18 @@ The module defines six distinct angle types for geographic and aviation use:
 - **_Elevation_**: reflects at ±90° (like _latitude_)
 - **_Geometric Azimuth_**: 0° = East, counter-clockwise, wraps [-180°, 180°)
 - **_Bearing_**: 0° = North, clockwise, wraps [-180°, 180°)
-- **_Heading_**: 0° = North, counter-clockwise, wraps [-180°, 180°)
+- **_CCW bearing_**: 0° = North, counter-clockwise, wraps [-180°, 180°)
 
 All types use `subkind` to prevent accidental mixing (e.g., `latitude + longitude` or
-`bearing + heading` won't compile). Each has:
+`bearing + ccw_bearing` won't compile). Each has:
 
 - Distinct point origins with appropriate overflow policies
 - Custom user-defined literals for coordinates (`_N`, `_S`, `_E`, `_W`)
-- Aviation-style display formatting with prefixes (`"Az "`, `"BRG "`, `"HDG "`)
+- Display formatting with prefixes (`"Az "`, `"BRG "`, `"CCW "`)
 
 The heading of the glider is stored as a `bearing`, and the course of a leg as a point of
 `course_bearing`, a child of `geo_bearing`. Both are clockwise from the north, unlike the
-_Heading_ above.
+_CCW bearing_ above.
 
 ### Great circle distance
 
