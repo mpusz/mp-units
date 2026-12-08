@@ -2,6 +2,8 @@
 paths:
   - "src/**"
   - "test/**"
+  - "example/**"
+  - "docs/**"
 ---
 
 # Contracts

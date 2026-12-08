@@ -10,12 +10,13 @@ and at <https://mpusz.github.io/mp-units>.
 Each area has rules of its own. Read the file before your first edit there; Claude Code
 loads them by path, other agents should open them.
 
-| You edit                                          | Read first                                                       |
-|---------------------------------------------------|------------------------------------------------------------------|
-| `src/**`                                          | `.claude/rules/library-code.md`, `.claude/rules/contracts.md`    |
-| `test/**`                                         | `.claude/rules/tests.md`, `.claude/rules/contracts.md`           |
-| `docs/**`, `example/**`, `CHANGELOG.md`           | `.claude/rules/docs-and-examples.md`                             |
-| CMake, Conan, `.github/`, `.devcontainer/`, hooks | `.claude/rules/build-and-ci.md`                                  |
+| You edit                                          | Read first                                                         |
+|---------------------------------------------------|--------------------------------------------------------------------|
+| `src/**`                                          | `.claude/rules/library-code.md`, `.claude/rules/contracts.md`      |
+| `test/**`                                         | `.claude/rules/tests.md`, `.claude/rules/contracts.md`             |
+| `docs/**`, `example/**`                           | `.claude/rules/docs-and-examples.md`, `.claude/rules/contracts.md` |
+| `CHANGELOG.md`                                    | `.claude/rules/docs-and-examples.md`                               |
+| CMake, Conan, `.github/`, `.devcontainer/`, hooks | `.claude/rules/build-and-ci.md`                                    |
 
 ## The bar
 

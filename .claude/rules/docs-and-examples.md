@@ -28,6 +28,13 @@ in headers follow the same sections. These are the traps agents fall into:
 - **Show the latest interface only.** No workaround spelling for an old compiler and no
   macro: those are not the API. A "how to define" page is the exception and shows each
   variant.
+- **An example or a docs sample states a precondition the way the library does**:
+  `MP_UNITS_PRE` on the declaration and `MP_UNITS_EXPECTS` in the body, by `contracts.md`,
+  the one exception to "no macro", and includes `<mp-units/ext/contracts.h>`, without
+  which the module build can't see the GSL backend. Never `assert` or a `throw` for it.
+  A precondition is what the caller can check before the call; a failure only the
+  function's own computation finds, such as a crosswind too strong to hold the course, is
+  an exception.
 - **An altitude is a point, a height is a delta.** In prose, comments, output, and
   variable names, a vertical position measured from an origin is an altitude, and a climb,
   a loss, or a difference is a height. Don't use the two words interchangeably.
