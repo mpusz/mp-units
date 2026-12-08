@@ -35,7 +35,7 @@ between `PRE_COMMIT_FROM_REF` and `PRE_COMMIT_TO_REF` when pre-commit runs with
 `pre-commit run --all-files` with nothing staged they have nothing to check.
 
 - `unit-symbol-names` (added lines): a new local, parameter, or lambda capture under
-  `src/` or `test/` named after a unit symbol or one lowercase letter. MSVC reports
+  `src/`, `test/`, or `example/` named after a unit symbol or one lowercase letter. MSVC reports
   the shadowing (C4456-C4459) where GCC and Clang never do.
 - `include-at-top` (whole file): an `#include` after the first line of code.
 - `contract-pairs` (whole file): an `MP_UNITS_PRE` predicate without a token-identical
@@ -266,7 +266,7 @@ def declared_names(code):
 
 
 def check_unit_symbol_names(args, files):
-    files = [f for f in files if re.match(r"(src|test)/.*\.(h|cpp)$", f)]
+    files = [f for f in files if re.match(r"(src|test|example)/.*\.(h|cpp)$", f)]
     symbols = unit_symbols()
     problems = []
     removed = {}
