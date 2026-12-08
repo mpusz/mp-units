@@ -47,6 +47,8 @@ class Quantity:
     file: str = ""
     is_kind: bool = False
     non_negative: bool = False
+    # the quantity this one declares opposite with `opposite_of` (e.g. "isq::altitude"), from C++
+    declared_opposite: str = ""
     alias_target: Optional[str] = (
         None  # If this is an alias, the name of the original quantity
     )
@@ -2644,6 +2646,22 @@ class DocumentationGenerator:
             if on
         )
 
+    def _opposite_traits(self, qty: Quantity, system) -> str:
+        """Render the declared opposites of a quantity, from either side of `opposite_of`"""
+        qualified = f"{qty.namespace.replace('mp_units::', '')}::{qty.name}"
+        partners = [qty.declared_opposite] if qty.declared_opposite else []
+        for other_system in self.parser.systems.values():
+            for other in other_system.quantities:
+                if other.declared_opposite == qualified and not other.alias_target:
+                    partners.append(
+                        f"{other.namespace.replace('mp_units::', '')}::{other.name}"
+                    )
+        link = "../../../users_guide/framework_basics/systems_of_quantities.md#opposite-quantities"
+        return "<br>".join(
+            f"[opposite]({link}) <code>{self._linkify_definition(partner, system)}</code>"
+            for partner in sorted(set(partners))
+        )
+
     @staticmethod
     def _ns_display_name(ns: str) -> str:
         """Convert a system namespace key to a human-readable display name"""
@@ -3244,6 +3262,11 @@ class DocumentationGenerator:
                                     target_qty and target_qty.per_condition
                                 ),
                             )
+                            if target_qty:
+                                opposites = self._opposite_traits(target_qty, system)
+                                traits = "<br>".join(
+                                    t for t in (traits, opposites) if t
+                                )
                             f.write(
                                 f'| <span id="{qty.name}"></span><code>{qty_name_display}</code> | '
                                 f"{character} | {dim_formula} | {traits} | {kind_of} | "
@@ -3300,6 +3323,8 @@ class DocumentationGenerator:
                                 non_negative=qty.non_negative,
                                 per_condition=qty.per_condition,
                             )
+                            opposites = self._opposite_traits(qty, system)
+                            traits = "<br>".join(t for t in (traits, opposites) if t)
                             f.write(
                                 f'| <span id="{qty.name}"></span><code>{qty_name_display}</code> | '
                                 f"{character} | {dim_formula} | {traits} | {kind_of} | "
@@ -4359,6 +4384,7 @@ class DocumentationGenerator:
         """
         main_lines: list[str] = []  # regular node defs and edges
         subgraph_lines: list[str] = []  # subgraph blocks for is_kind subtrees
+        emitted: set[str] = set()  # ids of the nodes drawn in this diagram
 
         # Build a map of qualified_name -> quantity
         qty_map = {qname: qty for qname, qty in qualified_quantities}
@@ -4438,6 +4464,7 @@ class DocumentationGenerator:
                 return
 
             node_id = qualified_name.replace("::", "_").replace("-", "_")
+            emitted.add(node_id)
             label = build_label(qualified_name)
             sg_lines.append(f'        {node_id}["{label}"]')
             sg_lines.append(f"        {parent_id} --- {node_id}")
@@ -4456,6 +4483,7 @@ class DocumentationGenerator:
                 return
 
             node_id = qualified_name.replace("::", "_").replace("-", "_")
+            emitted.add(node_id)
             label = build_label(qualified_name)
             is_root = parent_id is None
 
@@ -4497,17 +4525,43 @@ class DocumentationGenerator:
                     add_node(qname)
                     break
 
-        lines = ["```mermaid", "flowchart LR"] + main_lines + subgraph_lines + ["```"]
+        # A pair declared with `opposite_of` gets one double arrow; descendants inherit it
+        opposite_lines: list[str] = []
+        for qname, qty in sorted(qty_map.items()):
+            if not qty.declared_opposite or qty.alias_target:
+                continue
+            node_id = qname.replace("::", "_").replace("-", "_")
+            opposite_id = qty.declared_opposite.replace("::", "_").replace("-", "_")
+            if node_id in emitted and opposite_id in emitted:
+                opposite_lines.append(f"    {opposite_id} <-- opposite --> {node_id}")
+
+        lines = (
+            ["```mermaid", "flowchart LR"]
+            + main_lines
+            + subgraph_lines
+            + opposite_lines
+            + ["```"]
+        )
         result = "\n".join(lines)
-        # Add legend if any is_kind subgraphs are present (i.e., any dotted -.- edge)
+        legend: list[str] = []
+        # is_kind subgraphs are present if there is any dotted -.- edge
         if any("-.-" in line for line in main_lines):
-            result += "\n\n**Legend:**\n\n"
-            result += (
+            legend.append(
                 "- Subgraphs with a dotted line from the parent indicate a distinct quantity kind "
                 "(created with `subkind`). "
                 "These subtrees are type-isolated: quantities inside cannot be added or compared to those "
                 "outside their subgraph without explicit conversion.\n"
             )
+        if opposite_lines:
+            legend.append(
+                "- A double arrow labeled _opposite_ joins two "
+                "[opposite quantities]"
+                "(../../../users_guide/framework_basics/systems_of_quantities.md#opposite-quantities) "
+                "(declared with `opposite_of`). The pair holds for their descendants too, and only "
+                "`to_opposite` converts directly between them.\n"
+            )
+        if legend:
+            result += "\n\n**Legend:**\n\n" + "".join(legend)
         elif not result.endswith("\n"):
             result += "\n"
         return result
@@ -4755,6 +4809,22 @@ class CppMetadataExtractor:
                 '    return "<root>";',
                 "}",
                 "",
+                "// the quantity named in this quantity's own `opposite_of`, not one inherited from its parent",
+                "template<QuantitySpec QS>",
+                "constexpr std::string_view get_declared_opposite(QS)",
+                "{",
+                "  if constexpr (!requires { QS::_opposite_; })",
+                '    return "<none>";',
+                "  else if constexpr (requires { QS::_parent_._opposite_; }) {",
+                "    if constexpr (std::is_same_v<std::remove_const_t<decltype(QS::_opposite_)>,",
+                "                                 std::remove_const_t<decltype(QS::_parent_._opposite_)>>)",
+                '      return "<none>";',
+                "    else",
+                "      return detail::type_name<std::remove_const_t<decltype(QS::_opposite_)>>();",
+                "  } else",
+                "    return detail::type_name<std::remove_const_t<decltype(QS::_opposite_)>>();",
+                "}",
+                "",
                 "constexpr std::string_view character_to_string(quantity_character ch)",
                 "{",
                 "  // `quantity_character` has no comparison operators, so read the axes",
@@ -4785,6 +4855,8 @@ class CppMetadataExtractor:
                 "            << detail::type_name<decltype(detail::get_hierarchy_root(qs))>() "
                 '            << ","'
                 "            << std::boolalpha << is_non_negative(qs)"
+                '            << ","'
+                "            << get_declared_opposite(qs)"
                 '            << "\\n";',
                 "}",
                 "",
@@ -4805,9 +4877,9 @@ class CppMetadataExtractor:
                 continue
 
             # Format: namespace,name,character,dimension_symbol,is_kind,
-            # kind_of_type,parent_type,hierarchy_root,non_negative
-            parts = line.split(",", 8)
-            if len(parts) != 9:
+            # kind_of_type,parent_type,hierarchy_root,non_negative,declared_opposite
+            parts = line.split(",", 9)
+            if len(parts) != 10:
                 continue
 
             (
@@ -4820,6 +4892,7 @@ class CppMetadataExtractor:
                 parent,
                 hierarchy_root,
                 non_negative_str,
+                declared_opposite,
             ) = parts
 
             # Parse is_kind and non_negative booleans
@@ -4861,6 +4934,15 @@ class CppMetadataExtractor:
             else:
                 hierarchy_root_str = strip_condition_template(hierarchy_root)
 
+            # Extract the declared opposite from: mp_units::isq::altitude
+            # We want: isq::altitude
+            if "<none>" in declared_opposite:
+                declared_opposite_str = ""
+            else:
+                declared_opposite_str = strip_condition_template(
+                    declared_opposite.strip().removeprefix("mp_units::")
+                )
+
             # Handle dimensionless specially
             if not namespace:
                 namespace = ""
@@ -4875,6 +4957,7 @@ class CppMetadataExtractor:
                 "parent": parent_str,
                 "hierarchy_root": hierarchy_root_str,
                 "character": character,
+                "declared_opposite": declared_opposite_str,
             }
 
     def apply_metadata(self):
@@ -4901,6 +4984,7 @@ class CppMetadataExtractor:
                     # Use the is_kind and non_negative values from C++ (definitive source)
                     qty.is_kind = meta["is_kind"]
                     qty.non_negative = meta["non_negative"]
+                    qty.declared_opposite = meta["declared_opposite"]
 
 
 def main():

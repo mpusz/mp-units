@@ -59,13 +59,13 @@ concept AbsolutePointOrigin = detail::PointOrigin<T> && is_derived_from_speciali
  * inline constexpr struct sea_level final :
  *   absolute_point_origin<isq::altitude> {} sea_level;
  * inline constexpr struct ocean_surface final :
- *   absolute_point_origin<isq::altitude> {} ocean_surface;
+ *   absolute_point_origin<isq::depth> {} ocean_surface;
  *
- * // the ocean-surface frame counts downwards, as a depth does
+ * // the ocean-surface frame counts depths, which are measured downwards
  * template<>
  * inline constexpr auto mp_units::frame_projection<sea_level, ocean_surface> =
  *   [](QuantityPointOf<isq::altitude> auto qp) {
- *     return ocean_surface - qp.delta_from(sea_level);
+ *     return ocean_surface + to_opposite<isq::depth>(isq::altitude(qp.delta_from(sea_level)));
  *   };
  *
  * quantity_point altitude = sea_level + isq::altitude(-100. * m);
