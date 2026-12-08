@@ -20,7 +20,7 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-name: Clang trunk
+name: Compiler trunks
 
 on:
   workflow_dispatch:
@@ -35,12 +35,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
+  clang:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 60
     outputs:
       build_failed: ${{ steps.build.outcome == 'failure' }}
-      clang_version: ${{ steps.clang.outputs.version }}
+      version: ${{ steps.clang.outputs.version }}
     steps:
       - uses: actions/checkout@v5
 
@@ -111,36 +111,105 @@ jobs:
           cmake --preset conan-default -DMP_UNITS_BUILD_INSTALL=OFF -DCMAKE_CXX_COMPILER_CLANG_SCAN_DEPS="/usr/bin/clang-scan-deps-$CLANG_MAJOR"
           cmake --build --preset conan-release --target hello_units unit_tests_static
 
+      - name: Build with each hack switched off
+        shell: bash
+        run: |
+          bash .github/scripts/hacks_off.sh build Release hello_units unit_tests_static -- \
+            --preset conan-default -DMP_UNITS_BUILD_INSTALL=OFF -DCMAKE_CXX_COMPILER_CLANG_SCAN_DEPS="/usr/bin/clang-scan-deps-$CLANG_MAJOR"
+
+  # Debian's `gcc-snapshot` package is a dated build of GCC trunk. Contracts are on: the hacks for
+  # the contract bugs of GCC change nothing without them, so a build with one switched off would pass.
+  gcc:
+    runs-on: ubuntu-24.04
+    container: debian:sid
+    timeout-minutes: 60
+    outputs:
+      build_failed: ${{ steps.build.outcome == 'failure' }}
+      version: ${{ steps.gcc.outputs.version }}
+    steps:
+      - name: Install the GCC snapshot
+        id: gcc
+        shell: bash
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends gcc-snapshot cmake ninja-build git ca-certificates \
+            python3 python3-venv
+          gxx=/usr/lib/gcc-snapshot/bin/g++
+          "$gxx" --version
+          gcc_version=$("$gxx" -dumpfullversion)
+          printf 'CC=%s\nCXX=%s\nGCC_MAJOR=%s\n' \
+            /usr/lib/gcc-snapshot/bin/gcc "$gxx" "${gcc_version%%.*}" >> "$GITHUB_ENV"
+          snapshot=$(dpkg-query --showformat='${Version}' --show gcc-snapshot)
+          printf 'version=%s (gcc-snapshot %s)\n' "$gcc_version" "$snapshot" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v5
+
+      - name: Install build dependencies
+        shell: bash
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+          PATH="$RUNNER_TEMP/venv/bin:$PATH"
+          python -m pip install conan
+          python .github/scripts/conan_settings_user.py "$(conan config home)" gcc "$GCC_MAJOR"
+          conan profile detect --force
+          conan install . -b missing \
+            -s compiler=gcc -s "compiler.version=$GCC_MAJOR" \
+            -s compiler.cppstd=26 -s compiler.libcxx=libstdc++11 \
+            -o '&:contracts=std' -c user.mp-units.build:all=True \
+            -c 'tools.cmake.cmaketoolchain:generator=Ninja Multi-Config'
+
+      - name: Build the example and static unit tests
+        id: build
+        shell: bash
+        run: |
+          cmake --preset conan-default -DMP_UNITS_BUILD_INSTALL=OFF
+          cmake --build --preset conan-release --target hello_units unit_tests_static
+
+      - name: Build with each hack switched off
+        shell: bash
+        run: |
+          bash .github/scripts/hacks_off.sh build Release hello_units unit_tests_static -- \
+            --preset conan-default -DMP_UNITS_BUILD_INSTALL=OFF
+
   report:
-    needs: build
-    if: failure() && needs.build.outputs.build_failed == 'true'
+    needs: [clang, gcc]
+    if: failure()
     runs-on: ubuntu-24.04
     permissions:
       contents: read
       issues: write
+    strategy:
+      matrix:
+        include:
+          - compiler: clang
+            name: Clang
+          - compiler: gcc
+            name: GCC
     steps:
-      - name: Report a failed Clang trunk build
+      - name: Report a failed trunk build
+        if: needs[matrix.compiler].outputs.build_failed == 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          CLANG_VERSION: ${{ needs.build.outputs.clang_version }}
+          LABEL: ${{ matrix.compiler }}-trunk
+          NAME: ${{ matrix.name }}
+          VERSION: ${{ needs[matrix.compiler].outputs.version }}
         run: |
-          label=clang-trunk
           repo=$GITHUB_REPOSITORY
           run_url="$GITHUB_SERVER_URL/$repo/actions/runs/$GITHUB_RUN_ID"
 
-          existing_label=$(gh label list --repo "$repo" --search "$label" \
-            --json name --jq '.[] | select(.name == "clang-trunk") | .name')
-          if [[ -z "$existing_label" ]]; then
-            gh label create "$label" --repo "$repo" \
-              --description "Failures in the weekly Clang trunk build" --color B60205
+          if ! gh label list --repo "$repo" --search "$LABEL" --json name --jq '.[].name' |
+            grep -Fxq "$LABEL"; then
+            gh label create "$LABEL" --repo "$repo" \
+              --description "Failures in the weekly $NAME trunk build" --color B60205
           fi
-          issue=$(gh issue list --repo "$repo" --label "$label" --state open \
+          issue=$(gh issue list --repo "$repo" --label "$LABEL" --state open \
             --limit 1 --json number --jq '.[0].number // empty')
-          body="The Clang trunk build failed with Clang $CLANG_VERSION at $GITHUB_SHA. [View the failed run]($run_url)."
+          body="The $NAME trunk build failed with $NAME $VERSION at $GITHUB_SHA. [View the failed run]($run_url)."
           if [[ -n "$issue" ]]; then
             gh issue comment "$issue" --repo "$repo" --body "$body"
           else
-            gh issue create --repo "$repo" --label "$label" \
-              --title "Clang trunk build failed" --body "$body"
+            gh issue create --repo "$repo" --label "$LABEL" \
+              --title "$NAME trunk build failed" --body "$body"
           fi
