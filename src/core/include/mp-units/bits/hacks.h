@@ -25,7 +25,8 @@
 
 #include <mp-units/bits/compiler.h>
 
-// Each hack names the bugs it works around, one `UPSTREAM` line per affected compiler or library:
+// Each compiler-bug hack names the bugs it works around, one `UPSTREAM` line per report and affected
+// compiler or library:
 //
 //   // UPSTREAM(<compiler> <versions>, <report>[, fixed in <version>])
 //
@@ -33,12 +34,13 @@
 // `libstdc++`, or `libc++`. <versions> are the ones confirmed to have the bug: `12`, `23..24`, or
 // `..1952` when older versions were never tested. <report> is `llvm#N` (GitHub), `gcc#N` (GCC
 // Bugzilla), the full URL for a tracker without short numbers such as Developer Community, or
-// `none` when no report is on file. The line is the only link to the report. Workarounds outside
+// `none` when no report is on file. Don't repeat the link in the prose. Workarounds outside
 // this file (`compat_macros.h`, the CMake files, `conanfile.py`) carry the same line.
 //
-// The macro tested by the `#ifndef` below the `UPSTREAM` lines switches the hack. Defining it to 0
-// on the command line (`-DMP_UNITS_BIT_CAST_HACK=0`) shows whether a compiler still needs the hack.
-// It is a testing aid, not an API: with a needed hack switched off, the build fails.
+// The macro tested by the `#ifndef` below the `UPSTREAM` lines switches the hack. Defined to 0 for
+// every translation unit, the module interface included (`-DMP_UNITS_BIT_CAST_HACK=0`), it lets the
+// tests show whether a compiler still needs the hack. The switch is for testing and is not part of
+// the API.
 
 // Hack for compiler bugs: `decltype(V)` of a class-type non-type template parameter should be
 // the parameter's type, but two compilers get it wrong. GCC 12 gives `const T`. LLVM Clang 23 and 24
@@ -298,7 +300,7 @@ inline constexpr bool is_complete = requires { sizeof(T) > 0; };
 #endif
 #endif
 
-// Hack for compiler bugs: GCC 16 cannot compile a `pre` in six positions, listed above
+// Hack for compiler bugs: GCC 16 cannot compile a `pre` in the positions listed above
 // `MP_UNITS_PRE_DEFERRED` in `compat_macros.h`. On GCC 16 that macro drops the precondition from the
 // declaration, and `MP_UNITS_PRE_DEFERRED_COMPAT` checks it in the body.
 // UPSTREAM(gcc 16, gcc#127173)
