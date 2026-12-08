@@ -134,7 +134,7 @@ using rate_of_climb = mp_units::quantity<rate_of_climb_speed[mp_units::si::metre
 // definition of glide computer databases and utilities
 struct glider {
   struct polar_point {
-    polar_speed v;
+    polar_speed speed;
     rate_of_climb climb;
   };
 
@@ -158,7 +158,7 @@ struct glider_condition {
 
 constexpr mp_units::quantity<polar_glide_ratio[mp_units::one]> polar_glide_ratio_at(const glider::polar_point& polar)
 {
-  return polar_glide_ratio(polar.v / -polar.climb);
+  return polar_glide_ratio(polar.speed / -polar.climb);
 }
 
 // The return type accepts only a polar glide ratio times the cleanliness over the sink factor: leaving a factor
@@ -235,7 +235,7 @@ public:
     course_direction course_{initial_bearing(begin().pos, end().pos)};
   public:
     // NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
-    leg(const waypoint& b, const waypoint& e) noexcept : begin_(&b), end_(&e) {}
+    leg(const waypoint& from, const waypoint& to) noexcept : begin_(&from), end_(&to) {}
     [[nodiscard]] constexpr const waypoint& begin() const { return *begin_; };
     [[nodiscard]] constexpr const waypoint& end() const { return *end_; }
     [[nodiscard]] constexpr distance get_distance() const { return length_; }
@@ -245,7 +245,7 @@ public:
 
   template<std::ranges::input_range R>
     requires std::same_as<std::ranges::range_value_t<R>, waypoint>
-  explicit task(const R& r) : waypoints_(std::ranges::begin(r), std::ranges::end(r))
+  explicit task(const R& wpts) : waypoints_(std::ranges::begin(wpts), std::ranges::end(wpts))
   {
   }
 
@@ -414,11 +414,11 @@ distance glide_distance(const flight_point& pos, quantity<ground_glide_ratio[one
 glide_polar fit_polar(const std::array<glider::polar_point, 3>& points)
 {
   const auto& [p1, p2, p3] = points;
-  const quantity slope_12 = (p2.climb - p1.climb) / (p2.v - p1.v);
-  const quantity slope_23 = (p3.climb - p2.climb) / (p3.v - p2.v);
-  const quantity quad = (slope_23 - slope_12) / (p3.v - p1.v);
-  const quantity lin = slope_12 - quad * (p1.v + p2.v);
-  const quantity constant = p1.climb - (quad * p1.v + lin) * p1.v;
+  const quantity slope_12 = (p2.climb - p1.climb) / (p2.speed - p1.speed);
+  const quantity slope_23 = (p3.climb - p2.climb) / (p3.speed - p2.speed);
+  const quantity quad = (slope_23 - slope_12) / (p3.speed - p1.speed);
+  const quantity lin = slope_12 - quad * (p1.speed + p2.speed);
+  const quantity constant = p1.climb - (quad * p1.speed + lin) * p1.speed;
   return {.quad = quad, .lin = lin, .constant = constant};
 }
 
@@ -520,8 +520,8 @@ flight_point takeoff(timestamp start_ts, const task& t) { return {start_ts, t.ge
 
 flight_point tow(const flight_point& pos, const aircraft_tow& at)
 {
-  const duration d = (at.height_agl / at.performance);
-  const flight_point new_pos{pos.ts + d, pos.alt + at.height_agl, pos.leg_idx, pos.dist};
+  const duration tow_time = (at.height_agl / at.performance);
+  const flight_point new_pos{pos.ts + tow_time, pos.alt + at.height_agl, pos.leg_idx, pos.dist};
 
   return new_pos;
 }
@@ -551,9 +551,10 @@ flight_point circle(const flight_point& pos, rate_of_climb circling_rate, height
     throw std::invalid_argument("the headwind takes the glider back faster than the thermal lifts it");
   const height height_wanted = height_to_gain / (1. + drift_cost);
   const height circling_height = std::min(cloud_base - h_agl, height_wanted);
-  const duration d = circling_height / circling_rate;
-  const distance new_distance = pos.dist + isq::distance(on_leg.tailwind * d);
-  const flight_point new_pos{pos.ts + d, pos.alt + circling_height, t.get_leg_index(new_distance), new_distance};
+  const duration circling_time = circling_height / circling_rate;
+  const distance new_distance = pos.dist + isq::distance(on_leg.tailwind * circling_time);
+  const flight_point new_pos{pos.ts + circling_time, pos.alt + circling_height, t.get_leg_index(new_distance),
+                             new_distance};
 
   height_to_gain =
     circling_height < height_wanted ? (height_wanted - circling_height) * (1. + drift_cost) : height::zero();
