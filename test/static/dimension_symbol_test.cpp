@@ -56,4 +56,23 @@ static_assert(dimension_symbol(pow<123>(get_dimension(isq::speed))) == "L¹²³T
 static_assert(dimension_symbol(pow<1, 2>(get_dimension(isq::speed))) == "L^(1/2)T^-(1/2)");
 static_assert(dimension_symbol(pow<3, 5>(get_dimension(isq::speed))) == "L^(3/5)T^-(3/5)");
 
+// other character types: UTF-8 is transcoded, and the basic form is converted character by character
+static_assert(dimension_symbol<dimension_symbol_formatting{}, char8_t>(isq::dim_thermodynamic_temperature) == u8"Θ");
+static_assert(dimension_symbol<dimension_symbol_formatting{}, char16_t>(isq::dim_thermodynamic_temperature) == u"Θ");
+static_assert(dimension_symbol<dimension_symbol_formatting{}, char32_t>(isq::dim_thermodynamic_temperature) == U"Θ");
+static_assert(dimension_symbol<dimension_symbol_formatting{.char_set = basic}, char8_t>(
+                isq::dim_thermodynamic_temperature) == u8"O");
+static_assert(dimension_symbol<dimension_symbol_formatting{.char_set = basic}, char16_t>(
+                isq::dim_thermodynamic_temperature) == u"O");
+static_assert(dimension_symbol<dimension_symbol_formatting{.char_set = basic}, char32_t>(
+                isq::dim_thermodynamic_temperature) == U"O");
+static_assert(dimension_symbol<dimension_symbol_formatting{}, char16_t>(get_dimension(isq::power)) == u"L²MT⁻³");
+static_assert(dimension_symbol<dimension_symbol_formatting{}, char32_t>(get_dimension(isq::power)) == U"L²MT⁻³");
+static_assert(dimension_symbol<dimension_symbol_formatting{.char_set = basic}, char8_t>(get_dimension(isq::power)) ==
+              u8"L^2MT^-3");
+static_assert(dimension_symbol<dimension_symbol_formatting{.char_set = basic}, char16_t>(get_dimension(isq::power)) ==
+              u"L^2MT^-3");
+static_assert(dimension_symbol<dimension_symbol_formatting{.char_set = basic}, char32_t>(get_dimension(isq::power)) ==
+              U"L^2MT^-3");
+
 }  // namespace

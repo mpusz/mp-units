@@ -309,4 +309,23 @@ static_assert(unit_symbol(gram * codata::standard_gravity * speed_of_light_in_va
 static_assert(unit_symbol(gram / codata::standard_gravity) == "g/g₀");
 static_assert(unit_symbol(kilo<metre> / second / mega<iau::parsec>) == "km Mpc⁻¹ s⁻¹");
 
+// other character types: UTF-8 is transcoded, and the basic form is converted character by character
+static_assert(unit_symbol<usf{}, char8_t>(ohm) == u8"Ω");
+static_assert(unit_symbol<usf{.char_set = basic}, char8_t>(ohm) == u8"ohm");
+static_assert(unit_symbol<usf{}, char16_t>(ohm) == u"Ω");
+static_assert(unit_symbol<usf{.char_set = basic}, char16_t>(ohm) == u"ohm");
+static_assert(unit_symbol<usf{}, char32_t>(ohm) == U"Ω");
+static_assert(unit_symbol<usf{.char_set = basic}, char32_t>(ohm) == U"ohm");
+static_assert(unit_symbol<usf{}, char16_t>(micro<metre>) == u"µm");
+static_assert(unit_symbol<usf{}, char32_t>(micro<metre>) == U"µm");
+static_assert(unit_symbol<usf{}, char16_t>(degree_Celsius) == u"°C");
+static_assert(unit_symbol<usf{}, char32_t>(degree_Celsius) == U"°C");
+static_assert(unit_symbol<usf{}, char16_t>(square(metre)) == u"m²");
+static_assert(unit_symbol<usf{}, char32_t>(square(metre)) == U"m²");
+static_assert(unit_symbol<usf{.char_set = basic}, char16_t>(square(metre)) == u"m^2");
+static_assert(unit_symbol<usf{.char_set = basic}, char32_t>(square(metre)) == U"m^2");
+static_assert(unit_symbol<usf{}, char16_t>(mag<10> * metre) == u"(10 m)");
+static_assert(unit_symbol<usf{}, char32_t>(mag<10> * metre) == U"(10 m)");
+static_assert(unit_symbol<usf{.char_set = basic}, char8_t>(mag<10> * metre) == u8"(10 m)");
+
 }  // namespace

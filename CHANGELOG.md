@@ -13,6 +13,7 @@ This page documents the version history and changes for the **mp-units** library
 - (!) fix: an even root of a unit with a negative magnitude, or of a quantity in it,
       doesn't compile, and an even root of its even power is the principal one
 - fix: a signed integer converts by a negative factor, which was rejected as an overflow
+- feat: unit and dimension symbols can be generated for `char8_t`, `char16_t`, and `char32_t`
 - fix: the sign checks in the contracts of `sqrt()`, `pow()`, `abs()`, `hypot()`, and
       `non_negative()` passed an infinity of either sign
 - fix: `non_negative()` of a quantity requires a real scalar value, as it already did of a
