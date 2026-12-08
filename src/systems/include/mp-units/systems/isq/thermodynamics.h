@@ -92,12 +92,16 @@ QUANTITY_SPEC(Massieu_function, Helmholtz_energy / thermodynamic_temperature);  
 QUANTITY_SPEC(Planck_function, Gibbs_energy / thermodynamic_temperature);       // can be negative: Y = –G/T
 QUANTITY_SPEC(Joule_Thomson_coefficient, thermodynamic_temperature / pressure);
 QUANTITY_SPEC(thermodynamic_efficiency, dimensionless, work / heat);
+// ISO 80000-5 defines it as 1 - T_c/T_h; a recipe can't express the difference, so this one
+// encodes only the dimension
 QUANTITY_SPEC(maximum_efficiency, thermodynamic_temperature / thermodynamic_temperature);
 QUANTITY_SPEC(specific_gas_constant, entropy / mass);
 QUANTITY_SPEC(mass_concentration_of_water, mass_density, mass / volume, subkind);
 QUANTITY_SPEC(mass_concentration_of_water_vapour, mass_density, mass / volume, subkind);
 QUANTITY_SPEC(mass_ratio_of_water_to_dry_matter, mass / mass);
 QUANTITY_SPEC(mass_ratio_of_water_vapour_to_dry_gas, mass / mass);
+// ISO 80000-5 defines it as u/(1 + u); a recipe can't express the sum, so this one encodes only
+// the dimension
 QUANTITY_SPEC(mass_fraction_of_water, mass_ratio_of_water_to_dry_matter / mass_ratio_of_water_to_dry_matter);
 QUANTITY_SPEC(mass_fraction_of_dry_matter, mass_fraction_of_water);
 QUANTITY_SPEC(relative_humidity, pressure / pressure);
