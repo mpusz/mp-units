@@ -404,6 +404,23 @@ public:
       return quantity_cast<isq::distance>((earth_radius * central_angle).in(earth_radius.unit));
     }
   }
+
+  // The direction in which the great circle leaves `from` towards `to`, clockwise from the north.
+  // NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+  friend bearing<T> initial_bearing(position from, position to)
+  {
+    using namespace mp_units;
+    using si::sin, si::cos, si::atan2;
+
+    const quantity from_lat = from.lat.quantity_ref_from(equator);
+    const quantity to_lat = to.lat.quantity_ref_from(equator);
+    const quantity delta_lon = to.lon - from.lon;
+
+    // https://www.movable-type.co.uk/scripts/latlong.html#bearing
+    const quantity east_part = sin(delta_lon) * cos(to_lat);
+    const quantity north_part = cos(from_lat) * sin(to_lat) - sin(from_lat) * cos(to_lat) * cos(delta_lon);
+    return north_cw + geo_bearing(atan2(east_part, north_part).in(si::degree));
+  }
 };
 
 }  // namespace geographic
