@@ -78,7 +78,7 @@ namespace glide_computer {
 
 using namespace mp_units;
 
-// https://en.wikipedia.org/wiki/Flight_planning#Units_of_measurement
+// https://en.wikipedia.org/wiki/Rate_of_climb
 QUANTITY_SPEC(rate_of_climb_speed, mp_units::isq::speed, mp_units::isq::height / mp_units::isq::duration);
 
 // The glide ratio of the manufacturer's polar is degraded by two independent factors, so the one the glider
@@ -312,7 +312,7 @@ struct leg_performance {
   mp_units::quantity<ground_glide_ratio[mp_units::one]> ratio;
 };
 
-// The angle the wings are tilted by in a turn. It is a kind of its own, so it can't be mixed up with a course or a
+// The angle the wings are tilted by in a turn. It is a `subkind`, so it can't be mixed up with a course or a
 // heading.
 QUANTITY_SPEC(bank_angle, mp_units::isq::angular_measure, mp_units::subkind);
 
