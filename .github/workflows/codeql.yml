@@ -82,6 +82,13 @@ jobs:
           languages: ${{ matrix.language }}
           # none of this code parses untrusted input, so the default (security only) suite finds little
           queries: security-and-quality
+          # cpp/unused-static-function flags every Catch2 TEST_CASE (registered through a static
+          # object it doesn't see as a use) and consteval helpers called only in static_assert;
+          # a really unused static function already fails the build through -Wunused-function
+          config: |
+            query-filters:
+              - exclude:
+                  id: cpp/unused-static-function
 
       # ℹ️ Command-line programs to run using the OS shell.
       # 📚 See https://docs.github.com/en/actions/using-workflows/workflow-syntax-for-github-actions#jobsjob_idstepsrun
