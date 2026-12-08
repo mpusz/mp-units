@@ -100,6 +100,54 @@ template<std::intmax_t Value>
     return regular<Value / 10>() + regular<Value % 10>();
 }
 
+// Writes UTF-8 code units as UTF-16 or UTF-32, the conversion of P2728's `views::to_utf16` and
+// `views::to_utf32`. A `u8` literal can hold invalid UTF-8 through a numeric escape (`u8"\xFF"`),
+// so an invalid sequence throws: in a `consteval` symbol that is a compile-time error.
+template<typename CharT, typename InIt, typename Sent, std::output_iterator<CharT> Out>
+[[nodiscard]] constexpr Out transcode_utf8(InIt first, Sent last, Out out)
+{
+  constexpr char32_t min_of_length[] = {0x00, 0x80, 0x800, 0x10000};
+  while (first != last) {
+    const auto lead = static_cast<unsigned char>(*first++);
+    char32_t cp = 0;
+    int trailing = 0;
+    if (lead < 0x80)
+      cp = lead;
+    else if ((lead & 0xE0) == 0xC0) {
+      cp = lead & 0x1F;
+      trailing = 1;
+    } else if ((lead & 0xF0) == 0xE0) {
+      cp = lead & 0x0F;
+      trailing = 2;
+    } else if ((lead & 0xF8) == 0xF0) {
+      cp = lead & 0x07;
+      trailing = 3;
+    } else
+      MP_UNITS_THROW(std::invalid_argument("Invalid UTF-8 code unit"));
+    const int length = trailing;
+    for (; trailing > 0; --trailing) {
+      if (first == last || (static_cast<unsigned char>(*first) & 0xC0) != 0x80)
+        MP_UNITS_THROW(std::invalid_argument("Truncated or invalid UTF-8 sequence"));
+      cp = (cp << 6) | (static_cast<unsigned char>(*first++) & 0x3F);
+    }
+    // reject overlong forms, surrogates, and values beyond U+10FFFF
+    if (cp < min_of_length[length] || (0xD800 <= cp && cp <= 0xDFFF) || cp > 0x10FFFF)
+      MP_UNITS_THROW(std::invalid_argument("Invalid UTF-8 code point"));
+    if constexpr (std::is_same_v<CharT, char16_t>) {
+      if (cp < 0x10000)
+        *out++ = static_cast<char16_t>(cp);
+      else {
+        // a surrogate pair for a character outside the Basic Multilingual Plane
+        cp -= 0x10000;
+        *out++ = static_cast<char16_t>(0xD800 + (cp >> 10));
+        *out++ = static_cast<char16_t>(0xDC00 + (cp & 0x3FF));
+      }
+    } else
+      *out++ = static_cast<char32_t>(cp);
+  }
+  return out;
+}
+
 template<typename CharT, std::size_t N, std::size_t M, std::output_iterator<CharT> Out>
 [[nodiscard]] constexpr Out copy(const symbol_text<N, M>& txt, character_set char_set, Out out)
 {
@@ -119,12 +167,19 @@ template<typename CharT, std::size_t N, std::size_t M, std::output_iterator<Char
       for (const char8_t ch : txt.utf8()) *out++ = static_cast<char>(ch);
       MP_UNITS_DIAGNOSTIC_POP
       return out;
-    } else
+    } else if constexpr (std::is_same_v<CharT, char16_t> || std::is_same_v<CharT, char32_t>)
+      return transcode_utf8<CharT>(txt.utf8().begin(), txt.utf8().end(), out);
+    else
       MP_UNITS_THROW(std::invalid_argument("UTF-8 text can't be copied to CharT output"));
   } else {
     if constexpr (std::is_same_v<CharT, char>)
       return ::mp_units::detail::copy(txt.basic().begin(), txt.basic().end(), out);
-    else
+    else if constexpr (std::is_same_v<CharT, char8_t> || std::is_same_v<CharT, char16_t> ||
+                       std::is_same_v<CharT, char32_t>) {
+      // the basic character set is ASCII in the literal encoding, so each character maps to its value
+      for (const char code_unit : txt.basic()) *out++ = static_cast<CharT>(code_unit);
+      return out;
+    } else
       MP_UNITS_THROW(std::invalid_argument("Portable text can't be copied to CharT output"));
   }
 }
