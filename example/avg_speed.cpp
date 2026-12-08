@@ -55,12 +55,12 @@ constexpr quantity<si::metre / si::second> fixed_double_si_avg_speed(quantity<si
   return d / t;
 }
 
-constexpr QuantityOf<isq::speed> auto avg_speed(QuantityOf<isq::length> auto d, QuantityOf<isq::duration> auto t)
+constexpr QuantityOf<isq::speed> auto avg_speed(QuantityOf<isq::path_length> auto d, QuantityOf<isq::duration> auto t)
 {
   return d / t;
 }
 
-template<QuantityOf<isq::length> D, QuantityOf<isq::duration> T, QuantityOf<isq::speed> V>
+template<QuantityOf<isq::path_length> D, QuantityOf<isq::duration> T, QuantityOf<isq::speed> V>
 void print_result(D distance, T duration, V speed)
 {
   const auto result_in_kmph = speed.in(si::kilo<si::metre> / non_si::hour, truncated);
@@ -91,8 +91,8 @@ void example()
 
     std::cout << "\nSI units with 'double' as representation\n";
 
-    // conversion from a floating-point to an integral type is a truncating one so an explicit cast is needed
-    print_result(distance, duration, fixed_int_si_avg_speed(value_cast<int>(distance), value_cast<int>(duration)));
+    // conversion from a floating-point to an integral type is a truncating one so a rounding policy is needed
+    print_result(distance, duration, fixed_int_si_avg_speed(distance.in<int>(truncated), duration.in<int>(truncated)));
     print_result(distance, duration, fixed_double_si_avg_speed(distance, duration));
     print_result(distance, duration, avg_speed(distance, duration));
   }
@@ -107,7 +107,7 @@ void example()
     std::cout << "\nYard-pound mile with 'int' as representation\n";
 
     // it is not possible to make a lossless conversion of miles to meters on an integral type
-    // (explicit cast needed)
+    // (a rounding policy is needed)
     print_result(distance, duration, fixed_int_si_avg_speed(distance.in(m, truncated), duration));
     print_result(distance, duration, fixed_double_si_avg_speed(distance, duration));
     print_result(distance, duration, avg_speed(distance, duration));
@@ -122,10 +122,11 @@ void example()
 
     std::cout << "\nYard-pound mile with 'double' as representation\n";
 
-    // conversion from a floating-point to an integral type is a truncating one so an explicit cast is needed
+    // conversion from a floating-point to an integral type is a truncating one so a rounding policy is needed
     // also it is not possible to make a lossless conversion of miles to meters on an integral type
-    // (explicit cast needed)
-    print_result(distance, duration, fixed_int_si_avg_speed(value_cast<m, int>(distance), value_cast<int>(duration)));
+    // (a rounding policy is needed)
+    print_result(distance, duration,
+                 fixed_int_si_avg_speed(distance.in<int>(m, truncated), duration.in<int>(truncated)));
     print_result(distance, duration, fixed_double_si_avg_speed(distance, duration));
     print_result(distance, duration, avg_speed(distance, duration));
   }
@@ -138,7 +139,7 @@ void example()
     std::cout << "\nCGS units with 'int' as representation\n";
 
     // it is not possible to make a lossless conversion of centimeters to meters on an integral type
-    // (explicit cast needed)
+    // (a rounding policy is needed)
     print_result(distance, duration, fixed_int_si_avg_speed(distance.in(m, truncated), duration));
     print_result(distance, duration, fixed_double_si_avg_speed(distance, duration));
     print_result(distance, duration, avg_speed(distance, duration));
@@ -151,10 +152,11 @@ void example()
 
     std::cout << "\nCGS units with 'double' as representation\n";
 
-    // conversion from a floating-point to an integral type is a truncating one so an explicit cast is needed
+    // conversion from a floating-point to an integral type is a truncating one so a rounding policy is needed
     // it is not possible to make a lossless conversion of centimeters to meters on an integral type
-    // (explicit cast needed)
-    print_result(distance, duration, fixed_int_si_avg_speed(value_cast<m, int>(distance), value_cast<int>(duration)));
+    // (a rounding policy is needed)
+    print_result(distance, duration,
+                 fixed_int_si_avg_speed(distance.in<int>(m, truncated), duration.in<int>(truncated)));
 
     print_result(distance, duration, fixed_double_si_avg_speed(distance, duration));
     print_result(distance, duration, avg_speed(distance, duration));

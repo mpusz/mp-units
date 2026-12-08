@@ -41,13 +41,14 @@ int main()
 {
   using namespace mp_units;
   using namespace mp_units::si::unit_symbols;
+  // These using-declarations hide the `si` `deg` and `rad` of the directive above.
   using mp_units::angular::unit_symbols::deg;
   using mp_units::angular::unit_symbols::rad;
 
   const quantity lever = isq_angle::position_vector(20 * cm);
   const quantity force = isq_angle::force(500 * N);
   const quantity angle = isq_angle::angular_measure(90. * deg);
-  const quantity torque = isq_angle::torque(lever * force * angular::sin(angle) / (1 * isq_angle::cotes_angle));
+  const quantity torque = isq_angle::torque(lever * force * angular::sin(angle) / isq_angle::cotes_angle);
 
   std::cout << "Applying a perpendicular force of " << force << " to a " << lever << " long lever results in "
             << torque.in(N * m / rad) << " of torque.\n";

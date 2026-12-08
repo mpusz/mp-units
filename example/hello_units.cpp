@@ -43,7 +43,7 @@ import mp_units;
 
 using namespace mp_units;
 
-constexpr QuantityOf<isq::speed> auto avg_speed(QuantityOf<isq::length> auto d, QuantityOf<isq::duration> auto t)
+constexpr QuantityOf<isq::speed> auto avg_speed(QuantityOf<isq::path_length> auto d, QuantityOf<isq::duration> auto t)
 {
   return d / t;
 }
@@ -56,10 +56,11 @@ int main()
   constexpr quantity v1 = 110 * km / h;
   constexpr quantity v2 = 70 * mph;
   constexpr quantity v3 = avg_speed(220. * km, 2 * h);
-  constexpr quantity v4 = avg_speed(isq::distance(140. * mi), 2 * isq::duration[h]);
+  constexpr quantity v4 = avg_speed(140. * isq::path_length[mi], 2 * isq::duration[h]);
   constexpr quantity v5 = v3.in(m / s);
-  constexpr quantity v6 = value_cast<m / s>(v4);
-  constexpr quantity v7 = value_cast<int>(v6);
+  constexpr quantity v6 = v4.in(m / s);
+  constexpr quantity v7 = v6.in<int>(truncated);
+  constexpr quantity v8 = v1.in(m / s, truncated);
 
   std::cout << v1 << '\n';                                           // 110 km/h
   std::cout << std::setw(10) << std::setfill('*') << v2 << '\n';     // ***70 mi/h
@@ -68,4 +69,5 @@ int main()
   std::cout << MP_UNITS_STD_FMT::format("{::N[.2f]}\n", v5);         // 30.56 m/s
   std::cout << MP_UNITS_STD_FMT::format("{::N[.2f]U[dn]}\n", v6);    // 31.29 m⋅s⁻¹
   std::cout << MP_UNITS_STD_FMT::format("{:%N}\n", v7);              // 31
+  std::cout << v8 << '\n';                                           // 30 m/s
 }

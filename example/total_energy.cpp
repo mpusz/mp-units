@@ -45,16 +45,16 @@ namespace {
 
 using namespace mp_units;
 
-QuantityOf<isq::mechanical_energy> auto total_energy(QuantityOf<isq::momentum> auto p, QuantityOf<isq::mass> auto m,
-                                                     QuantityOf<isq::speed> auto c)
+QuantityOf<isq::energy> auto total_energy(QuantityOf<isq::momentum> auto p, QuantityOf<isq::mass> auto m)
 {
-  return isq::mechanical_energy(hypot(p * c, m * pow<2>(c)));
+  constexpr Unit auto c = si::si2019::speed_of_light_in_vacuum;
+  return hypot(p * c, m * pow<2>(c));
 }
 
 // In natural units (ℏ = c = 1), the energy-momentum relation simplifies to E² = p² + m²
 QuantityOf<natural::energy> auto total_energy(QuantityOf<natural::momentum> auto p, QuantityOf<natural::mass> auto m)
 {
-  return natural::energy(hypot(p, m));
+  return hypot(p, m);
 }
 
 void si_example()
@@ -68,8 +68,8 @@ void si_example()
   constexpr Unit auto c2 = pow<2>(c);
 
   const quantity p1 = isq::momentum(4. * GeV / c);
-  const QuantityOf<isq::mass> auto m1 = 3. * GeV / c2;
-  const quantity E = total_energy(p1, m1, 1 * c);
+  const quantity m1 = isq::mass(3. * GeV / c2);
+  const quantity E = total_energy(p1, m1);
 
   std::cout << "\n*** SI units (c = " << 1 * c << " = " << (1 * c).in(si::metre / s) << ") ***\n";
 
@@ -80,7 +80,7 @@ void si_example()
 
   const quantity p2 = p1.in(GeV / (m / s));
   const quantity m2 = m1.in(GeV / pow<2>(m / s));
-  const quantity E2 = total_energy(p2, m2, 1 * c).in(GeV);
+  const quantity E2 = total_energy(p2, m2).in(GeV);
 
   std::cout << "\n[in `GeV`]\n"
             << "p = " << p2 << "\n"
@@ -89,7 +89,7 @@ void si_example()
 
   const quantity p3 = p1.in(kg * m / s);
   const quantity m3 = m1.in(kg);
-  const quantity E3 = total_energy(p3, m3, 1 * c).in(J);
+  const quantity E3 = total_energy(p3, m3).in(J);
 
   std::cout << "\n[in SI base units]\n"
             << "p = " << p3 << "\n"
