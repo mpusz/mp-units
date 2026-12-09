@@ -35,6 +35,10 @@ in headers follow the same sections. These are the traps agents fall into:
   A precondition is what the caller can check before the call; a failure only the
   function's own computation finds, such as a crosswind too strong to hold the course, is
   an exception.
+- **Italicize every quantity name in prose** (_active energy_, _price_, _efficiency_),
+  tables and bullets included, and leave the identifier that models it in code font
+  (`isq::active_energy`). The rule is in [Documentation style][y]. New pages miss it
+  more often than anything else, so check each one for it before calling it done.
 - **An altitude is a point, a height is a delta.** In prose, comments, output, and
   variable names, a vertical position measured from an origin is an altitude, and a climb,
   a loss, or a difference is a height. Don't use the two words interchangeably.
