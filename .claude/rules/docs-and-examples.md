@@ -17,6 +17,12 @@ in headers follow the same sections. These are the traps agents fall into:
   definition; WG21 removes what nobody can show a need for. A customization point's
   sample shows a customization (how Eigen is adapted), never an invented call. Look in
   `docs/` and `example/` first, and ask for a use case rather than invent one.
+- **The User's Guide introduces, the API Reference details.** A chapter gives the
+  motivation, the common use, and what the feature does; every corner case, ill-formed
+  use, and definition-time check goes into the entity's doc comment, linked from the
+  chapter ([Documentation structure][s]). Don't make a chapter airtight: covering every
+  case of opposite quantities and of quantity signs grew one page to 1150 lines (#994).
+  Check that the doc comment renders: MrDocs drops a comment followed by `#if`.
 - **Examples keep the library's abstractions.** Store a `quantity`, not `double` or
   `std::vector<double>`. Drop to a number only where the language or another library
   requires it (`std::atomic`, SIMD, a C API, linear algebra), say why in a comment, and
