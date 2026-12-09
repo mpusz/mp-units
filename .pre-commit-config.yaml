@@ -120,7 +120,7 @@ repos:
         language: system
         files: ^(src|test|example)/.*\.(h|cpp)$
       - id: hack-version-branch
-        name: compiler-bug macros branch on the buggy versions (added lines)
+        name: compiler-bug macros stay on while the bug is unfixed
         entry: python3 scripts/check_conventions.py hack-version-branch
         language: system
         files: ^src/core/include/mp-units/bits/hacks\.h$
