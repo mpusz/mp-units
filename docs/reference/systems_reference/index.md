@@ -28,7 +28,7 @@ Automatically generated reference documentation for all **mp-units** systems.
 | [IAU](systems/iau.md) | — | — | — | 5 | 12 | — |
 | [IEC](systems/iec.md) | — | 31 | 10 | 5 | — | — |
 | [Imperial](systems/imperial.md) | — | — | — | 22 | — | — |
-| [ISQ](systems/isq.md) | 8 | 460 | — | — | — | — |
+| [ISQ](systems/isq.md) | 8 | 461 | — | — | — | — |
 | [ISQ Angle](systems/isq_angle.md) | — | 54 | — | — | — | — |
 | [IUPAC](systems/iupac.md) | — | — | — | 4 | — | — |
 | [Natural](systems/natural.md) | 1 | 12 | — | 2 | 2 | — |

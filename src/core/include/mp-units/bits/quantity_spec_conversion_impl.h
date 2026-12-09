@@ -846,6 +846,127 @@ template<typename Kind, typename Other>
     return named{};
 }
 
+// Whether a factor of one operand is opposite to a factor of the other. Their values are measured
+// in opposite directions, so a common specification built from the common ancestor of the two
+// factors, such as `speed * duration` for `climb_rate * duration` and `sink_rate * duration`,
+// would hold values measured in opposite directions as one quantity. A named quantity is also read through its
+// equation, as the equation rule reads it: `height_gained` defined as `climb_rate * duration`
+// carries `climb_rate` as well.
+template<typename Q>
+[[nodiscard]] consteval auto factors_of()
+{
+  if constexpr (QuantityKindSpec<Q>)
+    return detail::factors_of<MP_UNITS_NONCONST_TYPE(Q::_quantity_spec_)>();
+  else if constexpr (DerivedQuantitySpec<Q>)
+    return type_list_join<typename Q::_num_, typename Q::_den_>{};
+  else
+    return type_list<Q>{};
+}
+
+template<typename F, typename G>
+[[nodiscard]] consteval bool opposite_factors();
+
+template<typename F, typename... Gs>
+[[nodiscard]] consteval bool opposite_to_any(type_list<Gs...>)
+{
+  return (... || detail::opposite_factors<open_base<expr_type<F>>, open_base<expr_type<Gs>>>());
+}
+
+template<typename... Fs, typename L2>
+[[nodiscard]] consteval bool any_opposite_pair(type_list<Fs...>, L2 l2)
+{
+  return (... || detail::opposite_to_any<Fs>(l2));
+}
+
+// A side is expanded only when the pair can then be opposite: its equation contains a quantity
+// that has an opposite, or the other side does (the side that doesn't declare a pair carries no
+// mark, so `sink_rate` is found only from `climb_rate`). `reaches_opposite` is defined below.
+template<typename Q, typename Other>
+[[nodiscard]] consteval bool expands_to_opposite();
+
+template<typename Q>
+[[nodiscard]] consteval bool reaches_opposite_impl();
+
+template<typename Q, typename Other>
+[[nodiscard]] consteval bool equations_opposite_to();
+
+template<typename F, typename G>
+[[nodiscard]] consteval bool opposite_factors()
+{
+  if constexpr (detail::OppositePair<F, G>)
+    return true;
+  else
+    return detail::equations_opposite_to<F, G>() || detail::equations_opposite_to<G, F>();
+}
+
+// Whether a quantity declares or inherits an opposite, or has a factor that does, directly, through
+// its equation, or through the equation of an ancestor. Computed once per operand, so the pairwise search runs only
+// when one of the two operands can contain an opposite.
+template<typename Q>
+constexpr bool reaches_opposite = detail::reaches_opposite_impl<Q>();
+
+template<typename L>
+constexpr bool list_reaches_opposite = false;
+
+template<typename... Fs>
+constexpr bool list_reaches_opposite<type_list<Fs...>> = (... || reaches_opposite<open_base<expr_type<Fs>>>);
+
+template<typename Q>
+[[nodiscard]] consteval bool reaches_opposite_impl()
+{
+  if constexpr (QuantityKindSpec<Q>)
+    return reaches_opposite<MP_UNITS_NONCONST_TYPE(Q::_quantity_spec_)>;
+  else if constexpr (DerivedQuantitySpec<Q>)
+    return list_reaches_opposite<typename Q::_num_> || list_reaches_opposite<typename Q::_den_>;
+  else if constexpr (HasOpposite<Q>)
+    return true;
+  else if constexpr (!HasEquation<Q>)
+    // equations propagate down a branch, so no ancestor has one either
+    return false;
+  else if constexpr (!HasParent<Q>)
+    return reaches_opposite<equation_of<Q>>;
+  else if constexpr (!detail::defines_equation<Q>())
+    // the equation is the parent's, and the parent also answers for the ancestors above it
+    return reaches_opposite<parent_of<Q>>;
+  else
+    // an equation of its own may drop what the equations of the ancestors say
+    return reaches_opposite<equation_of<Q>> || reaches_opposite<parent_of<Q>>;
+}
+
+template<typename Q, typename Other>
+[[nodiscard]] consteval bool expands_to_opposite()
+{
+  if constexpr (HasEquation<Q>)
+    return reaches_opposite<Other> || reaches_opposite<equation_of<Q>>;
+  else
+    return false;
+}
+
+// Whether a factor of the equation of `Q`, or of the equation of an ancestor of `Q`, is opposite to
+// `Other`. A descendant is also what its ancestors are, so a child of `height_gained` that restates
+// a more general equation is still a climbed height. Only the equations of the ancestors count, not
+// the ancestors themselves: a vector or `subkind` descendant has left the pair of its ancestor. The
+// search goes up only while an ancestor has an equation and either side can contain an opposite.
+template<typename Q, typename Other>
+[[nodiscard]] consteval bool equations_opposite_to()
+{
+  bool result = false;
+  if constexpr (detail::defines_equation<Q>() && detail::expands_to_opposite<Q, Other>())
+    result = detail::any_opposite_pair(detail::factors_of<equation_of<Q>>(), type_list<Other>{});
+  if constexpr (NamedQuantitySpec<Q> && HasParent<Q>)
+    if constexpr (HasEquation<parent_of<Q>> && (reaches_opposite<parent_of<Q>> || reaches_opposite<Other>))
+      result = result || detail::equations_opposite_to<parent_of<Q>, Other>();
+  return result;
+}
+
+template<typename Q1, typename Q2>
+constexpr bool have_opposite_factors = detail::any_opposite_pair(detail::factors_of<Q1>(), detail::factors_of<Q2>());
+
+// A concept, as only the conjunction of a concept leaves the search uninstantiated for the pairs
+// that fail the check per operand
+template<typename Q1, typename Q2>
+concept OppositeFactors = (reaches_opposite<Q1> || reaches_opposite<Q2>) && have_opposite_factors<Q1, Q2>;
+
 template<QuantitySpec Q1, QuantitySpec Q2>
 [[nodiscard]] consteval auto common_quantity_spec_general()
 {
@@ -882,6 +1003,8 @@ template<QuantitySpec Q1, QuantitySpec Q2>
   } else if constexpr (!std::is_same_v<MP_UNITS_NONCONST_TYPE(dimension_of<Q1>),
                                        MP_UNITS_NONCONST_TYPE(dimension_of<Q2>)>)
     return no_common_quantity_spec{};
+  else if constexpr (!(NamedQuantitySpec<Q1> && NamedQuantitySpec<Q2>) && OppositeFactors<Q1, Q2>)
+    return no_common_quantity_spec{};
   else if constexpr (NamedQuantitySpec<Q1> && NamedQuantitySpec<Q2>) {
     // Two named quantities: every candidate lies on their parent chains, so the most specific one both
     // reach is the operand the other reaches, else the nearest common ancestor when both reach it (a
@@ -891,6 +1014,10 @@ template<QuantitySpec Q1, QuantitySpec Q2>
     else if constexpr (reaches<Q2, Q1>)
       return Q1{};
     else if constexpr (!std::is_same_v<hierarchy_root<Q1>, hierarchy_root<Q2>>)
+      return no_common_quantity_spec{};
+    else if constexpr (detail::OppositePair<Q1, Q2> || OppositeFactors<Q1, Q2>)
+      // the values are measured in opposite directions, directly or through the equations, so a
+      // common ancestor would hold them as one quantity
       return no_common_quantity_spec{};
     else {
       using ancestor = std::remove_const_t<decltype(detail::nearest_common_ancestor<Q1, Q2>())>;

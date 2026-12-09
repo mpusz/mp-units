@@ -161,6 +161,15 @@ template<typename Ancestor, typename Q>
     return false;
 }
 
+// opposite quantities
+
+// Only one side of a pair declares it, and the declaration propagates down its tree, so each
+// relation is asked from both sides.
+
+// A quantity that declares an opposite or inherits one
+template<typename T>
+concept HasOpposite = requires { T::_opposite_; };
+
 // equation
 
 // A quantity defines its equation when the equation is its own and differs from the parent's. A
