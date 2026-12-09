@@ -69,7 +69,7 @@ if(NOT MP_UNITS_LIB_FORMAT_SUPPORTED AND MP_UNITS_LIBCXX)
 endif()
 
 # clang++-18 supports explicit `this` parameter
-# UPSTREAM(clang 18, llvm#82780)
+# UPSTREAM(clang 18, llvm#82780, fixed in 20)
 # AppleClang 17 also supports explicit `this` parameter (feature check macro unimplemented)
 # https://developer.apple.com/documentation/xcode-release-notes/xcode-16_3-release-notes
 # MSVC 19.32 also supports explicit `this` parameter (feature check macro unimplemented in this version)

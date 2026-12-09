@@ -178,6 +178,7 @@ flowchart TD
     speed --- headwind["<b>headwind</b><br><i>(wind_speed * headwind_share)</i>"]
     speed --- climb_rate["<b>climb_rate</b><br><i>(height / duration)</i>"]
     speed --- sink_rate["<b>sink_rate</b><br><i>(height / duration)</i>"]
+    climb_rate <-- opposite --> sink_rate
     sink_rate --- polar_sink_rate["<b>polar_sink_rate</b>"]
     sink_rate --- effective_sink_rate["<b>effective_sink_rate</b><br><i>(polar_sink_rate<br>* mass_scale<br>* polar_sink_factor<br>/ wing_cleanliness)</i>"]
 ```
@@ -260,11 +261,12 @@ flowchart TD
 <!-- TODO V3: `altitude` becomes a point only and `height` its difference (`differs_by`); redraw this tree then. -->
 
 The MacCready speed is the formula above. The climb rate is marked on the sink axis of the
-polar the glider flies, above the speed axis, so the mark is a negative sink. A climb rate
-isn't a sink rate, so placing it there takes a `quantity_cast`, and so does marking the
-headwind on the speed axis of the published polar. The cast only names the axis: the bug
-setting, the polar factor, and the mass scale then turn the mark into a sink on the
-published polar, where it meets the constant of the polar:
+polar the glider flies, above the speed axis, so the mark is a negative sink. The two rates
+are declared [opposite](../users_guide/framework_basics/systems_of_quantities.md#opposite-quantities),
+so `to_opposite` places the climb there and negates it, while marking the headwind on the
+speed axis of the published polar takes a `quantity_cast`. Both put the value on its
+axis: the bug setting, the polar factor, and the mass scale then turn the mark into a sink
+on the published polar, where it meets the constant of the polar:
 
 ```cpp title="final_glide_uncertainty.cpp"
 --8<-- "example/final_glide_uncertainty.cpp:200:217"

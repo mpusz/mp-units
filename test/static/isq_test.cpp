@@ -67,6 +67,7 @@ static_assert(verify(isq::width, scalar, non_negative, m));
 static_assert(verify(isq::breadth, scalar, non_negative, m));
 static_assert(verify(isq::height, scalar, non_negative, m));
 static_assert(verify(isq::altitude, scalar, m));
+static_assert(verify(isq::depth, scalar, m));
 static_assert(verify(isq::thickness, scalar, non_negative, m));
 static_assert(verify(isq::diameter, scalar, non_negative, m));
 static_assert(verify(isq::radius, scalar, non_negative, m));
@@ -1064,5 +1065,15 @@ static_assert(utility::explicitly_convertible(count_rate, turn_rate));
 static_assert(utility::explicitly_convertible(count_rate, isq::angular_velocity));
 static_assert(utility::explicitly_convertible(isq::angular_velocity, count_rate));
 static_assert(!utility::implicitly_convertible(count_rate, isq::angular_velocity));
+
+// ISO 80000-3 item 3-1.3: a depth is measured downwards, opposite to an altitude, and to a height,
+// which is a child of altitude in V2
+static_assert(!utility::castable(isq::depth, isq::altitude));
+static_assert(!utility::castable(isq::altitude, isq::depth));
+static_assert(!utility::castable(isq::height, isq::depth));
+static_assert(utility::implicitly_convertible(isq::depth, isq::length));
+static_assert(utility::explicitly_convertible(isq::length, isq::depth));
+static_assert(to_opposite<isq::depth>(isq::altitude(-10 * m)) == isq::depth(10 * m));
+static_assert(to_opposite<isq::altitude>(isq::depth(10 * m)) == isq::altitude(-10 * m));
 
 }  // namespace
