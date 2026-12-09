@@ -45,6 +45,10 @@ The repository's own conventions for `src/`. None can be guessed from nearby cod
 - **Public `mp_units` signatures deduce:** `const quantity<R, Rep>&`, and a forwarding
   reference to a constrained type where the function forwards. `QuantityOf<QS> auto` is
   the spelling for examples, docs, utilities, and user code.
+- **Users never spell `derived_unit`, `derived_dimension`, `derived_quantity_spec`, `per`,
+  or `power`.** The framework deduces them from expressions, because a spelling written by
+  hand is easy to get wrong, so the module interface doesn't export them. Don't add an
+  export for them.
 - **Moving a function to `detail` doesn't make its result private.** What it returns
   still shows in arithmetic and `common_type`, so pin it with a test.
 - **An overload set is designed as a whole.** Don't hide some overloads of a name, and
