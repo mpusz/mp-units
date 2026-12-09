@@ -442,11 +442,11 @@ TEST_CASE("polar_vector and spherical_vector std::format support", "[polar][sphe
 
   SECTION("spherical_vector default formatting matches operator<<")
   {
-    const spherical_vector s{2.0 * m, 0.5 * rad, 0.3 * rad};
+    const spherical_vector sv{2.0 * m, 0.5 * rad, 0.3 * rad};
     std::ostringstream os;
-    os << s;
-    CHECK(MP_UNITS_STD_FMT::format("{}", s) == os.str());
-    CHECK(MP_UNITS_STD_FMT::format("{}", s) == "(r = 2 m, θ = 0.5 rad, φ = 0.3 rad)");
+    os << sv;
+    CHECK(MP_UNITS_STD_FMT::format("{}", sv) == os.str());
+    CHECK(MP_UNITS_STD_FMT::format("{}", sv) == "(r = 2 m, θ = 0.5 rad, φ = 0.3 rad)");
   }
 
   SECTION("polar_vector with degree unit")
@@ -457,8 +457,8 @@ TEST_CASE("polar_vector and spherical_vector std::format support", "[polar][sphe
 
   SECTION("spherical_vector with degree unit")
   {
-    const spherical_vector s{3.0 * m, 45.0 * deg, 30.0 * deg};
-    CHECK(MP_UNITS_STD_FMT::format("{}", s) == "(r = 3 m, θ = 45°, φ = 30°)");
+    const spherical_vector sv{3.0 * m, 45.0 * deg, 30.0 * deg};
+    CHECK(MP_UNITS_STD_FMT::format("{}", sv) == "(r = 3 m, θ = 45°, φ = 30°)");
   }
 }
 
