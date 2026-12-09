@@ -104,7 +104,7 @@ standard library the same day count.
 ### Interest Without the 360
 
 ```cpp
---8<-- "example/money_market.cpp:90:102"
+--8<-- "example/money_market.cpp:91:103"
 ```
 
 `amount * rate * period` multiplies EUR, %/a₃₆₀, and d. Converting the product to
@@ -132,7 +132,7 @@ DV01 is the change in value for a move of the curve by one basis point, computed
 central difference:
 
 ```cpp
---8<-- "example/money_market.cpp:109:117"
+--8<-- "example/money_market.cpp:110:118"
 ```
 
 A difference of values divided by a difference of rates is _currency_ per _interest
@@ -146,7 +146,7 @@ different units. mp-units converts both to a common unit before it adds them.
 ### P&L of a Parallel Shift
 
 ```cpp
---8<-- "example/money_market.cpp:125:131"
+--8<-- "example/money_market.cpp:126:132"
 ```
 
 DV01 times the shift is _currency_ again, so the estimate needs no conversion. The full
@@ -156,7 +156,7 @@ function of the rate, and DV01 is only its slope.
 ## Example Usage
 
 ```cpp
---8<-- "example/money_market.cpp:86:132"
+--8<-- "example/money_market.cpp:86:133"
 ```
 
 **Sample Output:**

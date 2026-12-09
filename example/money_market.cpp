@@ -86,6 +86,7 @@ inline constexpr struct basis_point final : named_unit<"bp", mag_ratio<1, 10'000
 int main()
 {
   using namespace std::chrono;
+  using namespace std::chrono_literals;
 
   // A deposit placed for 91 days at a rate quoted ACT/360, as in the EUR money market
   const quantity period = actual_days(2027y / January / 15, 2027y / April / 16);
