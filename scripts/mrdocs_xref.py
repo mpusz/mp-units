@@ -219,6 +219,12 @@ def _load_tagfile(corpus: _Corpus) -> None:
         if compound.get("kind") == "namespace":
             base = f"{API_DIR}/{filename}"[: -len(".md")]
             corpus.namespaces[corpus.page_uri(base)] = name
+            # A free function is no compound of its own, only a member of its namespace.
+            for member in compound.iter("member"):
+                member_name = member.findtext("name")
+                anchorfile = member.findtext("anchorfile")
+                if member_name and anchorfile:
+                    corpus.xrefs.setdefault(f"{name}::{member_name}", anchorfile)
 
 
 def _slug(text: str) -> str:

@@ -894,11 +894,12 @@ struct opposite_of_ {
  * @see [Opposite quantities](docs:users_guide/framework_basics/systems_of_quantities#opposite-quantities)
  * in the User's Guide
  */
+template<
 #if MP_UNITS_CONSTRAINED_AUTO_NTTP_HACK
-template<auto Q>
+  auto Q>
   requires detail::NamedQuantitySpec<MP_UNITS_NONCONST_TYPE(Q)>
 #else
-template<detail::NamedQuantitySpec auto Q>
+  detail::NamedQuantitySpec auto Q>
 #endif
 constexpr opposite_of_<MP_UNITS_NONCONST_TYPE(Q)> opposite_of;
 
@@ -1648,11 +1649,12 @@ struct kind_of_<Q> : quantity_spec<kind_of_<Q>, Q{}>::_base_type_ {
  * @see [Systems of Quantities](docs:users_guide/framework_basics/systems_of_quantities#modeling-a-quantity-kind)
  * in the User's Guide
  */
+MP_UNITS_EXPORT template<
 #if MP_UNITS_CONSTRAINED_AUTO_NTTP_HACK
-MP_UNITS_EXPORT template<auto Q>
+  auto Q>
   requires QuantitySpec<decltype(Q)> && requires { typename kind_of_<decltype(Q)>; }
 #else
-MP_UNITS_EXPORT template<QuantitySpec auto Q>
+  QuantitySpec auto Q>
   requires requires { typename kind_of_<MP_UNITS_NONCONST_TYPE(Q)>; }
 #endif
 constexpr kind_of_<MP_UNITS_NTTP_HACK(decltype(Q))> kind_of;
