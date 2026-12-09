@@ -102,8 +102,8 @@ inline constexpr auto work = mechanical_work;
 QUANTITY_SPEC(mechanical_energy, mechanical_work,
               mass* pow<2>(length) / pow<2>(time));  // 4-28.3  // differs from ISO 80000
 QUANTITY_SPEC(potential_energy, mechanical_energy);  // 4-28.1  // differs from ISO 80000
-QUANTITY_SPEC(kinetic_energy, mechanical_energy,
-              mass* pow<2>(speed), non_negative);    // 4-28.2  // differs from ISO 80000
+QUANTITY_SPEC(kinetic_energy, mechanical_energy, mass* pow<2>(speed),
+              non_negative);  // 4-28.2  // differs from ISO 80000
 QUANTITY_SPEC(mechanical_efficiency, mechanical_power / mechanical_power, non_negative);  // 4-29
 QUANTITY_SPEC(mass_flow, mass_density* velocity);                                         // 4-30.1  // vector
 QUANTITY_SPEC(mass_flow_rate, mass_flow* area, quantity_tensor_order::scalar);            // 4-30.2
