@@ -79,7 +79,11 @@ jobs:
             exit 1
           fi
 
-          sudo apt-get install -y --no-install-recommends "$package=$version" "clang-tools-${package#clang-}=$version"
+          major=${package#clang-}
+          # libc++, as in the other Clang jobs: Clang cannot constant-evaluate libstdc++'s
+          # `std::complex` arithmetic (llvm#55370), which the static tests use.
+          sudo apt-get install -y --no-install-recommends "$package=$version" "clang-tools-$major=$version" \
+            "libc++-$major-dev=$version" "libc++abi-$major-dev=$version"
           clang="/usr/bin/$package"
           clangxx="/usr/bin/clang++-${package#clang-}"
           "$clangxx" --version
@@ -112,7 +116,7 @@ jobs:
           conan profile detect --force
           conan install . -b missing \
             -s compiler=clang -s "compiler.version=$CLANG_MAJOR" \
-            -s compiler.cppstd=26 -s compiler.libcxx=libstdc++11 \
+            -s compiler.cppstd=26 -s compiler.libcxx=libc++ \
             -o '&:cxx_modules=True' -c user.mp-units.build:all=True \
             -c 'tools.cmake.cmaketoolchain:generator=Ninja Multi-Config'
 

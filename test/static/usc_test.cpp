@@ -124,10 +124,6 @@ static_assert(isq::volume(3 * oil_barrel) == isq::volume(4 * bbl));
 static_assert(isq::volume(2 * hogshead) == isq::volume(3 * oil_barrel));
 
 // Dry volume
-static_assert(unit_symbol(dry_gal) == "dry gal");
-static_assert(unit_symbol(dry_qt) == "dry qt");
-static_assert(unit_symbol(dry_pt) == "dry pt");
-static_assert(unit_symbol(dry_bbl) == "dry bbl");
 // Appendix C, Section 5 marks 1 bu = 2 150.42 in^3 as exact. Section 2 builds the peck, the
 // dry quart, and the dry pint from it (4 pk = 32 dry qt = 64 dry pt = 1 bu). 50 bu cancels
 // the hundredths: 2 150.42 * 50 = 107 521. The dry barrel is 7 056 in^3 (Section 5); the
@@ -136,6 +132,10 @@ static_assert(isq::volume(50 * bu) == isq::volume(107'521 * cubic(inch)));
 static_assert(isq::volume(200 * pk) == isq::volume(107'521 * cubic(inch)));
 static_assert(isq::volume(1'600 * dry_qt) == isq::volume(107'521 * cubic(inch)));
 static_assert(isq::volume(3'200 * dry_pt) == isq::volume(107'521 * cubic(inch)));
+static_assert(unit_symbol(dry_gal) == "dry gal");
+static_assert(unit_symbol(dry_qt) == "dry qt");
+static_assert(unit_symbol(dry_pt) == "dry pt");
+static_assert(unit_symbol(dry_bbl) == "dry bbl");
 static_assert(isq::volume(1 * dry_qt) == isq::volume(2 * dry_pt));
 static_assert(isq::volume(1 * dry_gal) == isq::volume(4 * dry_qt));
 static_assert(isq::volume(1 * pk) == isq::volume(2 * dry_gal));
