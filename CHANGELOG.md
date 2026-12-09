@@ -18,6 +18,10 @@ This page documents the version history and changes for the **mp-units** library
 - feat: unit and dimension symbols can be generated for `char8_t`, `char16_t`, and `char32_t`
 - fix: the sign checks in the contracts of `sqrt()`, `pow()`, `abs()`, `hypot()`, and
       `non_negative()` passed an infinity of either sign
+- (!) fix: `usc::troy_once` renamed to `usc::troy_ounce`; the old name is a deprecated alias,
+      but `struct usc::troy_once` no longer compiles
+- (!) fix: `usc::ton` prints `tn` instead of `t`, and the dry units print `dry gal`, `dry qt`,
+      `dry pt`, `dry bbl`; `unit_symbols::t` is deprecated in favour of `tn`
 - fix: `non_negative()` of a quantity requires a real scalar value, as it already did of a
       number, so a complex or vector value is no longer marked non-negative
 - build: `scripts/clang_tidy_changed.py` runs clang-tidy on the translation units a change
