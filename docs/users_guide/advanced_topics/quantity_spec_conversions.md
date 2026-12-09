@@ -306,7 +306,7 @@ factor and a typed factor of one tree are different factors, like `isq::width` a
 
 ```cpp
 // snippet-continues
-inline constexpr struct rate_of_climb : quantity_spec<isq::speed, isq::height / isq::duration> {} rate_of_climb;
+inline constexpr struct rate_of_climb : quantity_spec<isq::speed, isq::altitude / isq::duration> {} rate_of_climb;
 
 static_assert(utility::implicitly_convertible(kind_of<isq::length> / isq::duration, rate_of_climb));
 static_assert(!utility::implicitly_convertible(isq::length / isq::duration, rate_of_climb));
