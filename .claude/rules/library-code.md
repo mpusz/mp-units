@@ -103,11 +103,13 @@ The repository's own conventions for `src/`. None can be guessed from nearby cod
   into self-contained parts in a linear chain plus a thin aggregator at the old path;
   propose the layout first.
 - **A compiler-bug macro wraps the real code** (`MP_UNITS_NTTP_HACK(decltype(QS))`), is
-  named `..._HACK` in `bits/hacks.h`, branches on the buggy versions only (`==`, or a
-  range closed with `<=`, never an open `>=`; hook `hack-version-branch`), and names the
-  bug report. It carries an `UPSTREAM(...)` line per report and affected compiler, `none`
-  when no report is filed, and an `#ifndef` around its condition: defining the macro that
-  `#ifndef` tests to 0 switches the hack off. The top of `hacks.h` describes both. A
+  named `..._HACK` in `bits/hacks.h`, branches on the buggy versions, and names the bug
+  report. The branch has no upper bound while no release fixes the bug, so a new release
+  keeps the hack until a build shows it isn't needed, and ends below the fixing release
+  once one exists (hook `hack-version-branch`). It carries an `UPSTREAM(...)` line per
+  report and affected compiler, `none` when no report is filed, and an `#ifndef` around
+  its condition: defining the macro that `#ifndef` tests to 0 switches the hack off. The
+  top of `hacks.h` describes both. A
   spelling difference with both branches correct goes in `compat_macros.h`. No other
   header defines macros, and no macro is ever documented as API.
 - **No bare `throw` in core**: use `MP_UNITS_THROW`, which aborts in freestanding builds.
