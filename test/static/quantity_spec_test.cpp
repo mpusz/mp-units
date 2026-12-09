@@ -1664,6 +1664,21 @@ static_assert(convertible(rotation * angular_measure_rate, phase_angle / time) =
 static_assert(convertible(rotation * angular_measure_rate, phase_angle / time) ==
               convertible(rotation * angular_measure / time, phase_angle / time));
 
+// A twin's remainder is what its equation carries beyond the twin's base. The kind a twin is declared
+// with isn't part of it, so a `subkind` twin converts to and from its equation explicitly. An inverse
+// kind in the base stays in the remainder, so a quantity of the base isn't read as the twin, in either
+// direction.
+QUANTITY_SPEC_(item_count, dimensionless, subkind);
+QUANTITY_SPEC_(time_per_item, time / item_count);
+QUANTITY_SPEC_(batch_time, time, time_per_item* item_count, subkind);
+QUANTITY_SPEC_(total_time, time, time_per_item* item_count);
+static_assert(convertible(time_per_item * item_count, batch_time) == explicit_only);
+static_assert(convertible(kind_of<item_count> * time_per_item, batch_time) == explicit_only);
+static_assert(convertible(batch_time, time_per_item* item_count) == explicit_only);
+static_assert(convertible(time_per_item * item_count, total_time) == implicit);
+static_assert(convertible(time_per_item / length, total_time / width) == none);
+static_assert(convertible(total_time / width, time_per_item / length) == none);
+
 // `is_kind` remains as the deprecated name of `subkind`
 MP_UNITS_DIAGNOSTIC_PUSH
 MP_UNITS_DIAGNOSTIC_IGNORE_DEPRECATED
