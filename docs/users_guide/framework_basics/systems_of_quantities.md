@@ -109,22 +109,11 @@ flowchart TD
     radius --- radius_of_curvature["<b>radius_of_curvature</b>"]
 ```
 
-!!! note "V2 Workaround: Reversed Hierarchy for Signed Coordinates"
+!!! note
 
-    † In the ISO 80000 model, `height` is the parent with `altitude` and `depth` as children.
-    However, **mp-units V2** temporarily reverses this: `altitude` and `depth` are children of
-    `length`, while `height` (explicitly tagged `non_negative`) is a child of `altitude`.
-
-    **Rationale**: `altitude` and `depth` represent **signed vertical coordinates** (positions
-    relative to a reference plane), while `height` is an **unsigned magnitude**. The reversed
-    hierarchy enables implicit `height` → `altitude` conversions in affine space operations
-    (e.g., `mean_sea_level + height_value` works without explicit casts).
-
-    This workaround will be removed in **V3** when the `point_for<>` mechanism becomes available,
-    allowing the proper ISO hierarchy with `altitude`/`depth` as `point_for<height>` types.
-
-    `altitude` is defined with `possibly_negative`, so it stays signed although it is a child
-    of the non-negative `length` (see [Leaving the parent's domain](#leaving-the-parents-domain)).
+    † ISO 80000-3 (item 3-1.3) defines _height_, _depth_, and _altitude_ as one quantity.
+    The library tells them apart: _altitude_ and _depth_ are signed vertical coordinates,
+    opposite to each other, and _height_ is a non-negative _altitude_.
 
 Each quantity above expresses some kind of _length_ and can be measured with `si::metre`.
 Each has different semantics and sometimes a distinct representation (e.g. `position_vector`
@@ -135,8 +124,8 @@ The hierarchy guides valid arithmetic and conversion rules for quantities of the
 
 ## Defining quantities
 
-All quantity information resides in `quantity_spec`. To define a quantity inherit a strong
-type from a suitable instantiation.
+All quantity information resides in [`quantity_spec`][mp_units::quantity_spec]. To define
+a quantity inherit a strong type from a suitable instantiation.
 
 !!! tip
 
@@ -163,7 +152,6 @@ For example, here is how the above quantity kind tree can be modeled in the libr
     inline constexpr struct length : quantity_spec<dim_length, non_negative> {} length;
     inline constexpr struct width : quantity_spec<length> {} width;
     inline constexpr auto breadth = width;
-    // V2 workaround: altitude/depth as children of length, height as child of altitude
     inline constexpr struct altitude : quantity_spec<length, possibly_negative> {} altitude;
     inline constexpr struct depth : quantity_spec<length, possibly_negative, opposite_of<altitude>> {} depth;
     inline constexpr struct height : quantity_spec<altitude, non_negative> {} height;
@@ -188,7 +176,6 @@ For example, here is how the above quantity kind tree can be modeled in the libr
     inline constexpr struct length : quantity_spec<length, dim_length, non_negative> {} length;
     inline constexpr struct width : quantity_spec<width, length> {} width;
     inline constexpr auto breadth = width;
-    // V2 workaround: altitude/depth as children of length, height as child of altitude
     inline constexpr struct altitude : quantity_spec<altitude, length, possibly_negative> {} altitude;
     inline constexpr struct depth : quantity_spec<depth, length, possibly_negative, opposite_of<altitude>> {} depth;
     inline constexpr struct height : quantity_spec<height, altitude, non_negative> {} height;
@@ -212,7 +199,6 @@ For example, here is how the above quantity kind tree can be modeled in the libr
     QUANTITY_SPEC(length, dim_length, non_negative);
     QUANTITY_SPEC(width, length);
     inline constexpr auto breadth = width;
-    // V2 workaround: altitude/depth as children of length, height as child of altitude
     QUANTITY_SPEC(altitude, length, possibly_negative);
     QUANTITY_SPEC(depth, length, possibly_negative, opposite_of<altitude>);
     QUANTITY_SPEC(height, altitude, non_negative);
@@ -330,7 +316,8 @@ rules.
     static_assert(utility::castable(isq::height, isq::width));
     ```
 
-    Explicit casts are forced with a dedicated `quantity_cast` function:
+    Explicit casts are forced with a dedicated
+    [`quantity_cast`][mp_units::quantity_cast] function:
 
     ```cpp
     void foo(quantity<isq::height[m]> q);
@@ -452,8 +439,8 @@ quantities of the same kind. Such quantities have not only the same dimension bu
 can be expressed in the same units.
 
 To annotate a quantity to represent its kind (and not just a hierarchy tree's root quantity)
-we introduced a `kind_of<>` specifier. For example, to express any quantity of _length_,
-we need to type `kind_of<isq::length>`.
+we introduced a [`kind_of<>`][mp_units::kind_of] specifier. For example, to express any
+quantity of _length_, we need to type `kind_of<isq::length>`.
 
 !!! important
 
@@ -473,39 +460,18 @@ Additionally, the result of operations on quantity kinds is also a quantity kind
 static_assert(kind_of<isq::length> / kind_of<isq::duration> == kind_of<isq::length / isq::duration>);
 ```
 
-When a kind meets a typed quantity in one equation, the typed factor stays typed, and the
-kind factor stays a kind, spelled `kind_of_<...>` inside the derived quantity:
-
-```cpp
-static_assert(kind_of<isq::length> / isq::duration != kind_of<isq::length / isq::duration>);
-static_assert(kind_of<isq::length> / isq::duration != isq::length / isq::duration);
-// the type of `kind_of<isq::length> / isq::duration` is
-// `derived_quantity_spec<kind_of_<isq::length>, per<isq::duration>>`
-```
-
-Each factor then converts on its own. `42 * m / isq::duration(2 * s)` may become a
-_rate of climb_ because its _length_ is a kind and a _height_ is a _length_, while
-`isq::height(42 * m) / (2 * s)` is never a _horizontal speed_ implicitly:
-
-```cpp
-inline constexpr struct rate_of_climb : quantity_spec<isq::speed, isq::height / isq::duration> {} rate_of_climb;
-inline constexpr struct horizontal_speed : quantity_spec<isq::speed, isq::width / isq::duration> {} horizontal_speed;
-
-static_assert(utility::implicitly_convertible((42 * m / isq::duration(2 * s)).quantity_spec, rate_of_climb));
-static_assert(utility::implicitly_convertible((isq::height(42 * m) / (2 * s)).quantity_spec, rate_of_climb));
-static_assert(!utility::implicitly_convertible((isq::height(42 * m) / (2 * s)).quantity_spec, horizontal_speed));
-```
-
-A kind factor and a typed factor of the same tree are different factors, like `isq::width`
-and `isq::length`, so `isq::duration(2 * s) / (1 * s)` is a ratio of two _durations_
-rather than `dimensionless`. It converts to `dimensionless` implicitly.
+When a kind meets a typed quantity in one equation, a kind factor stays a kind, a typed
+factor stays typed, and each converts on its own. `42 * m / isq::duration(2 * s)` may
+become a _rate of climb_ defined as `isq::altitude / isq::duration`, because its _length_
+is a kind and an _altitude_ is a _length_. The details are in
+[Kinds in equations](../advanced_topics/quantity_spec_conversions.md#kinds-in-equations).
 
 !!! info
 
     Only a root quantity from the hierarchy tree or the one marked with `subkind` specifier
     in the `quantity_spec` definition can be put as a template parameter to the `kind_of`
     specifier. For example, `kind_of<isq::width>` will fail to compile. However, we can call
-    `get_kind(q)` to obtain a kind of any quantity:
+    [`get_kind(q)`][mp_units::get_kind] to obtain a kind of any quantity:
 
     ```cpp
     static_assert(get_kind(isq::width) == kind_of<isq::length>);
@@ -515,7 +481,8 @@ rather than `dimensionless`. It converts to `dimensionless` implicitly.
 ## Creating distinct quantity kinds with `subkind`
 
 While dimension-based type safety prevents many errors, sometimes quantities share the same
-dimension but represent fundamentally incompatible physical concepts. The `subkind` specifier
+dimension but represent fundamentally incompatible physical concepts. The
+[`subkind`][mp_units::subkind] specifier
 allows creating distinct quantity types that cannot be mixed even though they share the same
 dimension and quantity hierarchy tree.
 
@@ -739,7 +706,7 @@ This pattern:
 
 Many physical quantities are inherently non-negative. For example, _length_, _mass_, and
 _thermodynamic temperature_ cannot have negative values in their physical domains. The library
-models this with the `non_negative` property tag:
+models this with the [`non_negative`][mp_units::non_negative] property tag:
 
 === "C++23"
 
@@ -777,9 +744,9 @@ models this with the `non_negative` property tag:
 
 ### Signs of quantity equations
 
-We want the sign of a derived quantity to follow from the quantities it is made of, so
-that _area_ or _speed_ needs no tag of its own. A product or a quotient is non-negative
-when each of its factors is:
+The sign of a derived quantity follows from the quantities it is made of, so _area_ or
+_speed_ needs no tag of its own. A product or a quotient is non-negative when each of its
+factors is:
 
 ```cpp
 static_assert(is_non_negative(pow<2>(isq::length)));
@@ -787,102 +754,27 @@ static_assert(is_non_negative(isq::length / isq::duration));
 static_assert(!is_non_negative(isq::energy / isq::amount_of_substance));  // energy may be negative
 ```
 
-A named quantity takes its sign from its parent and from its defining equation. When it has
-both, it is non-negative only when both are, as either one may be what makes a value
-negative. A definition that states `non_negative` or `possibly_negative` decides the sign
-itself. _Mechanical energy_ includes _potential energy_, which has no natural zero. With
-the usual zero at infinity, the gravitational potential energy of a satellite is negative.
-_Mechanical energy_ needs no tag for that, as its parent, _mechanical work_, is signed.
-_Kinetic energy_ is a _mechanical energy_, but `mass * pow<2>(speed)` can't be negative. A
-non-negative equation doesn't override a signed parent, so its definition states
-`non_negative`:
+A named quantity of real scalar character is non-negative when all it is defined from is:
+its parent, its defining equation, or both. A definition that states `non_negative` or
+`possibly_negative` decides the sign itself.
+_Kinetic energy_ can't be negative, but its parent, _mechanical energy_, can, so its
+definition states `non_negative`. A _rate of climb_ is a _speed_, but its equation,
+`altitude / duration`, is signed, as an aircraft also descends:
 
 ```cpp
 // snippet-template: isq_excerpt
-QUANTITY_SPEC(area, pow<2>(length));
-QUANTITY_SPEC(volume, pow<3>(length));
-QUANTITY_SPEC(mechanical_energy, mechanical_work, mass * pow<2>(length) / pow<2>(time));
 QUANTITY_SPEC(kinetic_energy, mechanical_energy, mass * pow<2>(speed), non_negative);
-
-static_assert(is_non_negative(area));
-static_assert(is_non_negative(volume));
-static_assert(!is_non_negative(mechanical_work));
-static_assert(!is_non_negative(mechanical_energy));
-static_assert(is_non_negative(kinetic_energy));
-```
-
-It works in the other direction too. A rate of climb is a _speed_, which is non-negative,
-but its equation, `altitude / duration`, is signed, as an aircraft also descends:
-
-```cpp
-// snippet-template: isq_excerpt
 QUANTITY_SPEC(rate_of_climb, speed, altitude / duration);
 
-static_assert(is_non_negative(speed));
+static_assert(!is_non_negative(mechanical_energy));
+static_assert(is_non_negative(kinetic_energy));
 static_assert(!is_non_negative(rate_of_climb));
 ```
 
-A product with a signed factor is signed too. `electric_charge` is defined as
-`electric_current * time`, and current can flow in either direction:
+!!! info
 
-```cpp
-static_assert(!is_non_negative(isq::electric_current));
-static_assert(!is_non_negative(isq::electric_charge));
-```
-
-The factors can't express every sign. _Reactive power_ has the dimension of an apparent
-power (V·A), but with the usual sign convention the phase angle makes it negative for a
-capacitive load. _Relative linear strain_ divides a change of length by a length. The
-equation writes that change as a _length_, but it is negative in compression. Such a
-definition states `possibly_negative`:
-
-```cpp
-// snippet-template: isq_excerpt
-QUANTITY_SPEC(reactive_power, mass * pow<2>(length) / pow<3>(duration), possibly_negative);
-QUANTITY_SPEC(relative_linear_strain, length / length, possibly_negative);
-
-static_assert(!is_non_negative(reactive_power));
-static_assert(!is_non_negative(relative_linear_strain));
-```
-
-`pow<2>` squares a single value, so its result is non-negative even for a signed
-quantity. A product of two _electric currents_ multiplies two values that may have
-opposite signs, so it is not:
-
-```cpp
-static_assert(is_non_negative(pow<2>(isq::electric_current)));
-static_assert(!is_non_negative(isq::electric_current * isq::electric_current));
-```
-
-A quantity kind carries no sign, as the warning in
-[Leaving the parent's domain](#leaving-the-parents-domain) explains. An equation with a
-kind among its factors is therefore not non-negative, even when the kind cancels. It
-cancels by dimension, not by value: in `t / alt * h`, with _altitude_ and _height_ given
-as simple quantities, the two lengths are different values, and the altitude may be
-negative:
-
-```cpp
-static_assert(!is_non_negative(isq::height * kind_of<isq::time>));
-static_assert(!is_non_negative(isq::duration / kind_of<isq::length> * kind_of<isq::length>));
-```
-
-The math functions mark the sign of their result. `abs()` and `hypot()` return a
-non-negative quantity, and so do `sqrt()` and `pow()` with an even numerator or an even
-denominator. `sin()`, `cos()`, and `tan()` return a dimensionless quantity that may be
-negative, so a _length_ multiplied by a cosine is signed:
-
-```cpp
-using namespace mp_units::si::unit_symbols;
-
-constexpr quantity deviation = abs(isq::voltage(-3. * V));
-static_assert(is_non_negative(deviation.quantity_spec));
-
-const quantity east = isq::length(12. * m) * si::cos(30. * deg);
-static_assert(!is_non_negative(east.quantity_spec));
-```
-
-A value of a quantity kind keeps its reference, so `sqrt(4. * m2)` is a `quantity<m>`.
-`sqrt()` checks the sign of every real argument at run time through its precondition.
+    The API reference of [`non_negative`][mp_units::non_negative] covers the rest: powers,
+    quantity kinds in an equation, and the signs of the results of the math functions.
 
 ### Named real-scalar children inherit from parents
 
@@ -931,7 +823,8 @@ a `length`, so if `length` is non-negative then every specific type of _length_ 
 
 Some quantities share the kind of their parent, and with it the units, but not its domain.
 ISO 80000-12 item 12-30 defines an _effective mass_ that is negative near a band maximum,
-yet it is a _mass_ and is expressed in kilograms. A child defined with `possibly_negative`
+yet it is a _mass_ and is expressed in kilograms. A child defined with
+[`possibly_negative`][mp_units::possibly_negative]
 doesn't inherit `non_negative` from its parent:
 
 === "C++23"
@@ -966,82 +859,41 @@ The ISQ uses the same tag for `altitude`, a signed vertical coordinate measured 
 A child of such a quantity is signed as well, and it can state `non_negative` again, as
 `height` does under `altitude`. A definition can't carry both tags.
 
-Quantities of `vector`, `complex`, or `tensor` character cannot be non-negative by definition
-(they are direction-sensitive or multi-component). Applying the `non_negative` tag to such
-a quantity produces a **compile-time error**:
+Quantities of `vector`, `complex`, or `tensor` character can't be non-negative, as they
+are direction-sensitive or have many components. `isq::displacement`, a vector child of
+_length_, doesn't inherit the tag:
 
-=== "C++23"
+```cpp
+static_assert(!is_non_negative(isq::displacement));
+```
 
-    ```cpp
-    // snippet-template: scoped
-    // displacement is a child of length with vector character — correctly NOT non_negative
-    inline constexpr struct displacement : quantity_spec<length, quantity_tensor_order::vector> {} displacement;
-    static_assert(!is_non_negative(displacement));
+Stating `non_negative` in the definition of such a quantity doesn't compile.
 
-    // ❌ non_negative is incompatible with vector character
-    // inline constexpr struct bad : quantity_spec<length, quantity_tensor_order::vector, non_negative> {} bad;  // ← error
-    ```
+!!! warning "A kind isn't non-negative"
 
-=== "C++20"
+    A `kind_of<QS>` stands for the whole tree rooted at `QS`, vector quantities and signed
+    coordinates included, so it isn't non-negative, even when `QS` is:
 
     ```cpp
-    // snippet-template: scoped
-    // snippet-std: 20
-    // displacement is a child of length with vector character — correctly NOT non_negative
-    inline constexpr struct displacement : quantity_spec<displacement, length, quantity_tensor_order::vector> {} displacement;
-    static_assert(!is_non_negative(displacement));
-
-    // ❌ non_negative is incompatible with vector character
-    // inline constexpr struct bad : quantity_spec<bad, length, quantity_tensor_order::vector, non_negative> {} bad;  // ← error
+    static_assert(is_non_negative(isq::length));
+    static_assert(!is_non_negative(kind_of<isq::length>));
     ```
 
-=== "Portable"
-
-    ```cpp
-    // snippet-template: scoped
-    // displacement is a child of length with vector character — correctly NOT non_negative
-    QUANTITY_SPEC(displacement, length, quantity_tensor_order::vector);
-    static_assert(!is_non_negative(displacement));
-
-    // ❌ non_negative is incompatible with vector character
-    // QUANTITY_SPEC(bad, length, quantity_tensor_order::vector, non_negative);  // ← error
-    ```
-
-!!! warning "Kinds are never non-negative"
-
-    A `kind_of<QS>` represents the **entire quantity tree** rooted at `QS` — including
-    vector quantities (e.g., `displacement`) and signed coordinates (e.g., `altitude`,
-    `depth`). Therefore, `kind_of<QS>` is **never non-negative**, even when `QS` itself
-    is tagged `non_negative`:
-
-    ```cpp
-    static_assert(is_non_negative(isq::length));           // ✓ tagged as non_negative
-    static_assert(!is_non_negative(kind_of<isq::length>)); // ✗ kind encompasses signed subtypes
-    ```
-
-    This matters when using CTAD with bare SI units, as they deduce `kind_of` origins:
-
-    ```cpp
-    quantity_point generic{5.0 * m};  // origin = natural_point_origin<kind_of<isq::length>>
-                                      // NOT auto-bounded (kind is not non-negative)
-    ```
-
-    Always use an explicit quantity specification when you need non-negative guarantees.
-    The sign check is one of the safety features that only
-    [typed quantities](simple_and_typed_quantities.md) provide.
+    A point created from a bare unit, such as `quantity_point{5.0 * m}`, is measured from
+    the origin of a kind, so its value isn't checked against zero. Use a
+    [typed quantity](simple_and_typed_quantities.md) where you need that check.
 
 
 ## Opposite quantities { #opposite-quantities }
 
-ISO 80000-3 item 3-1.3 gives _height_, _depth_, and _altitude_ one definition and leaves
-the sign to convention. The library counts an altitude upwards and a depth downwards. A
-glider pilot reads a climb rate on the variometer, positive upwards, while the
-manufacturer publishes the polar of the glider as sink rates, positive downwards. A climb
-of 2 m/s is a sink of −2 m/s. A cast between two such quantities would keep the sign while
-the meaning flips.
+Some quantities measure the same thing in opposite directions. A glider pilot reads a
+climb rate on the variometer, positive upwards, while the manufacturer publishes the polar
+of the glider as sink rates, positive downwards. A climb of 2 m/s is a sink of −2 m/s, so
+a cast from one to the other would keep the sign while the meaning flips.
 
-`opposite_of` declares such a pair. Both quantities are real scalars that may be negative,
-so a child of a non-negative quantity needs `possibly_negative`:
+[`opposite_of`][mp_units::opposite_of] declares such a pair. Neither quantity of a
+pair may be non-negative, so a child of a non-negative quantity such as _speed_ states
+`possibly_negative`:
 
 === "C++23"
 
@@ -1068,9 +920,9 @@ so a child of a non-negative quantity needs `possibly_negative`:
     QUANTITY_SPEC(climb_rate, speed, possibly_negative, opposite_of<sink_rate>);
     ```
 
-One side declares the pair. The relation holds both ways and for every descendant of
-either quantity that stays a real scalar of the same kind. `to_opposite` is the only
-direct conversion between them, and it negates the value:
+One declaration is enough. The pair holds both ways, and for the descendants of both
+quantities that stay real scalars of the same kind. [`to_opposite`][mp_units::to_opposite]
+converts between them and negates the value. A cast or an addition doesn't compile:
 
 ```cpp
 // snippet-template: scoped
@@ -1081,70 +933,17 @@ quantity climb = climb_rate(2.5 * m / s);
 quantity sink = to_opposite<sink_rate>(climb);         // -2.5 m/s
 quantity polar = to_opposite<polar_sink_rate>(climb);  // -2.5 m/s, a descendant of `sink_rate`
 // quantity_cast<sink_rate>(climb);                    // ❌ would keep 2.5 m/s
-// sink_rate(climb);                                   // ❌
 // climb + sink;                                       // ❌ opposite directions
 ```
 
-- `to_opposite` negates the value as the unary minus of a quantity does. An unsigned
-  integer representation type doesn't compile, and neither does a wrapper that specializes
-  `std::numeric_limits` for one, as `utility::safe_int<unsigned>` does. Negating the
-  lowest value of a built-in signed integer of at least the rank of `int` is undefined
-  behavior. A narrower one is promoted to `int`, as with the unary minus, and
-  `utility::safe_int<int>` reports the overflow through its error policy.
-- A cast, an explicit conversion, addition, subtraction, and comparison between opposite
-  quantities don't compile, and neither do they between unnamed quantities built from
-  them, such as `climb_rate * isq::duration` and `sink_rate * isq::duration`. This
-  includes even powers, whose signs agree. Convert with `to_opposite` first. A named
-  quantity is read through its equation here, as in conversions, so `height_gained`
-  defined as `climb_rate * isq::duration` and `height_lost` defined as
-  `sink_rate * isq::duration` can't be added or compared either.
-- A conversion through a common ancestor keeps the value, and so does one through an
-  equation both are defined with, such as `isq::height / isq::duration` for a pair defined
-  with it, or through the kind alone. `sink_rate(isq::speed(climb))` compiles and keeps the
-  value. These are the ordinary conversions of the tree, the same two steps that turn a
-  width into a height.
-- The two quantities are of one kind, neither is an ancestor of the other, and both are
-  real scalars. Neither declared quantity is non-negative, because the opposite of a
-  non-negative quantity would be non-positive, which a quantity can't state. A quantity
-  declares at most one opposite, and each of these is checked where the quantity is
-  defined. A vector or complex descendant, or one declared a `subkind`, leaves the pair
-  together with its own descendants, and they convert by the usual rules. A non-negative
-  descendant, such as `isq::height` below `isq::altitude`, stays in the pair, but
-  `to_opposite` doesn't produce one, because its value would be negative.
-
 The library's ISQ defines `isq::depth` as the opposite of `isq::altitude`. The ocean
 surface in [Frame projections between independent origins](the_affine_space.md#frame-proj)
-counts downwards, so it is an origin of depths.
+is an origin of depths, which count downwards from it.
 
-### Refining a pair
+!!! info
 
-A descendant may declare a more specific pair. The new opposite is then a descendant of
-the inherited one:
-
-```cpp
-// snippet-template: scoped
-QUANTITY_SPEC(sink_rate, speed, possibly_negative);
-QUANTITY_SPEC(climb_rate, speed, possibly_negative, opposite_of<sink_rate>);
-QUANTITY_SPEC(aircraft_sink_rate, sink_rate);
-QUANTITY_SPEC(aircraft_climb_rate, climb_rate, opposite_of<aircraft_sink_rate>);
-QUANTITY_SPEC(air_sink_rate, sink_rate);
-QUANTITY_SPEC(air_climb_rate, climb_rate, opposite_of<air_sink_rate>);
-```
-
-Every sink rate is opposite to every climb rate, so no direct conversion between them
-keeps the value. `to_opposite` follows the most specific pair: an `aircraft_climb_rate`
-converts to an `aircraft_sink_rate` and to a `sink_rate`, but not to an `air_sink_rate`.
-The air around the aircraft is another entity, so that conversion takes two steps,
-`to_opposite<sink_rate>` and then `air_sink_rate(...)`.
-
-A refinement may also come from the other side, as `balloon_sink_rate` would below
-`sink_rate` with `opposite_of<balloon_climb_rate>`. Restating a pair one level down, such
-as an `aircraft_climb_rate` declared opposite to `sink_rate`, doesn't compile, because the
-restated pair adds nothing to the inherited one.
-
-!!! warning "What the definitions can't check"
-
-    Two quantities on the same side declared opposite to each other, such as two children
-    of `sink_rate`, compile, because only `climb_rate` knows that both are sink rates, and
-    C++ can't enumerate the quantities that declare `sink_rate` their opposite.
-    `to_opposite` then negates where it shouldn't.
+    Quantities built from a pair, such as `climb_rate * isq::duration` and
+    `sink_rate * isq::duration`, can't be added, compared, or cast to each other either.
+    The API reference of [`opposite_of`][mp_units::opposite_of] lists these rules,
+    the descendants that leave a pair, and how to declare a more specific pair lower in
+    the tree.
