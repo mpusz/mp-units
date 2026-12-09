@@ -140,7 +140,7 @@ flowchart TD
     length --- altitude["<b>altitude</b>"]
     length --- depth["<b>depth</b>"]
     altitude --- height["<b>height</b>"]
-    altitude <-- opposite --> depth
+    altitude <-. opposite .-> depth
     width --- thickness["<b>thickness</b>"]
     width --- diameter["<b>diameter</b>"]
     width --- radius["<b>radius</b>"]

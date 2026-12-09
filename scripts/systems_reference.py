@@ -4533,7 +4533,7 @@ class DocumentationGenerator:
             node_id = qname.replace("::", "_").replace("-", "_")
             opposite_id = qty.declared_opposite.replace("::", "_").replace("-", "_")
             if node_id in emitted and opposite_id in emitted:
-                opposite_lines.append(f"    {opposite_id} <-- opposite --> {node_id}")
+                opposite_lines.append(f"    {opposite_id} <-. opposite .-> {node_id}")
 
         lines = (
             ["```mermaid", "flowchart LR"]
