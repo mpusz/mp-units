@@ -84,6 +84,14 @@ TEST_CASE("math operations", "[math]")
     REQUIRE(fma(isq::speed(10.0 * m / s), isq::duration(2.0 * s), isq::height(42.0 * m)) == isq::length(62.0 * m));
   }
 
+  SECTION("'fma()' on a quantity point adds the product to the point")
+  {
+    REQUIRE(fma(2. * m / s, 3. * s, point<m>(1.)) == point<m>(7.));
+    REQUIRE(fma(2. * (K / s), 3. * s, point<deg_C>(20.)) == point<deg_C>(26.));
+    REQUIRE(fma(2 * m / s, 3 * s, point<m>(1)) == point<m>(7.));
+    REQUIRE(fma(2 * (K / s), 3 * s, point<deg_C>(20)) == point<deg_C>(26.));
+  }
+
   SECTION("fmod functions")
   {
     SECTION("fmod should work on the same quantities")
@@ -125,6 +133,42 @@ TEST_CASE("math operations", "[math]")
   SECTION("'isinf()' accepts dimensioned arguments") { REQUIRE(!isinf(4.0 * isq::length[m])); }
 
   SECTION("'isnan()' accepts dimensioned arguments") { REQUIRE(!isnan(4.0 * isq::length[m])); }
+
+  SECTION("'isfinite()', 'isinf()', and 'isnan()' accept quantity points")
+  {
+    constexpr double inf = std::numeric_limits<double>::infinity();
+    constexpr double nan = std::numeric_limits<double>::quiet_NaN();
+
+    REQUIRE(isfinite(point<m>(2.)));
+    REQUIRE(!isfinite(point<m>(inf)));
+    REQUIRE(!isfinite(point<m>(-inf)));
+    REQUIRE(!isfinite(point<m>(nan)));
+    REQUIRE(isfinite(point<deg_C>(2.)));
+    REQUIRE(!isfinite(point<deg_C>(inf)));
+    REQUIRE(!isfinite(point<deg_C>(-inf)));
+    REQUIRE(!isfinite(point<deg_C>(nan)));
+    REQUIRE(isfinite(point<m>(2)));
+
+    REQUIRE(!isinf(point<m>(2.)));
+    REQUIRE(isinf(point<m>(inf)));
+    REQUIRE(isinf(point<m>(-inf)));
+    REQUIRE(!isinf(point<m>(nan)));
+    REQUIRE(!isinf(point<deg_C>(2.)));
+    REQUIRE(isinf(point<deg_C>(inf)));
+    REQUIRE(isinf(point<deg_C>(-inf)));
+    REQUIRE(!isinf(point<deg_C>(nan)));
+    REQUIRE(!isinf(point<m>(2)));
+
+    REQUIRE(!isnan(point<m>(2.)));
+    REQUIRE(!isnan(point<m>(inf)));
+    REQUIRE(!isnan(point<m>(-inf)));
+    REQUIRE(isnan(point<m>(nan)));
+    REQUIRE(!isnan(point<deg_C>(2.)));
+    REQUIRE(!isnan(point<deg_C>(inf)));
+    REQUIRE(!isnan(point<deg_C>(-inf)));
+    REQUIRE(isnan(point<deg_C>(nan)));
+    REQUIRE(!isnan(point<m>(2)));
+  }
 
 
   SECTION("'pow<Num, Den>()' on quantity changes the value and the dimension accordingly")
@@ -668,6 +712,15 @@ TEST_CASE("math operations", "[math]")
                 mean_sea_level + isq::height(101. * m));
       }
     }
+
+    SECTION("lerp should return a point in the common unit")
+    {
+      REQUIRE(lerp(point<m>(0.), point<m>(10.), 0.25) == point<m>(2.5));
+
+      const quantity_point mixed = lerp(point<m>(0.), point<cm>(1000.), 0.25);
+      REQUIRE(mixed == point<cm>(250.));
+      STATIC_REQUIRE(decltype(mixed)::unit == cm);
+    }
   }
 
   SECTION("midpoint functions")
@@ -685,6 +738,24 @@ TEST_CASE("math operations", "[math]")
               point<isq::altitude[m]>(99.5));
       REQUIRE(midpoint(mean_sea_level + isq::height(99. * m), mean_sea_level + isq::height(10'000. * cm)) ==
               mean_sea_level + isq::height(99.5 * m));
+    }
+
+    SECTION("midpoint should work on points with an origin other than zero")
+    {
+      REQUIRE(midpoint(point<deg_C>(12.), point<deg_C>(20.)) == point<deg_C>(16.));
+    }
+
+    SECTION("midpoint of integral points should round towards the first argument")
+    {
+      REQUIRE(midpoint(point<m>(1), point<m>(4)) == point<m>(2));
+      REQUIRE(midpoint(point<m>(4), point<m>(1)) == point<m>(3));
+    }
+
+    SECTION("midpoint should return a point in the common unit")
+    {
+      const quantity_point mixed = midpoint(point<m>(1), point<cm>(300));
+      REQUIRE(mixed == point<cm>(200));
+      STATIC_REQUIRE(decltype(mixed)::unit == cm);
     }
   }
 
