@@ -44,17 +44,22 @@ with a callable for each conversion direction:
 using namespace mp_units;
 
 inline constexpr struct sea_level : absolute_point_origin<isq::altitude> {} sea_level;
-inline constexpr struct ocean_surface : absolute_point_origin<isq::altitude> {} ocean_surface;
+inline constexpr struct ocean_surface : absolute_point_origin<isq::depth> {} ocean_surface;
 
-// Altitude → depth: negate (down is positive in the depth frame)
+// Altitude → depth: `isq::depth` is the opposite of `isq::altitude`, so `to_opposite` negates
+// the value (a point in meters holds any length, so it is named an altitude first)
 template<>
 inline constexpr auto mp_units::frame_projection<sea_level, ocean_surface> =
-    [](QuantityPointOf<isq::altitude> auto qp) { return ocean_surface - qp.delta_from(sea_level); };
+    [](QuantityPointOf<isq::altitude> auto qp) {
+      return ocean_surface + to_opposite<isq::depth>(isq::altitude(qp.delta_from(sea_level)));
+    };
 
 // Depth → altitude: inverse (must be defined explicitly — never derived automatically)
 template<>
 inline constexpr auto mp_units::frame_projection<ocean_surface, sea_level> =
-    [](QuantityPointOf<isq::altitude> auto qp) { return sea_level - qp.delta_from(ocean_surface); };
+    [](QuantityPointOf<isq::depth> auto qp) {
+      return sea_level + to_opposite<isq::altitude>(isq::depth(qp.delta_from(ocean_surface)));
+    };
 
 int main()
 {
@@ -97,11 +102,13 @@ relative-origin chain automatically:
 using namespace mp_units;
 
 inline constexpr struct sea_level : absolute_point_origin<isq::altitude> {} sea_level;
-inline constexpr struct ocean_surface : absolute_point_origin<isq::altitude> {} ocean_surface;
+inline constexpr struct ocean_surface : absolute_point_origin<isq::depth> {} ocean_surface;
 
 template<>
 inline constexpr auto mp_units::frame_projection<sea_level, ocean_surface> =
-    [](QuantityPointOf<isq::altitude> auto qp) { return ocean_surface - qp.delta_from(sea_level); };
+    [](QuantityPointOf<isq::altitude> auto qp) {
+      return ocean_surface + to_opposite<isq::depth>(isq::altitude(qp.delta_from(sea_level)));
+    };
 
 // A relative origin 10 m below ocean_surface in the depth frame
 inline constexpr struct shallow_water : relative_point_origin<ocean_surface + 10. * si::metre> {} shallow_water;
@@ -185,7 +192,7 @@ the `quantity_point` explicit constructor is a compact alternative to `.point_fo
 ```cpp
 // snippet-after: projections
 // Requires frame_projection<sea_level, ocean_surface> to be defined
-quantity_point<isq::altitude[si::metre], ocean_surface> depth{altitude};
+quantity_point<isq::depth[si::metre], ocean_surface> depth{altitude};
 // identical to: altitude.point_for(ocean_surface)
 ```
 

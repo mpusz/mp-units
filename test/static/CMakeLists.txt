@@ -58,6 +58,7 @@ add_library(
     natural_test.cpp
     negative_magnitude_unit_test.cpp
     nonneg_derivation_test.cpp
+    opposite_quantity_spec_test.cpp
     photometric_test.cpp
     prime_test.cpp
     quantity_point_test.cpp

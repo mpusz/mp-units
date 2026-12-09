@@ -137,7 +137,10 @@ kind _length_:
 flowchart TD
     length["<b>length</b><br>[m]"]
     length --- width["<b>width</b> | <b>breadth</b>"]
-    length --- height["<b>height</b> | <b>depth</b> | <b>altitude</b>"]
+    length --- altitude["<b>altitude</b>"]
+    length --- depth["<b>depth</b>"]
+    altitude --- height["<b>height</b>"]
+    altitude <-- opposite --> depth
     width --- thickness["<b>thickness</b>"]
     width --- diameter["<b>diameter</b>"]
     width --- radius["<b>radius</b>"]
@@ -157,9 +160,9 @@ In code:
 inline constexpr struct length : quantity_spec<dim_length, non_negative> {} length;
 inline constexpr struct width : quantity_spec<length> {} width;
 inline constexpr auto breadth = width;
-inline constexpr struct height : quantity_spec<length> {} height;
-inline constexpr auto depth = height;
-inline constexpr auto altitude = height;
+inline constexpr struct altitude : quantity_spec<length, possibly_negative> {} altitude;
+inline constexpr struct depth : quantity_spec<length, possibly_negative, opposite_of<altitude>> {} depth;
+inline constexpr struct height : quantity_spec<altitude, non_negative> {} height;
 inline constexpr struct thickness : quantity_spec<width> {} thickness;
 inline constexpr struct diameter : quantity_spec<width> {} diameter;
 inline constexpr struct radius : quantity_spec<width> {} radius;

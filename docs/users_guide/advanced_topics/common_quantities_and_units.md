@@ -77,7 +77,9 @@ flowchart TD
     same -- yes --> r_same([<b>q1</b>])
     same -- no --> dim{same dimension?}
     dim -- no --> r_none([<b>ill-formed</b>])
-    dim -- yes --> reach{does one operand<br>reach the other?}
+    dim -- yes --> opp{opposite<br>quantities or factors?}
+    opp -- yes --> r_none
+    opp -- no --> reach{does one operand<br>reach the other?}
     reach -- both --> pref([representative<br>preference])
     reach -- one --> inter{a candidate interconvertible<br>with the one reached?}
     inter -- yes --> pref
@@ -137,6 +139,19 @@ concept no_common_type = requires {
 static_assert(no_common_type<quantity<isq::angular_measure[rad]>, quantity<isq::solid_angular_measure[sr]>>);
 static_assert(no_common_type<quantity<isq::energy[J]>, quantity<isq::torque[N * m]>>);
 ```
+
+Two [opposite quantities](../framework_basics/systems_of_quantities.md#opposite-quantities)
+have no common quantity either, and neither do two quantities with opposite factors,
+because their common ancestor would hold values measured in opposite directions as one
+quantity:
+
+```cpp
+// snippet-continues
+static_assert(no_common_type<quantity<isq::altitude[m]>, quantity<isq::depth[m]>>);
+static_assert(no_common_type<quantity<isq::altitude[m] / isq::duration[s]>, quantity<isq::depth[m] / isq::duration[s]>>);
+```
+
+Even powers, whose signs agree, are rejected conservatively as well.
 
 ### Interconvertible candidates
 

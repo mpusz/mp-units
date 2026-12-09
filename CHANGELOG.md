@@ -8,6 +8,8 @@ This page documents the version history and changes for the **mp-units** library
 
 ### 2.6.0 <small>TBD</small> { id="2.6.0" }
 
+- feat: `opposite_of` declares a quantity measured in the opposite direction, such as a climb
+  rate against a sink rate, and `to_opposite` converts between them by negating the value
 - (!) fix: comparisons, `abs()`, rounding, limits, `non_negative()`, and point bounds use
       the value of a quantity in a unit with a negative magnitude
 - (!) fix: an even root of a unit with a negative magnitude, or of a quantity in it,
@@ -192,7 +194,8 @@ This page documents the version history and changes for the **mp-units** library
 - (!) refactor: ISQ part headers no longer include neighboring parts
 - (!) refactor: `isq::time` is now an alias of `isq::duration`
 - (!) refactor: `Celsius_temperature` removed from ISQ
-- (!) refactor: `isq::depth` removed
+- (!) refactor: `isq::depth` is the opposite of `isq::altitude` instead of an alias of
+  `isq::height`, so a depth converts to an altitude only with `to_opposite`
 - (!) refactor: `isq::altitude` is a parent of `isq::height` instead of its alias
 - (!) refactor: `si::prefix_range` and `si::invoke_with_prefixed` moved to
   `si/prefix_utils.h`

@@ -148,11 +148,13 @@ the bug of Step 1 and lets every correct line compile without a cast:
 | Relation                  | In the example                                        | What it forbids implicitly                                                                                             |
 |---------------------------|-------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------|
 | a child of a parent       | `polar_sink_rate` under `sink_rate`                   | a parent used as the child                                                                                             |
-| two siblings              | `climb_rate` and `sink_rate`                          | one used as the other, in either direction, without a `quantity_cast`                                                  |
+| two siblings              | `true_airspeed` and `wind_speed`                      | one used as the other, in either direction, without a `quantity_cast`                                                  |
+| [opposite quantities][oq] | `climb_rate` and `sink_rate`                          | one used as the other, in either direction; `to_opposite`, the only direct conversion, negates the value               |
 | a [quantity equation][qe] | `headwind`, `polar_airspeed`, `effective_sink_rate`   | a value of another named quantity computed other than by the equation; the right expression converts implicitly        |
 | a `subkind`               | `mass_scale`, `headwind_share`, and the other factors | adding or comparing it with a quantity of another kind, its parent included, and a plain number becoming it implicitly |
 
 [qe]: ../../reference/glossary.md#quantity-equation
+[oq]: ../../users_guide/framework_basics/systems_of_quantities.md#opposite-quantities
 
 A child is used as its parent freely, unless it is a `subkind` itself or an equation on the
 way holds one.
@@ -227,9 +229,10 @@ it, so the type would guard nothing after the cast.
 A `quantity_cast` marks a change of what the value is. In `example/include/geographic.h`,
 the distance between two GPS positions is
 `quantity_cast<isq::distance>((earth_radius * central_angle).in(earth_radius.unit))`,
-because a radius times an angle becomes a distance along the sphere. The two casts of the
-example are of the same kind. A _headwind_ becomes a mark on the speed axis of the
-published polar, and a climb becomes a negative sink on the sink axis. A cast written only
+because a radius times an angle becomes a distance along the sphere. The cast of the
+example is of the same kind. A _headwind_ becomes a mark on the speed axis of the
+published polar. A climb also becomes a mark, a negative sink on the sink axis. A cast
+would keep the sign while the meaning flips. `to_opposite` negates it. A cast written only
 to silence a type mismatch points to an error in the model.
 
 ### Step 7: Count the Conversions
@@ -297,14 +300,15 @@ rest are operations it doesn't define, such as adding two points or two quantiti
 different kinds. For two quantities of one dimension, the position in the hierarchy
 decides:
 
-| From → to                                               | Conversion                                            |
-|---------------------------------------------------------|-------------------------------------------------------|
-| a child to its parent                                   | implicit                                              |
-| a child whose equation holds a `subkind`, to its parent | explicit: `sink_rate(sink)`                           |
-| a parent to its child                                   | explicit: `polar_sink_rate(sink_rate(sink))`          |
-| one sibling to another                                  | directly, only with `quantity_cast<sink_rate>(climb)` |
-| a `subkind` to its parent                               | explicit: `dimensionless(scale)`                      |
-| a `subkind` to another kind                             | never directly, not even with a cast                  |
+| From → to                                               | Conversion                                                   |
+|---------------------------------------------------------|--------------------------------------------------------------|
+| a child to its parent                                   | implicit                                                     |
+| a child whose equation holds a `subkind`, to its parent | explicit: `sink_rate(sink)`                                  |
+| a parent to its child                                   | explicit: `polar_sink_rate(sink_rate(sink))`                 |
+| one sibling to another                                  | directly, only with a `quantity_cast`                        |
+| one opposite to another                                 | directly, only with `to_opposite<sink_rate>(climb)`, negated |
+| a `subkind` to its parent                               | explicit: `dimensionless(scale)`                             |
+| a `subkind` to another kind                             | never directly, not even with a cast                         |
 
 An expression converts implicitly to a quantity whose own quantity equation it matches.
 That is why `wind * headwind_share(...)` becomes a `headwind` and `scale * on_polar` a

@@ -369,30 +369,35 @@ declared kind is lost or gained.
 
 1. Different trees: `none`. _Frequency_ and _activity_ both have the dimension of inverse
    time and have nothing in common.
-2. The source is a descendant of the target: `implicit`, unless one carries a declared
+2. [Opposite quantities](../framework_basics/systems_of_quantities.md#opposite-quantities):
+   `none`. _Depth_ and _altitude_ measure one thing in opposite directions, and every rule
+   below would keep the value. The rule holds for every descendant of either quantity.
+3. The source is a descendant of the target: `implicit`, unless one carries a declared
    kind the other doesn't, which makes it `explicit`. A kind the source carries may lie on
    the way up, the source included and the target excluded, or come from the source's
    equation: _phase coefficient_ is defined as `phase_angle / path_length`, so it carries
    an angle that its parent _propagation coefficient_ doesn't. The reverse happens
    too. A child defined as `inverse(duration)` under _angular velocity_ lacks the angle
    its parent's equation carries, so its upcast is `explicit` as well.
-3. The target is a descendant of the source: `explicit`.
-4. Neither: `cast` if both have the same kind root, otherwise `none`. Two such quantities
+4. The target is a descendant of the source: `explicit`.
+5. Neither: `cast` if both have the same kind root, otherwise `none`. Two such quantities
    that each carry a declared kind the other lacks are `none` as well.
 
 ```cpp
 // snippet-continues
 static_assert(!utility::castable(isq::frequency, isq::activity));                     // 1
-static_assert(utility::implicitly_convertible(isq::width, isq::length));              // 2
-static_assert(utility::explicitly_convertible(isq::angular_measure, dimensionless));  // 2, kind loss
+static_assert(!utility::castable(isq::depth, isq::altitude));                         // 2
+static_assert(!utility::castable(isq::height, isq::depth));                           // 2, a descendant
+static_assert(utility::implicitly_convertible(isq::width, isq::length));              // 3
+static_assert(utility::explicitly_convertible(isq::angular_measure, dimensionless));  // 3, kind loss
 static_assert(!utility::implicitly_convertible(isq::angular_measure, dimensionless));
-static_assert(utility::explicitly_convertible(isq::phase_coefficient, isq::propagation_coefficient));  // 2
+static_assert(utility::explicitly_convertible(isq::phase_coefficient, isq::propagation_coefficient));  // 3
 static_assert(!utility::implicitly_convertible(isq::phase_coefficient, isq::propagation_coefficient));
-static_assert(utility::explicitly_convertible(isq::length, isq::width));              // 3
+static_assert(utility::explicitly_convertible(isq::length, isq::width));              // 4
 static_assert(!utility::implicitly_convertible(isq::length, isq::width));
-static_assert(utility::castable(isq::height, isq::width));                            // 4
+static_assert(utility::castable(isq::height, isq::width));                            // 5
 static_assert(!utility::explicitly_convertible(isq::height, isq::width));
-static_assert(!utility::castable(isq::angular_measure, isq::solid_angular_measure));  // 4, different kinds
+static_assert(!utility::castable(isq::angular_measure, isq::solid_angular_measure));  // 5, different kinds
 ```
 
 
