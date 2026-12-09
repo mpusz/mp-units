@@ -136,6 +136,10 @@ template<QuantitySpec auto ToQS, typename FwdQP, QuantityPoint QP = std::remove_
  * `utility::safe_int<int>` reports the overflow through its error policy.
  *
  * @tparam ToQS the quantity specification of the result, opposite to the one of the argument
+ *
+ * @see @ref opposite_of for declaring two quantities opposite
+ * @see [Opposite quantities](docs:users_guide/framework_basics/systems_of_quantities#opposite-quantities)
+ * in the User's Guide
  */
 template<QuantitySpec auto ToQS, typename FwdQ, Quantity Q = std::remove_cvref_t<FwdQ>>
   requires((detail::NamedQuantitySpec<MP_UNITS_NONCONST_TYPE(ToQS)> &&
