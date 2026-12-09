@@ -46,8 +46,9 @@ between `PRE_COMMIT_FROM_REF` and `PRE_COMMIT_TO_REF` when pre-commit runs with
 - `license-header` (added files): a new source file without the MIT license block.
 - `storage-member` (added lines): a new read of the storage member of `quantity`
   outside the framework code that constructs and casts quantities.
-- `hack-version-branch` (added lines of `bits/hacks.h`): an open-ended `>=` on a
-  compiler version.
+- `hack-version-branch` (whole file, `bits/hacks.h`): a hack's branch on a compiler with
+  an upper bound while an `UPSTREAM` report for it is open, or without one when every
+  report for it says `fixed in`.
 - `comment-alignment` (added lines): two consecutive lines of a C++ sample whose
   trailing comments start one or two columns apart.
 - `changelog-terse` (added lines): a CHANGELOG entry longer than two lines.
@@ -510,18 +511,59 @@ def check_storage_member(args, files):
 # hack-version-branch
 
 
+COMPILER_MACRO = {
+    "gcc": "MP_UNITS_COMP_GCC",
+    "clang": "MP_UNITS_COMP_CLANG",
+    "apple-clang": "MP_UNITS_COMP_APPLE_CLANG",
+    "msvc": "MP_UNITS_COMP_MSVC",
+}
+UPSTREAM_LINE = re.compile(r"^// UPSTREAM\((\S+) [^,]*, ([^,)]+)(, fixed in [^)]+)?\)")
+
+
 def check_hack_version_branch(args, files):
-    files = [f for f in files if f.endswith("bits/hacks.h")]
+    """Each hack's `#if` against its `UPSTREAM` lines, per compiler it names.
+
+    A report on file without `fixed in` means no release fixes the bug, so the branch
+    has no upper bound; with `fixed in` on every line, it has one. A compiler named only
+    with `none` reports is not checked, and neither is a standard library.
+    """
     problems = []
-    for path, lines in sorted(added_lines(args, files).items()):
-        for no, text in sorted(lines.items()):
-            for m in re.finditer(r"\b(MP_UNITS_COMP_[A-Z_]+)\s*>=", text):
-                if not re.search(rf"\b{m.group(1)}\s*<=?", text):
+    for path in files:
+        if not path.endswith("bits/hacks.h"):
+            continue
+        lines = read(path).splitlines()
+        upstream = []
+        for no, line in enumerate(lines, 1):
+            if m := UPSTREAM_LINE.match(line):
+                upstream.append((no, m.group(1), m.group(2), bool(m.group(3))))
+                continue
+            if not upstream or line.startswith("#ifndef"):
+                continue
+            if not line.startswith("#if "):
+                upstream = []
+                continue
+            condition, i = line, no
+            while condition.endswith("\\"):
+                condition = condition[:-1] + lines[i]
+                i += 1
+            for compiler, macro in COMPILER_MACRO.items():
+                entries = [e for e in upstream if e[1] == compiler]
+                if not entries or not re.search(rf"\b{macro}\b", condition):
+                    continue
+                bounded = re.search(rf"\b{macro}\s*(==|<=?)\s*\d", condition)
+                open_reports = [e for e in entries if e[2] != "none" and not e[3]]
+                if open_reports and bounded:
                     problems.append(
-                        f"{path}:{no}: `{m.group(1)} >=` also covers every future release; "
-                        "branch on the versions known to be buggy (`==`, or a range closed "
-                        "with `<=`)"
+                        f"{path}:{no}: `{macro}` has an upper bound while the report on line "
+                        f"{open_reports[0][0]} is open; leave the branch open until a release "
+                        "fixes the bug"
                     )
+                elif all(e[3] for e in entries) and not bounded:
+                    problems.append(
+                        f"{path}:{no}: `{macro}` has no upper bound while every `UPSTREAM` line "
+                        "for it says `fixed in`; end the branch below the fixing release"
+                    )
+            upstream = []
     return problems
 
 
