@@ -289,11 +289,12 @@ inline constexpr bool is_complete = requires { sizeof(T) > 0; };
 // template argument, which is how a relative point origin is defined, or in the initializer of a static
 // variable, which GCC tries to constant-initialize. Wrap such a precondition in
 // `MP_UNITS_PRE_CONSTEVAL_HACK` and its in-body check in `MP_UNITS_EXPECTS_CONSTEVAL_HACK` (both in
-// `compat_macros.h`): from GCC 16 on the check moves into the body, where `MP_UNITS_PRE_BODY` evaluates
-// it without a contract during constant evaluation. Use them only where the plain `MP_UNITS_PRE` fails.
-// UPSTREAM(gcc 16, none)
+// `compat_macros.h`): on GCC 16 the check moves into the body, where `MP_UNITS_PRE_BODY` evaluates it
+// without a contract during constant evaluation. Use them only where the plain `MP_UNITS_PRE` fails.
+// GCC 17 trunk (r17-6836) accepts them.
+// UPSTREAM(gcc 16, none, fixed in 17)
 #ifndef MP_UNITS_CONSTEVAL_PRE_HACK
-#if MP_UNITS_COMP_GCC >= 16
+#if MP_UNITS_COMP_GCC == 16
 #define MP_UNITS_CONSTEVAL_PRE_HACK 1
 #else
 #define MP_UNITS_CONSTEVAL_PRE_HACK 0
