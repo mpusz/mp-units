@@ -62,7 +62,7 @@ flowchart LR
     isq_radius --- isq_radius_of_curvature
     isq_thickness["<b><a href="../../systems/isq/#thickness" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::thickness</a></b>"]
     isq_width --- isq_thickness
-    isq_altitude <-- opposite --> isq_depth
+    isq_altitude <-. opposite .-> isq_depth
 ```
 
 **Legend:**
