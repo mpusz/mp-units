@@ -115,9 +115,9 @@ inline constexpr struct dim_luminous_intensity final : base_dimension<"J"> {} di
 // clang-format on
 
 // base quantities
-QUANTITY_SPEC(length, dim_length, non_negative);
-QUANTITY_SPEC(mass, dim_mass, non_negative);
-QUANTITY_SPEC(duration, dim_time, non_negative);
+QUANTITY_SPEC(length, dim_length, non_negative);  // 3-1.1
+QUANTITY_SPEC(mass, dim_mass, non_negative);      // 4-1
+QUANTITY_SPEC(duration, dim_time, non_negative);  // 3-9
 inline constexpr auto time = duration;
 QUANTITY_SPEC(electric_current, dim_electric_current);
 QUANTITY_SPEC(thermodynamic_temperature, dim_thermodynamic_temperature, non_negative);
