@@ -142,6 +142,12 @@ The details are in `.claude/rules/tests.md`; these three hold everywhere.
   [Project structure](docs/getting_started/project_structure.md).
 - Read [Design overview](docs/users_guide/framework_basics/design_overview.md) before
   changing core behavior.
+- A common quantity spec, common unit, common reference, or `std::common_type` of two
+  quantities is the type that both convert to, like the result of `cond ? a : b`: it is for
+  storing either value or returning one. It is not the result of `a + b` or `a - b`, which
+  can differ (the sum of two `std::int8_t` quantities holds an `int`, and in V3 an operation
+  guide can direct an addition to another quantity), so never describe, test, or reason
+  about arithmetic results through it.
 
 ## Git and GitHub
 
