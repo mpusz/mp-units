@@ -34,5 +34,5 @@ Automatically generated reference documentation for all **mp-units** systems.
 | [Natural](systems/natural.md) | 1 | 12 | — | 2 | 2 | — |
 | [SI](systems/si.md) | — | — | 24 | 50 | 10 | 5 |
 | [Typographic](systems/typographic.md) | — | — | — | 9 | — | — |
-| [USC](systems/usc.md) | — | — | — | 45 | — | 3 |
+| [USC](systems/usc.md) | — | — | — | 47 | — | 3 |
 | [Yard Pound](systems/yard_pound.md) | — | — | — | 24 | — | — |

@@ -13,7 +13,7 @@
 
 | Unit Name | Symbol | unit_symbol | Definition |
 |-----------|:------:|:-----------:|------------|
-| <span id="acre"></span><code>acre</code> | acre | `acre` | <code>mag<10> * <wbr>square([survey1893::chain](#survey1893-chain))</code> |
+| <span id="acre"></span><code>acre</code> | acre | — | <code>mag<10> * <wbr>square([chain](#chain))</code> |
 | <span id="barrel"></span><code>barrel</code> | bbl | `bbl` | <code>mag_ratio<315, 10> * <wbr>[gallon](#gallon)</code> |
 | <span id="bushel"></span><code>bushel</code> | bu | `bu` | <code>mag_ratio<3'523'907'016'688, 100'000'000'000> * <wbr>[si::litre](si.md#litre)</code> |
 | <span id="cable"></span><code>cable</code> | cb(us) | `cb` | <code>mag<120> * <wbr>[yard_<wbr>pound::fathom](yard_pound.md#fathom)</code> |
@@ -42,15 +42,17 @@
 | <span id="quarter"></span><code>quarter</code> | qr | `qr` | <code>mag<25> * <wbr>[yard_<wbr>pound::pound](yard_pound.md#pound)</code> |
 | <span id="rankine"></span><code>rankine</code> | °R (\`R) | — | <code>mag_ratio<5, 9> * <wbr>[si::kelvin](si.md#kelvin), [si::absolute_<wbr>zero](si.md#absolute_zero)</code> |
 | <span id="rod"></span><code>rod</code> | rd | `rd` | <code>mag<25> * <wbr>[link](#link)</code> |
-| <span id="section"></span><code>section</code> | section | `section` | <code>mag<640> * <wbr>[acre](#acre)</code> |
+| <span id="section"></span><code>section</code> | section | — | <code>mag<640> * <wbr>[acre](#survey1893-acre)</code> |
 | <span id="short_hundredweight"></span><code>short_<wbr>hundredweight</code> | cwt | `cwt` | <code>mag<100> * <wbr>[yard_<wbr>pound::pound](yard_pound.md#pound)</code> |
 | <span id="short_ton"></span><code>short_<wbr>ton</code> | tn | — | alias to [ton](#ton) |
 | <span id="shot"></span><code>shot</code> | jig | `jig` | <code>mag<3> * <wbr>[tablespoon](#tablespoon)</code> |
+| <span id="survey1893-acre"></span><code>survey1893::acre</code> | acre | `acre` | <code>mag<10> * <wbr>square([survey1893::chain](#survey1893-chain))</code> |
 | <span id="survey1893-chain"></span><code>survey1893::chain</code> | ch | — | <code>mag<4> * <wbr>[survey1893::rod](#survey1893-rod)</code> |
 | <span id="survey1893-furlong"></span><code>survey1893::furlong</code> | fur | — | <code>mag<10> * <wbr>[survey1893::chain](#survey1893-chain)</code> |
 | <span id="survey1893-league"></span><code>survey1893::league</code> | lea | — | <code>mag<3> * <wbr>[survey1893::us_<wbr>survey_<wbr>mile](#survey1893-us_survey_mile)</code> |
 | <span id="survey1893-link"></span><code>survey1893::link</code> | li | — | <code>mag_ratio<33, 50> * <wbr>[survey1893::us_<wbr>survey_<wbr>foot](#survey1893-us_survey_foot)</code> |
 | <span id="survey1893-rod"></span><code>survey1893::rod</code> | rd | — | <code>mag<25> * <wbr>[survey1893::link](#survey1893-link)</code> |
+| <span id="survey1893-section"></span><code>survey1893::section</code> | section | `section` | <code>mag<640> * <wbr>[survey1893::acre](#survey1893-acre)</code> |
 | <span id="survey1893-us_survey_foot"></span><code>survey1893::us_<wbr>survey_<wbr>foot</code> | ft(us) | — | <code>mag_ratio<1'200, 3'937> * <wbr>[si::metre](si.md#metre)</code> |
 | <span id="survey1893-us_survey_mile"></span><code>survey1893::us_<wbr>survey_<wbr>mile</code> | mi(us) | — | <code>mag<8> * <wbr>[survey1893::furlong](#survey1893-furlong)</code> |
 | <span id="tablespoon"></span><code>tablespoon</code> | tbsp | `tbsp` | <code>mag_ratio<1, 2> * <wbr>[fluid_<wbr>ounce](#fluid_ounce)</code> |

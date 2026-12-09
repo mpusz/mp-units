@@ -24,6 +24,8 @@ This page documents the version history and changes for the **mp-units** library
       such as `relative_point_origin<point<m>(100.), clamp_to_range{...}>` or the origin of
       `non_negative(2. * A)`, were ignored. A point with bounds needs an ordered representation,
       so a complex or vector value at such an origin no longer compiles
+- (!) fix: `usc::acre` and `usc::section` are based on the international foot, as NIST
+  defines them (about 4 ppm smaller); the survey values are in `usc::survey1893`
 - (!) fix: a quantity format spec that repeats `N[...]`, `U[...]`, or `D[...]` is an error
 - (!) fix: with a runtime format string, a nested replacement field without an argument index
   in `N[...]`, `U[...]`, or `D[...]` read the wrong argument, and is an error now
