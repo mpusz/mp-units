@@ -7,6 +7,7 @@ tags:
 - Feature - Faster-Than-Lightspeed Constants
 - Feature - Physical Constants
 - Feature - Quantity Concepts
+- Feature - std::chrono Interop
 - Feature - Unit Conversions
 - Feature - Text Formatting
 - Domain - Engineering

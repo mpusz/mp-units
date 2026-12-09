@@ -327,6 +327,7 @@ nav:
           - weighing_the_earth: examples/weighing_the_earth.md
           - currency: examples/currency.md
           - trade_execution: examples/trade_execution.md
+          - energy_trading: examples/energy_trading.md
           - strong_angular_quantities: examples/strong_angular_quantities.md
           - total_energy: examples/total_energy.md
           - linear_algebra: examples/linear_algebra.md
