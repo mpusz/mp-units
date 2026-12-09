@@ -244,6 +244,7 @@ Alphabetical list of all units.
 - [`torr` (iupac)](systems/iupac.md#torr)
 - [`tropical_year` (astronomy)](systems/astronomy.md#tropical_year)
 - [`troy_once` (usc)](systems/usc.md#troy_once)
+- [`troy_ounce` (usc)](systems/usc.md#troy_ounce)
 - [`troy_pound` (usc)](systems/usc.md#troy_pound)
 - [`twip` (yard_pound)](systems/yard_pound.md#twip)
 - [`twopi` (hep)](systems/hep.md#twopi)
@@ -258,4 +259,4 @@ Alphabetical list of all units.
 - [`weber` (si)](systems/si.md#weber)
 - [`yard` (yard_pound)](systems/yard_pound.md#yard)
 
-**Total units:** 252
+**Total units:** 253

@@ -20,10 +20,10 @@
 | <span id="chain"></span><code>chain</code> | ch | `ch` | <code>mag<4> * <wbr>[rod](#rod)</code> |
 | <span id="cup"></span><code>cup</code> | c | `c` | <code>mag_ratio<1, 2> * <wbr>[pint](#pint)</code> |
 | <span id="degree_Fahrenheit"></span><code>degree_<wbr>Fahrenheit</code> | °F (\`F) | `deg_F` | <code>[rankine](#rankine)<br>origin: [fahrenheit_<wbr>zero](#fahrenheit_zero)</code> |
-| <span id="dry_barrel"></span><code>dry_<wbr>barrel</code> | bbl | `dry_bbl` | <code>mag<7056> * <wbr>cubic([yard_<wbr>pound::inch](yard_pound.md#inch))</code> |
-| <span id="dry_gallon"></span><code>dry_<wbr>gallon</code> | gal | `dry_gal` | <code>mag_ratio<1, 2> * <wbr>[peck](#peck)</code> |
-| <span id="dry_pint"></span><code>dry_<wbr>pint</code> | pt | `dry_pt` | <code>mag_ratio<1, 2> * <wbr>[dry_<wbr>quart](#dry_quart)</code> |
-| <span id="dry_quart"></span><code>dry_<wbr>quart</code> | qt | `dry_qt` | <code>mag_ratio<1, 4> * <wbr>[dry_<wbr>gallon](#dry_gallon)</code> |
+| <span id="dry_barrel"></span><code>dry_<wbr>barrel</code> | dry bbl | `dry_bbl` | <code>mag<7056> * <wbr>cubic([yard_<wbr>pound::inch](yard_pound.md#inch))</code> |
+| <span id="dry_gallon"></span><code>dry_<wbr>gallon</code> | dry gal | `dry_gal` | <code>mag_ratio<1, 2> * <wbr>[peck](#peck)</code> |
+| <span id="dry_pint"></span><code>dry_<wbr>pint</code> | dry pt | `dry_pt` | <code>mag_ratio<1, 2> * <wbr>[dry_<wbr>quart](#dry_quart)</code> |
+| <span id="dry_quart"></span><code>dry_<wbr>quart</code> | dry qt | `dry_qt` | <code>mag_ratio<1, 4> * <wbr>[dry_<wbr>gallon](#dry_gallon)</code> |
 | <span id="fluid_dram"></span><code>fluid_<wbr>dram</code> | fl dr | `fl_dr` | <code>mag<60> * <wbr>[minim](#minim)</code> |
 | <span id="fluid_ounce"></span><code>fluid_<wbr>ounce</code> | fl oz | `fl_oz` | <code>mag_ratio<1, 4> * <wbr>[gill](#gill)</code> |
 | <span id="furlong"></span><code>furlong</code> | fur | `fur` | <code>mag<10> * <wbr>[chain](#chain)</code> |
@@ -55,9 +55,10 @@
 | <span id="survey1893-us_survey_mile"></span><code>survey1893::us_<wbr>survey_<wbr>mile</code> | mi(us) | — | <code>mag<8> * <wbr>[survey1893::furlong](#survey1893-furlong)</code> |
 | <span id="tablespoon"></span><code>tablespoon</code> | tbsp | `tbsp` | <code>mag_ratio<1, 2> * <wbr>[fluid_<wbr>ounce](#fluid_ounce)</code> |
 | <span id="teaspoon"></span><code>teaspoon</code> | tsp | `tsp` | <code>mag_ratio<1, 3> * <wbr>[tablespoon](#tablespoon)</code> |
-| <span id="ton"></span><code>ton</code> | tn | `t` | <code>mag<2'000> * <wbr>[yard_<wbr>pound::pound](yard_pound.md#pound)</code> |
-| <span id="troy_once"></span><code>troy_<wbr>once</code> | oz t | `oz_t` | <code>mag<20> * <wbr>[pennyweight](#pennyweight)</code> |
-| <span id="troy_pound"></span><code>troy_<wbr>pound</code> | lb t | `lb_t` | <code>mag<12> * <wbr>[troy_<wbr>once](#troy_once)</code> |
+| <span id="ton"></span><code>ton</code> | tn | `tn`, `t` | <code>mag<2'000> * <wbr>[yard_<wbr>pound::pound](yard_pound.md#pound)</code> |
+| <span id="troy_once"></span><code>troy_<wbr>once</code> | oz t | — | alias to [troy_<wbr>ounce](#troy_ounce) |
+| <span id="troy_ounce"></span><code>troy_<wbr>ounce</code> | oz t | `oz_t` | <code>mag<20> * <wbr>[pennyweight](#pennyweight)</code> |
+| <span id="troy_pound"></span><code>troy_<wbr>pound</code> | lb t | `lb_t` | <code>mag<12> * <wbr>[troy_<wbr>ounce](#troy_ounce)</code> |
 
 ## Point Origins
 
