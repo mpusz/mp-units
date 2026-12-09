@@ -31,7 +31,7 @@ This section contains all quantity hierarchy trees across all systems, grouped b
 ## Dimension: L
 
 - [`hep::length`](length_hep.md) (16 quantities)
-- [`isq::length`](length_isq.md) (26 quantities)
+- [`isq::length`](length_isq.md) (27 quantities)
 
 ## Dimension: M
 

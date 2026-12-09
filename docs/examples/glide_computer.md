@@ -85,7 +85,8 @@ Each quantity below catches a mistake:
 | Quantity | Defined as | The mistake it catches |
 |---|---|---|
 | `rate_of_climb_speed` | a _speed_, _height_ / _duration_ | a vertical speed passed as a horizontal one |
-| `glide_ratio` | _speed_ / `rate_of_climb_speed` | a glide ratio from two unrelated speeds |
+| `sink_rate` | a _speed_, _height_ / _duration_, opposite to `rate_of_climb_speed` | a sink used as a climb with the same sign |
+| `glide_ratio` | _speed_ / `sink_rate` | a glide ratio from two unrelated speeds |
 | `polar_glide_ratio` | a `glide_ratio` | the manufacturer's ratio used as the one flown |
 | `polar_sink_factor`, `wing_cleanliness` | `subkind`s of _dimensionless_ | the two factors swapped, forgotten, or applied twice |
 | `effective_glide_ratio` | `polar_glide_ratio` × `wing_cleanliness` / `polar_sink_factor` | a ratio degraded the wrong way |
@@ -105,13 +106,20 @@ _airspeed_, a _wind speed_ or a _ground speed_ is expected, even though all of t
 _length_/_time_:
 
 ```cpp title="glide_computer.cpp" linenums="82"
---8<-- "example/glide_computer.cpp:82:82"
+--8<-- "example/glide_computer.cpp:82:86"
 ```
+
+The _rate of climb_ is negative while the glider sinks, so it is `possibly_negative`. The
+_glide ratio_ divides the _airspeed_ by the _sink rate_, the same vertical speed measured
+downwards. With `opposite_of`, the two are
+[opposite quantities](../users_guide/framework_basics/systems_of_quantities.md#opposite-quantities).
+A cast between them doesn't compile, and `to_opposite` converts one to the other by
+negating its value.
 
 The example names the types it uses most:
 
-```cpp title="glide_computer.cpp" linenums="119"
---8<-- "example/glide_computer.cpp:119:132"
+```cpp title="glide_computer.cpp" linenums="123"
+--8<-- "example/glide_computer.cpp:123:136"
 ```
 
 ### The degraded glide ratio
@@ -120,8 +128,8 @@ Two independent factors degrade the _glide ratio_ read from the manufacturer's p
 much faster this particular glider sinks than its polar says, and how clean its wings are
 (insects on the leading edge, entered as the "bugs" setting of a flight computer):
 
-```cpp title="glide_computer.cpp" linenums="84"
---8<-- "example/glide_computer.cpp:84:93"
+```cpp title="glide_computer.cpp" linenums="88"
+--8<-- "example/glide_computer.cpp:88:97"
 ```
 
 Both factors are dimensionless numbers close to one, so with plain `quantity<one>` nothing
@@ -139,8 +147,8 @@ polar glide ratio where the degraded one belongs. Here each factor is a `subkind
 
 The function computing it states the recipe only in its return type:
 
-```cpp title="glide_computer.cpp" linenums="135"
---8<-- "example/glide_computer.cpp:135:170"
+```cpp title="glide_computer.cpp" linenums="139"
+--8<-- "example/glide_computer.cpp:139:174"
 ```
 
 ### The polar
@@ -152,8 +160,8 @@ for one mass, and the example fits a parabola through them. Its _airspeed_ is a 
 airspeed_, which the section on water ballast below explains. The coefficients come out in
 mixed units, such as (m/s)/(km/h)², and the library converts them:
 
-```cpp title="glide_computer.cpp" linenums="182"
---8<-- "example/glide_computer.cpp:182:188"
+```cpp title="glide_computer.cpp" linenums="186"
+--8<-- "example/glide_computer.cpp:186:192"
 ```
 
 Two speeds come from the parabola: the _airspeed_ of the least sink, and the speed to fly
@@ -164,8 +172,8 @@ _glide ratio_, the square root of the constant term over the quadratic one. That
 is a _speed_ squared, so `sqrt` returns a _speed_. Into a headwind the glider flies
 faster, and with a tailwind slower:
 
-```cpp title="glide_computer.cpp" linenums="414"
---8<-- "example/glide_computer.cpp:414:446"
+```cpp title="glide_computer.cpp" linenums="418"
+--8<-- "example/glide_computer.cpp:418:450"
 ```
 
 ### Three speeds
@@ -175,8 +183,8 @@ speed_, and the two together give the _ground speed_. All three are _speeds_ in 
 a function that takes one of them and is passed another one computes a wrong answer
 without any sign of it. Each one is a quantity of its own:
 
-```cpp title="glide_computer.cpp" linenums="95"
---8<-- "example/glide_computer.cpp:95:105"
+```cpp title="glide_computer.cpp" linenums="99"
+--8<-- "example/glide_computer.cpp:99:109"
 ```
 
 None of the three converts to another one without `quantity_cast`, so a _wind speed_ or a
@@ -203,16 +211,16 @@ it blows to. The direction is a `quantity_point` of `wind_bearing` measured from
 course of a leg is a `course_bearing`. Both are bearings, so their difference is
 an angle, but neither may be passed for the other:
 
-```cpp title="glide_computer.cpp" linenums="190"
---8<-- "example/glide_computer.cpp:190:207"
+```cpp title="glide_computer.cpp" linenums="194"
+--8<-- "example/glide_computer.cpp:194:211"
 ```
 
 Each flight has its conditions: the cloud base, the wind, and the thermals. The cloud
 base, the wind, and the strength of the thermals come with the day, while how wide the
 thermals are depends more on the terrain below. They are written as a pilot reads them:
 
-```cpp title="glide_computer.cpp" linenums="684"
---8<-- "example/glide_computer.cpp:684:693"
+```cpp title="glide_computer.cpp" linenums="689"
+--8<-- "example/glide_computer.cpp:689:698"
 ```
 
 `wind_from + wind_bearing(240. * deg)` prints as 240° relative to `wind_from`, while the
@@ -233,8 +241,8 @@ The course of each leg comes from the positions of its waypoints:
 
 The components of the wind and the _ground speed_ on a leg follow the wind triangle:
 
-```cpp title="glide_computer.cpp" linenums="448"
---8<-- "example/glide_computer.cpp:448:478"
+```cpp title="glide_computer.cpp" linenums="452"
+--8<-- "example/glide_computer.cpp:452:482"
 ```
 
 The tailwind and the crosswind are each the wind times its share, the cosine or the sine
@@ -243,8 +251,8 @@ doesn't compile. The components carry the kind of their share, so wherever one m
 another _speed_, in the comparison with the _airspeed_, under `asin` and `sqrt`, and in
 the sum for the _ground speed_, it does so as an explicit `isq::speed(...)`.
 
-```cpp title="glide_computer.cpp" linenums="107"
---8<-- "example/glide_computer.cpp:107:112"
+```cpp title="glide_computer.cpp" linenums="111"
+--8<-- "example/glide_computer.cpp:111:116"
 ```
 
 The _ground speed_ is named with an explicit `ground_speed(...)`, and the _glide ratio
@@ -266,12 +274,12 @@ and in a narrow, strong one at more than 50°:
 A thermal is given by its lift in the center and its radius, and the bank angle is a
 `subkind`, so it can't be mixed up with a course:
 
-```cpp title="glide_computer.cpp" linenums="209"
---8<-- "example/glide_computer.cpp:209:213"
+```cpp title="glide_computer.cpp" linenums="213"
+--8<-- "example/glide_computer.cpp:213:217"
 ```
 
-```cpp title="glide_computer.cpp" linenums="315"
---8<-- "example/glide_computer.cpp:315:326"
+```cpp title="glide_computer.cpp" linenums="319"
+--8<-- "example/glide_computer.cpp:319:330"
 ```
 
 Each glider may fly only between its stall speed and its never-exceed speed. These are
@@ -293,8 +301,8 @@ within the margin the pilot keeps above the stall speed, the slower the circle, 
 the climb. The code takes 1.1 times the stall speed for that margin, tries every bank
 angle from 15° to 70° in 1° steps, and keeps the one with the best climb:
 
-```cpp title="glide_computer.cpp" linenums="480"
---8<-- "example/glide_computer.cpp:480:511"
+```cpp title="glide_computer.cpp" linenums="484"
+--8<-- "example/glide_computer.cpp:484:515"
 ```
 
 The trigonometric functions take every angle, so the bank angle goes to them as it is,
@@ -318,8 +326,8 @@ speed axis is the average speed over the glide and the climb:
 The example sets the expected climb to the climb `circle_in` finds in the thermals, so the
 circling model sets the speed to fly:
 
-```cpp title="glide_computer.cpp" linenums="594"
---8<-- "example/glide_computer.cpp:594:598"
+```cpp title="glide_computer.cpp" linenums="599"
+--8<-- "example/glide_computer.cpp:599:603"
 ```
 
 The speed to fly comes from the manufacturer's polar, while the glider sinks faster by its
@@ -337,12 +345,12 @@ square root of the mass ratio: it flies faster at the same _glide ratio_, and si
 at a low _speed_. The published polar is read at the _polar airspeed_, the true one over
 that scale, and the scale is a `subkind`:
 
-```cpp title="glide_computer.cpp" linenums="114"
---8<-- "example/glide_computer.cpp:114:117"
+```cpp title="glide_computer.cpp" linenums="118"
+--8<-- "example/glide_computer.cpp:118:121"
 ```
 
-```cpp title="glide_computer.cpp" linenums="172"
---8<-- "example/glide_computer.cpp:172:180"
+```cpp title="glide_computer.cpp" linenums="176"
+--8<-- "example/glide_computer.cpp:176:184"
 ```
 
 So the scale times the _polar airspeed_ converts to the _true airspeed_ implicitly, and a
@@ -352,8 +360,8 @@ thermal's
 _radius_ used as a _height_ or a _distance_, as static assertions. The last one is the
 right recipe, which must compile:
 
-```cpp title="glide_computer.cpp" linenums="343"
---8<-- "example/glide_computer.cpp:343:371"
+```cpp title="glide_computer.cpp" linenums="347"
+--8<-- "example/glide_computer.cpp:347:375"
 ```
 
 ### The drift while circling
@@ -362,8 +370,8 @@ The thermal's root stays on the ground, while the glider circling in it drifts w
 air. In a headwind every minute of climbing takes the glider back along the course, and it
 has to climb higher to make up for that _distance_. In a tailwind it climbs less:
 
-```cpp title="glide_computer.cpp" linenums="542"
---8<-- "example/glide_computer.cpp:542:562"
+```cpp title="glide_computer.cpp" linenums="546"
+--8<-- "example/glide_computer.cpp:546:567"
 ```
 
 ### Can I make it?
@@ -371,14 +379,14 @@ has to climb higher to make up for that _distance_. In a tailwind it climbs less
 The _height_ the glider needs is summed leg by leg, each at its own
 _glide ratio over the ground_:
 
-```cpp title="glide_computer.cpp" linenums="529"
---8<-- "example/glide_computer.cpp:529:540"
+```cpp title="glide_computer.cpp" linenums="533"
+--8<-- "example/glide_computer.cpp:533:544"
 ```
 
 The glider climbs until it has that _height_, and then records the two _glide ratios_:
 
-```cpp title="glide_computer.cpp" linenums="608"
---8<-- "example/glide_computer.cpp:608:638"
+```cpp title="glide_computer.cpp" linenums="613"
+--8<-- "example/glide_computer.cpp:613:643"
 ```
 
 The _required glide ratio_ converts implicitly to a plain `glide_ratio`. The _glide ratio
@@ -387,8 +395,8 @@ it becomes a plain `glide_ratio` only explicitly, and comparing it with the requ
 directly doesn't compile. The calculation of the glide distance writes the same
 conversion down:
 
-```cpp title="glide_computer.cpp" linenums="400"
---8<-- "example/glide_computer.cpp:400:412"
+```cpp title="glide_computer.cpp" linenums="404"
+--8<-- "example/glide_computer.cpp:404:416"
 ```
 
 ## Geographic integration
@@ -439,8 +447,8 @@ trigonometric functions take both as they are:
 
 ### Waypoint definition
 
-```cpp title="glide_computer.cpp" linenums="221"
---8<-- "example/glide_computer.cpp:221:225"
+```cpp title="glide_computer.cpp" linenums="225"
+--8<-- "example/glide_computer.cpp:225:229"
 ```
 
 Each waypoint contains:
@@ -453,8 +461,8 @@ Each waypoint contains:
 
 The example mixes unit systems as aviators do:
 
-```cpp title="glide_computer.cpp" linenums="648"
---8<-- "example/glide_computer.cpp:648:704"
+```cpp title="glide_computer.cpp" linenums="653"
+--8<-- "example/glide_computer.cpp:653:709"
 ```
 
 - **SI units** (`km/h`, `m/s`) for glider performance and the wind
@@ -463,8 +471,8 @@ The example mixes unit systems as aviators do:
 
 ## Points and their origins
 
-```cpp title="glide_computer.cpp" linenums="126"
---8<-- "example/glide_computer.cpp:126:127"
+```cpp title="glide_computer.cpp" linenums="130"
+--8<-- "example/glide_computer.cpp:130:131"
 ```
 
 A _timestamp_ is a point in _time_, not a _duration_, so it is a `quantity_point` with

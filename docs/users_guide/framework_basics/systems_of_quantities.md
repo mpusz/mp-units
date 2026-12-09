@@ -93,8 +93,10 @@ For example, here are all quantities of the kind length provided in the ISO 8000
 flowchart TD
     length["<b>length</b><br>[m]"]
     length --- width["<b>width</b> | <b>breadth</b>"]
-    length --- altitude["<b>altitude | <b>depth</b></b>†"]
+    length --- altitude["<b>altitude</b>†"]
+    length --- depth["<b>depth</b>†"]
     altitude --- height["<b>height</b>"]
+    altitude <-- opposite --> depth
     width --- thickness["<b>thickness</b>"]
     width --- diameter["<b>diameter</b>"]
     width --- radius["<b>radius</b>"]
@@ -162,8 +164,8 @@ For example, here is how the above quantity kind tree can be modeled in the libr
     inline constexpr struct width : quantity_spec<length> {} width;
     inline constexpr auto breadth = width;
     // V2 workaround: altitude/depth as children of length, height as child of altitude
-    inline constexpr struct altitude : quantity_spec<length> {} altitude;
-    inline constexpr auto depth = altitude;
+    inline constexpr struct altitude : quantity_spec<length, possibly_negative> {} altitude;
+    inline constexpr struct depth : quantity_spec<length, possibly_negative, opposite_of<altitude>> {} depth;
     inline constexpr struct height : quantity_spec<altitude, non_negative> {} height;
     inline constexpr struct thickness : quantity_spec<width> {} thickness;
     inline constexpr struct diameter : quantity_spec<width> {} diameter;
@@ -187,8 +189,8 @@ For example, here is how the above quantity kind tree can be modeled in the libr
     inline constexpr struct width : quantity_spec<width, length> {} width;
     inline constexpr auto breadth = width;
     // V2 workaround: altitude/depth as children of length, height as child of altitude
-    inline constexpr struct altitude : quantity_spec<altitude, length> {} altitude;
-    inline constexpr auto depth = altitude;
+    inline constexpr struct altitude : quantity_spec<altitude, length, possibly_negative> {} altitude;
+    inline constexpr struct depth : quantity_spec<depth, length, possibly_negative, opposite_of<altitude>> {} depth;
     inline constexpr struct height : quantity_spec<height, altitude, non_negative> {} height;
     inline constexpr struct thickness : quantity_spec<thickness, width> {} thickness;
     inline constexpr struct diameter : quantity_spec<diameter, width> {} diameter;
@@ -211,8 +213,8 @@ For example, here is how the above quantity kind tree can be modeled in the libr
     QUANTITY_SPEC(width, length);
     inline constexpr auto breadth = width;
     // V2 workaround: altitude/depth as children of length, height as child of altitude
-    QUANTITY_SPEC(altitude, length);
-    inline constexpr auto depth = altitude;
+    QUANTITY_SPEC(altitude, length, possibly_negative);
+    QUANTITY_SPEC(depth, length, possibly_negative, opposite_of<altitude>);
     QUANTITY_SPEC(height, altitude, non_negative);
     QUANTITY_SPEC(thickness, width);
     QUANTITY_SPEC(diameter, width);
@@ -1027,3 +1029,122 @@ a quantity produces a **compile-time error**:
     Always use an explicit quantity specification when you need non-negative guarantees.
     The sign check is one of the safety features that only
     [typed quantities](simple_and_typed_quantities.md) provide.
+
+
+## Opposite quantities { #opposite-quantities }
+
+ISO 80000-3 item 3-1.3 gives _height_, _depth_, and _altitude_ one definition and leaves
+the sign to convention. The library counts an altitude upwards and a depth downwards. A
+glider pilot reads a climb rate on the variometer, positive upwards, while the
+manufacturer publishes the polar of the glider as sink rates, positive downwards. A climb
+of 2 m/s is a sink of −2 m/s. A cast between two such quantities would keep the sign while
+the meaning flips.
+
+`opposite_of` declares such a pair. Both quantities are real scalars that may be negative,
+so a child of a non-negative quantity needs `possibly_negative`:
+
+=== "C++23"
+
+    ```cpp
+    // snippet-template: scoped
+    inline constexpr struct sink_rate : quantity_spec<speed, possibly_negative> {} sink_rate;
+    inline constexpr struct climb_rate : quantity_spec<speed, possibly_negative, opposite_of<sink_rate>> {} climb_rate;
+    ```
+
+=== "C++20"
+
+    ```cpp
+    // snippet-template: scoped
+    // snippet-std: 20
+    inline constexpr struct sink_rate : quantity_spec<sink_rate, speed, possibly_negative> {} sink_rate;
+    inline constexpr struct climb_rate : quantity_spec<climb_rate, speed, possibly_negative, opposite_of<sink_rate>> {} climb_rate;
+    ```
+
+=== "Portable"
+
+    ```cpp
+    // snippet-template: scoped
+    QUANTITY_SPEC(sink_rate, speed, possibly_negative);
+    QUANTITY_SPEC(climb_rate, speed, possibly_negative, opposite_of<sink_rate>);
+    ```
+
+One side declares the pair. The relation holds both ways and for every descendant of
+either quantity that stays a real scalar of the same kind. `to_opposite` is the only
+direct conversion between them, and it negates the value:
+
+```cpp
+// snippet-template: scoped
+// snippet-setup: QUANTITY_SPEC(sink_rate, speed, possibly_negative);
+// snippet-setup: QUANTITY_SPEC(climb_rate, speed, possibly_negative, opposite_of<sink_rate>);
+// snippet-setup: QUANTITY_SPEC(polar_sink_rate, sink_rate);
+quantity climb = climb_rate(2.5 * m / s);
+quantity sink = to_opposite<sink_rate>(climb);         // -2.5 m/s
+quantity polar = to_opposite<polar_sink_rate>(climb);  // -2.5 m/s, a descendant of `sink_rate`
+// quantity_cast<sink_rate>(climb);                    // ❌ would keep 2.5 m/s
+// sink_rate(climb);                                   // ❌
+// climb + sink;                                       // ❌ opposite directions
+```
+
+- `to_opposite` negates the value as the unary minus of a quantity does. An unsigned
+  integer representation type doesn't compile, and neither does a wrapper that specializes
+  `std::numeric_limits` for one, as `utility::safe_int<unsigned>` does. Negating the
+  lowest value of a built-in signed integer of at least the rank of `int` is undefined
+  behavior. A narrower one is promoted to `int`, as with the unary minus, and
+  `utility::safe_int<int>` reports the overflow through its error policy.
+- A cast, an explicit conversion, addition, subtraction, and comparison between opposite
+  quantities don't compile, and neither do they between unnamed quantities built from
+  them, such as `climb_rate * isq::duration` and `sink_rate * isq::duration`. This
+  includes even powers, whose signs agree. Convert with `to_opposite` first. A named
+  quantity is read through its equation here, as in conversions, so `height_gained`
+  defined as `climb_rate * isq::duration` and `height_lost` defined as
+  `sink_rate * isq::duration` can't be added or compared either.
+- A conversion through a common ancestor keeps the value, and so does one through an
+  equation both are defined with, such as `isq::height / isq::duration` for a pair defined
+  with it, or through the kind alone. `sink_rate(isq::speed(climb))` compiles and keeps the
+  value. These are the ordinary conversions of the tree, the same two steps that turn a
+  width into a height.
+- The two quantities are of one kind, neither is an ancestor of the other, and both are
+  real scalars. Neither declared quantity is non-negative, because the opposite of a
+  non-negative quantity would be non-positive, which a quantity can't state. A quantity
+  declares at most one opposite, and each of these is checked where the quantity is
+  defined. A vector or complex descendant, or one declared a `subkind`, leaves the pair
+  together with its own descendants, and they convert by the usual rules. A non-negative
+  descendant, such as `isq::height` below `isq::altitude`, stays in the pair, but
+  `to_opposite` doesn't produce one, because its value would be negative.
+
+The library's ISQ defines `isq::depth` as the opposite of `isq::altitude`. The ocean
+surface in [Frame projections between independent origins](the_affine_space.md#frame-proj)
+counts downwards, so it is an origin of depths.
+
+### Refining a pair
+
+A descendant may declare a more specific pair. The new opposite is then a descendant of
+the inherited one:
+
+```cpp
+// snippet-template: scoped
+QUANTITY_SPEC(sink_rate, speed, possibly_negative);
+QUANTITY_SPEC(climb_rate, speed, possibly_negative, opposite_of<sink_rate>);
+QUANTITY_SPEC(aircraft_sink_rate, sink_rate);
+QUANTITY_SPEC(aircraft_climb_rate, climb_rate, opposite_of<aircraft_sink_rate>);
+QUANTITY_SPEC(air_sink_rate, sink_rate);
+QUANTITY_SPEC(air_climb_rate, climb_rate, opposite_of<air_sink_rate>);
+```
+
+Every sink rate is opposite to every climb rate, so no direct conversion between them
+keeps the value. `to_opposite` follows the most specific pair: an `aircraft_climb_rate`
+converts to an `aircraft_sink_rate` and to a `sink_rate`, but not to an `air_sink_rate`.
+The air around the aircraft is another entity, so that conversion takes two steps,
+`to_opposite<sink_rate>` and then `air_sink_rate(...)`.
+
+A refinement may also come from the other side, as `balloon_sink_rate` would below
+`sink_rate` with `opposite_of<balloon_climb_rate>`. Restating a pair one level down, such
+as an `aircraft_climb_rate` declared opposite to `sink_rate`, doesn't compile, because the
+restated pair adds nothing to the inherited one.
+
+!!! warning "What the definitions can't check"
+
+    Two quantities on the same side declared opposite to each other, such as two children
+    of `sink_rate`, compile, because only `climb_rate` knows that both are sink rates, and
+    C++ can't enumerate the quantities that declare `sink_rate` their opposite.
+    `to_opposite` then negates where it shouldn't.

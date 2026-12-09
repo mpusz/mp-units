@@ -117,6 +117,63 @@ template<QuantitySpec Q>
     return kind_root<Q>{};
 }
 
+// opposite quantities
+
+// A descendant takes part in a pair only while every quantity on its chain up to the quantity of
+// the pair is a real scalar of the same kind. A vector or complex child has no single sign to
+// flip, and a child declared a `subkind` is a different kind, so they and their descendants
+// follow the tree rule instead. The other side inherits the pair the same way
+// (`inherits_opposite`), so a quantity that has an opposite is always such a descendant.
+template<typename Of, typename Q>
+[[nodiscard]] consteval bool real_scalar_chain()
+{
+  if constexpr (std::is_same_v<Of, Q>)
+    return true;
+  else if constexpr (HasParent<Q>)
+    return detail::is_real_scalar(Q::_character_) && detail::real_scalar_chain<Of, parent_of<Q>>();
+  else
+    return false;
+}
+
+// `B` is below the outermost opposite of `A` along such a chain
+template<typename A, typename B>
+[[nodiscard]] consteval bool opposite_by_declaration_of()
+{
+  if constexpr (HasOpposite<A>) {
+    using outermost = MP_UNITS_NONCONST_TYPE(A::_outermost_opposite_);
+    return detail::real_scalar_chain<outermost, B>() && std::is_same_v<kind_root<outermost>, kind_root<B>>;
+  } else
+    return false;
+}
+
+template<typename A, typename B>
+constexpr bool are_opposite = detail::opposite_by_declaration_of<A, B>() || detail::opposite_by_declaration_of<B, A>();
+
+// The engine asks it of every pair of named quantities, so the conjunction keeps the pairs
+// without any opposite free of instantiations
+template<typename A, typename B>
+concept OppositePair = (HasOpposite<A> || HasOpposite<B>) && are_opposite<A, B>;
+
+// A more specific declaration narrows what a quantity converts to with `to_opposite`. It converts
+// only to its nearest declared opposite, its descendants, and its ancestors that are still
+// opposite. `aircraft_sink_rate`, declared opposite to `aircraft_climb_rate`, doesn't become an
+// `air_climb_rate`.
+template<typename A, typename B>
+[[nodiscard]] consteval bool within_nearest_opposite_of()
+{
+  if constexpr (HasOpposite<A>) {
+    using opposite = MP_UNITS_NONCONST_TYPE(A::_opposite_);
+    return detail::is_ancestor_or_self<opposite, B>() || detail::is_ancestor_or_self<B, opposite>();
+  } else
+    return true;
+}
+
+// A non-negative target, such as an `isq::height` made from an `isq::depth`, would get a negative
+// value, so it stays opposite but `to_opposite` doesn't produce it
+template<typename From, typename To>
+constexpr bool convertible_to_opposite = are_opposite<From, To> && detail::within_nearest_opposite_of<From, To>() &&
+                                         detail::within_nearest_opposite_of<To, From>() && !To::_is_non_negative_;
+
 // The tree rule: two named quantity specifications relate through their positions in the tree
 // alone. Equations are never consulted here.
 
@@ -130,6 +187,9 @@ template<typename From, typename To, kind_source SourceIsKind = not_a_kind>
   if constexpr (std::is_same_v<From, To>)
     return implicit;
   else if constexpr (!std::is_same_v<hierarchy_root<From>, hierarchy_root<To>>)
+    return none;
+  else if constexpr (detail::OppositePair<open_base<From>, open_base<To>>)
+    // the value would keep its sign while its meaning flips; `to_opposite` negates it
     return none;
   else if constexpr (detail::is_ancestor_or_self<To, From>())
     return std::is_same_v<kind_root<From>, kind_root<To>> ? implicit : explicit_only;

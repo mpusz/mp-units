@@ -13,8 +13,8 @@ Every glider pilot knows the question: when do I leave this thermal and fly home
 [Final Glide Uncertainty](../../examples/final_glide_uncertainty.md) example answers it
 with a flight computer's formula and the uncertainty of every input. An AI assistant that
 works in the **mp-units** repository every day wrote its code, and I reviewed it. The
-library had all the tools from the start. Deciding which values deserve a quantity of
-their own, and which don't, took several rounds, and most of those rounds were modeling
+library had almost all the tools from the start. Deciding which values deserve a quantity
+of their own, and which don't, took several rounds, and most of those rounds were modeling
 decisions.
 
 <!-- more -->
@@ -72,8 +72,10 @@ the domain has. Today the whole model is fifteen quantity definitions:
 
 ```cpp
 inline constexpr struct true_airspeed : quantity_spec<isq::speed> {} true_airspeed;
-inline constexpr struct sink_rate : quantity_spec<isq::speed, isq::height / isq::duration> {} sink_rate;    // positive downwards
-inline constexpr struct climb_rate : quantity_spec<isq::speed, isq::height / isq::duration> {} climb_rate;  // positive upwards
+inline constexpr struct sink_rate :  // positive downwards
+  quantity_spec<isq::speed, isq::height / isq::duration, possibly_negative> {} sink_rate;
+inline constexpr struct climb_rate :  // positive upwards
+  quantity_spec<isq::speed, isq::height / isq::duration, possibly_negative, opposite_of<sink_rate>> {} climb_rate;
 inline constexpr struct wind_speed : quantity_spec<isq::speed> {} wind_speed;
 inline constexpr struct headwind_share : quantity_spec<dimensionless, subkind> {} headwind_share;
 inline constexpr struct headwind : quantity_spec<isq::speed, wind_speed * headwind_share> {} headwind;
@@ -127,26 +129,31 @@ the course, so the _wind speed_ and the _headwind_ became two quantities.
 
 ## A cast says what a value becomes
 
-The example has two `quantity_cast`s, and each one states that a value changes what it
-is. The MacCready speed is found by drawing a tangent to the published polar, so the
-_headwind_ becomes a mark on the polar's speed axis, and the _climb rate_ of the glider in
-the thermal a negative sink on the sink axis of the polar the glider flies. The geographic
-helpers of our examples do the same when a _radius_ times a central angle becomes a
-_distance_ along the sphere. A cast written only to silence a type mismatch is a different
-thing, and it points to an error in the model.
+The example has one `quantity_cast`, and it states that a value changes what it is. The
+MacCready speed is found by drawing a tangent to the published polar, so the _headwind_
+becomes a mark on the polar's speed axis. The geographic helpers of our examples do the
+same when a _radius_ times a central angle becomes a _distance_ along the sphere. A cast
+written only to silence a type mismatch is a different thing, and it points to an error in
+the model.
 
-The first version of the climb cast got the sign wrong. It cast the _climb rate_ to a
-_sink rate_ as it was, so the type claimed that the glider sinks at 5 m/s. The numbers
-were right, because the formula still used the value as a climb. Another AI agent, run as
-a separate review, caught it. The type made the wrong sign look correct. The cast now
-negates the climb first, and the comment above it says why a climb may stand on the sink
-axis.
+The tangent also starts from the _climb rate_ of the glider in the thermal, as a negative
+sink on the sink axis of the polar the glider flies. The first version used a second cast
+for it and got the sign wrong. It cast the _climb rate_ to a _sink rate_ as it was, so the
+type claimed that the glider sinks at 5 m/s. The numbers were right, because the formula
+still used the value as a climb. Another AI agent, run as a separate review, caught it.
+The type made the wrong sign look correct. The fix negated the climb before the cast.
 
-Nothing in the model checks that negation, because a quantity equation carries no sign,
+Nothing in the model checked that negation, because a quantity equation carries no sign,
 and a `quantity_cast` changes what a value is, never its number. The _climb rate_ is
 positive upwards and the _sink rate_ positive downwards, as pilots and the manufacturers
 of polars use them. One signed _vertical speed_ would only move the negation to where the
 published polar is read, and it would drop the words of the domain.
+
+**mp-units** now has
+[opposite quantities](../../users_guide/framework_basics/systems_of_quantities.md#opposite-quantities)
+for such pairs. The _climb rate_ is declared the opposite of the _sink rate_, so the cast
+of the first version doesn't compile any more. `to_opposite` negates the value when it
+makes a climb a sink.
 
 A cast still checks something. A _headwind_ on its own doesn't cast to a `polar_airspeed`,
 because the _headwind_ carries the kind of its share, the _polar airspeed_ that of the
@@ -238,7 +245,7 @@ _width_. Little code shows when to tell such quantities apart and when not to.
 
 The assistant was useful where the answer could be checked. It found the gaps once asked to
 look for them, it read the source of LK8000 to check the way of measuring the wind that I
-had suggested, and a separate review agent found the sign hidden behind the cast. Some
+had suggested, and a separate review agent found the sign hidden behind a cast. Some
 flaws showed only once the rules were written down as a guide, with an example for every
 step.
 
