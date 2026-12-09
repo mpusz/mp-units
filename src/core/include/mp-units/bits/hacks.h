@@ -41,6 +41,12 @@
 // every translation unit, the module interface included (`-DMP_UNITS_BIT_CAST_HACK=0`), it lets the
 // tests show whether a compiler still needs the hack. The switch is for testing and is not part of
 // the API.
+//
+// The `#if` that sets the switch branches on the versions with the bug. While no release fixes it,
+// the branch has no upper bound, so a new release keeps the hack until a build with the switch at 0
+// shows it is no longer needed. Once a release fixes the bug, its `UPSTREAM` line gets `fixed in` and
+// the branch ends below that release. The hook `hack-version-branch` checks both: a compiler with a
+// report on file and no `fixed in` has no upper bound, and one whose lines all say `fixed in` has one.
 
 // Hack for compiler bugs: `decltype(V)` of a class-type non-type template parameter should be
 // the parameter's type, but two compilers get it wrong. GCC 12 gives `const T`. LLVM Clang 23 and 24
@@ -49,11 +55,10 @@
 // everywhere else.
 // Newer GCC still yields `const T` for a `V` mapped from a static member such as `T::_quantity_spec_`,
 // which needs no hack because the classification concepts accept a const-qualified type.
-// Extend a branch to a newer version only after that version is confirmed to have the same bug.
 // UPSTREAM(gcc 12, gcc#98820, fixed in 13)
 // UPSTREAM(clang 23..24, llvm#230945)
 #ifndef MP_UNITS_NTTP_HACK_ENABLED
-#if (MP_UNITS_COMP_CLANG >= 23 && MP_UNITS_COMP_CLANG <= 24 && !MP_UNITS_COMP_APPLE_CLANG) || MP_UNITS_COMP_GCC == 12
+#if (MP_UNITS_COMP_CLANG >= 23 && !MP_UNITS_COMP_APPLE_CLANG) || MP_UNITS_COMP_GCC == 12
 #define MP_UNITS_NTTP_HACK_ENABLED 1
 #else
 #define MP_UNITS_NTTP_HACK_ENABLED 0
@@ -71,7 +76,6 @@
 // operator called in the initializer of a static data member of a class template ("cannot take
 // address of consteval function ... outside of an immediate invocation"). Clang 17 accepts them.
 // Apple Clang 15 and 16 keep the hack they always had, as nobody has tested them without it.
-// Extend the branch to a newer version only after that version is confirmed to have the same bug.
 // UPSTREAM(clang 16, none, fixed in 17)
 // UPSTREAM(apple-clang 15..16, none)
 #ifndef MP_UNITS_CONSTEVAL_HACK_ENABLED
@@ -230,11 +234,10 @@ inline constexpr bool is_complete = requires { sizeof(T) > 0; };
 //   template<int R, C<R> auto PO> struct X {};
 //   X b = X<0, 1>{};  // error C2641
 // Confirmed on MSVC 19.51 and 19.52 (`_MSC_VER` 1951 and 1952). Older versions were not tested and
-// keep the hack. Extend the branch to a newer version only after that version is confirmed to have
-// the same bug.
+// keep the hack.
 // UPSTREAM(msvc ..1952, https://developercommunity.visualstudio.com/t/C2641:-CTAD-rejects-the-copy-deduction-c/11188588)
 #ifndef MP_UNITS_QUANTITY_POINT_CTAD_HACK
-#if MP_UNITS_COMP_MSVC && MP_UNITS_COMP_MSVC <= 1952
+#if MP_UNITS_COMP_MSVC
 #define MP_UNITS_QUANTITY_POINT_CTAD_HACK 1
 #else
 #define MP_UNITS_QUANTITY_POINT_CTAD_HACK 0
@@ -247,12 +250,11 @@ inline constexpr bool is_complete = requires { sizeof(T) > 0; };
 // ill-formed when the character isn't definite (a quantity kind, a specification with a kind factor,
 // or one defined by a kind equation), so on MSVC every such type fails (C3615 or C2131). The hack omits
 // all of those members there. Confirmed on MSVC 19.51 and 19.52 (`_MSC_VER` 1951 and 1952). Older
-// versions are untested and keep the hack. Extend the branch to a newer version only after that version
-// is confirmed to have the same bug.
+// versions are untested and keep the hack.
 // UPSTREAM(msvc ..1952, https://developercommunity.visualstudio.com/t/Instantiation-of-class-template-causes-i/10580764)
 // UPSTREAM(msvc ..1952, https://developercommunity.visualstudio.com/t/MSVC-implicitly-instantiate-constexpr-st/1603671)
 #ifndef MP_UNITS_EAGER_STATIC_MEMBER_INIT_HACK
-#if MP_UNITS_COMP_MSVC && MP_UNITS_COMP_MSVC <= 1952
+#if MP_UNITS_COMP_MSVC
 #define MP_UNITS_EAGER_STATIC_MEMBER_INIT_HACK 1
 #else
 #define MP_UNITS_EAGER_STATIC_MEMBER_INIT_HACK 0
@@ -272,11 +274,10 @@ inline constexpr bool is_complete = requires { sizeof(T) > 0; };
 //   template<auto A> struct B {};
 //   template<auto C> struct X : B<k<s<C>>> {};  // error C7601
 // It broke `si::candela_`, `lumen_`, and `lux_`, whose base is `named_unit<..., kind_of<isq::..._of<C>>>`.
-// Confirmed on MSVC 19.52 (`_MSC_VER` 1952) only; 19.51 accepts it. Extend the branch to a newer version
-// only after that version is confirmed to have the same bug.
+// Confirmed on MSVC 19.52 (`_MSC_VER` 1952) only; 19.51 accepts it.
 // UPSTREAM(msvc 1952, https://developercommunity.visualstudio.com/t/Regression-in-1952-C7601:-constraint/11188589)
 #ifndef MP_UNITS_CONSTRAINED_AUTO_NTTP_HACK
-#if MP_UNITS_COMP_MSVC == 1952
+#if MP_UNITS_COMP_MSVC >= 1952
 #define MP_UNITS_CONSTRAINED_AUTO_NTTP_HACK 1
 #else
 #define MP_UNITS_CONSTRAINED_AUTO_NTTP_HACK 0
@@ -288,12 +289,11 @@ inline constexpr bool is_complete = requires { sizeof(T) > 0; };
 // template argument, which is how a relative point origin is defined, or in the initializer of a static
 // variable, which GCC tries to constant-initialize. Wrap such a precondition in
 // `MP_UNITS_PRE_CONSTEVAL_HACK` and its in-body check in `MP_UNITS_EXPECTS_CONSTEVAL_HACK` (both in
-// `compat_macros.h`): on GCC 16 the check moves into the body, where `MP_UNITS_PRE_BODY` evaluates it
-// without a contract during constant evaluation. Use them only where the plain `MP_UNITS_PRE` fails.
-// Extend the branch to a newer version only after that version is confirmed to have the same bug.
+// `compat_macros.h`): from GCC 16 on the check moves into the body, where `MP_UNITS_PRE_BODY` evaluates
+// it without a contract during constant evaluation. Use them only where the plain `MP_UNITS_PRE` fails.
 // UPSTREAM(gcc 16, none)
 #ifndef MP_UNITS_CONSTEVAL_PRE_HACK
-#if MP_UNITS_COMP_GCC == 16
+#if MP_UNITS_COMP_GCC >= 16
 #define MP_UNITS_CONSTEVAL_PRE_HACK 1
 #else
 #define MP_UNITS_CONSTEVAL_PRE_HACK 0
@@ -301,12 +301,12 @@ inline constexpr bool is_complete = requires { sizeof(T) > 0; };
 #endif
 
 // Hack for compiler bugs: GCC 16 cannot compile a `pre` in the positions listed above
-// `MP_UNITS_PRE_DEFERRED` in `compat_macros.h`. On GCC 16 that macro drops the precondition from the
+// `MP_UNITS_PRE_DEFERRED` in `compat_macros.h`. From GCC 16 on that macro drops the precondition from the
 // declaration, and `MP_UNITS_PRE_DEFERRED_COMPAT` checks it in the body.
 // UPSTREAM(gcc 16, gcc#127173)
 // UPSTREAM(gcc 16, none)
 #ifndef MP_UNITS_PRE_DEFERRED_HACK
-#if MP_UNITS_COMP_GCC && MP_UNITS_COMP_GCC <= 16
+#if MP_UNITS_COMP_GCC >= 16
 #define MP_UNITS_PRE_DEFERRED_HACK 1
 #else
 #define MP_UNITS_PRE_DEFERRED_HACK 0
@@ -314,11 +314,11 @@ inline constexpr bool is_complete = requires { sizeof(T) > 0; };
 #endif
 
 // Hack for a compiler bug: GCC 16 rejects a `post` predicate that reads the result binding when the
-// call initializes a `constexpr` variable (see `MP_UNITS_POST` in `compat_macros.h`). On GCC 16
-// `MP_UNITS_POST` expands to nothing, and `MP_UNITS_POST_COMPAT` checks the postcondition in the body.
+// call initializes a `constexpr` variable (see `MP_UNITS_POST` in `compat_macros.h`). From GCC 16
+// on `MP_UNITS_POST` expands to nothing, and `MP_UNITS_POST_COMPAT` checks the postcondition in the body.
 // UPSTREAM(gcc 16, gcc#125587)
 #ifndef MP_UNITS_POST_HACK
-#if MP_UNITS_COMP_GCC && MP_UNITS_COMP_GCC <= 16
+#if MP_UNITS_COMP_GCC >= 16
 #define MP_UNITS_POST_HACK 1
 #else
 #define MP_UNITS_POST_HACK 0
