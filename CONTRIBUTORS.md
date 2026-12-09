@@ -61,8 +61,10 @@ intended.
 - **[burnpanck](https://github.com/burnpanck)**
 - **[Cazadorro](https://github.com/Cazadorro)**
 - **[ChrisX101010](https://github.com/ChrisX101010)**
+- **[cursoragent](https://github.com/cursoragent)**
 - **[czjhoppe](https://github.com/czjhoppe)**
 - **[dbraeckelmann](https://github.com/dbraeckelmann)**
+- **[Dhruv-ux-dev](https://github.com/Dhruv-ux-dev)**
 - **[dkavolis](https://github.com/dkavolis)**
 - **[EALePain](https://github.com/EALePain)**
 - **[fdischner](https://github.com/fdischner)**
@@ -73,6 +75,7 @@ intended.
 - **[i-ky](https://github.com/i-ky)**
 - **[isyanpcr](https://github.com/isyanpcr)**
 - **[jansende](https://github.com/jansende)**
+- **[jay23606](https://github.com/jay23606)**
 - **[jharwell](https://github.com/jharwell)**
 - **[jvocht](https://github.com/jvocht)**
 - **[kammce](https://github.com/kammce)**
@@ -95,13 +98,14 @@ intended.
 - **[rothmichaels](https://github.com/rothmichaels)**
 - **[sohamroy19](https://github.com/sohamroy19)**
 - **[soheilnasr625](https://github.com/soheilnasr625)**
+- **[surfingtheinanimatesenses](https://github.com/surfingtheinanimatesenses)**
 - **[TheCoconutChef](https://github.com/TheCoconutChef)**
 - **[tobylorenz](https://github.com/tobylorenz)**
 - **[Twon](https://github.com/Twon)**
 - **[uilianries](https://github.com/uilianries)**
 - **[yasamoka](https://github.com/yasamoka)**
 
-_51 people, last updated 2026-12-05._
+_55 people, last updated 2026-12-08._
 
 <!-- CONTRIBUTORS_END -->
 

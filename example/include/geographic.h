@@ -83,16 +83,15 @@ namespace geographic {
 // - geometric_azimuth: 0° = East, increases counter-clockwise
 // - bearing: 0° = North, increases clockwise
 //   Conversion: bearing = 90° - geometric_azimuth
-// - heading_azimuth: 0° = North, increases counter-clockwise
-//   Conversion: heading = geometric_azimuth - 90°
+// - ccw_bearing: 0° = North, increases counter-clockwise (not a heading: a heading is clockwise too)
+//   Conversion: ccw_bearing = geometric_azimuth - 90°
 //
 // All geographic quantity specs are marked with subkind to prevent accidental mixing
-// (e.g., latitude + longitude, bearing + heading) and to require explicit conversions
+// (e.g., latitude + longitude, bearing + ccw_bearing) and to require explicit conversions
 // between different angle reference frames.
 //
-// For trigonometric functions (sin/cos/etc.), explicit conversion to angular_measure is needed:
-//   const quantity<angular_measure> angle = isq::angular_measure(lat.delta_from(equator));
-//   sin(angle);  // Now works with plain angular_measure
+// The trigonometric functions take every angle, so a subkind needs no conversion:
+//   si::sin(lat.delta_from(equator));
 
 // Basic geographic coordinates
 QUANTITY_SPEC(geo_latitude, mp_units::isq::angular_measure, mp_units::subkind);
@@ -102,7 +101,7 @@ QUANTITY_SPEC(geo_elevation, mp_units::isq::angular_measure, mp_units::subkind);
 // Orientation angles (different zero references and rotation directions)
 QUANTITY_SPEC(geometric_azimuth, mp_units::isq::angular_measure, mp_units::subkind);
 QUANTITY_SPEC(geo_bearing, mp_units::isq::angular_measure, mp_units::subkind);
-QUANTITY_SPEC(heading_azimuth, mp_units::isq::angular_measure, mp_units::subkind);
+QUANTITY_SPEC(geo_ccw_bearing, mp_units::isq::angular_measure, mp_units::subkind);
 
 // Note: equator carries no `reflect_in_range` bounds. Latitude reflection at the
 // poles is coupled with a 180° longitude shift, which a single-axis policy
@@ -130,14 +129,14 @@ inline constexpr struct east final :
 // Axis inversion relative to geometric_azimuth: bearing = 90° − azimuth (sign flip, not a shift).
 // frame_projection<east, north_cw> and frame_projection<north_cw, east> connect the two frames,
 // so .point_for(north_cw) / .point_for(east) work across the inversion.
-// Because north_ccw is a relative_point_origin rooted at east, bearing ↔ heading also works
+// Because north_ccw is a relative_point_origin rooted at east, bearing ↔ ccw_bearing also works
 // automatically: point_for(north_ccw) projects to east first, then walks down.
 inline constexpr struct north_cw final :
     mp_units::absolute_point_origin<geo_bearing,
                                     mp_units::wrap_to_range{-180 * mp_units::si::degree, 180 * mp_units::si::degree}> {
 } north_cw;
 
-// Heading azimuth: 0° = North, counter-clockwise positive (heading = geometric_azimuth - 90°)
+// CCW bearing: 0° = North, counter-clockwise positive (ccw_bearing = geometric_azimuth - 90°)
 // Implemented as a relative origin: North lies at +90° from east
 inline constexpr struct north_ccw final :
     mp_units::relative_point_origin<east + geometric_azimuth(90.0 * mp_units::si::degree),
@@ -160,7 +159,7 @@ template<typename T = double>
 using bearing = mp_units::quantity_point<geo_bearing[mp_units::si::degree], north_cw, T>;
 
 template<typename T = double>
-using heading = mp_units::quantity_point<heading_azimuth[mp_units::si::degree], north_ccw, T>;
+using ccw_bearing = mp_units::quantity_point<geo_ccw_bearing[mp_units::si::degree], north_ccw, T>;
 
 template<class CharT, class Traits, typename T>
 std::basic_ostream<CharT, Traits>& operator<<(std::basic_ostream<CharT, Traits>& os, const latitude<T>& lat)
@@ -195,9 +194,9 @@ std::basic_ostream<CharT, Traits>& operator<<(std::basic_ostream<CharT, Traits>&
 }
 
 template<class CharT, class Traits, typename T>
-std::basic_ostream<CharT, Traits>& operator<<(std::basic_ostream<CharT, Traits>& os, const heading<T>& hdg)
+std::basic_ostream<CharT, Traits>& operator<<(std::basic_ostream<CharT, Traits>& os, const ccw_bearing<T>& brg)
 {
-  return os << "HDG " << hdg.quantity_ref_from(geographic::north_ccw);
+  return os << "CCW " << brg.quantity_ref_from(geographic::north_ccw);
 }
 
 inline namespace literals {
@@ -310,14 +309,14 @@ struct MP_UNITS_STD_FMT::formatter<geographic::bearing<T>, Char> :
 };
 
 template<typename T, typename Char>
-struct MP_UNITS_STD_FMT::formatter<geographic::heading<T>, Char> :
-    formatter<typename geographic::heading<T>::quantity_type, Char> {
+struct MP_UNITS_STD_FMT::formatter<geographic::ccw_bearing<T>, Char> :
+    formatter<typename geographic::ccw_bearing<T>::quantity_type, Char> {
   template<typename FormatContext>
-  auto format(geographic::heading<T> hdg, FormatContext& ctx) const -> decltype(ctx.out())
+  auto format(geographic::ccw_bearing<T> brg, FormatContext& ctx) const -> decltype(ctx.out())
   {
-    ctx.advance_to(MP_UNITS_STD_FMT::format_to(ctx.out(), "HDG "));
-    return formatter<typename geographic::heading<T>::quantity_type, Char>::format(
-      hdg.quantity_ref_from(geographic::north_ccw), ctx);
+    ctx.advance_to(MP_UNITS_STD_FMT::format_to(ctx.out(), "CCW "));
+    return formatter<typename geographic::ccw_bearing<T>::quantity_type, Char>::format(
+      brg.quantity_ref_from(geographic::north_ccw), ctx);
   }
 };
 
@@ -381,14 +380,13 @@ public:
 
     using si::sin, si::cos, si::asin, si::acos;
 
-    const quantity from_lat = isq::angular_measure(from.lat.quantity_ref_from(equator));
-    const quantity from_lon = isq::angular_measure(from.lon.quantity_ref_from(prime_meridian));
-    const quantity to_lat = isq::angular_measure(to.lat.quantity_ref_from(equator));
-    const quantity to_lon = isq::angular_measure(to.lon.quantity_ref_from(prime_meridian));
+    const quantity from_lat = from.lat.quantity_ref_from(equator);
+    const quantity from_lon = from.lon.quantity_ref_from(prime_meridian);
+    const quantity to_lat = to.lat.quantity_ref_from(equator);
+    const quantity to_lon = to.lon.quantity_ref_from(prime_meridian);
 
-    // https://en.wikipedia.org/wiki/Great-circle_distance#Formulae
     if constexpr (sizeof(T) >= 8) {
-      // spherical law of cosines
+      // spherical law of cosines: https://en.wikipedia.org/wiki/Great-circle_distance#Formulae
       const quantity central_angle =
         acos(sin(from_lat) * sin(to_lat) + cos(from_lat) * cos(to_lat) * cos(to_lon - from_lon));
       // const auto central_angle = 2 * asin(sqrt(0.5 - cos(to_lat - from_lat) / 2 + cos(from_lat) * cos(to_lat) * (1
@@ -396,7 +394,7 @@ public:
 
       return quantity_cast<isq::distance>((earth_radius * central_angle).in(earth_radius.unit));
     } else {
-      // the haversine formula
+      // the haversine formula: https://en.wikipedia.org/wiki/Great-circle_distance#Computational_formulae
       const quantity sin_lat = sin((to_lat - from_lat) / 2);
       const quantity sin_lon = sin((to_lon - from_lon) / 2);
       const quantity central_angle =
@@ -404,6 +402,23 @@ public:
 
       return quantity_cast<isq::distance>((earth_radius * central_angle).in(earth_radius.unit));
     }
+  }
+
+  // The direction in which the great circle leaves `from` towards `to`, clockwise from the north.
+  // NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
+  friend bearing<T> initial_bearing(position from, position to)
+  {
+    using namespace mp_units;
+    using si::sin, si::cos, si::atan2;
+
+    const quantity from_lat = from.lat.quantity_ref_from(equator);
+    const quantity to_lat = to.lat.quantity_ref_from(equator);
+    const quantity delta_lon = to.lon - from.lon;
+
+    // https://www.movable-type.co.uk/scripts/latlong.html#bearing
+    const quantity east_part = sin(delta_lon) * cos(to_lat);
+    const quantity north_part = cos(from_lat) * sin(to_lat) - sin(from_lat) * cos(to_lat) * cos(delta_lon);
+    return north_cw + geo_bearing(atan2(east_part, north_part).in(si::degree));
   }
 };
 

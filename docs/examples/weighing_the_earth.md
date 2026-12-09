@@ -35,7 +35,7 @@ A pendulum is timed over many swings so that the reaction-time error is divided 
 count. Solving $T = 2\pi\sqrt{L/g}$ for the acceleration gives the first stage:
 
 ```cpp title="weighing_the_earth.cpp"
---8<-- "example/weighing_the_earth.cpp:60:71"
+--8<-- "example/weighing_the_earth.cpp:59:70"
 ```
 
 The `π` here is a
@@ -55,13 +55,13 @@ to a scalar quantity, and rightly so.
 ## Weighing the planet
 
 The second stage asks what mass a sphere must have to produce the observed surface gravity.
-`G` is a *measured* constant, so it is taken as
-[one of it](../how_to_guides/advanced_usage/working_with_measurement_uncertainty.md#one-of-a-constant)
-in an `uncertain` representation rather than used as a bare unit, and its CODATA
-uncertainty joins the propagation:
+The function divides by `G` as a unit, so the result is expressed in a unit that still
+contains `G`. `G` is a *measured* constant, and the
+[conversion](../how_to_guides/advanced_usage/working_with_measurement_uncertainty.md#conversions-materialize-the-uncertainty)
+of the `uncertain` result to kilograms adds its CODATA uncertainty:
 
 ```cpp title="weighing_the_earth.cpp"
---8<-- "example/weighing_the_earth.cpp:73:78"
+--8<-- "example/weighing_the_earth.cpp:72:76"
 ```
 
 ## Running the experiment
@@ -69,7 +69,7 @@ uncertainty joins the propagation:
 First the measured inputs, each with the uncertainty its instrument justifies:
 
 ```cpp title="weighing_the_earth.cpp"
---8<-- "example/weighing_the_earth.cpp:85:91"
+--8<-- "example/weighing_the_earth.cpp:83:89"
 ```
 
 The two _lengths_ are given strong quantity types, and that is typing which buys something.
@@ -84,7 +84,7 @@ either constraint.
 Then the two stages run and the results are printed against their published counterparts:
 
 ```cpp title="weighing_the_earth.cpp"
---8<-- "example/weighing_the_earth.cpp:93:105"
+--8<-- "example/weighing_the_earth.cpp:91:104"
 ```
 
 Finally the uncertainty budget, which is where the interesting part is. Each input
@@ -93,7 +93,7 @@ and the contributions are combined by hand so that the total can be compared aga
 the library propagated:
 
 ```cpp title="weighing_the_earth.cpp"
---8<-- "example/weighing_the_earth.cpp:107:121"
+--8<-- "example/weighing_the_earth.cpp:106:123"
 ```
 
 ```text
@@ -108,9 +108,9 @@ relative uncertainty contributions
   pendulum length        = 5.0e-04
   period (squared)       = 1.2e-03
   Earth radius (sq.)     = 3.1e-05
-  G (CODATA 2018)        = 2.2e-05
-  combined in quadrature = 1.297e-03
-  reported by the result = 1.297e-03
+  G (CODATA 2022)        = 2.2e-05
+  combined in quadrature = 1.2973e-03
+  reported by the result = 1.2973e-03
 ```
 
 ## What the numbers say
@@ -154,9 +154,10 @@ equator to 9.83 m/s² at the poles, a spread far wider than this experiment's un
 
 **The budget reconciles with the result.** The contributions are independent, so they
 combine in *quadrature* rather than by addition: adding the four numbers would give
-1.75 × 10⁻³, while combining them properly gives 1.297 × 10⁻³, exactly what the propagation
-through the two functions reported. The example prints both so the agreement can be checked
-rather than taken on trust.
+1.75 × 10⁻³, while combining them properly gives 1.2973 × 10⁻³, the value the result
+reports in kilograms. The example prints both so the agreement can be checked rather than
+taken on trust. In its own unit, which still contains `G`, the result reports the budget
+without `G`.
 
 **The stopwatch dominates the budget.** The period enters squared, so its relative
 uncertainty counts double, which puts it above the metre stick even though both readings
@@ -177,7 +178,7 @@ assume it, is why the constant carries its published uncertainty in its definiti
     published mass.
 
     Compare that with the experiment's own precision. The printed
-    `reported by the result = 1.297e-03` is 0.130% relative, so **the modelling bias is
+    `reported by the result = 1.2973e-03` is 0.130% relative, so **the modelling bias is
     larger than the random uncertainty**. The result landed inside its error bar only because
     the measured `g` came out slightly above standard, which pulled the answer up to 0.099%
     low instead of 0.139%.

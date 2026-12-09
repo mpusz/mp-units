@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="glide-figure" viewBox="0 0 680 430" width="680" height="430" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="14">
+<title>The wind triangle: top view</title>
+<style>
+  .glide-figure .ink { fill: #333333; stroke: none; }
+  .glide-figure .line { stroke: #333333; stroke-width: 1.4; fill: none; }
+  .glide-figure .guide { stroke: #333333; stroke-width: 1; stroke-dasharray: 3 4; fill: none; }
+  .glide-figure .ground { stroke: #6d8a3a; stroke-width: 3; fill: none; }
+  .glide-figure .path { stroke: #1e88e5; stroke-width: 2.2; stroke-dasharray: 8 6; fill: none; }
+  .glide-figure .air { stroke: #1e88e5; stroke-width: 2.6; fill: none; }
+  .glide-figure .air-ink { fill: #1e88e5; stroke: none; }
+  .glide-figure .over-ground { stroke: #2e7d32; stroke-width: 2.6; fill: none; }
+  .glide-figure .over-ground-ink { fill: #2e7d32; stroke: none; }
+  .glide-figure .thermal { fill: #ffb74d; fill-opacity: 0.25; stroke: none; }
+  .glide-figure .circling { stroke: #e65100; stroke-width: 1.2; fill: none; stroke-opacity: 0.8; }
+  .glide-figure .glider { fill: #333333; stroke: none; }
+  .glide-figure .gap { stroke: #ffffff; stroke-width: 1.2; }
+  .glide-figure .canopy { fill: #ffffff; stroke: none; }
+  .glide-figure .margin { stroke: #c62828; stroke-width: 1.6; stroke-dasharray: 4 4; fill: none; }
+  .glide-figure .margin-ink { fill: #c62828; stroke: none; }
+  .glide-figure .cloud { fill: #90a4ae; fill-opacity: 0.35; stroke: none; }
+  .glide-figure .wind { stroke: #546e7a; stroke-width: 2.4; fill: none; }
+  .glide-figure .wind-head { fill: #546e7a; stroke: none; }
+  .glide-figure .field { fill: #6d8a3a; stroke: none; }
+  @media (prefers-color-scheme: dark) {
+    .glide-figure .ink, .glide-figure .glider { fill: #dddddd; }
+    .glide-figure .gap { stroke: #1e2129; }
+    .glide-figure .canopy { fill: #1e2129; }
+    .glide-figure .line, .glide-figure .guide { stroke: #dddddd; }
+    .glide-figure .ground { stroke: #9ccc65; }
+    .glide-figure .field { fill: #9ccc65; }
+    .glide-figure .path, .glide-figure .air { stroke: #64b5f6; }
+    .glide-figure .air-ink { fill: #64b5f6; }
+    .glide-figure .over-ground { stroke: #81c784; }
+    .glide-figure .over-ground-ink { fill: #81c784; }
+    .glide-figure .thermal { fill: #ffa726; }
+    .glide-figure .circling { stroke: #ffa726; }
+    .glide-figure .margin { stroke: #ef5350; }
+    .glide-figure .margin-ink { fill: #ef5350; }
+    .glide-figure .cloud { fill: #b0bec5; }
+    .glide-figure .wind { stroke: #b0bec5; }
+    .glide-figure .wind-head { fill: #b0bec5; }
+  }
+</style>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="wind-head"/></marker><marker id="arrow-air" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="air-ink"/></marker><marker id="arrow-ground" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="over-ground-ink"/></marker><marker id="dim" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="glider"/></marker></defs>
+<line class="guide" x1="300.0" y1="370.0" x2="300.0" y2="20"/>
+<text class="ink" x="308.0" y="34.0" text-anchor="start">course</text>
+<line class="air" x1="300.0" y1="350.0" x2="221.2" y2="75.1" marker-end="url(#arrow-air)"/>
+<text class="air-ink" x="232.0" y="150.0" text-anchor="end">airspeed, along the heading</text>
+<line class="wind" x1="221.2" y1="75.1" x2="300.0" y2="120.6" marker-end="url(#arrow)"/>
+<text class="ink" x="262.6" y="91.8" text-anchor="start">wind</text>
+<line class="over-ground" x1="303.0" y1="350.0" x2="303.0" y2="120.6" marker-end="url(#arrow-ground)"/>
+<text class="over-ground-ink" x="314.0" y="275.3" text-anchor="start">ground speed</text>
+<line class="guide" x1="221.2" y1="75.1" x2="300.0" y2="75.1"/>
+<text class="ink" x="260.6" y="65.1" text-anchor="middle">crosswind</text>
+<text class="ink" x="314.0" y="102.8" text-anchor="start">headwind</text>
+<line class="line" x1="450.0" y1="350.0" x2="450.0" y2="75.1" marker-start="url(#dim)" marker-end="url(#dim)"/>
+<line class="guide" x1="306.0" y1="75.1" x2="456.0" y2="75.1"/>
+<line class="guide" x1="306.0" y1="350.0" x2="456.0" y2="350.0"/>
+<text class="ink" x="462.0" y="204.5" text-anchor="start">the part of the airspeed</text>
+<text class="ink" x="462.0" y="222.5" text-anchor="start">left for the course:</text>
+<text class="ink" x="462.0" y="244.5" text-anchor="start">√(airspeed² − crosswind²)</text>
+<path class="line" d="M300.0,280.0 A70,70 0 0 0 280.7,282.7"/>
+<text class="ink" x="274.0" y="282.0" text-anchor="end">wind correction angle</text>
+<g transform="translate(300.0,358.0) rotate(-16.0)"><path class="glider" d="M0,-30 C2.5,-30 3.5,-22 3.5,-14 L1.2,34 L-1.2,34 L-3.5,-14 C-3.5,-22 -2.5,-30 0,-30 z"/><path class="glider" d="M-80,-11 L-4,-15 L4,-15 L80,-11 L80,-9 L4,-8 L-4,-8 L-80,-9 z"/><path class="glider" d="M-17,30 L17,30 L17,33 L-17,33 z"/></g>
+<text class="ink" x="300.0" y="412.0" text-anchor="middle">the nose points into the wind, the glider moves along the course</text>
+</svg>

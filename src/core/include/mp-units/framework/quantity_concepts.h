@@ -91,8 +91,10 @@ concept Quantity = detail::is_derived_from_specialization_of_quantity<T>;
 
 namespace detail {
 
+// `rep` is checked before it names a parameter type, so that GCC reports an unspecialized (incomplete)
+// `Traits<T>` as a failed requirement rather than as an error in the parameter list.
 template<typename T, template<typename> typename Traits>
-concept QuantityLikeImpl = requires(const T& qty, const Traits<T>::rep& num) {
+concept QuantityLikeImpl = requires { typename Traits<T>::rep; } && requires(const T& qty, const Traits<T>::rep& num) {
   { Traits<T>::to_numerical_value(qty) } -> std::same_as<typename Traits<T>::rep>;
   { Traits<T>::from_numerical_value(num) } -> std::same_as<T>;
   requires std::same_as<decltype(Traits<T>::explicit_import), const bool>;

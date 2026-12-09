@@ -111,7 +111,9 @@ inline constexpr struct section final : named_unit<"section", mag<640> * acre> {
 inline constexpr struct acre final : named_unit<"acre", mag<10> * square(chain)> {} acre;
 inline constexpr struct section final : named_unit<"section", mag<640> * acre> {} section;
 
-// https://en.wikipedia.org/wiki/United_States_customary_units#Fluid_volume
+// NIST Handbook 44 (2026), Appendix C, Section 2, "Units of Liquid Volume" and
+// "Apothecaries Units of Liquid Volume", and Section 5, "Units of Capacity or Volume".
+// https://www.nist.gov/document/2026-nist-handbook-44-appendix-c
 inline constexpr struct gallon final : named_unit<"gal", mag<231> * cubic(yard_pound::inch)> {} gallon;
 inline constexpr struct pottle final : named_unit<"pot", mag_ratio<1, 2> * gallon> {} pottle;
 inline constexpr struct quart final : named_unit<"qt", mag_ratio<1, 2> * pottle> {} quart;
@@ -128,7 +130,9 @@ inline constexpr struct barrel final : named_unit<"bbl", mag_ratio<315, 10> * ga
 inline constexpr struct oil_barrel final : named_unit<"bbl", mag_ratio<4, 3> * barrel> {} oil_barrel;
 inline constexpr struct hogshead final : named_unit<"hogshead", mag<63> * gallon> {} hogshead;
 
-// https://en.wikipedia.org/wiki/United_States_customary_units#Dry_volume
+// NIST Handbook 44 (2026), Appendix C, Section 2, "Units of Dry Volume", and Section 5,
+// "Units of Capacity or Volume".
+// https://www.nist.gov/document/2026-nist-handbook-44-appendix-c
 inline constexpr struct dry_barrel final : named_unit<"bbl", mag<7056> * cubic(yard_pound::inch)> {} dry_barrel;
 inline constexpr struct bushel final : named_unit<"bu", mag_ratio<3'523'907'016'688, 100'000'000'000> * si::litre> {} bushel;
 inline constexpr struct peck final : named_unit<"pk", mag_ratio<1, 4> * bushel> {} peck;
@@ -136,11 +140,13 @@ inline constexpr struct dry_gallon final : named_unit<"gal", mag_ratio<1, 2> * p
 inline constexpr struct dry_quart final : named_unit<"qt", mag_ratio<1, 4> * dry_gallon> {} dry_quart;
 inline constexpr struct dry_pint final : named_unit<"pt", mag_ratio<1, 2> * dry_quart> {} dry_pint;
 
-// https://en.wikipedia.org/wiki/United_States_customary_units#Mass_and_Weight
-// https://en.wikipedia.org/wiki/Avoirdupois_system#American_customary_system
+// NIST Handbook 44 (2026), Appendix C, Section 2, "Avoirdupois Units of Mass" and
+// "Troy Units of Mass".
+// https://www.nist.gov/document/2026-nist-handbook-44-appendix-c
 inline constexpr struct quarter final : named_unit<"qr", mag<25> * yard_pound::pound> {} quarter;
 inline constexpr struct short_hundredweight final : named_unit<"cwt", mag<100> * yard_pound::pound> {} short_hundredweight;
-inline constexpr struct ton final : named_unit<"t", mag<2'000> * yard_pound::pound> {} ton;
+// NIST Handbook 44, Appendix C: "tn" is the required abbreviation for the short ton
+inline constexpr struct ton final : named_unit<"tn", mag<2'000> * yard_pound::pound> {} ton;
 inline constexpr auto short_ton = ton;
 inline constexpr struct pennyweight final : named_unit<"dwt", mag<24> * yard_pound::grain> {} pennyweight;
 inline constexpr struct troy_once final : named_unit<"oz t", mag<20> * pennyweight> {} troy_once;

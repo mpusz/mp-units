@@ -42,7 +42,7 @@ is fully typed and `to_cartesian()` hands back an ordinary vector quantity.
 
 ## 2-D: combining displacements given in polar form
 
-Two legs of a path are each given as a distance and a heading. The sum is not a polar
+Two legs of a path are each given as a distance and a direction. The sum is not a polar
 operation, so you convert both to Cartesian, add there, and convert the resultant back.
 
 ```cpp
@@ -62,7 +62,7 @@ quantity resultant = leg1.to_cartesian() + leg2.to_cartesian();  // quantity ove
 // back to polar for a human-readable answer
 utility::polar_vector total{resultant};
 std::cout << "distance " << total.radius()             // quantity<m>
-          << ", heading " << total.theta().in(deg) << '\n';
+          << ", direction " << total.theta().in(deg) << '\n';
 ```
 
 Both the _radius_ (`quantity<m>`) and the _angle_ are typed, so units are explicit on every
@@ -72,7 +72,7 @@ side and there is no chance of feeding degrees where radians are expected. `deg`
 
 Constructing from a cartesian vector quantity deduces the _radius_ unit from that quantity
 (`m` here) and the angle unit as the default `si::radian`: the Cartesian value carries no
-_angle_, so the legs' `degree` unit does not survive the round-trip. That is why the _heading_
+_angle_, so the legs' `degree` unit does not survive the round-trip. That is why the _angle_
 is read back with an explicit `.in(deg)`. To *store* the result in degrees, name the type
 instead of relying on class template argument deduction:
 `polar_vector<si::metre, si::degree> total{resultant};`.

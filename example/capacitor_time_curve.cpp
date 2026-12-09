@@ -38,10 +38,12 @@ int main()
 {
   using namespace mp_units;
   using namespace mp_units::si::unit_symbols;
+  using std::exp;
 
   constexpr auto CC = isq::capacitance(0.47 * uF);
   constexpr auto V0 = isq::voltage(5.0 * V);
-  constexpr auto RR = isq::resistance(4.7 * si::kilo<si::ohm>);
+  constexpr auto RR = isq::resistance(4.7 * kΩ);
+  constexpr auto tau = isq::time_constant(RR * CC);
 
   std::cout.setf(std::ios_base::fixed, std::ios_base::floatfield);
   std::cout.precision(3);
@@ -52,7 +54,7 @@ int main()
 
   std::cout << "Time curve:\n";
   for (auto tt = 0 * ms; tt <= 50 * ms; ++tt) {
-    const QuantityOf<isq::voltage> auto Vt = V0 * std::exp((-tt / (RR * CC)).numerical_value_in(one));
+    const QuantityOf<isq::voltage> auto Vt = V0 * exp((-tt / tau).numerical_value_in(one));
     std::cout << "- at " << tt << " voltage is ";
     si::invoke_with_prefixed([](auto q) { std::cout << q; }, Vt, V);
     std::cout << "\n";

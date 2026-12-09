@@ -59,8 +59,9 @@ it; a page using it many times in examples may not be. A chapter explaining a
 concept often names the class modeling it rather than the concept, which no
 count can see; the concept's entry in `concepts.md` carries those.
 
-The output is committed, and a pre-commit hook (which CI runs too) fails when it
-is stale:
+The output is not committed: it changes with the pages and the headers, so two
+branches that both change them would conflict over it. Generate it before you use
+it, which takes about a second:
 
     python3 scripts/docs_index.py            # regenerate both files
     python3 scripts/docs_index.py --check    # verify; fail if it would change

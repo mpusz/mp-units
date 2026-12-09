@@ -25,7 +25,7 @@
 | <span id="hand"></span><code>hand</code> | hh | `hh` | <code>mag_ratio<1, 3> * <wbr>[yard_<wbr>pound::foot](yard_pound.md#foot)</code> |
 | <span id="link"></span><code>link</code> | li | `li` | <code>mag_ratio<1, 100> * <wbr>[chain](#chain)</code> |
 | <span id="long_hundredweight"></span><code>long_<wbr>hundredweight</code> | cwt | `cwt` | <code>mag<8> * <wbr>[stone](#stone)</code> |
-| <span id="long_ton"></span><code>long_<wbr>ton</code> | t | — | alias to [ton](#ton) |
+| <span id="long_ton"></span><code>long_<wbr>ton</code> | ton | — | alias to [ton](#ton) |
 | <span id="perch"></span><code>perch</code> | perch | `perch` | <code>square([rod](#rod))</code> |
 | <span id="pint"></span><code>pint</code> | pt | `pt` | <code>mag_ratio<1, 2> * <wbr>[quart](#quart)</code> |
 | <span id="quart"></span><code>quart</code> | qt | `qt` | <code>mag_ratio<1, 4> * <wbr>[gallon](#gallon)</code> |
@@ -34,4 +34,4 @@
 | <span id="rood"></span><code>rood</code> | rood | `rood` | <code>mag<40> * <wbr>[perch](#perch)</code> |
 | <span id="stone"></span><code>stone</code> | st | `st` | <code>mag<14> * <wbr>[yard_<wbr>pound::pound](yard_pound.md#pound)</code> |
 | <span id="thou"></span><code>thou</code> | th | `th` | <code>mag_ratio<1, 12'000> * <wbr>[yard_<wbr>pound::foot](yard_pound.md#foot)</code> |
-| <span id="ton"></span><code>ton</code> | t | `t` | <code>mag<2'240> * <wbr>[yard_<wbr>pound::pound](yard_pound.md#pound)</code> |
+| <span id="ton"></span><code>ton</code> | ton | `t` | <code>mag<2'240> * <wbr>[yard_<wbr>pound::pound](yard_pound.md#pound)</code> |

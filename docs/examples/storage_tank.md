@@ -8,7 +8,6 @@ tags:
 - Feature - Physical Constants
 - Feature - Quantity Concepts
 - Feature - Unit Conversions
-- Feature - Value Truncation
 - Feature - Text Formatting
 - Domain - Engineering
 ---
@@ -31,7 +30,7 @@ The library allows defining specialized quantity types that are more specific th
 the base ISQ quantities:
 
 ```cpp
---8<-- "example/storage_tank.cpp:52:57"
+--8<-- "example/storage_tank.cpp:53:58"
 ```
 
 **Why constrain quantity equations?**
@@ -48,15 +47,16 @@ The `StorageTank` class demonstrates practical engineering calculations with ful
 analysis:
 
 ```cpp
---8<-- "example/storage_tank.cpp:60:94"
+--8<-- "example/storage_tank.cpp:60:95"
 ```
 
 Notice how:
 
 - `filled_weight()` properly multiplies volume by density and gravitational acceleration
-- `fill_level()` inverts the calculation, and **dimensional analysis automatically cancels
-  `g`** from both numerator and denominator: `(measured_mass × g) / (density × volume ×
-  g)` → `measured_mass / (density × volume)`
+- `fill_level()` computes the height of the contents as `measured_mass / (density × base)`.
+  The quotient is a _length_. mp-units defines `isq::volume` as a cube of _length_, not as
+  an _area_ times a _height_, so the library can't derive the _height_ on its own, and
+  `isq::height(...)` states it
 - `spare_capacity()` computes remaining volume from geometric constraints
 
 ### Polymorphic Tank Shapes
@@ -64,7 +64,7 @@ Notice how:
 The example shows how object-oriented design works naturally with quantities:
 
 ```cpp
---8<-- "example/storage_tank.cpp:97:112"
+--8<-- "example/storage_tank.cpp:98:113"
 ```
 
 Different tank shapes can be modeled through inheritance while maintaining type safety and
@@ -82,7 +82,7 @@ Monitoring a rectangular tank being filled with water:
 
 ```text
 fill height at 200 s = 0.04 m (20 % full)
-fill weight at 200 s = 100 g₀ kg (980.665 N)
+full tank weight = 100 g₀ kg (980.665 N)
 spare capacity at 200 s = 0.08 m³
 input flow rate = 0.1 kg/s
 float rise rate = 2e-04 m/s

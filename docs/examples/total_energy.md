@@ -45,20 +45,20 @@ $$E = \sqrt{p^2 + m^2}$$
 
 The example provides two implementations of the same physics:
 
-**SI units version** - requires explicit speed of light:
+**SI units version** - the speed of light appears in the formula:
 
 ```cpp
 --8<-- "example/total_energy.cpp:48:52"
 ```
 
-**Natural units version** - c = 1 by definition, no parameter needed:
+**Natural units version** - c = 1 by definition, so it drops out of the formula:
 
 ```cpp
 --8<-- "example/total_energy.cpp:54:58"
 ```
 
-Notice how the natural units version is simpler: no `c` parameter, and the formula
-directly matches the mathematical notation used by physicists.
+The natural units version has no `c`, so the code matches the formula
+$E = \sqrt{p^2 + m^2}$ above.
 
 ### SI Units: Multiple Representations
 

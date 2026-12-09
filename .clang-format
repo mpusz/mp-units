@@ -146,7 +146,7 @@ BreakInheritanceList: AfterColon
 # BreakStringLiterals: true
 # BreakTemplateDeclarations: Yes
 ColumnLimit: 120
-CommentPragmas: "^ NOLINT"
+CommentPragmas: "^ (NOLINT|UPSTREAM\\()"
 # CommentPragmas:  '^ IWYU pragma:'
 # CompactNamespaces: false
 # ConstructorInitializerIndentWidth: 4

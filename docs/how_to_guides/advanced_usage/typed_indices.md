@@ -131,10 +131,13 @@ preconditions and hide the `quantity_point` construction details:
 // snippet-continues
 namespace seq {
 
+// GCC 16 can't compile a `pre` on a function template with a deduced return type, so the
+// preconditions below are deferred
 template<ReferenceOf<offset> auto R>
 QuantityPointOf<index0_origin> auto idx0(quantity<R, int> q)
+  MP_UNITS_PRE_DEFERRED(!(q < q.zero()))   // non-negative offset
 {
-  MP_UNITS_EXPECTS(q >= q.zero());   // non-negative offset
+  MP_UNITS_PRE_DEFERRED_COMPAT(!(q < q.zero()));
   return quantity_point{q, index0_origin};
 }
 // Overload for plain quantity<one, int> — wraps in offset first
@@ -142,10 +145,11 @@ QuantityPointOf<index0_origin> auto idx0(quantity<one, int> q) { return idx0(off
 
 template<ReferenceOf<offset> auto R>
 QuantityPointOf<index1_origin> auto idx1(quantity<R, int> q)
+  MP_UNITS_PRE_DEFERRED(!(q < 1 * el))
 {
   // `1*el`, not `q.zero()`: 1-based indices start at 1.
   // When `q` is in a scaled unit (e.g. kel), this comparison triggers a unit conversion.
-  MP_UNITS_EXPECTS(q >= 1 * el);
+  MP_UNITS_PRE_DEFERRED_COMPAT(!(q < 1 * el));
   return quantity_point{q, index1_origin};
 }
 QuantityPointOf<index1_origin> auto idx1(quantity<one, int> q) { return idx1(offset(q)); }

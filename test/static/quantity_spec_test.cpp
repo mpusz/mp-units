@@ -569,6 +569,19 @@ static_assert(!utility::interconvertible(width, length));
 static_assert(!utility::interconvertible(length, width));
 static_assert(!utility::interconvertible(speed, special_speed));
 
+// descent follows the parents, also across a `subkind` boundary, and never the equation
+static_assert(utility::is_derived_from(angular_measure, angular_measure));
+static_assert(utility::is_derived_from(special_angular_measure, angular_measure));
+static_assert(utility::is_derived_from(angular_measure, dimensionless));
+static_assert(!utility::implicitly_convertible(angular_measure, dimensionless));
+static_assert(utility::is_derived_from(kind_of<angular_measure>, angular_measure));
+static_assert(utility::is_derived_from(width, length));
+static_assert(!utility::is_derived_from(length, width));
+static_assert(!utility::is_derived_from(solid_angular_measure, angular_measure));
+static_assert(!utility::is_derived_from(arc_length / radius, angular_measure));
+static_assert(!utility::is_derived_from(kind_of<dimensionless>, angular_measure));
+static_assert(!utility::is_derived_from(length / time, speed));
+
 using namespace detail;
 
 using enum conversion_rank;
@@ -1052,6 +1065,28 @@ static_assert(convertible(image_width / pixel_count, height) == explicit_only);
 static_assert(convertible(width * eff, len_eff) == implicit);
 static_assert(convertible(len_eff, width* eff) == explicit_only);
 
+// a factor that pairs with nothing is expanded when its equation brings a better partner than the one
+// pairing found by position: the `height` of `rate_of_climb = height / time` meets the target, and
+// the `length` that would have paired with it as a downcast, over the speed, is a time
+static_assert(convertible(rate_of_climb * (length / speed), height) == implicit);
+static_assert(convertible(rate_of_climb * (length / speed), height) ==
+              convertible(height / time * (length / speed), height));
+static_assert(convertible(height, rate_of_climb*(length / speed)) == implicit);
+// also from the denominator, two equations down
+QUANTITY_SPEC_(glide_ratio, dimensionless, speed / rate_of_climb);
+static_assert(convertible(length / glide_ratio, height) == implicit);
+static_assert(convertible(distance / glide_ratio, height) == implicit);
+static_assert(convertible(length / (speed / rate_of_climb), height) == implicit);
+// a power with only some of it paired counts as left without a partner
+static_assert(convertible(pow<2>(rate_of_climb) * time * length / width, height* speed) == implicit);
+static_assert(convertible(pow<2>(height / time) * time * length / width, height* speed) == implicit);
+// a declared kind in the equation still keeps the quantity apart
+QUANTITY_SPEC_(sink_factor, dimensionless, subkind);
+QUANTITY_SPEC_(scaled_rate_of_climb, rate_of_climb, rate_of_climb* sink_factor);
+static_assert(convertible(scaled_rate_of_climb * (length / speed), height) == explicit_only);
+static_assert(convertible(scaled_rate_of_climb * time, height) == explicit_only);
+static_assert(convertible(scaled_rate_of_climb / glide_ratio * time, length) == explicit_only);
+
 // a factor common to both sides doesn't change how they relate
 static_assert(convertible(north_speed * mass, east_speed* mass) == convertible(north_speed, east_speed));
 static_assert(convertible(frequency * mass, activity* mass) == convertible(frequency, activity));
@@ -1140,6 +1175,28 @@ static_assert(convertible(kind_of<solid_angular_measure / time>, dimensionless /
 static_assert(convertible(dimensionless / storage_capacity, dimensionless) == explicit_only);
 static_assert(convertible(dimensionless * storage_capacity, dimensionless) == explicit_only);
 static_assert(convertible(inverse(transfer_rate), period_duration) == explicit_only);
+
+// a declared kind with a larger power on one side, in the numerators or in the denominators of both,
+// is lost or gained, however large the difference
+static_assert(convertible(pow<2>(storage_capacity), storage_capacity) == explicit_only);
+static_assert(convertible(pow<3>(storage_capacity), storage_capacity) == explicit_only);
+static_assert(convertible(storage_capacity, pow<2>(storage_capacity)) == explicit_only);
+static_assert(convertible(dimensionless / pow<3>(storage_capacity), dimensionless / storage_capacity) == explicit_only);
+static_assert(convertible(pow<3>(angular_measure), angular_measure) == explicit_only);
+// two siblings that each carry an unrelated count the other lacks don't convert, and neither do they when
+// one has the count in the numerator and the other in the denominator. Divided by the count the target
+// carries, the source only loses kinds, and the siblings convert with a cast, also when it is divided by
+// a power of that count
+QUANTITY_SPEC_(headwind_share, dimensionless, subkind);
+QUANTITY_SPEC_(headwind, speed, north_speed* headwind_share);
+QUANTITY_SPEC_(polar_speed, speed, east_speed / sink_factor);
+static_assert(convertible(headwind, polar_speed) == none);
+static_assert(convertible(headwind * sink_factor, polar_speed) == none);
+static_assert(convertible(headwind / sink_factor, polar_speed) == cast);
+static_assert(convertible(headwind / pow<2>(sink_factor), polar_speed) == cast);
+static_assert(convertible(headwind / pow<3>(sink_factor), polar_speed) == cast);
+static_assert(convertible(headwind, speed) == explicit_only);
+static_assert(convertible(speed, polar_speed) == explicit_only);
 
 static_assert(convertible(dimensionless / time, kind_of<dimensionless / time>) == implicit);
 static_assert(convertible(angular_measure / time, kind_of<dimensionless / time>) == explicit_only);
@@ -1601,8 +1658,11 @@ static_assert(convertible(dilation * lab_time, rest_time) == none);
 // an equation that does not name the pair does not bridge it
 static_assert(convertible(lab_time / unrelated_ratio, rest_time) == none);
 static_assert(convertible(unrelated_ratio * rest_time, lab_time) == none);
-// a mention of the tree alone does not defer a typed `none` (P1)
-static_assert(convertible(rotation * angular_measure_rate, phase_angle / time) == none);
+// a mention of the tree alone does not defer a typed `none` (P1), but `angular_measure_rate` pairs with
+// nothing, so its equation is expanded and the conversion ranks as its spelled-out form does
+static_assert(convertible(rotation * angular_measure_rate, phase_angle / time) == explicit_only);
+static_assert(convertible(rotation * angular_measure_rate, phase_angle / time) ==
+              convertible(rotation * angular_measure / time, phase_angle / time));
 
 // `is_kind` remains as the deprecated name of `subkind`
 MP_UNITS_DIAGNOSTIC_PUSH

@@ -78,14 +78,14 @@ public:
 
   [[nodiscard]] constexpr QuantityOf<isq::weight> auto filled_weight() const
   {
-    const auto volume = isq::volume(base_ * height_);  // TODO check if we can remove that cast
+    const auto volume = base_ * height_;
     const QuantityOf<isq::mass> auto mass = density_ * volume;
     return isq::weight(mass * g);
   }
 
   [[nodiscard]] constexpr quantity<isq::height[m]> fill_level(const quantity<isq::mass[kg]>& measured_mass) const
   {
-    return height_ * measured_mass * g / filled_weight();
+    return isq::height(measured_mass / (density_ * base_));
   }
 
   [[nodiscard]] constexpr quantity<isq::volume[m3]> spare_capacity(const quantity<isq::mass[kg]>& measured_mass) const
@@ -122,8 +122,8 @@ int main()
   tank.set_contents_density(1'000 * kg / m3);
 
   const auto duration = std::chrono::seconds{200};
-  const quantity fill_time = value_cast<int>(quantity{duration});  // time since starting fill
-  const quantity measured_mass = 20. * kg;                         // measured mass at fill_time
+  const quantity fill_time = value_cast<double>(quantity{duration});  // time since starting fill
+  const quantity measured_mass = 20. * kg;                            // measured mass at fill_time
 
   const quantity fill_level = tank.fill_level(measured_mass);
   const quantity spare_capacity = tank.spare_capacity(measured_mass);
@@ -137,7 +137,7 @@ int main()
 
   std::cout << MP_UNITS_STD_FMT::format("fill height at {} = {} ({} full)\n", fill_time, fill_level,
                                         fill_ratio.in(percent));
-  std::cout << MP_UNITS_STD_FMT::format("fill weight at {} = {} ({})\n", fill_time, filled_weight, filled_weight.in(N));
+  std::cout << MP_UNITS_STD_FMT::format("full tank weight = {} ({})\n", filled_weight, filled_weight.in(N));
   std::cout << MP_UNITS_STD_FMT::format("spare capacity at {} = {}\n", fill_time, spare_capacity);
   std::cout << MP_UNITS_STD_FMT::format("input flow rate = {}\n", input_flow_rate);
   std::cout << MP_UNITS_STD_FMT::format("float rise rate = {}\n", float_rise_rate);

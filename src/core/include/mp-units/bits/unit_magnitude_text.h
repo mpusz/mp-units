@@ -22,6 +22,7 @@
 
 #pragma once
 
+#include <mp-units/bits/text_tools.h>
 #include <mp-units/compat_macros.h>
 #include <mp-units/framework/symbol_text.h>
 #include <mp-units/framework/unit_magnitude.h>
@@ -80,11 +81,20 @@ template<typename CharT, std::output_iterator<CharT> Out>
 #endif
       for (; *utf8 != u8'\0'; ++utf8) *out++ = static_cast<char>(*utf8);
       return out;
+    } else if constexpr (std::is_same_v<CharT, char16_t> || std::is_same_v<CharT, char32_t>) {
+      const char8_t* end = utf8;
+      while (*end != u8'\0') ++end;
+      return detail::transcode_utf8<CharT>(utf8, end, out);
     } else
       MP_UNITS_THROW(std::invalid_argument("UTF-8 text can't be copied to CharT output"));
   } else {
     if constexpr (std::is_same_v<CharT, char>) {
       for (; *basic != '\0'; ++basic) *out++ = *basic;
+      return out;
+    } else if constexpr (std::is_same_v<CharT, char8_t> || std::is_same_v<CharT, char16_t> ||
+                         std::is_same_v<CharT, char32_t>) {
+      // the basic character set is ASCII in the literal encoding, so each character maps to its value
+      for (; *basic != '\0'; ++basic) *out++ = static_cast<CharT>(*basic);
       return out;
     } else
       MP_UNITS_THROW(std::invalid_argument("Portable text can't be copied to CharT output"));

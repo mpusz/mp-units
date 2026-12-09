@@ -205,7 +205,7 @@ concept CheckingPolicyFor = requires(const Policy& policy, const V& v) {
 // a value the policy rejects violates the precondition of the public operation storing it, which
 // that operation states and checks itself. An adjusting policy's result is returned.
 template<typename Policy, Quantity V>
-constexpr V apply_bounds_policy(const Policy& policy, V v)
+constexpr V apply_bounds_policy(const Policy& policy, const V& v)
 {
   if constexpr (CheckingPolicyFor<Policy, V>) {
     if constexpr (HasConstraintViolationHandler<typename V::rep>)
@@ -273,15 +273,40 @@ template<std::integral T>
   return static_cast<T>(static_cast<U>(val + static_cast<U>(std::numeric_limits<T>::min())));
 }
 
+// The distance of a value from the lowest value of its type. A unit with a negative magnitude
+// orders its numbers the other way, and `~n`, which is `-n - 1`, reverses their order without
+// overflowing.
+template<StdIntegralQuantity V>
+[[nodiscard]] constexpr std::make_unsigned_t<typename V::rep> to_value_key(const V& qty)
+{
+  using T = V::rep;
+  const T number = qty.numerical_value_in(V::unit);
+  if constexpr (is_positive_canonical_unit_mag<V::unit>)
+    return to_biased(number);
+  else
+    return to_biased(static_cast<T>(~number));
+}
+
+template<StdIntegralQuantity V>
+[[nodiscard]] constexpr V from_value_key(std::make_unsigned_t<typename V::rep> key)
+{
+  using T = V::rep;
+  const T number = from_biased<T>(key);
+  if constexpr (is_positive_canonical_unit_mag<V::unit>)
+    return V{number, V::reference};
+  else
+    return V{static_cast<T>(~number), V::reference};
+}
+
 // qty wrapped into [vmin, vmax), for vmin < vmax.
 template<StdIntegralQuantity V>
 [[nodiscard]] constexpr V wrap_integral(const V& qty, const V& vmin, const V& vmax)
 {
   using T = V::rep;
   using U = std::make_unsigned_t<T>;
-  const U lo = to_biased(vmin.numerical_value_in(V::unit));
-  const U pos = to_biased(qty.numerical_value_in(V::unit));
-  const U range = static_cast<U>(to_biased(vmax.numerical_value_in(V::unit)) - lo);
+  const U lo = to_value_key(vmin);
+  const U pos = to_value_key(qty);
+  const U range = static_cast<U>(to_value_key(vmax) - lo);
   U offset{};
   if (pos >= lo)
     offset = static_cast<U>(static_cast<U>(pos - lo) % range);
@@ -289,7 +314,7 @@ template<StdIntegralQuantity V>
     const U back = static_cast<U>(static_cast<U>(lo - pos) % range);
     offset = back == 0 ? U{} : static_cast<U>(range - back);
   }
-  return V{from_biased<T>(static_cast<U>(lo + offset)), V::reference};
+  return from_value_key<V>(static_cast<U>(lo + offset));
 }
 
 // qty reflected into [vmin, vmax], for vmin < vmax. The period is twice the range, which may not fit in
@@ -299,15 +324,15 @@ template<StdIntegralQuantity V>
 {
   using T = V::rep;
   using U = std::make_unsigned_t<T>;
-  const U lo = to_biased(vmin.numerical_value_in(V::unit));
-  const U pos = to_biased(qty.numerical_value_in(V::unit));
-  const U range = static_cast<U>(to_biased(vmax.numerical_value_in(V::unit)) - lo);
+  const U lo = to_value_key(vmin);
+  const U pos = to_value_key(qty);
+  const U range = static_cast<U>(to_value_key(vmax) - lo);
   // A point d below vmin reflects to d above it, so both sides fold the distance from vmin.
   const U dist = pos >= lo ? static_cast<U>(pos - lo) : static_cast<U>(lo - pos);
   const bool period_fits = range <= std::numeric_limits<U>::max() / 2;
   const U in_period = period_fits ? static_cast<U>(dist % static_cast<U>(2 * range)) : dist;
   const U offset = in_period <= range ? in_period : static_cast<U>(range - static_cast<U>(in_period - range));
-  return V{from_biased<T>(static_cast<U>(lo + offset)), V::reference};
+  return from_value_key<V>(static_cast<U>(lo + offset));
 }
 
 // True for an infinite or NaN floating-point value: v - v is NaN exactly then, and always zero for

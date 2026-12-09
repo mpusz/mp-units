@@ -63,42 +63,39 @@ template<QuantityOf<isq::energy> T1, QuantityOf<isq::wavenumber> T2, QuantityOf<
 void print_line(const std::tuple<T1, T2, T3, T4, T5>& t)
 {
   std::cout << MP_UNITS_STD_FMT::format(
-    "| {:<15:N[.6]} | {:<15:N[.6]} | {:<15:N[.6]} | {:<15:N[.6]} | {:<15:N[.6]} |\n", std::get<0>(t), std::get<1>(t),
-    std::get<2>(t), std::get<3>(t), std::get<4>(t));
+    "| {:<15:N[.6]U[n]} | {:<15:N[.6]U[n]} | {:<15:N[.6]U[n]} | {:<15:N[.6]U[n]} | {:<15:N[.6]U[n]} |\n",
+    std::get<0>(t), std::get<1>(t), std::get<2>(t), std::get<3>(t), std::get<4>(t));
 }
 
-// prints quantities in semi-SI units
-// (eV is not an official SI unit)
+// prints quantities in SI units and in units accepted for use with the SI (eV)
 template<QuantityOf<isq::energy> T1, QuantityOf<isq::wavenumber> T2, QuantityOf<isq::frequency> T3,
          QuantityOf<isq::thermodynamic_temperature> T4, QuantityOf<isq::wavelength> T5>
 void print_line_si(const std::tuple<T1, T2, T3, T4, T5>& t)
 {
   std::cout << MP_UNITS_STD_FMT::format(
-    "| {:<15:N[.6]} | {:<15:N[.6]} | {:<15:N[.6]} | {:<15:N[.6]} | {:<15:N[.6]} |\n", std::get<0>(t).in(eV),
-    std::get<1>(t).in(one / cm), std::get<2>(t).in(THz), std::get<3>(t).in(K), std::get<4>(t).in(um));
+    "| {:<15:N[.6]U[n]} | {:<15:N[.6]U[n]} | {:<15:N[.6]U[n]} | {:<15:N[.6]U[n]} | {:<15:N[.6]U[n]} |\n",
+    std::get<0>(t).in(eV), std::get<1>(t).in(one / cm), std::get<2>(t).in(THz), std::get<3>(t).in(K),
+    std::get<4>(t).in(um));
 }
 
 int main()
 {
-  const auto q1 = isq::energy(1. * eV);
-  const auto t1 = std::make_tuple(q1, isq::wavenumber(q1 / (h * c)), isq::frequency(q1 / h),
-                                  isq::thermodynamic_temperature(q1 / kb), isq::wavelength(h * c / q1));
+  const quantity q1 = 1. * isq::energy[eV];
+  // ISO 80000-3 3-17.1 defines frequency as the inverse of period duration, and E/h is the inverse of a plain duration
+  const auto t1 = std::make_tuple(q1, q1 / (h * c), isq::frequency(q1 / h), q1 / kb, h * c / q1);
 
-  const auto q2 = 1. * isq::wavenumber[one / cm];
-  const auto t2 = std::make_tuple(isq::energy(q2 * h * c), q2, isq::frequency(q2 * c),
-                                  isq::thermodynamic_temperature(q2 * h * c / kb), isq::wavelength(1 / q2));
+  const quantity q2 = 1. * isq::wavenumber[one / cm];
+  const auto t2 = std::make_tuple(h * c * q2, q2, c * q2, h * c * q2 / kb, 1 / q2);
 
-  const auto q3 = isq::frequency(1. * THz);
-  const auto t3 = std::make_tuple(isq::energy(q3 * h), isq::wavenumber(q3 / c), q3,
-                                  isq::thermodynamic_temperature(q3 * h / kb), isq::wavelength(c / q3));
+  const quantity q3 = 1. * isq::frequency[THz];
+  const auto t3 = std::make_tuple(h * q3, q3 / c, q3, h * q3 / kb, c / q3);
 
-  const auto q4 = delta<isq::thermodynamic_temperature[K]>(1.);
-  const auto t4 = std::make_tuple(isq::energy(q4 * kb), isq::wavenumber(q4 * kb / (h * c)), isq::frequency(q4 * kb / h),
-                                  q4, isq::wavelength(h * c / (q4 * kb)));
+  // T = E/k is an absolute temperature. A point can't be multiplied by `kb`, so a delta is the nearest fit
+  const quantity q4 = delta<isq::thermodynamic_temperature[K]>(1.);
+  const auto t4 = std::make_tuple(kb * q4, kb * q4 / (h * c), kb * q4 / h, q4, h * c / (kb * q4));
 
-  const auto q5 = isq::wavelength(1. * um);
-  const auto t5 = std::make_tuple(isq::energy(h * c / q5), isq::wavenumber(1 / q5), isq::frequency(c / q5),
-                                  isq::thermodynamic_temperature(h * c / (q5 * kb)), q5);
+  const quantity q5 = 1. * isq::wavelength[um];
+  const auto t5 = std::make_tuple(h * c / q5, 1 / q5, c / q5, h * c / (kb * q5), q5);
 
   std::cout << MP_UNITS_STD_FMT::format("| {:<15} | {:<15} | {:<15} | {:<15} | {:<15} |\n", "Energy", "Wavenumber",
                                         "Frequency", "Temperature", "Wavelength");

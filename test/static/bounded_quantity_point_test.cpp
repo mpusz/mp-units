@@ -2190,4 +2190,33 @@ static_assert(default_initialized<quantity_point<bdc_length[m], bdc_in, int>>().
 // Construction from a value still works where default construction doesn't.
 static_assert(std::constructible_from<quantity_point<bdc_length[m], bdc_out>, quantity<m>, decltype(bdc_out)>);
 
+// ============================================================================
+// A point of a child quantity on a relative origin whose ancestor has the bounds. The offset into the
+// ancestor's frame is a quantity of the origins, and the value translated back is the child's again.
+QUANTITY_SPEC(wing_heading, isq::angular_measure);
+QUANTITY_SPEC(course_heading, wing_heading);
+inline constexpr struct wing_north final : absolute_point_origin<wing_heading, wrap_to_range{-180. * deg, 180. * deg}> {
+} wing_north;
+inline constexpr struct wing_south final : relative_point_origin<wing_north + wing_heading(180. * deg)> {
+} wing_south;
+// `wing_north + 180°` itself wraps to -180°, so 240° from it is within the range and stays 240°
+static_assert((wing_south + course_heading(240. * deg)).delta_from(wing_south) == course_heading(240. * deg));
+static_assert((wing_south + course_heading(240. * deg)).delta_from(wing_north) == course_heading(60. * deg));
+static_assert((wing_south + course_heading(420. * deg)).delta_from(wing_south) == course_heading(60. * deg));
+
+// The same with a `subkind`, whose bounds are written with a bare unit, and a relative origin with
+// bounds of its own: the nesting check gives the bounds the subkind of the offset.
+QUANTITY_SPEC(compass_bearing, isq::angular_measure, subkind);
+QUANTITY_SPEC(leg_bearing, compass_bearing);
+inline constexpr struct compass_north final :
+    absolute_point_origin<compass_bearing, wrap_to_range{-180. * deg, 180. * deg}> {
+} compass_north;
+inline constexpr struct compass_east final : relative_point_origin<compass_north + compass_bearing(90. * deg)> {
+} compass_east;
+inline constexpr struct compass_sector final :
+    relative_point_origin<compass_north + compass_bearing(10. * deg), clamp_to_range{-10. * deg, 20. * deg}> {
+} compass_sector;
+static_assert((compass_east + leg_bearing(100. * deg)).delta_from(compass_north) == leg_bearing(-170. * deg));
+static_assert((compass_sector + leg_bearing(30. * deg)).delta_from(compass_sector) == leg_bearing(20. * deg));
+
 }  // namespace

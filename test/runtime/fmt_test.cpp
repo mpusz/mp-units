@@ -106,7 +106,91 @@ TEST_CASE("unit_symbol", "[unit][symbol]")
   }
 }
 
-// TODO add dimension formatting tests
+TEST_CASE("dimension formatting", "[dimension][fmt]")
+{
+  SECTION("Unicode text output")
+  {
+    CHECK(MP_UNITS_STD_FMT::format("{:U}", get_dimension(isq::power)) == "L²MT⁻³");
+    CHECK(MP_UNITS_STD_FMT::format("{:U}", get_dimension(isq::speed)) == "LT⁻¹");
+  }
+
+  SECTION("Unicode text output is used by default")
+  {
+    CHECK(MP_UNITS_STD_FMT::format("{}", get_dimension(isq::power)) == "L²MT⁻³");
+    CHECK(MP_UNITS_STD_FMT::format("{}", get_dimension(isq::speed)) == "LT⁻¹");
+  }
+
+  SECTION("Portable text output")
+  {
+    CHECK(MP_UNITS_STD_FMT::format("{:P}", get_dimension(isq::power)) == "L^2MT^-3");
+    CHECK(MP_UNITS_STD_FMT::format("{:P}", get_dimension(isq::speed)) == "LT^-1");
+  }
+
+  SECTION("fill, alignment and width")
+  {
+    CHECK(MP_UNITS_STD_FMT::format("|{:10}|", get_dimension(isq::power)) == "|L²MT⁻³    |");
+    CHECK(MP_UNITS_STD_FMT::format("|{:<10}|", get_dimension(isq::power)) == "|L²MT⁻³    |");
+    CHECK(MP_UNITS_STD_FMT::format("|{:>10}|", get_dimension(isq::power)) == "|    L²MT⁻³|");
+    CHECK(MP_UNITS_STD_FMT::format("|{:*^10}|", get_dimension(isq::power)) == "|**L²MT⁻³**|");
+    CHECK(MP_UNITS_STD_FMT::format("|{:4}|", get_dimension(isq::power)) == "|L²MT⁻³|");
+  }
+
+  SECTION("fill, alignment and width with a character set")
+  {
+    CHECK(MP_UNITS_STD_FMT::format("|{:>10U}|", get_dimension(isq::power)) == "|    L²MT⁻³|");
+    CHECK(MP_UNITS_STD_FMT::format("|{:*^12P}|", get_dimension(isq::power)) == "|**L^2MT^-3**|");
+    CHECK(MP_UNITS_STD_FMT::format("|{:10P}|", get_dimension(isq::power)) == "|L^2MT^-3  |");
+  }
+
+  SECTION("the modifier comes after the width, so a leading 'U' or 'P' is the fill character")
+  {
+    CHECK(MP_UNITS_STD_FMT::format("|{:U<8}|", get_dimension(isq::power)) == "|L²MT⁻³UU|");
+    CHECK(MP_UNITS_STD_FMT::format("|{:P>10P}|", get_dimension(isq::power)) == "|PPL^2MT^-3|");
+  }
+
+  SECTION("width passed as an argument")
+  {
+    CHECK(MP_UNITS_STD_FMT::format("|{:{}}|", get_dimension(isq::power), 8) == "|L²MT⁻³  |");
+    CHECK(MP_UNITS_STD_FMT::format("|{:*>{}P}|", get_dimension(isq::power), 10) == "|**L^2MT^-3|");
+  }
+}
+
+TEST_CASE("dimension formatting error handling", "[dimension][fmt][exception]")
+{
+  const auto power = get_dimension(isq::power);
+
+  SECTION("unknown dimension modifiers should throw")
+  {
+    REQUIRE_THROWS_MATCHES(MP_UNITS_STD_FMT::vformat("{:x}", MP_UNITS_STD_FMT::make_format_args(power)),
+                           MP_UNITS_STD_FMT::format_error,
+                           Catch::Matchers::Message("invalid dimension modifier specified"));
+    REQUIRE_THROWS_MATCHES(MP_UNITS_STD_FMT::vformat("{:A}", MP_UNITS_STD_FMT::make_format_args(power)),
+                           MP_UNITS_STD_FMT::format_error,
+                           Catch::Matchers::Message("invalid dimension modifier specified"));
+    REQUIRE_THROWS_MATCHES(MP_UNITS_STD_FMT::vformat("{:Ux}", MP_UNITS_STD_FMT::make_format_args(power)),
+                           MP_UNITS_STD_FMT::format_error,
+                           Catch::Matchers::Message("invalid dimension modifier specified"));
+    REQUIRE_THROWS_MATCHES(MP_UNITS_STD_FMT::vformat("{:>10a}", MP_UNITS_STD_FMT::make_format_args(power)),
+                           MP_UNITS_STD_FMT::format_error,
+                           Catch::Matchers::Message("invalid dimension modifier specified"));
+  }
+
+  SECTION("more than one character set modifier should throw")
+  {
+    REQUIRE_THROWS_MATCHES(MP_UNITS_STD_FMT::vformat("{:UP}", MP_UNITS_STD_FMT::make_format_args(power)),
+                           MP_UNITS_STD_FMT::format_error,
+                           Catch::Matchers::Message("only one of 'UP' modifiers allowed"));
+    REQUIRE_THROWS_MATCHES(MP_UNITS_STD_FMT::vformat("{:PU}", MP_UNITS_STD_FMT::make_format_args(power)),
+                           MP_UNITS_STD_FMT::format_error,
+                           Catch::Matchers::Message("only one of 'UP' modifiers allowed"));
+    REQUIRE_THROWS_MATCHES(MP_UNITS_STD_FMT::vformat("{:UU}", MP_UNITS_STD_FMT::make_format_args(power)),
+                           MP_UNITS_STD_FMT::format_error,
+                           Catch::Matchers::Message("only one of 'UP' modifiers allowed"));
+    REQUIRE_THROWS_MATCHES(MP_UNITS_STD_FMT::vformat("{:>10PP}", MP_UNITS_STD_FMT::make_format_args(power)),
+                           MP_UNITS_STD_FMT::format_error,
+                           Catch::Matchers::Message("only one of 'UP' modifiers allowed"));
+  }
+}
 
 TEST_CASE("unit formatting", "[unit][fmt]")
 {
@@ -230,41 +314,41 @@ TEST_CASE("unit formatting error handling", "[unit][fmt][exception]")
   {
     SECTION("text encoding")
     {
-      REQUIRE_THROWS_MATCHES(
-        MP_UNITS_STD_FMT::vformat("{:UdaU}", MP_UNITS_STD_FMT::make_format_args(m)), MP_UNITS_STD_FMT::format_error,
-        Catch::Matchers::Message("only one of 'UAP' unit modifiers may be used in the format spec"));
-      REQUIRE_THROWS_MATCHES(
-        MP_UNITS_STD_FMT::vformat("{:dUaU}", MP_UNITS_STD_FMT::make_format_args(m)), MP_UNITS_STD_FMT::format_error,
-        Catch::Matchers::Message("only one of 'UAP' unit modifiers may be used in the format spec"));
-      REQUIRE_THROWS_MATCHES(
-        MP_UNITS_STD_FMT::vformat("{:dUUa}", MP_UNITS_STD_FMT::make_format_args(m)), MP_UNITS_STD_FMT::format_error,
-        Catch::Matchers::Message("only one of 'UAP' unit modifiers may be used in the format spec"));
+      REQUIRE_THROWS_MATCHES(MP_UNITS_STD_FMT::vformat("{:UdaU}", MP_UNITS_STD_FMT::make_format_args(m)),
+                             MP_UNITS_STD_FMT::format_error,
+                             Catch::Matchers::Message("only one of 'UAP' modifiers allowed"));
+      REQUIRE_THROWS_MATCHES(MP_UNITS_STD_FMT::vformat("{:dUaU}", MP_UNITS_STD_FMT::make_format_args(m)),
+                             MP_UNITS_STD_FMT::format_error,
+                             Catch::Matchers::Message("only one of 'UAP' modifiers allowed"));
+      REQUIRE_THROWS_MATCHES(MP_UNITS_STD_FMT::vformat("{:dUUa}", MP_UNITS_STD_FMT::make_format_args(m)),
+                             MP_UNITS_STD_FMT::format_error,
+                             Catch::Matchers::Message("only one of 'UAP' modifiers allowed"));
     }
 
     SECTION("solidus")
     {
-      REQUIRE_THROWS_MATCHES(
-        MP_UNITS_STD_FMT::vformat("{:aUda}", MP_UNITS_STD_FMT::make_format_args(m)), MP_UNITS_STD_FMT::format_error,
-        Catch::Matchers::Message("only one of '1an' unit modifiers may be used in the format spec"));
-      REQUIRE_THROWS_MATCHES(
-        MP_UNITS_STD_FMT::vformat("{:daUa}", MP_UNITS_STD_FMT::make_format_args(m)), MP_UNITS_STD_FMT::format_error,
-        Catch::Matchers::Message("only one of '1an' unit modifiers may be used in the format spec"));
-      REQUIRE_THROWS_MATCHES(
-        MP_UNITS_STD_FMT::vformat("{:daaU}", MP_UNITS_STD_FMT::make_format_args(m)), MP_UNITS_STD_FMT::format_error,
-        Catch::Matchers::Message("only one of '1an' unit modifiers may be used in the format spec"));
+      REQUIRE_THROWS_MATCHES(MP_UNITS_STD_FMT::vformat("{:aUda}", MP_UNITS_STD_FMT::make_format_args(m)),
+                             MP_UNITS_STD_FMT::format_error,
+                             Catch::Matchers::Message("only one of '1an' modifiers allowed"));
+      REQUIRE_THROWS_MATCHES(MP_UNITS_STD_FMT::vformat("{:daUa}", MP_UNITS_STD_FMT::make_format_args(m)),
+                             MP_UNITS_STD_FMT::format_error,
+                             Catch::Matchers::Message("only one of '1an' modifiers allowed"));
+      REQUIRE_THROWS_MATCHES(MP_UNITS_STD_FMT::vformat("{:daaU}", MP_UNITS_STD_FMT::make_format_args(m)),
+                             MP_UNITS_STD_FMT::format_error,
+                             Catch::Matchers::Message("only one of '1an' modifiers allowed"));
     }
 
     SECTION("separator")
     {
-      REQUIRE_THROWS_MATCHES(
-        MP_UNITS_STD_FMT::vformat("{:dUad}", MP_UNITS_STD_FMT::make_format_args(m)), MP_UNITS_STD_FMT::format_error,
-        Catch::Matchers::Message("only one of 'sd' unit modifiers may be used in the format spec"));
-      REQUIRE_THROWS_MATCHES(
-        MP_UNITS_STD_FMT::vformat("{:dadU}", MP_UNITS_STD_FMT::make_format_args(m)), MP_UNITS_STD_FMT::format_error,
-        Catch::Matchers::Message("only one of 'sd' unit modifiers may be used in the format spec"));
-      REQUIRE_THROWS_MATCHES(
-        MP_UNITS_STD_FMT::vformat("{:addU}", MP_UNITS_STD_FMT::make_format_args(m)), MP_UNITS_STD_FMT::format_error,
-        Catch::Matchers::Message("only one of 'sd' unit modifiers may be used in the format spec"));
+      REQUIRE_THROWS_MATCHES(MP_UNITS_STD_FMT::vformat("{:dUad}", MP_UNITS_STD_FMT::make_format_args(m)),
+                             MP_UNITS_STD_FMT::format_error,
+                             Catch::Matchers::Message("only one of 'sd' modifiers allowed"));
+      REQUIRE_THROWS_MATCHES(MP_UNITS_STD_FMT::vformat("{:dadU}", MP_UNITS_STD_FMT::make_format_args(m)),
+                             MP_UNITS_STD_FMT::format_error,
+                             Catch::Matchers::Message("only one of 'sd' modifiers allowed"));
+      REQUIRE_THROWS_MATCHES(MP_UNITS_STD_FMT::vformat("{:addU}", MP_UNITS_STD_FMT::make_format_args(m)),
+                             MP_UNITS_STD_FMT::format_error,
+                             Catch::Matchers::Message("only one of 'sd' modifiers allowed"));
     }
   }
 
@@ -272,41 +356,41 @@ TEST_CASE("unit formatting error handling", "[unit][fmt][exception]")
   {
     SECTION("text encoding")
     {
-      REQUIRE_THROWS_MATCHES(
-        MP_UNITS_STD_FMT::vformat("{:UdaP}", MP_UNITS_STD_FMT::make_format_args(m)), MP_UNITS_STD_FMT::format_error,
-        Catch::Matchers::Message("only one of 'UAP' unit modifiers may be used in the format spec"));
-      REQUIRE_THROWS_MATCHES(
-        MP_UNITS_STD_FMT::vformat("{:dPaU}", MP_UNITS_STD_FMT::make_format_args(m)), MP_UNITS_STD_FMT::format_error,
-        Catch::Matchers::Message("only one of 'UAP' unit modifiers may be used in the format spec"));
-      REQUIRE_THROWS_MATCHES(
-        MP_UNITS_STD_FMT::vformat("{:dPUa}", MP_UNITS_STD_FMT::make_format_args(m)), MP_UNITS_STD_FMT::format_error,
-        Catch::Matchers::Message("only one of 'UAP' unit modifiers may be used in the format spec"));
+      REQUIRE_THROWS_MATCHES(MP_UNITS_STD_FMT::vformat("{:UdaP}", MP_UNITS_STD_FMT::make_format_args(m)),
+                             MP_UNITS_STD_FMT::format_error,
+                             Catch::Matchers::Message("only one of 'UAP' modifiers allowed"));
+      REQUIRE_THROWS_MATCHES(MP_UNITS_STD_FMT::vformat("{:dPaU}", MP_UNITS_STD_FMT::make_format_args(m)),
+                             MP_UNITS_STD_FMT::format_error,
+                             Catch::Matchers::Message("only one of 'UAP' modifiers allowed"));
+      REQUIRE_THROWS_MATCHES(MP_UNITS_STD_FMT::vformat("{:dPUa}", MP_UNITS_STD_FMT::make_format_args(m)),
+                             MP_UNITS_STD_FMT::format_error,
+                             Catch::Matchers::Message("only one of 'UAP' modifiers allowed"));
     }
 
     SECTION("solidus")
     {
-      REQUIRE_THROWS_MATCHES(
-        MP_UNITS_STD_FMT::vformat("{:aUdn}", MP_UNITS_STD_FMT::make_format_args(m)), MP_UNITS_STD_FMT::format_error,
-        Catch::Matchers::Message("only one of '1an' unit modifiers may be used in the format spec"));
-      REQUIRE_THROWS_MATCHES(
-        MP_UNITS_STD_FMT::vformat("{:dnUa}", MP_UNITS_STD_FMT::make_format_args(m)), MP_UNITS_STD_FMT::format_error,
-        Catch::Matchers::Message("only one of '1an' unit modifiers may be used in the format spec"));
-      REQUIRE_THROWS_MATCHES(
-        MP_UNITS_STD_FMT::vformat("{:da1U}", MP_UNITS_STD_FMT::make_format_args(m)), MP_UNITS_STD_FMT::format_error,
-        Catch::Matchers::Message("only one of '1an' unit modifiers may be used in the format spec"));
+      REQUIRE_THROWS_MATCHES(MP_UNITS_STD_FMT::vformat("{:aUdn}", MP_UNITS_STD_FMT::make_format_args(m)),
+                             MP_UNITS_STD_FMT::format_error,
+                             Catch::Matchers::Message("only one of '1an' modifiers allowed"));
+      REQUIRE_THROWS_MATCHES(MP_UNITS_STD_FMT::vformat("{:dnUa}", MP_UNITS_STD_FMT::make_format_args(m)),
+                             MP_UNITS_STD_FMT::format_error,
+                             Catch::Matchers::Message("only one of '1an' modifiers allowed"));
+      REQUIRE_THROWS_MATCHES(MP_UNITS_STD_FMT::vformat("{:da1U}", MP_UNITS_STD_FMT::make_format_args(m)),
+                             MP_UNITS_STD_FMT::format_error,
+                             Catch::Matchers::Message("only one of '1an' modifiers allowed"));
     }
 
     SECTION("separator")
     {
-      REQUIRE_THROWS_MATCHES(
-        MP_UNITS_STD_FMT::vformat("{:dUas}", MP_UNITS_STD_FMT::make_format_args(m)), MP_UNITS_STD_FMT::format_error,
-        Catch::Matchers::Message("only one of 'sd' unit modifiers may be used in the format spec"));
-      REQUIRE_THROWS_MATCHES(
-        MP_UNITS_STD_FMT::vformat("{:sadU}", MP_UNITS_STD_FMT::make_format_args(m)), MP_UNITS_STD_FMT::format_error,
-        Catch::Matchers::Message("only one of 'sd' unit modifiers may be used in the format spec"));
-      REQUIRE_THROWS_MATCHES(
-        MP_UNITS_STD_FMT::vformat("{:adsU}", MP_UNITS_STD_FMT::make_format_args(m)), MP_UNITS_STD_FMT::format_error,
-        Catch::Matchers::Message("only one of 'sd' unit modifiers may be used in the format spec"));
+      REQUIRE_THROWS_MATCHES(MP_UNITS_STD_FMT::vformat("{:dUas}", MP_UNITS_STD_FMT::make_format_args(m)),
+                             MP_UNITS_STD_FMT::format_error,
+                             Catch::Matchers::Message("only one of 'sd' modifiers allowed"));
+      REQUIRE_THROWS_MATCHES(MP_UNITS_STD_FMT::vformat("{:sadU}", MP_UNITS_STD_FMT::make_format_args(m)),
+                             MP_UNITS_STD_FMT::format_error,
+                             Catch::Matchers::Message("only one of 'sd' modifiers allowed"));
+      REQUIRE_THROWS_MATCHES(MP_UNITS_STD_FMT::vformat("{:adsU}", MP_UNITS_STD_FMT::make_format_args(m)),
+                             MP_UNITS_STD_FMT::format_error,
+                             Catch::Matchers::Message("only one of 'sd' modifiers allowed"));
     }
   }
 
@@ -925,8 +1009,118 @@ TEST_CASE("quantity formatting with FMT_COMPILE", "[quantity][fmt]")
 }
 #endif
 
-// TODO provide basic tests if format string when provided in a quantity formatter are passed to respective dimensions
-// and units formatters (detail formatting tests for dimensions and units are done separately)
+// The detailed unit and dimension formatting tests are above; these check only that the quantity
+// formatter forwards `U[...]` and `D[...]`. Without a width the pre-parsed sub-formatters write
+// the output, and with one the `std::format` backend applies the specs again through
+// `vformat_to`, so both paths are covered.
+TEST_CASE("subentity format specs are forwarded to the unit and dimension formatters", "[quantity][fmt]")
+{
+  const auto acceleration = 10 * isq::acceleration[m / s2];
+
+  SECTION("unit")
+  {
+    CHECK(MP_UNITS_STD_FMT::format("{::U[P]}", acceleration) == "10 m/s^2");
+    CHECK(MP_UNITS_STD_FMT::format("{::U[n]}", acceleration) == "10 m s⁻²");
+    CHECK(MP_UNITS_STD_FMT::format("{::U[nd]}", acceleration) == "10 m⋅s⁻²");
+    CHECK(MP_UNITS_STD_FMT::format("{:%U:U[*^9]}", acceleration) == "**m/s²***");
+  }
+
+  SECTION("dimension")
+  {
+    CHECK(MP_UNITS_STD_FMT::format("{:%N %U %D:D[P]}", acceleration) == "10 m/s² LT^-2");
+    CHECK(MP_UNITS_STD_FMT::format("{:%D:D[*^9]}", acceleration) == "**LT⁻²***");
+  }
+
+  SECTION("all subentities")
+  {
+    CHECK(MP_UNITS_STD_FMT::format("{:%N %U %D:N[.1f]U[P]D[P]}", 10. * isq::acceleration[m / s2]) ==
+          "10.0 m/s^2 LT^-2");
+  }
+
+  SECTION("with a quantity width")
+  {
+    CHECK(MP_UNITS_STD_FMT::format("{:>14:U[P]}", acceleration) == "      10 m/s^2");
+    CHECK(MP_UNITS_STD_FMT::format("{:*<16:U[nd]}", acceleration) == "10 m⋅s⁻²********");
+    CHECK(MP_UNITS_STD_FMT::format("{:>12%U:U[*^9P]}", acceleration) == "   **m/s^2**");
+    CHECK(MP_UNITS_STD_FMT::format("{:>20%N %U %D:D[P]}", acceleration) == "       10 m/s² LT^-2");
+    CHECK(MP_UNITS_STD_FMT::format("{:>12%D:D[*^9]}", acceleration) == "   **LT⁻²***");
+    CHECK(MP_UNITS_STD_FMT::format("{:{}:U[P]}", acceleration, 14) == "      10 m/s^2");
+  }
+}
+
+template<typename Ctx>
+concept narrowable_parse_context = requires(Ctx& ctx) { ctx.set_end(ctx.end()); };
+
+TEST_CASE("quantity formatting error handling", "[quantity][fmt][exception]")
+{
+  const auto acceleration = 10. * isq::acceleration[m / s2];
+
+  SECTION("unknown subentity")
+  {
+    REQUIRE_THROWS_MATCHES(MP_UNITS_STD_FMT::vformat("{::X[P]}", MP_UNITS_STD_FMT::make_format_args(acceleration)),
+                           MP_UNITS_STD_FMT::format_error,
+                           Catch::Matchers::Message("unknown `subentity-id` token 'X'"));
+  }
+
+  SECTION("repeated subentity")
+  {
+    REQUIRE_THROWS_MATCHES(
+      MP_UNITS_STD_FMT::vformat("{::N[.1f]N[.2f]}", MP_UNITS_STD_FMT::make_format_args(acceleration)),
+      MP_UNITS_STD_FMT::format_error, Catch::Matchers::Message("repeated `subentity-id` token 'N'"));
+    REQUIRE_THROWS_MATCHES(
+      MP_UNITS_STD_FMT::vformat("{::U[P]N[.1f]U[n]}", MP_UNITS_STD_FMT::make_format_args(acceleration)),
+      MP_UNITS_STD_FMT::format_error, Catch::Matchers::Message("repeated `subentity-id` token 'U'"));
+    REQUIRE_THROWS_MATCHES(MP_UNITS_STD_FMT::vformat("{::D[P]D[U]}", MP_UNITS_STD_FMT::make_format_args(acceleration)),
+                           MP_UNITS_STD_FMT::format_error,
+                           Catch::Matchers::Message("repeated `subentity-id` token 'D'"));
+  }
+
+  SECTION("an invalid subentity spec is reported by its formatter")
+  {
+    REQUIRE_THROWS_MATCHES(MP_UNITS_STD_FMT::vformat("{::U[x]}", MP_UNITS_STD_FMT::make_format_args(acceleration)),
+                           MP_UNITS_STD_FMT::format_error, Catch::Matchers::Message("invalid unit modifier specified"));
+    REQUIRE_THROWS_MATCHES(MP_UNITS_STD_FMT::vformat("{::D[x]}", MP_UNITS_STD_FMT::make_format_args(acceleration)),
+                           MP_UNITS_STD_FMT::format_error,
+                           Catch::Matchers::Message("invalid dimension modifier specified"));
+  }
+
+  SECTION("a number format spec outside of `N[...]` should throw")
+  {
+    REQUIRE_THROWS_MATCHES(MP_UNITS_STD_FMT::vformat("{:.2f}", MP_UNITS_STD_FMT::make_format_args(acceleration)),
+                           MP_UNITS_STD_FMT::format_error,
+                           Catch::Matchers::Message("number format specs go inside `N[...]`, e.g. `{::N[.2f]}`"));
+    REQUIRE_THROWS_MATCHES(MP_UNITS_STD_FMT::vformat("{:*>10.2f}", MP_UNITS_STD_FMT::make_format_args(acceleration)),
+                           MP_UNITS_STD_FMT::format_error,
+                           Catch::Matchers::Message("number format specs go inside `N[...]`, e.g. `{::N[.2f]}`"));
+    REQUIRE_THROWS_MATCHES(MP_UNITS_STD_FMT::vformat("{:e}", MP_UNITS_STD_FMT::make_format_args(acceleration)),
+                           MP_UNITS_STD_FMT::format_error,
+                           Catch::Matchers::Message("number format specs go inside `N[...]`, e.g. `{::N[.2f]}`"));
+  }
+
+  SECTION("quantity-specs without a conversion-spec should throw")
+  {
+    REQUIRE_THROWS_MATCHES(MP_UNITS_STD_FMT::vformat("{:N}", MP_UNITS_STD_FMT::make_format_args(acceleration)),
+                           MP_UNITS_STD_FMT::format_error,
+                           Catch::Matchers::Message("`quantity-specs` should start with a `conversion-spec` ('%')"));
+  }
+
+  // Without `set_end` on the parse context (`std::format`, and {fmt} before it gains one), the
+  // sub-spec is parsed in a context of its own, whose automatic argument ids restart from 0: the
+  // nested field below would take `7` as the precision.
+  SECTION("nested replacement field without an argument index in a subentity spec")
+  {
+    if constexpr (!narrowable_parse_context<MP_UNITS_STD_FMT::format_parse_context>) {
+      const int before = 7;
+      const int precision = 2;
+      REQUIRE_THROWS_MATCHES(
+        MP_UNITS_STD_FMT::vformat("{} {::N[.{}f]}",
+                                  MP_UNITS_STD_FMT::make_format_args(before, acceleration, precision)),
+        MP_UNITS_STD_FMT::format_error,
+        Catch::Matchers::Message(
+          "a nested replacement field without an argument index is not supported in a `default-spec`"));
+    }
+  }
+}
 
 TEST_CASE("quantity numerical value formatting for `std` arithmetic types", "[quantity][fmt]")
 {

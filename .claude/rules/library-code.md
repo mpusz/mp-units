@@ -105,9 +105,11 @@ The repository's own conventions for `src/`. None can be guessed from nearby cod
 - **A compiler-bug macro wraps the real code** (`MP_UNITS_NTTP_HACK(decltype(QS))`), is
   named `..._HACK` in `bits/hacks.h`, branches on the buggy versions only (`==`, or a
   range closed with `<=`, never an open `>=`; hook `hack-version-branch`), and names the
-  bug report. A spelling difference with both branches correct goes in
-  `compat_macros.h`. No other header defines macros, and no macro is ever documented as
-  API.
+  bug report. It carries an `UPSTREAM(...)` line per report and affected compiler, `none`
+  when no report is filed, and an `#ifndef` around its condition: defining the macro that
+  `#ifndef` tests to 0 switches the hack off. The top of `hacks.h` describes both. A
+  spelling difference with both branches correct goes in `compat_macros.h`. No other
+  header defines macros, and no macro is ever documented as API.
 - **No bare `throw` in core**: use `MP_UNITS_THROW`, which aborts in freestanding builds.
   Check that every standard facility you add is freestanding-friendly.
 - **Comments explain why.** Never delete a comment you don't understand, and never write
@@ -116,6 +118,8 @@ The repository's own conventions for `src/`. None can be guessed from nearby cod
   number when there is one (`std::is_base_of_v` where `std::derived_from` is expected, a
   static metadata member read where an accessor exists). Reviewers who haven't seen the
   measurements ask exactly that. Never remove one; `detail` and `bits/` need none.
+- **Find the page for a `docs:` link in the docs index**, which isn't committed: run
+  `python3 scripts/docs_index.py`, then ``grep '^- `quantity_point`' docs/.index.md``.
 
 ## Compile time
 

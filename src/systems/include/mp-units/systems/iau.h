@@ -114,7 +114,7 @@ using non_si::unit_symbols::au;
 // Derived units
 inline constexpr auto pc = parsec;
 
-// CODATA 2018 values
+// G from the current CODATA adjustment, and the masses derived from it
 inline constexpr auto G = newtonian_constant_of_gravitation;
 inline constexpr auto M_SUN = solar_mass;
 inline constexpr auto M_EARTH = terrestrial_mass;

@@ -8,6 +8,16 @@ This page documents the version history and changes for the **mp-units** library
 
 ### 2.6.0 <small>TBD</small> { id="2.6.0" }
 
+- (!) fix: comparisons, `abs()`, rounding, limits, `non_negative()`, and point bounds use
+      the value of a quantity in a unit with a negative magnitude
+- (!) fix: an even root of a unit with a negative magnitude, or of a quantity in it,
+      doesn't compile, and an even root of its even power is the principal one
+- fix: a signed integer converts by a negative factor, which was rejected as an overflow
+- feat: unit and dimension symbols can be generated for `char8_t`, `char16_t`, and `char32_t`
+- fix: the sign checks in the contracts of `sqrt()`, `pow()`, `abs()`, `hypot()`, and
+      `non_negative()` passed an infinity of either sign
+- fix: `non_negative()` of a quantity requires a real scalar value, as it already did of a
+      number, so a complex or vector value is no longer marked non-negative
 - build: `scripts/clang_tidy_changed.py` runs clang-tidy on the translation units a change
       touches, also as the manual pre-commit hook `clang-tidy-changed`
 - (!) fix: the bounds of an origin whose chain ends at the natural origin of a quantity kind,
@@ -15,7 +25,10 @@ This page documents the version history and changes for the **mp-units** library
       `non_negative(2. * A)`, were ignored. A point with bounds needs an ordered representation,
       so a complex or vector value at such an origin no longer compiles
 - (!) fix: `usc::acre` and `usc::section` are based on the international foot, as NIST
-      defines them (about 4 ppm smaller); the survey values are in `usc::survey1893`
+  defines them (about 4 ppm smaller); the survey values are in `usc::survey1893`
+- (!) fix: a quantity format spec that repeats `N[...]`, `U[...]`, or `D[...]` is an error
+- (!) fix: with a runtime format string, a nested replacement field without an argument index
+  in `N[...]`, `U[...]`, or `D[...]` read the wrong argument, and is an error now
 - (!) feat: rounding policies (`truncated`, `rounded`, `rounded_down`, `rounded_up`) added
   for truncating conversions; a floating-point destination accepts only `truncated` (#534)
 - (!) feat: quantity character split into `quantity_tensor_order` and `quantity_field` axes
@@ -40,6 +53,7 @@ This page documents the version history and changes for the **mp-units** library
 - (!) feat: `dim_angle` text symbol changed to `α`
 - (!) feat: `isq_angle` redefines every ISQ quantity that involves an angle
 - (!) feat: `league` symbol set to `lea`
+- (!) feat: `imperial::ton` and `usc::ton` print as `ton` and `tn` (were `t`)
 - (!) feat: `mp_units::zero` makes an unqualified `zero` of user code ambiguous under
   `using namespace mp_units`, and a local `zero` triggers `-Wshadow`
 - feat: CODATA fundamental physical constants added as a separate system (#820)
@@ -69,6 +83,10 @@ This page documents the version history and changes for the **mp-units** library
   keeps the exact unit exact (#902)
 - feat: range-validated quantity points added (bounds policies of point origins)
 - feat: `is_within_bounds` and `try_make` added for bounded quantity points
+- feat: `sin()`, `cos()`, and `tan()` accept a `subkind` of an angle, such as
+  `isq::loss_angle`
+- feat: `utility::is_derived_from()` tests whether a quantity specification descends from
+  another, across a `subkind` too
 - feat: `zero` compares against quantities and `std::chrono::duration`, and initializes
   them
 - feat: `safe_int` and `constrained` representation types added
@@ -244,8 +262,8 @@ This page documents the version history and changes for the **mp-units** library
 - fix: `pow()` computes an odd root of a negative value instead of returning a NaN
 - (!) feat: `sqrt()` and an even root in `pow()` require a non-negative argument
 - fix: the displacement between point origins keeps a named unit
-- fix: a point converts to another origin of its absolute point origin only when its delta
-  from that origin converts
+- fix: a point converts to another origin of its absolute point origin only when both its
+  delta from that origin and its own delta convert
 - fix: `magnitude()` of an unsigned value
 - fix: `+=` and `-=` compile when the operand scales only in the left representation
 - fix: `quantity::zero()` of Eigen and Blaze types; a dynamic-size vector or matrix has no
@@ -261,6 +279,12 @@ This page documents the version history and changes for the **mp-units** library
 - fix: constraint failures report the mistake in a sentence
 - fix: Clang diagnostics print plain representation types
 - fix: GCC type names in diagnostics no longer end in a `std::string_view` alias
+- fix: the format error for a number spec such as `{:.2f}` on a quantity suggests
+  `{::N[.2f]}`
+- fix: GCC prints the whole message of the format-spec errors of `quantity`,
+  `uncertain`, and `utility::at_most_one_of`
+- fix: truncation and scaling-overflow diagnostics suggest a rounding policy, a
+  floating-point representation type, or one with a wider range
 - fix: an overflowing scaling factor is an unsatisfied constraint on Clang too
 - fix: an even root of a negative magnitude, a magnitude exponent beyond `int`, and an
   integral magnitude value that does not fit the requested integer type are unsatisfied
@@ -290,6 +314,8 @@ This page documents the version history and changes for the **mp-units** library
 - fix: two different kinds of one tree also wait for the equation of a kind factor that
   names one of them, as `hep::coordinate_time / kind_of<hep::lorentz_factor>` shows
 - fix: a product converts through an equation that names a factor's own parent
+- fix: a factor that pairs with nothing is also tried through its equation, so a product
+  with a named quantity converts as the one with its spelled-out equation does
 - fix: the common unit of an angle unit and a unit of a number measures an angle
 - (!) fix: the common reference of two units keeps a common quantity specification narrower
   than the quantity of their common unit, so `0.5 * (mag_ratio<1, 2> / s) + 1 * Hz + 1 * Bq`

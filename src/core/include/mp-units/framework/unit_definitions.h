@@ -149,6 +149,27 @@ template<symbol_text Symbol, auto M, auto U>
 template<typename... Us>
 [[nodiscard]] consteval bool unit_mag_is_positive(const common_unit<Us...>&);
 
+template<symbol_text Symbol, auto... Args>
+[[nodiscard]] consteval bool used_unit_mag_is_positive(const named_unit<Symbol, Args...>&);
+
+template<symbol_text Symbol, Unit auto U, auto... Args>
+[[nodiscard]] consteval bool used_unit_mag_is_positive(const named_constant<Symbol, U, Args...>&);
+
+template<typename F, int Num, int... Den>
+[[nodiscard]] consteval bool used_unit_mag_is_positive(const power<F, Num, Den...>&);
+
+template<typename... Expr>
+[[nodiscard]] consteval bool used_unit_mag_is_positive(const derived_unit_impl<Expr...>&);
+
+template<auto M, typename U>
+[[nodiscard]] consteval bool used_unit_mag_is_positive(const scaled_unit_impl<M, U>&);
+
+template<symbol_text Symbol, auto M, auto U>
+[[nodiscard]] consteval bool used_unit_mag_is_positive(const prefixed_unit<Symbol, M, U>&);
+
+template<typename... Us>
+[[nodiscard]] consteval bool used_unit_mag_is_positive(const common_unit<Us...>&);
+
 // Exported only because `si/chrono.h` and the interface unit of the systems module use it from another
 // module. The canonical form of a unit is an implementation choice, so users must not depend on it.
 MP_UNITS_EXPORT [[nodiscard]] consteval auto get_canonical_unit(Unit auto u)
@@ -217,7 +238,14 @@ namespace detail {
 // The magnitude sign is determined structurally (a `negative_tag` always sorts first in a magnitude pack), which
 // avoids computing the canonical unit and prime-factorizing its magnitude only to read the sign.
 template<Unit auto U>
-constexpr bool is_positive_canonical_unit_mag = unit_mag_is_positive(U);
+constexpr bool defined_unit_mag_is_positive = unit_mag_is_positive(U);
+
+// The same sign for code that uses a unit, computed by separate templates. The definitions of the
+// systems leave hundreds of specializations of the templates above in the module interface, and
+// with `import mp_units;` a query through them added about 1300 function declarations to every
+// translation unit that compares quantities or takes a root (Clang 23).
+template<Unit auto U>
+constexpr bool is_positive_canonical_unit_mag = used_unit_mag_is_positive(U);
 
 }  // namespace detail
 
@@ -489,10 +517,21 @@ struct unit_interface : reference_operators {
    * @see @ref inverse for the power of -1
    */
   template<std::intmax_t Num, std::intmax_t Den, Unit U>
-    requires(Den != 0)
+    requires(Den != 0) &&
+            // an even root of a negative magnitude isn't real
+            (detail::ratio{Num, Den}.den % 2 != 0 || detail::is_positive_canonical_unit_mag<U{}>)
   [[nodiscard]] friend consteval Unit auto pow(U u)
   {
-    return detail::expr_pow<Num, Den, derived_unit, struct one>(u);
+    // A root with an even index is the principal one, which is positive. The algebra simplifies
+    // `pow<1, 2>(pow<2>(u))` to `u`, and that is negative if the magnitude of `u` is. Only an even
+    // root checks the sign, so that an integral power doesn't instantiate that check.
+    if constexpr (detail::ratio{Num, Den}.den % 2 == 0) {
+      if constexpr (!detail::is_positive_canonical_unit_mag<detail::expr_pow<Num, Den, derived_unit, struct one>(U{})>)
+        return mag<-1> * detail::expr_pow<Num, Den, derived_unit, struct one>(u);
+      else
+        return detail::expr_pow<Num, Den, derived_unit, struct one>(u);
+    } else
+      return detail::expr_pow<Num, Den, derived_unit, struct one>(u);
   }
 
   /**
@@ -523,7 +562,12 @@ struct unit_interface : reference_operators {
    *
    * @see @ref pow for any rational power
    */
-  [[nodiscard]] friend consteval Unit auto sqrt(Unit auto u) { return pow<1, 2>(u); }
+  template<Unit U>
+    requires detail::is_positive_canonical_unit_mag<U{}>
+  [[nodiscard]] friend consteval Unit auto sqrt(U u)
+  {
+    return pow<1, 2>(u);
+  }
   /**
    * Computes the cube root of a unit
    *
@@ -737,7 +781,7 @@ struct named_unit<Symbol, QS> : detail::unit_interface {
  * @tparam Props optionally, in any order, a point origin and @ref no_space_before_unit_symbol
  */
 template<symbol_text Symbol, Unit auto U, detail::NamedUnitProperty auto Prop, detail::NamedUnitProperty auto... Props>
-  requires(!Symbol.empty()) && detail::is_positive_canonical_unit_mag<U>
+  requires(!Symbol.empty()) && detail::defined_unit_mag_is_positive<U>
 struct named_unit<Symbol, U, Prop, Props...> :
     detail::with_point_origin<typename decltype(U)::_base_type_, Prop, Props...> {
   using _base_type_ = named_unit;                       // exposition only
@@ -746,7 +790,7 @@ struct named_unit<Symbol, U, Prop, Props...> :
 };
 
 template<symbol_text Symbol, Unit auto U>
-  requires(!Symbol.empty()) && detail::is_positive_canonical_unit_mag<U>
+  requires(!Symbol.empty()) && detail::defined_unit_mag_is_positive<U>
 struct named_unit<Symbol, U> : decltype(U)::_base_type_ {
   using _base_type_ = named_unit;                       // exposition only
   static constexpr decltype(Symbol) _symbol_ = Symbol;  ///< Unique unit identifier
@@ -768,7 +812,7 @@ template<symbol_text Symbol, Unit auto U, detail::QuantityKindSpec auto QS, deta
   requires(!Symbol.empty()) &&
           (detail::dimension_of<decltype(QS)> ==
            detail::dimension_of<MP_UNITS_NONCONST_TYPE(detail::get_associated_quantity(U))>) &&
-          detail::is_positive_canonical_unit_mag<U>
+          detail::defined_unit_mag_is_positive<U>
 struct named_unit<Symbol, U, QS, Prop, Props...> :
     detail::with_point_origin<typename decltype(U)::_base_type_, Prop, Props...> {
   using _base_type_ = named_unit;                       // exposition only
@@ -781,7 +825,7 @@ template<symbol_text Symbol, Unit auto U, detail::QuantityKindSpec auto QS>
   requires(!Symbol.empty()) &&
           (detail::dimension_of<decltype(QS)> ==
            detail::dimension_of<MP_UNITS_NONCONST_TYPE(detail::get_associated_quantity(U))>) &&
-          detail::is_positive_canonical_unit_mag<U>
+          detail::defined_unit_mag_is_positive<U>
 struct named_unit<Symbol, U, QS> : decltype(U)::_base_type_ {
   using _base_type_ = named_unit;                       // exposition only
   static constexpr decltype(Symbol) _symbol_ = Symbol;  ///< Unique unit identifier
@@ -956,7 +1000,7 @@ constexpr bool same_unscaled_unit =
  * @tparam SU the standard uncertainty of the measured value
  */
 template<symbol_text Symbol, Unit auto U, typename SUU, uncertainty<SUU> SU>
-  requires(!Symbol.empty()) && detail::is_positive_canonical_unit_mag<SUU{}> &&
+  requires(!Symbol.empty()) && detail::defined_unit_mag_is_positive<SUU{}> &&
           (detail::same_unscaled_unit<SUU, MP_UNITS_NONCONST_TYPE(U)> || detail::ConvertibleUnits<SUU{}, U>)
 struct named_constant<Symbol, U, SU> : decltype(U)::_base_type_ {
   using _base_type_ = named_constant;                   // exposition only

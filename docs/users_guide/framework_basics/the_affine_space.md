@@ -620,8 +620,8 @@ arithmetic operations.
     - **_Longitude_** (mirrored): wraps circularly at -180° to +180°
     - **_Elevation_** (symmetric): reflects at ±90° like _latitude_
     - **_Geometric Azimuth_** (mirrored): 0° = East, counter-clockwise, wraps [-180°, 180°)
-    - **_Heading_** (mirrored): 0° = North, counter-clockwise, wraps [-180°, 180°)
-        - Conversion: `heading = geometric_azimuth - 90°` (simple offset)
+    - **_CCW bearing_** (mirrored): 0° = North, counter-clockwise, wraps [-180°, 180°)
+        - Conversion: `ccw_bearing = geometric_azimuth - 90°` (simple offset)
         - Uses `relative_point_origin<east + delta<geometric_azimuth[degree]>(90.)>`
     - **_Bearing_** (mirrored): 0° = North, clockwise, wraps [-180°, 180°)
         - Conversion: `bearing = 90° - geometric_azimuth` (involves negation)
@@ -639,15 +639,13 @@ arithmetic operations.
     type safety while allowing the framework to handle coordinate transformations automatically.
 
     **Type Safety with `subkind`**: All geographic quantity specs use `subkind` to prevent
-    accidental mixing of different angle types (e.g., `latitude + longitude`, `bearing + heading`).
-    This requires explicit conversion when using trigonometric functions:
+    accidental mixing of different angle types (e.g., `latitude + longitude`, `bearing + ccw_bearing`).
+    A trigonometric function takes every angle, so a latitude needs no conversion:
 
     ```cpp
     // snippet-after: example/include/geographic.h
     // snippet-setup: const geographic::latitude<double> lat = geographic::equator + 45. * geographic::geo_latitude[si::degree];
-    // Convert to plain angular_measure for trig functions
-    const quantity<isq::angular_measure[si::degree]> lat_angle = isq::angular_measure(lat.delta_from(geographic::equator));
-    const quantity result = si::sin(lat_angle);  // Works with angular_measure
+    const quantity result = si::sin(lat.delta_from(geographic::equator));  // a geo_latitude
     ```
 
     The current framework handles all wrapping schemes and coordinate transformations expressible

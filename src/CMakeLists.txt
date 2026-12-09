@@ -56,7 +56,7 @@ CHECK_CXX_FEATURE_SUPPORTED(__cpp_lib_format MP_UNITS_LIB_FORMAT_SUPPORTED)
 CHECK_CXX_FEATURE_SUPPORTED(__cpp_explicit_this_parameter MP_UNITS_EXPLICIT_THIS_PARAMETER_SUPPORTED)
 
 # libc++ has a basic supports for std::format but does not set __cpp_lib_format
-# https://github.com/llvm/llvm-project/issues/77773
+# UPSTREAM(libc++ ..19, llvm#77773, fixed in 20)
 if(NOT MP_UNITS_LIB_FORMAT_SUPPORTED AND MP_UNITS_LIBCXX)
     if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL "17")
         message(STATUS "Clang 17+ with libc++ detected, overriding `std::format` support")
@@ -69,7 +69,7 @@ if(NOT MP_UNITS_LIB_FORMAT_SUPPORTED AND MP_UNITS_LIBCXX)
 endif()
 
 # clang++-18 supports explicit `this` parameter
-# https://github.com/llvm/llvm-project/issues/82780
+# UPSTREAM(clang 18, llvm#82780, fixed in 20)
 # AppleClang 17 also supports explicit `this` parameter (feature check macro unimplemented)
 # https://developer.apple.com/documentation/xcode-release-notes/xcode-16_3-release-notes
 # MSVC 19.32 also supports explicit `this` parameter (feature check macro unimplemented in this version)

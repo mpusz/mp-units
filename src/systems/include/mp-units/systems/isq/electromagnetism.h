@@ -134,7 +134,7 @@ QUANTITY_SPEC(admittance_of_vacuum, admittance, inverse(impedance_of_vacuum));  
 QUANTITY_SPEC(conductance, admittance, inverse(resistance));
 QUANTITY_SPEC(
   conductance_for_alternating_current, conductance,
-  quantity_tensor_order::scalar);  // called resistance in the latest ISQ (we use the old name to avoid ambiguity)
+  quantity_tensor_order::scalar);  // called conductance in the latest ISQ (we use the old name to avoid ambiguity)
 QUANTITY_SPEC(susceptance, admittance, quantity_field::real);
 QUANTITY_SPEC(apparent_admittance, admittance, quantity_field::real);
 QUANTITY_SPEC(quality_factor, dimensionless, reactance / resistance);
@@ -145,6 +145,8 @@ QUANTITY_SPEC(complex_power, voltage_phasor* electric_current_phasor);  // compl
 QUANTITY_SPEC(apparent_power, complex_power, quantity_field::real);
 QUANTITY_SPEC(power_factor, dimensionless, active_power / apparent_power);
 // reactive_power is in si_quantities.h: the var of the SI Brochure (Table 8) is its unit
+// ISO 80000-6 defines it as sqrt(S² - P²); a recipe can't express the difference, so this one
+// encodes only the dimension
 QUANTITY_SPEC(non_active_power, pow<1, 2>(pow<2>(apparent_power)));  // separate kind
 QUANTITY_SPEC(active_energy, energy, instantaneous_power* time);
 

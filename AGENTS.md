@@ -10,12 +10,13 @@ and at <https://mpusz.github.io/mp-units>.
 Each area has rules of its own. Read the file before your first edit there; Claude Code
 loads them by path, other agents should open them.
 
-| You edit                                          | Read first                                                       |
-|---------------------------------------------------|------------------------------------------------------------------|
-| `src/**`                                          | `.claude/rules/library-code.md`, `.claude/rules/contracts.md`    |
-| `test/**`                                         | `.claude/rules/tests.md`, `.claude/rules/contracts.md`           |
-| `docs/**`, `example/**`, `CHANGELOG.md`           | `.claude/rules/docs-and-examples.md`                             |
-| CMake, Conan, `.github/`, `.devcontainer/`, hooks | `.claude/rules/build-and-ci.md`                                  |
+| You edit                                          | Read first                                                         |
+|---------------------------------------------------|--------------------------------------------------------------------|
+| `src/**`                                          | `.claude/rules/library-code.md`, `.claude/rules/contracts.md`      |
+| `test/**`                                         | `.claude/rules/tests.md`, `.claude/rules/contracts.md`             |
+| `docs/**`, `example/**`                           | `.claude/rules/docs-and-examples.md`, `.claude/rules/contracts.md` |
+| `CHANGELOG.md`                                    | `.claude/rules/docs-and-examples.md`                               |
+| CMake, Conan, `.github/`, `.devcontainer/`, hooks | `.claude/rules/build-and-ci.md`                                    |
 
 ## The bar
 
@@ -28,8 +29,10 @@ does not drop because a model wrote the code; follow the
 - **Keep the diff minimal.** No unrequested reformatting, renaming, or rewrites. Keep a
   restructuring and a behavior change in separate commits, so that each can be reviewed
   on its own.
-- **Act on GitHub only when asked.** Pushing, opening a pull request, and posting a
-  comment are the human's decisions. Agreeing to a plan is not agreeing to publish it.
+- **Act on GitHub only when asked.** Pushing, opening a pull request or an issue, and
+  posting a comment are the human's decisions. Agreeing to a plan is not agreeing to
+  publish it. A request to do something is not a request to file an issue for it: do the
+  work, and when the work closes an issue, put `Resolves #N` in the commit.
 
 ## Design: ground it, propose it, keep it small
 
@@ -43,6 +46,9 @@ does not drop because a model wrote the code; follow the
   refactor one where the physics needs it and mark it `(!)` in the CHANGELOG. API shape
   and type-system semantics are proposed first, as above, and a new quantity outside the
   ISQ always needs the maintainer's approval.
+- **Read [Model Your Domain](docs/how_to_guides/advanced_usage/model_your_domain.md)
+  before you model.** It applies to every example, test, or system that defines
+  quantities, picks their relations, or adds a cast.
 - **When a request is ambiguous, ask or state your assumptions.** If you cannot find a
   real use for something, ask for one instead of inventing it: an invented motivation is
   exactly what a committee reviewer takes apart.
