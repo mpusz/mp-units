@@ -67,19 +67,21 @@ and only then another relation (Step 4).
 ### Step 2: Take the Quantity from ISO 80000, Then from the Domain
 
 Look a quantity up before you invent one. ISO 80000-3 defines _height_ (also called
-_altitude_), _distance_, _duration_, and _speed_, and the example uses `isq::altitude`,
-`isq::height`, `isq::distance`, and `isq::duration` as they are. For what ISO doesn't
-name, use the words of the domain: pilots speak of a _sink rate_, a _climb rate_, a
-_true airspeed_, and a _headwind_. A value then reads the way an expert in the domain
-would say it:
+_depth_ or _altitude_), _distance_, _duration_, and _speed_, and the example uses
+`isq::altitude`, `isq::height`, `isq::distance`, and `isq::duration` as they are. For what
+ISO doesn't name, use the words of the domain: pilots speak of a _climb_ and a _descent_,
+a _sink rate_, a _climb rate_, a _true airspeed_, and a _headwind_. A value then reads the
+way an expert in the domain would say it:
 
 ```cpp
 // snippet-after: example/final_glide_uncertainty.cpp:decls
-const quantity<climb_rate[m / s]> climb = isq::height(600. * m) / isq::duration(2. * min);
+const quantity<climb_rate[m / s]> rate = climb(600. * m) / isq::duration(2. * min);
 ```
 
-_Climb rate_ and _sink rate_ share the equation _height_ / _duration_, so an expression of
-that form converts to either, and they are kept apart once a value is typed.
+A _climb rate_ is a _climb_ over a _duration_, and a _sink rate_ a _descent_ over a
+_duration_. A _descent_ is a child of `isq::depth`, which the library counts
+downwards, as the opposite of an _altitude_, so a sink rate times a duration doesn't
+convert to a climb.
 
 A quantity invented only to satisfy the type system has a name that the domain doesn't
 use, so a reader can't tell whether a value belongs to it.
@@ -111,9 +113,9 @@ struct glide_plan {
 };
 
 const quantity_point<isq::altitude[m], airfield> now = airfield + 1200. * m;
-const quantity climb = isq::height(722. * m);
-// const quantity_point<departure_altitude[m], airfield> leave = now + climb;  // ❌
-const quantity_point leave = departure_altitude(now + climb);
+const quantity gain = isq::height(722. * m);
+// const quantity_point<departure_altitude[m], airfield> leave = now + gain;  // ❌
+const quantity_point leave = departure_altitude(now + gain);
 const quantity_point arrival = arrival_altitude(leave - isq::height(1554. * m));
 // const glide_plan plan{arrival, leave};  // ❌ the altitudes are swapped
 const glide_plan plan{leave, arrival};
@@ -272,8 +274,8 @@ const quantity_point<isq::altitude[m], airfield> now = airfield + 1200. * m;
 const quantity_point<minimum_finish_altitude[m], airfield> finish_altitude = airfield + 150. * m;
 
 const quantity margin = now - finish_altitude;
-// const quantity_point sum = now + finish_altitude;        // ❌ two points can't be added
-// const quantity climb = climb_for_expected_arrival(now);  // ❌ a point where a delta is expected
+// const quantity_point sum = now + finish_altitude;       // ❌ two points can't be added
+// const quantity gain = climb_for_expected_arrival(now);  // ❌ a point where a delta is expected
 ```
 
 ### Step 9: Give Every Quantity a Negative Test
@@ -306,7 +308,7 @@ decides:
 | a child whose equation holds a `subkind`, to its parent | explicit: `sink_rate(sink)`                                  |
 | a parent to its child                                   | explicit: `polar_sink_rate(sink_rate(sink))`                 |
 | one sibling to another                                  | directly, only with a `quantity_cast`                        |
-| one opposite to another                                 | directly, only with `to_opposite<sink_rate>(climb)`, negated |
+| one opposite to another                                 | directly, only with `to_opposite<sink_rate>(rate)`, negated  |
 | a `subkind` to its parent                               | explicit: `dimensionless(scale)`                             |
 | a `subkind` to another kind                             | never directly, not even with a cast                         |
 

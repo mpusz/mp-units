@@ -68,14 +68,16 @@ calls quantity safety.
 ## Giving values their quantities
 
 **mp-units** can tell such values apart, but only if somebody decides which quantities
-the domain has. Today the whole model is fifteen quantity definitions:
+the domain has. Today the whole model is seventeen quantity definitions:
 
 ```cpp
 inline constexpr struct true_airspeed : quantity_spec<isq::speed> {} true_airspeed;
+inline constexpr struct climb : quantity_spec<isq::height, possibly_negative> {} climb;
+inline constexpr struct descent : quantity_spec<isq::depth> {} descent;
 inline constexpr struct sink_rate :  // positive downwards
-  quantity_spec<isq::speed, isq::height / isq::duration, possibly_negative> {} sink_rate;
+  quantity_spec<isq::speed, descent / isq::duration, possibly_negative> {} sink_rate;
 inline constexpr struct climb_rate :  // positive upwards
-  quantity_spec<isq::speed, isq::height / isq::duration, possibly_negative, opposite_of<sink_rate>> {} climb_rate;
+  quantity_spec<isq::speed, climb / isq::duration, possibly_negative, opposite_of<sink_rate>> {} climb_rate;
 inline constexpr struct wind_speed : quantity_spec<isq::speed> {} wind_speed;
 inline constexpr struct headwind_share : quantity_spec<dimensionless, subkind> {} headwind_share;
 inline constexpr struct headwind : quantity_spec<isq::speed, wind_speed * headwind_share> {} headwind;
@@ -210,9 +212,9 @@ _minimum finish altitude_. Each of them gets a more specific quantity, a child o
 ```cpp
 // snippet-after: example/final_glide_uncertainty.cpp:decls
 const quantity_point<isq::altitude[m], airfield> now = airfield + 1200. * m;
-const quantity climb = isq::height(722. * m);
-// const quantity_point<departure_altitude[m], airfield> leave = now + climb;  // ❌
-const quantity_point leave = departure_altitude(now + climb);
+const quantity gain = isq::height(722. * m);
+// const quantity_point<departure_altitude[m], airfield> leave = now + gain;  // ❌
+const quantity_point leave = departure_altitude(now + gain);
 ```
 
 That line states the intent explicitly, and a reviewer sees it. The expression inside it

@@ -554,21 +554,23 @@ The rules say which operation applies when more than one could:
     When the paired path ranks below the rank reached so far, the library also tries
     expanding a factor that pairs with nothing, in whole or in part, when its equation,
     directly or through the equations of the factors it names, has a factor of a tree
-    found on the other side. With `sink_rate` a _speed_ defined as
-    `isq::depth / isq::duration`, `sink_rate * (isq::length / isq::speed)` to
-    `isq::depth` pairs the _length_ with the _depth_, a downcast, and `sink_rate` has no
-    partner. Its equation brings a _depth_, which pairs with the target, and the _length_
-    over the _speed_ is a _duration_ that cancels the _duration_ of the equation. So the
-    conversion is `implicit`, as it is for the spelled-out
-    `isq::depth / isq::duration * (isq::length / isq::speed)`.
+    found on the other side. With `descent` a child of `isq::depth` and `sink_rate` a
+    _speed_ defined as `descent / isq::duration`,
+    `sink_rate * (isq::length / isq::speed)` to `descent` pairs the _length_ with the
+    _descent_, a downcast, and `sink_rate` has no partner. Its equation brings a
+    _descent_, which pairs with the target, and the _length_ over the _speed_ is a
+    _duration_ that cancels the _duration_ of the equation. So the conversion is
+    `implicit`, as it is for the spelled-out
+    `descent / isq::duration * (isq::length / isq::speed)`.
     A factor that paired in full is still expanded only when its equation has a factor of
     its own tree, so `isq::energy * isq::time / isq::period_duration` to
     `isq::kinetic_energy` stays `explicit`, as `isq::energy` to `isq::kinetic_energy` is.
 
     ```cpp
-    inline constexpr struct sink_rate final : quantity_spec<isq::speed, isq::depth / isq::duration> {} sink_rate;
+    inline constexpr struct descent final : quantity_spec<isq::depth> {} descent;
+    inline constexpr struct sink_rate final : quantity_spec<isq::speed, descent / isq::duration> {} sink_rate;
 
-    static_assert(utility::implicitly_convertible(sink_rate * (isq::length / isq::speed), isq::depth));
+    static_assert(utility::implicitly_convertible(sink_rate * (isq::length / isq::speed), descent));
     ```
 
 - **Different roots stay apart.** Two named quantities of the same dimension from
