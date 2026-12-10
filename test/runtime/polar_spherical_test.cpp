@@ -461,4 +461,3 @@ TEST_CASE("polar_vector and spherical_vector std::format support", "[polar][sphe
     CHECK(MP_UNITS_STD_FMT::format("{}", sv) == "(r = 3 m, θ = 45°, φ = 30°)");
   }
 }
-
