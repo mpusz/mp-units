@@ -79,9 +79,9 @@ shipped in that version, where their whole professional network will see it. You
 someone, they share it, their network discovers the project, and some of those people
 become users and contributors in turn. It is free reach.
 
-The advanced tier costs more time and creates lifelong advocates. Help a contributor write
-up their work. Invite them to co-present. Write them a reference letter when they job-hunt.
-"I contributed to mp-units, a C++ standardization candidate" is a line that wins interviews,
+Some kinds of recognition take more of your time. Help a contributor write up their work.
+Invite them to co-present. Write them a reference letter when they job-hunt. "I
+contributed to mp-units, a C++ standardization candidate" is a line that wins interviews,
 and the person who got that from you will talk about your project for years.
 
 ## Where mp-units actually is
@@ -92,26 +92,29 @@ not changelogs: they explain the why, walk through breaking changes with migrati
 and mark each one clearly. Deprecations carry their replacement in the message. And getting
 a release in front of people, on r/cpp and LinkedIn, is the part I never struggle with.
 
-Two gaps remain, and both come back to scale. First, the releases have grown large. A
-large release is a long post to read, but that is the smaller problem. It is harder to
-manage and harder to ship. Without a fixed cadence there is never an obvious moment to
-release because something is always still in progress. Many features are already stable
-and could ship, but the one still being worked on holds all of them back. And the worst
-part is that by the time it is done, another one is in progress, and the release slips
-again. This is where 2.6.0, the last before the 3.0 rework, is today: still not out, and
-still gathering features. A large release is also harder to adopt. Users who want the new
-features have to work on `master` and live at head, which is not an option for everyone,
-so they stay on the last release, and a release from a year ago is really outdated
-compared to what is on `master`. A fixed release cadence could help, a bit like the
-three-year ISO train, only much faster, for example every three months.
+Two gaps remain. First, the releases have grown large. A large release is a long post to
+read, but that is the smaller problem. It is harder to manage and harder to ship. Without
+a fixed cadence there is never an obvious moment to release because something is always
+still in progress. Many features are already stable and could ship, but the one still
+being worked on holds all of them back. And the worst part is that by the time it is done,
+another one is in progress, and the release slips again. This is where 2.6.0, the last
+before the 3.0 rework, is today: still not out, and still gathering features. A large
+release is also harder to adopt. Users who want the new features have to work on `master`
+and live at head, which is not an option for everyone, so they stay on the last release,
+and a release from a year ago is really outdated compared to what is on `master`. A fixed
+release cadence could help, a bit like the three-year ISO train, only much faster, for
+example every three months.
 
-Second, the recognition rituals beyond the release post, contributor spotlights,
-co-presenting invitations, reference letters, stay sparse. The reason isn't that I am too
-busy for them. There are simply very few contributors to celebrate, the same shortage the
-Contribution post ended on. The hardest version of recognition, turning a regular
-contributor into a co-maintainer who genuinely shares the load, is the one that would
-break that cycle. mp-units has had that before and could not keep it, which is the harder
-half of the problem and the one the final post takes up.
+Second, the recognition ideas beyond the release post, contributor spotlights,
+co-presenting invitations, reference letters, are offers I am ready to make, and they
+probably fit more advanced contributors. Nobody has asked me for a reference letter yet.
+Small contributions arrive regularly now. In the three months before this post, sixteen
+people got a pull request merged, many of them through good first issues, and nine made
+their first commit in the first ten days of December. What mp-units still lacks are stable
+contributors who stay long enough to become maintainers and work on the design, not only
+on well-scoped tasks. Growing such a contributor is hard, and keeping one isn't fully in a
+maintainer's hands. People burn out, change jobs, or lose interest in the topic. mp-units
+has had co-maintainers before, and the final post takes that problem up.
 
 These tips come from my conference talk on why technically excellent C++ libraries fail to
 get adopted, and how to fix it. You can
