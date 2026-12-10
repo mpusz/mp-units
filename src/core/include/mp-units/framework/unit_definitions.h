@@ -1029,6 +1029,9 @@ struct named_constant<Symbol, U, SU> : decltype(U)::_base_type_ {
  * inline constexpr auto kilogram = kilo<gram>;
  * @endcode
  *
+ * The `requires` clause rejects a `const` unit type, because `kilo_<const gram>` would be a
+ * different type from `kilo_<gram>`.
+ *
  * @tparam Symbol a prefix text to prepend to a unit symbol
  * @tparam M scaling factor of the prefix
  * @tparam U a named unit to be prefixed

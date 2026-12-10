@@ -136,25 +136,25 @@ struct carried_kinds_result {
   using den = Den;
 };
 
-// Every `subkind` ancestor-or-self of a quantity, as a sorted factor list. The nearest one is the
+// Every strict kind among the ancestors-or-self of a quantity, as a sorted factor list. The nearest one is the
 // kind root, so the walk jumps straight to it, and a quantity whose kind root is the undeclared root
 // of its tree has none.
 template<typename Q>
-[[nodiscard]] consteval auto declared_kinds_of()
+[[nodiscard]] consteval auto strict_kinds_of()
 {
   using nearest = kind_root<Q>;
-  if constexpr (!DeclaredKind<nearest>)
+  if constexpr (!StrictKind<nearest>)
     return type_list<>{};
   else if constexpr (!HasParent<nearest>)
     return type_list<nearest>{};
   else
-    return merge_quantity_spec_factors<type_list<nearest>, decltype(detail::declared_kinds_of<parent_of<nearest>>())>{};
+    return merge_quantity_spec_factors<type_list<nearest>, decltype(detail::strict_kinds_of<parent_of<nearest>>())>{};
 }
 
 template<typename Q>
 struct carried_kinds;
 
-// The declared kinds a factor list carries, exponents multiplied in.
+// The strict kinds a factor list carries, exponents multiplied in.
 template<typename List>
 [[nodiscard]] consteval auto list_carried_kinds()
 {
@@ -171,7 +171,7 @@ template<typename List>
   }
 }
 
-// Whether any factor of a list carries a declared kind. Most factors carry none, and a side made
+// Whether any factor of a list carries a strict kind. Most factors carry none, and a side made
 // only of such factors carries none either, so its merge walk is skipped.
 template<typename... Ts>
 [[nodiscard]] consteval bool any_carries_kinds(type_list<Ts...>)
@@ -181,7 +181,7 @@ template<typename... Ts>
                   0));
 }
 
-// The declared kinds a side `Num / Den` carries, with what appears in both parts canceled.
+// The strict kinds a side `Num / Den` carries, with what appears in both parts canceled.
 template<typename Num, typename Den,
          bool Carries = detail::any_carries_kinds(Num{}) || detail::any_carries_kinds(Den{})>
 struct side_carried_kinds {
@@ -223,12 +223,12 @@ struct kind_target_carried_kinds {
 };
 
 // What a named quantity carries: whatever its equation carries, recursively, and the kinds of its
-// `subkind` chain (every `subkind` ancestor-or-self) that the equation doesn't carry already. A child
+// chain of strict kinds (every strict ancestor-or-self) that the equation doesn't carry already. A child
 // of `angular_measure` defined as `angular_measure * length / width` is one angle, not two. A base
-// quantity not declared `subkind` carries nothing. It is a class template, so the compiler computes
+// quantity not declared `strict_kind` carries nothing. It is a class template, so the compiler computes
 // it once per quantity.
 template<typename Q>
-struct carried_kinds : carried_kinds_result<decltype(detail::declared_kinds_of<Q>()), type_list<>> {};
+struct carried_kinds : carried_kinds_result<decltype(detail::strict_kinds_of<Q>()), type_list<>> {};
 
 template<HasEquation Q>
 struct carried_kinds<Q> :
@@ -237,7 +237,7 @@ struct carried_kinds<Q> :
         typename side_carried_kinds<typename equation_of<Q>::_num_, typename equation_of<Q>::_den_>::normalised::num,
         // the chain's kinds that the equation doesn't carry already
         typename simplify_quantity_spec_factors<
-          decltype(detail::declared_kinds_of<Q>()),
+          decltype(detail::strict_kinds_of<Q>()),
           typename side_carried_kinds<typename equation_of<Q>::_num_,
                                       typename equation_of<Q>::_den_>::normalised::num>::num>,
       typename side_carried_kinds<typename equation_of<Q>::_num_, typename equation_of<Q>::_den_>::normalised::den> {};
@@ -300,14 +300,14 @@ constexpr bool any_tree_lost = false;
 template<typename Other, typename... Ts>
 constexpr bool any_tree_lost<Other, type_list<Ts...>> = (... || !tree_reached<hierarchy_root<expr_type<Ts>>, Other>);
 
-// Whether a declared kind is among the kinds of `List`.
+// Whether a strict kind is among the kinds of `List`.
 template<typename Kind, typename... Ts>
 [[nodiscard]] consteval bool holds_kind(type_list<Ts...>)
 {
   return (... || std::is_same_v<expr_type<Ts>, Kind>);
 }
 
-// Whether the quantity of the declared kind `Below` lies below a quantity that carries `Carried`, in
+// Whether the quantity of the strict kind `Below` lies below a quantity that carries `Carried`, in
 // the numerator (`InNum`) or the denominator of what that quantity carries.
 template<typename Below, typename Carried, bool InNum>
 [[nodiscard]] consteval bool ancestor_carries()
@@ -339,7 +339,7 @@ template<typename SameOthers, typename OtherOthers, typename... Kinds>
 
 // A kind lost together with one gained is a trade. Two unrelated kinds traded are not a conversion
 // (`angular_measure` to `solid_angular_measure`). Two kinds are related when the quantity of one lies
-// below a quantity that carries the other: a declared-kind child of `angular_velocity` defined
+// below a quantity that carries the other: a strict-kind child of `angular_velocity` defined
 // without the angle gains its own kind and lacks the angle its parent carries. Such a child and its
 // parent convert explicitly, and the check looks only at the kinds, so their squares and their
 // products with other factors do as well. The parent carries the angle in its numerator, so the child
@@ -365,7 +365,7 @@ template<typename... Ts>
           pow<detail::get_exponent(Ts{}).num, detail::get_exponent(Ts{}).den>(dimension_of<expr_type<Ts>>));
 }
 
-// Two declared kinds traded one for the other, each with its exponent and in the same part, are
+// Two strict kinds traded one for the other, each with its exponent and in the same part, are
 // related through their definitions when the equation of one, raised to its exponent, converts
 // implicitly to that of the other: `pow<2>(angular_measure)` and `solid_angular_measure`
 // (`pow<2>(arc_length / radius)` against `area / pow<2>(radius)`). `angular_measure` alone reaches
@@ -431,7 +431,7 @@ template<bool Unrelated, typename LostNum, typename LostDen, typename GainedNum,
     return conversion_rank::none;
 }
 
-// `lost` holds the declared kinds that From carries in excess of To, and `gained` those that To
+// `lost` holds the strict kinds that From carries in excess of To, and `gained` those that To
 // carries in excess of From. The positive and the negative parts are compared separately, so an
 // angle in a denominator that the target lacks counts as lost. A source `kind_of<K>` is exempt from
 // the cap on gained kinds. A kind lost together with one gained is `none` unless the two are related
@@ -443,7 +443,7 @@ template<bool Unrelated, typename LostNum, typename LostDen, typename GainedNum,
 // measure an angular frequency. The kind factors of a mixed source are held to it as well, so
 // `kind_of<frequency> * mass` doesn't convert to `angular_measure / time * mass`. A typed source isn't
 // held to it: `photon_number` is defined as
-// `radiant_energy / photon_energy` below `number_of_entities`, which gains a declared kind and leaves
+// `radiant_energy / photon_energy` below `number_of_entities`, which gains a strict kind and leaves
 // the energy tree. A kind source is also held to the mirror case when the target is a kind too: one
 // that loses a kind while the tree of a target factor is out of its reach is `none`, so `rad/s`
 // doesn't convert to `Hz`. A typed target names the quantity it wants, so `kg m² rad/s` still
@@ -477,7 +477,7 @@ template<typename FromNum, typename FromDen, typename ToNum, typename ToDen, kin
     detail::equation_trade_rank<unrelated_trade, typename num_diff::num, typename den_diff::num, typename num_diff::den,
                                 typename den_diff::den>();
   if constexpr (unrelated_trade && by_equations == none)
-    // one declared kind traded for an unrelated one, like
+    // one strict kind traded for an unrelated one, like
     // `isq::angular_measure * isq::length -> isq::solid_angular_measure * isq::length`
     return none;
   else if constexpr (SourceIsKind != not_a_kind && created && any_tree_lost<ToFactors, FromFactors>)
@@ -498,7 +498,7 @@ template<typename FromNum, typename FromDen, typename ToNum, typename ToDen, kin
 }
 
 // The kind boundary of a conversion from the side `FromNum / FromDen` to the side `ToNum / ToDen`.
-// Both sides most often carry the same declared kinds, usually none, and then nothing is lost or
+// Both sides most often carry the same strict kinds, usually none, and then nothing is lost or
 // gained. A source `kind_of<K>` is exempt from the cap on gained kinds (ISQ's definitions may hide an
 // angle its units do not show, see `kind_target_carried_kinds`), and that exemption has to
 // survive the target netting a gained kind against a matching one: `kind_of<angular_measure * mass *
@@ -507,7 +507,7 @@ template<typename FromNum, typename FromDen, typename ToNum, typename ToDen, kin
 // inertia carries (it is defined over `angular_velocity`) is a creation. Netted, the target carries
 // no angle and the source would seem to lose one, so for a kind source what a numerator factor's
 // equation takes away is kept apart from what the other factors carry. What the user divides by
-// still nets it out: `rad/s` is not a unit of `angular_velocity / angular_measure`. A declared kind
+// still nets it out: `rad/s` is not a unit of `angular_velocity / angular_measure`. A strict kind
 // written in the target itself is not hidden by a definition, and `gains_written_kind` caps it.
 template<typename FromNum, typename FromDen, typename ToNum, typename ToDen, kind_source SourceIsKind,
          bool TargetIsKind = false>
@@ -518,7 +518,7 @@ template<typename FromNum, typename FromDen, typename ToNum, typename ToDen, kin
   using to = side_carried_kinds<ToNum, ToDen>;
   if constexpr (std::is_same_v<typename from::num, typename to::num> &&
                 std::is_same_v<typename from::den, typename to::den>)
-    // both sides carry the same declared kinds (most often none)
+    // both sides carry the same strict kinds (most often none)
     return implicit;
   else if constexpr (any_open<FromNum> || any_open<FromDen>)
     return detail::kind_boundary_rank<typename from::num, typename from::den, typename to::num, typename to::den,
@@ -536,12 +536,12 @@ template<typename FromNum, typename FromDen, typename ToNum, typename ToDen, kin
 }
 
 // The tree rule looks only at positions in a hierarchy, so on its own it would let a conversion drop
-// a declared kind that only the source's equation carries: `isq::phase_coefficient`, defined as
+// a strict kind that only the source's equation carries: `isq::phase_coefficient`, defined as
 // `phase_angle / path_length`, below `isq::propagation_coefficient`, which carries no angle. The kind
 // boundary of the two quantities lowers every answer of the tree rule, so a pair and its square rank
 // alike wherever a kind is only lost or only gained, and a kind source keeps its exemption for a
 // gained kind.
-// Between two single quantities the boundary needs no merge: if the target carries no declared kind,
+// Between two single quantities the boundary needs no merge: if the target carries no strict kind,
 // the source can only lose one, and if the source carries none, it can only gain one. Only when both
 // carry kinds that differ is the comparison by parts needed. An ancestor and its descendant convert
 // at least explicitly also when the kinds they trade are unrelated: a definition is checked against
@@ -582,14 +582,14 @@ template<typename From, typename To, conversion_rank TreeRank, kind_source Sourc
 
 // the kinds written in a target
 
-// The declared kinds among the factors of a list, with their exponents.
+// The strict kinds among the factors of a list, with their exponents.
 template<typename... Ts>
-[[nodiscard]] consteval auto declared_kind_factors(type_list<Ts...>)
+[[nodiscard]] consteval auto strict_kind_factors(type_list<Ts...>)
 {
-  return type_list_join<type_list<>, conditional<DeclaredKind<expr_type<Ts>>, type_list<Ts>, type_list<>>...>{};
+  return type_list_join<type_list<>, conditional<StrictKind<expr_type<Ts>>, type_list<Ts>, type_list<>>...>{};
 }
 
-// Whether the kind roots of `To` name a declared kind that the kind root `K` of a source doesn't carry.
+// Whether the kind roots of `To` name a strict kind that the kind root `K` of a source doesn't carry.
 // Such a target is of another kind than `K`. `kind_of<inverse(time)>` is not a kind of
 // `angular_measure / time`, and `kind_of<mass / pow<3>(length)>` is not a kind of
 // `mass_concentration_of_water`. Only the factors written in the target count, so an angle that only an
@@ -602,21 +602,21 @@ template<typename K, typename To>
   using from_factors = quantity_spec_factors<K>;
   using from = side_carried_kinds<typename from_factors::num, typename from_factors::den>;
   using to = quantity_spec_factors<MP_UNITS_NONCONST_TYPE(detail::get_kind_tree_root(To{}))>;
-  using written_num = decltype(detail::declared_kind_factors(typename to::num{}));
-  using written_den = decltype(detail::declared_kind_factors(typename to::den{}));
+  using written_num = decltype(detail::strict_kind_factors(typename to::num{}));
+  using written_den = decltype(detail::strict_kind_factors(typename to::den{}));
   using num_diff = simplify_quantity_spec_factors<typename from::num, written_num>;
   using den_diff = simplify_quantity_spec_factors<typename from::den, written_den>;
   return type_list_size<typename num_diff::den> + type_list_size<typename den_diff::den> > 0;
 }
 
-// The same, asked only when some factor of `To` has a declared kind as its kind root: otherwise the
-// target writes no declared kind and gains none this way. Variable templates, so that the common
+// The same, asked only when some factor of `To` has a strict kind as its kind root: otherwise the
+// target writes no strict kind and gains none this way. Variable templates, so that the common
 // case, a target without one, instantiates no function.
 template<typename List>
-constexpr bool any_factor_of_declared_kind = false;
+constexpr bool any_factor_of_strict_kind = false;
 
 template<typename... Ts>
-constexpr bool any_factor_of_declared_kind<type_list<Ts...>> = (... || DeclaredKind<kind_root<expr_type<Ts>>>);
+constexpr bool any_factor_of_strict_kind<type_list<Ts...>> = (... || StrictKind<kind_root<expr_type<Ts>>>);
 
 template<typename K, typename To, bool ToWritesKind>
 constexpr bool gains_written_kind_when = false;
@@ -627,8 +627,8 @@ constexpr bool gains_written_kind_when<K, To, true> = detail::gains_written_kind
 template<typename K, typename To>
 constexpr bool gains_written_kind_v =
   gains_written_kind_when<K, To,
-                          any_factor_of_declared_kind<typename quantity_spec_factors<To>::num> ||
-                            any_factor_of_declared_kind<typename quantity_spec_factors<To>::den>>;
+                          any_factor_of_strict_kind<typename quantity_spec_factors<To>::num> ||
+                            any_factor_of_strict_kind<typename quantity_spec_factors<To>::den>>;
 
 // operation ranks
 
@@ -837,7 +837,7 @@ template<typename Root, typename Factors, typename... Ts>
 // `rotation` before the `angular_displacement` inside `angular_velocity` is on the table. Two named
 // siblings of different kind roots also pair as `none`, and they are deferred only while a remaining
 // equation names one of them itself (see `any_remaining_equation_names`).
-// Quantities of one tree whose kind roots are declared kinds defining their own equations
+// Quantities of one tree whose kind roots are strict kinds defining their own equations
 // (`angular_measure`, so also `phase_angle`, against `solid_angular_measure`) are not decided by their
 // positions when those rank `none`. They are left unpaired, so that their equations are expanded,
 // and the kind boundary relates the two kinds through those equations.
@@ -846,7 +846,7 @@ constexpr bool all_defining_kinds = false;
 
 template<typename... Ts>
 constexpr bool all_defining_kinds<type_list<Ts...>> =
-  (... && (DeclaredKind<kind_root<expr_type<Ts>>> && detail::defines_equation<kind_root<expr_type<Ts>>>()));
+  (... && (StrictKind<kind_root<expr_type<Ts>>> && detail::defines_equation<kind_root<expr_type<Ts>>>()));
 
 // Whether a pairing that ranked `none` is left to the equations; computed only for such a pairing.
 template<bool PairedNone, typename FromFactors, typename ToFactors>
@@ -940,7 +940,7 @@ struct paired_sides<true, NumAlone, DenAlone, FromNum, FromDen, ToNum, ToDen, So
 // equations decide. A twin is a quantity defined as a quantity of another tree, of the same
 // dimension, times or over a dimensionless remainder: `angular_frequency = phase_angle * frequency`,
 // `luminous_flux = luminous_intensity * solid_angular_measure`. Its equation differs from a quantity
-// of the other tree only by the remainder. When a declared kind of the remainder is still carried on
+// of the other tree only by the remainder. When a strict kind of the remainder is still carried on
 // the twin's side and the other side doesn't carry it, the pair blocks: `Hz / m` doesn't convert to
 // `angular_frequency / width`, as the number of a frequency would be read as that of an angular
 // frequency, off by 2π. The pair doesn't block where the other side brings the angle
@@ -972,19 +972,25 @@ template<typename Root, typename T, typename... Ts>
     return detail::twin_base_factor<Root>(type_list<Ts...>{});
 }
 
-// What the remainder of the equation of the twin `A` carries: the kinds of `A` less those of its
-// factor of the tree of `B`. A twin defined over a `subkind` of `frequency` carries that subkind,
-// which isn't part of the remainder.
+// What the remainder of the equation of the twin `A` carries: the kinds of that equation less those
+// of its factor of the tree of `B`, netted. A twin defined over a strict kind under `frequency`
+// carries that strict kind, which isn't part of the remainder. Neither is the kind of a twin declared
+// a strict kind, as the kind boundary decides how the twin converts to and from its own equation.
+// When the base carries an inverse kind, as `price = currency / market_quantity` does, the remainder
+// of `price * market_quantity` holds `market_quantity`.
 template<typename A, typename B>
 struct twin_remainder_kinds {
   using base = decltype(detail::twin_base_factor<hierarchy_root<B>>(typename equation_of<open_base<A>>::_num_{}))::type;
-  using num =
-    simplify_quantity_spec_factors<typename carried_kinds<open_base<A>>::num, typename carried_kinds<base>::num>::num;
-  using den =
-    simplify_quantity_spec_factors<typename carried_kinds<open_base<A>>::den, typename carried_kinds<base>::den>::num;
+  using equation =
+    side_carried_kinds<typename equation_of<open_base<A>>::_num_, typename equation_of<open_base<A>>::_den_>;
+  using netted = simplify_quantity_spec_factors<
+    merge_quantity_spec_factors<typename equation::num, typename carried_kinds<base>::den>,
+    merge_quantity_spec_factors<typename equation::den, typename carried_kinds<base>::num>>;
+  using num = netted::num;
+  using den = netted::den;
 };
 
-// Whether a declared kind of the remainder of the twin `A` survives on the twin's side `ANum / ADen`
+// Whether a strict kind of the remainder of the twin `A` survives on the twin's side `ANum / ADen`
 // and is missing from the other side `BNum / BDen` (both oriented so that `A` sits in `ANum`).
 template<typename A, typename B, typename ANum, typename ADen, typename BNum, typename BDen>
 [[nodiscard]] consteval bool twin_kind_unsupplied()
@@ -992,8 +998,12 @@ template<typename A, typename B, typename ANum, typename ADen, typename BNum, ty
   using remainder = twin_remainder_kinds<A, B>;
   using a_side = side_carried_kinds<ANum, ADen>;
   using b_side = side_carried_kinds<BNum, BDen>;
-  using num_excess = simplify_quantity_spec_factors<typename a_side::num, typename b_side::num>::num;
-  using den_excess = simplify_quantity_spec_factors<typename a_side::den, typename b_side::den>::num;
+  // what the twin's side carries beyond the other side, netted as the remainder is
+  using excess =
+    simplify_quantity_spec_factors<merge_quantity_spec_factors<typename a_side::num, typename b_side::den>,
+                                   merge_quantity_spec_factors<typename a_side::den, typename b_side::num>>;
+  using num_excess = excess::num;
+  using den_excess = excess::den;
   return []<typename... Ns, typename... Ds>(type_list<Ns...>, type_list<Ds...>) {
     return (... || detail::holds_kind<expr_type<Ns>>(typename remainder::num{})) ||
            (... || detail::holds_kind<expr_type<Ds>>(typename remainder::den{}));
@@ -1215,16 +1225,16 @@ struct substituted<Num, Den, I, false> : substituted_side<Den, Num, I> {
 //
 // A kind of a quantity whose tree is rooted at a quantity with an equation (`frequency`, `activity`,
 // `absorbed_dose`, but not `time`, `luminous_intensity` or `dimensionless`) is that quantity and
-// doesn't take a declared kind beside it. When the other side has a factor of its tree, and a
-// factor of another tree with a declared kind of its own that the conversion gains, the conversion
+// doesn't take a strict kind beside it. When the other side has a factor of its tree, and a
+// factor of another tree with a strict kind of its own that the conversion gains, the conversion
 // is `none`: `phase_angle * frequency` is how `angular_frequency` is defined, and `Hz` doesn't
 // measure `angular_frequency`, so it doesn't measure `phase_angle * frequency` either. The check
 // comes before common factors cancel, which would reduce `Hz -> phase_angle * frequency` to `one ->
 // phase_angle`, and again after each expansion of a target factor, which is the only operation that
 // brings new target factors, for a source with a kind factor. The mirrored check, where the factor
 // belongs to a kind target and the conversion loses a kind the source writes beside it, comes only
-// before common factors cancel. A kind in the kind's own tree (a `subkind` of `frequency`) isn't
-// beside it, and a declared kind that only comes from an equation doesn't count
+// before common factors cancel. A kind in the kind's own tree (a strict kind under `frequency`) isn't
+// beside it, and a strict kind that only comes from an equation doesn't count
 // (`Hz / s -> frequency * angular_frequency`, where the angle comes from the equation of
 // `angular_frequency`).
 
@@ -1247,12 +1257,12 @@ template<bool AllKind, typename F, typename Other>
     return detail::tree_named_in<F>(Other{});
 }
 
-// The declared kinds written in the factors of `List` that are not of the tree `Root`.
+// The strict kinds written in the factors of `List` that are not of the tree `Root`.
 template<typename Root, typename... Ts>
 [[nodiscard]] consteval auto written_kinds_beside(type_list<Ts...>)
 {
   return type_list_join<type_list<>, conditional<std::is_same_v<hierarchy_root<expr_type<Ts>>, Root>, type_list<>,
-                                                 decltype(detail::declared_kinds_of<open_base<expr_type<Ts>>>())>...>{};
+                                                 decltype(detail::strict_kinds_of<open_base<expr_type<Ts>>>())>...>{};
 }
 
 template<typename... Ks, typename Written>
@@ -1261,7 +1271,7 @@ template<typename... Ks, typename Written>
   return (... || detail::holds_kind<expr_type<Ks>>(Written{}));
 }
 
-// Whether `ToNum / ToDen` carries a declared kind in excess of `FromNum / FromDen` that it also writes
+// Whether `ToNum / ToDen` carries a strict kind in excess of `FromNum / FromDen` that it also writes
 // in a factor of another tree than `Root`.
 template<typename Root, typename FromNum, typename FromDen, typename ToNum, typename ToDen>
 [[nodiscard]] consteval bool gains_written_kind_beside()

@@ -1,10 +1,11 @@
 # Quantity Specification Conversions
 
 Every time a quantity is copied into a differently typed one, passed through the call
-operator of a quantity specification, or put through `quantity_cast`, the library has to
-answer one question: how are these two quantity specifications related? The answer decides
-whether the code compiles as written, needs an explicit conversion, needs a cast, or is
-rejected altogether.
+operator of a quantity specification, or put through
+[`quantity_cast`][mp_units::quantity_cast], the library has to answer one question: how
+are these two quantity specifications related? The answer decides whether the code
+compiles as written, needs an explicit conversion, needs a cast, or is rejected
+altogether.
 
 [Systems of Quantities](../framework_basics/systems_of_quantities.md#converting-between-quantities)
 shows the four outcomes on the _length_ hierarchy, which is all that everyday code needs.
@@ -16,28 +17,29 @@ quantity kinds are involved.
 
 A quantity specification comes in one of three shapes:
 
-- A **named quantity** is defined with `quantity_spec`. It has a dimension, an optional
-    **parent**, an optional **equation**, and may be marked with `subkind`.
+- A **named quantity** is defined with [`quantity_spec`][mp_units::quantity_spec]. It has
+    a dimension, an optional **parent**, an optional **equation**, and may be marked with
+    [`strict_kind`][mp_units::strict_kind].
 - A **derived quantity** is a product of powers of named quantities, such as
     `isq::mass * pow<2>(isq::length) / pow<2>(isq::time)`. The library keeps it
-    normalized, so equal names are merged, zero exponents disappear, and `dimensionless`
-    is the identity (`isq::length / isq::length` _is_ `dimensionless`, while
-    `isq::width / isq::length` stays a derived quantity). A factor may itself be a kind,
-    spelled `kind_of_<K>`, when a kind and a typed quantity met in one equation (see
-    [Kinds](#kinds)).
-- A **kind**, spelled `kind_of<K>`, where `K` is a named quantity that is its own kind
-    root, or a product of such quantities, stands for any quantity of the kind `K`, which
-    is the hierarchy below `K` without the quantities declared with `subkind` there and
-    their subtrees. This is what a bare unit carries: `42 * m` has the quantity specification
-    `kind_of<isq::length>`.
+    normalized, so equal names are merged, zero exponents disappear, and
+    [`dimensionless`][mp_units::dimensionless] is the identity
+    (`isq::length / isq::length` _is_ `dimensionless`, while `isq::width / isq::length`
+    stays a derived quantity). A factor may itself be a kind, spelled `kind_of_<K>`, when
+    a kind and a typed quantity met in one equation (see [Kinds](#kinds)).
+- A **kind**, spelled [`kind_of<K>`][mp_units::kind_of], where `K` is a named quantity
+    that is its own kind root, or a product of such quantities, stands for any quantity of
+    the kind `K`, which is the hierarchy below `K` without the quantities declared with
+    `strict_kind` there and their subtrees. This is what a bare unit carries: `42 * m` has
+    the quantity specification `kind_of<isq::length>`.
 
 The rules refer to a few facts about a named quantity:
 
 - Its **tree** is the chain of parents. The **root** is the top of that chain. Two named
     quantities are in the same tree when they share a root.
 - Its **kind root** is the nearest quantity on the way up, itself included, that was
-    declared with `subkind`. If there is none, the kind root is the root. A quantity
-    declared with `subkind` is a **declared kind**. _Angular measure_ and _storage
+    declared with `strict_kind`. If there is none, the kind root is the root. A quantity
+    declared with `strict_kind` is a **strict kind**. _Angular measure_ and _storage
     capacity_ are the usual examples, see
     [Nested quantity kinds](../framework_basics/dimensionless_quantities.md#nested-quantity-kinds).
 - Its **equation** is the one given in its definition or, if none was given, its parent's,
@@ -56,9 +58,9 @@ The rules refer to a few facts about a named quantity:
     depth `2`. The empty product is an equation too, one without factors, so
     `dimensionless` and _rotation_, which takes it over, have depth `1`. A derived
     quantity has the depth of its deepest factor.
-- Its **carried kinds** are the declared kinds it carries, each with a count that may be
+- Its **carried kinds** are the strict kinds it carries, each with a count that may be
     negative or fractional. The count comes from two places. First, the quantity itself
-    and every quantity on its way up count once each if they are declared kinds, so _loss
+    and every quantity on its way up count once each if they are strict kinds, so _loss
     angle_ carries _loss angle_ once and _angular measure_ once. Second, every factor of
     its equation adds its own carried kinds multiplied by the factor's exponent, so a
     factor in a denominator subtracts. _Angular velocity_, defined over an angular
@@ -88,8 +90,8 @@ inline constexpr struct displacement : quantity_spec<length, quantity_tensor_ord
 inline constexpr struct velocity : quantity_spec<speed, displacement / duration> {} velocity;
 inline constexpr struct acceleration : quantity_spec<velocity / duration> {} acceleration;
 inline constexpr struct force : quantity_spec<mass * acceleration> {} force;
-inline constexpr struct angular_measure : quantity_spec<dimensionless, arc_length / radius, subkind> {} angular_measure;
-inline constexpr struct loss_angle : quantity_spec<angular_measure, subkind> {} loss_angle;
+inline constexpr struct angular_measure : quantity_spec<dimensionless, arc_length / radius, strict_kind> {} angular_measure;
+inline constexpr struct loss_angle : quantity_spec<angular_measure, strict_kind> {} loss_angle;
 inline constexpr struct rotational_displacement : quantity_spec<angular_measure, path_length / radius> {} rotational_displacement;
 inline constexpr struct rotation : quantity_spec<dimensionless> {} rotation;
 ```
@@ -125,20 +127,22 @@ A conversion gets one of four ranks, ordered from worst to best:
 |------------|--------------------------------------------------------------------------------------------------------------|
 | `none`     | the quantities have nothing in common                                                                        |
 | `cast`     | same kind, different branches (`quantity_cast` is required)                                                  |
-| `explicit` | the target is more specific than the source, or a declared kind is lost or gained                            |
+| `explicit` | the target is more specific than the source, or a strict kind is lost or gained                            |
 | `implicit` | every source quantity is a target quantity, or the source is an uncommitted kind that the target specializes |
 
-`utility::implicitly_convertible()` is `true` for `implicit`,
-`utility::explicitly_convertible()` for `implicit` and `explicit`, and
-`utility::castable()` for all but `none`.
+[`utility::implicitly_convertible()`][mp_units::utility::implicitly_convertible] is `true`
+for `implicit`,
+[`utility::explicitly_convertible()`][mp_units::utility::explicitly_convertible] for
+`implicit` and `explicit`, and [`utility::castable()`][mp_units::utility::castable] for
+all but `none`.
 
 A conversion is `explicit` for one of two reasons: the target is more specific than
-the source (a downcast), or the conversion drops or gains a declared kind. The two
+the source (a downcast), or the conversion drops or gains a strict kind. The two
 reasons lead to the same rank with one exception, a source that is a kind, such as the
 `kind_of<isq::length>` that `42 * m` carries (see [Kinds](#kinds)). A kind hasn't
 committed to any quantity of its kind yet, so a downcast from it within that kind takes
 nothing away and is `implicit`: `kind_of<inverse(isq::time)>` converts to `isq::frequency`
-implicitly. Dropping a declared kind loses the kind whatever the source is, so
+implicitly. Dropping a strict kind loses the kind whatever the source is, so
 `kind_of<isq::angular_measure / isq::time>` to `dimensionless / isq::time` stays
 `explicit`.
 
@@ -176,7 +180,7 @@ flowchart TD
 
 Step 2 rewrites the two sides one operation at a time, as
 [Which operation applies](#which-operation-applies) describes. Step 3 takes the lowest
-rank of those operations and lowers it where a declared kind is lost or gained, as
+rank of those operations and lowers it where a strict kind is lost or gained, as
 [The kind boundary](#the-kind-boundary) describes.
 
 ## Checks that come first
@@ -202,12 +206,12 @@ ranks `cast`.
 
 When the source is a kind, the target is `implicit` if it is a quantity of the kind `K`,
 which means that it lies in the tree below `K` and that neither it nor any quantity
-between them is declared with `subkind`.
-A quantity below such a declared kind is of another kind, so the source reaches it only
-explicitly, just as that declared kind reaches `K` only explicitly. A target whose equation
-lacks a declared kind that `K` carries is `explicit` too. A child of _angular velocity_
+between them is declared with `strict_kind`.
+A quantity below such a strict kind is of another kind, so the source reaches it only
+explicitly, just as that strict kind reaches `K` only explicitly. A target whose equation
+lacks a strict kind that `K` carries is `explicit` too. A child of _angular velocity_
 defined as `inverse(duration)` is reached only explicitly. If the target is above `K`, the
-kind has to leave its declared kind and the rank is `explicit`. Anything else is `none`:
+kind has to leave its strict kind and the rank is `explicit`. Anything else is `none`:
 
 ```cpp
 // snippet-continues
@@ -223,7 +227,7 @@ This is why `quantity<isq::height[m]> tower_height = 42 * m;` compiles: the righ
 side is a quantity of kind _length_ and _height_ is a _length_. The same rule rejects
 `quantity<isq::angular_measure[rad]> angle = 0.5 * one;`. `0.5 * one` is a quantity of the
 kind of `dimensionless`, and an angle is a kind of its own. The unit doesn't stop it: a
-declared kind is no boundary for a unit of any kind above it, and `one` measures an
+strict kind is no boundary for a unit of any kind above it, and `one` measures an
 _angular measure_, so `isq::angular_measure[one]` is a valid reference and
 `isq::angular_measure(0.5 * one)` is how the number becomes an angle ([the
 FAQ](../../getting_started/faq.md#why-doesnt-1-rad-1-one-compile) says why both directions
@@ -240,7 +244,7 @@ quantity sum = isq::angular_measure(1 * rad) + isq::angular_measure(1 * one); //
 
 When the target is a kind, asking for "any quantity of kind `K`" is the same as asking for
 `K` itself. A source below `K` is `implicit`, or `explicit` if one of them carries a
-declared kind the other doesn't, lying on the way up, the source included and `K`
+strict kind the other doesn't, lying on the way up, the source included and `K`
 excluded, or carried by an equation. A source above `K` is `explicit`, like any other
 downcast. Any other source, from another branch of the same tree or from a different
 tree, is `none`:
@@ -258,7 +262,7 @@ static_assert(!utility::implicitly_convertible(dimensionless, kind_of<isq::angul
 
 When a derived quantity is involved, the equation rules below run with `K` in place of the
 kind. Every downcast step from a source kind within its kind ranks `implicit`, while
-dropping a declared kind stays `explicit`:
+dropping a strict kind stays `explicit`:
 
 ```cpp
 // snippet-continues
@@ -272,10 +276,10 @@ becomes a _frequency_ implicitly. `1 / isq::time(2 * s)` is a typed `inverse(tim
 _frequency_ is defined over _period duration_, so this one needs `isq::frequency(...)`.
 
 When `K` or the target is derived, the factors of the target's kind tree root decide, and
-a named target is its own single factor. If one of those factors is a declared kind that
+a named target is its own single factor. If one of those factors is a strict kind that
 `K` doesn't carry, or lies below one, the target is of another kind and the conversion
 ranks at most `explicit`. Only the factors written in the kind tree root count. Their
-equations are not consulted, so a declared kind that only an ISQ definition brings in
+equations are not consulted, so a strict kind that only an ISQ definition brings in
 doesn't count:
 
 ```cpp
@@ -288,12 +292,12 @@ static_assert(utility::implicitly_convertible(kind_of<isq::mass * pow<2>(isq::le
 
 - `isq::angular_measure / isq::time` has the angle written as a factor, and `1 / s` has
     no angle, so it becomes this quantity only explicitly.
-- _Mass concentration of water_ is itself a declared kind below _mass density_, so
+- _Mass concentration of water_ is itself a strict kind below _mass density_, so
     `kind_of<isq::mass / pow<3>(isq::length)>` becomes it only explicitly, and becomes
     `isq::mass_density` implicitly.
 - _Angular velocity_ carries an angle too, but only through its definition over _angular
     displacement_. Its kind tree root is `isq::angular_velocity` itself, which isn't a
-    declared kind, so `1 / s` becomes an _angular velocity_ implicitly.
+    strict kind, so `1 / s` becomes an _angular velocity_ implicitly.
 - _Moment of inertia_ carries an inverse angle, again only through its definition over
     _angular velocity_, so `2 * kg * m2` becomes a _moment of inertia_ implicitly.
 
@@ -306,7 +310,7 @@ factor and a typed factor of one tree are different factors, like `isq::width` a
 
 ```cpp
 // snippet-continues
-inline constexpr struct rate_of_climb : quantity_spec<isq::speed, isq::height / isq::duration> {} rate_of_climb;
+inline constexpr struct rate_of_climb : quantity_spec<isq::speed, isq::altitude / isq::duration> {} rate_of_climb;
 
 static_assert(utility::implicitly_convertible(kind_of<isq::length> / isq::duration, rate_of_climb));
 static_assert(!utility::implicitly_convertible(isq::length / isq::duration, rate_of_climb));
@@ -345,11 +349,11 @@ static_assert(!UnitOf<decltype(Bq / m), isq::frequency / isq::length>);
 ```
 
 A unit measures a quantity specification when its kind converts to it implicitly, with one
-difference from a quantity: the kind of a unit also enters a declared kind that the target
+difference from a quantity: the kind of a unit also enters a strict kind that the target
 names. `one` measures an _angular measure_ (see
 [A kind as the target](#a-kind-as-the-target)), and in the same way `one / s` measures
 `isq::angular_measure / isq::time`, which the quantity `1 / s` becomes only explicitly. A
-unit that brings in a declared kind the target lacks doesn't measure it: `rad` isn't a
+unit that brings in a strict kind the target lacks doesn't measure it: `rad` isn't a
 unit of `dimensionless`, `N * m / rad` isn't one of `isq::torque`, and `rad / s` isn't one
 of `isq::frequency`:
 
@@ -363,9 +367,9 @@ static_assert(!UnitOf<decltype(rad / s), isq::frequency>);
 ## Two named quantities
 
 Between two named quantities their positions in the hierarchy decide. Equations are
-consulted only for the declared kinds they carry.
+consulted only for the strict kinds they carry.
 [The kind boundary](#the-kind-boundary) lowers the rank of every rule below where a
-declared kind is lost or gained.
+strict kind is lost or gained.
 
 1. Different trees: `none`. _Frequency_ and _activity_ both have the dimension of inverse
    time and have nothing in common.
@@ -381,7 +385,7 @@ declared kind is lost or gained.
    its parent's equation carries, so its upcast is `explicit` as well.
 4. The target is a descendant of the source: `explicit`.
 5. Neither: `cast` if both have the same kind root, otherwise `none`. Two such quantities
-   that each carry a declared kind the other lacks are `none` as well.
+   that each carry a strict kind the other lacks are `none` as well.
 
 ```cpp
 // snippet-continues
@@ -413,8 +417,8 @@ Three operations are available. Each one removes or rewrites factors, and each h
 **Pair** a source factor with a target factor from the same tree, numerator with numerator
 or denominator with denominator. The common exponent is consumed and the pair ranks like
 the two named quantities would. An upcast ranks `implicit`, or `explicit` when a
-declared kind is left on the way. A downcast ranks `explicit`, or `implicit` when the
-source is a kind and no declared kind is entered on the way, and siblings are `cast`.
+strict kind is left on the way. A downcast ranks `explicit`, or `implicit` when the
+source is a kind and no strict kind is entered on the way, and siblings are `cast`.
 The direction is always source to target, so `1 / isq::width` to `1 / isq::length` is
 `implicit`. A pair ranking `none` ends the
 conversion with `none`.
@@ -423,7 +427,7 @@ conversion with `none`.
 side. A source-side self-cancel ranks `implicit`, because a ratio of two quantities of one
 dimension is a number: `height / width` or `distance / wavelength`. A target-side
 self-cancel ranks `explicit`, or `implicit` when the source is a kind, because it
-asserts that a number is one particular ratio, which is a downcast. A declared kind lost
+asserts that a number is one particular ratio, which is a downcast. A strict kind lost
 on the way is handled by the kind boundary below.
 
 **Expand** a factor into the equation of its defining ancestor. Expanding a source factor
@@ -486,8 +490,8 @@ The rules say which operation applies when more than one could:
     converts implicitly to `isq::angular_frequency`, so `Hz` would reach it in two steps.
     Question 2 of [the kind boundary](#the-kind-boundary) doesn't stop this, because the
     target has a factor of the _frequency_ tree. So when the other side has a factor of
-    the same tree, and a factor of another tree with a declared kind of its own that the
-    conversion gains, the conversion is `none`. A declared kind that only comes from the
+    the same tree, and a factor of another tree with a strict kind of its own that the
+    conversion gains, the conversion is `none`. A strict kind that only comes from the
     equation of a factor doesn't count, so `Hz / s` converts implicitly to
     `isq::frequency * isq::angular_frequency`. This is checked before the common factors
     cancel and again after each expansion of a target factor. For a kind target it is also
@@ -592,7 +596,7 @@ The rules say which operation applies when more than one could:
     The conversion would expand the target, pair the two frequencies and gain the angle,
     and the number of a frequency would become the number of an angular frequency. So a
     twin is checked against a remaining quantity of the tree it is defined over. If the
-    twin's side still carries a declared kind of the remainder and the other side doesn't,
+    twin's side still carries a strict kind of the remainder and the other side doesn't,
     the conversion is `none`. The check doesn't apply when the other side brings the
     angle, as `isq::angular_measure * isq::frequency` does, or when the twin's own side
     cancels it, as in `isq::phase_speed`, defined as
@@ -639,7 +643,7 @@ ranks `none`, or when factors remain and no operation applies.
 ### The kind boundary
 
 Step 3 takes the lowest rank of the operations made in step 2, and the kind boundary may
-lower it. The boundary compares the declared kinds that the source and the target carry,
+lower it. The boundary compares the strict kinds that the source and the target carry,
 once their common factors have canceled and independently of the operations. Each side is
 netted first, as the carried kinds in [Vocabulary](#vocabulary) are, so an angle in the
 numerator and one in the denominator of the same side cancel. The positive part and the
@@ -666,7 +670,7 @@ static_assert(!utility::castable(isq::angular_measure, inverse(isq::angular_meas
 ```
 
 Two kinds are related when the quantity of one lies below a quantity that carries the
-other: a declared-kind child of _angular velocity_ defined as `inverse(isq::duration)`
+other: a strict-kind child of _angular velocity_ defined as `inverse(isq::duration)`
 gains its own kind and lacks the angle that its parent carries. The parent carries the
 angle in its numerator, so the child is related only to an angle on the same side of the
 fraction as its own kind, and `inverse(isq::duration * isq::angular_measure)` stays `none`.
@@ -675,7 +679,7 @@ question 2 or 3 applies, for the two quantities, their squares and their product
 (see [Special cases](#special-cases), case 8).
 
 We want `rad * rad` and `deg * deg` to measure a solid angle, and a single angle not to be
-one. Both are declared kinds of the `dimensionless` tree, so by their positions they pair
+one. Both are strict kinds of the `dimensionless` tree, so by their positions they pair
 as `none`. The library defines a solid angle as `area / pow<2>(radius)`, and
 `pow<2>(arc_length / radius)`, the square of an angle, reaches that equation implicitly. So
 two declared
@@ -717,7 +721,7 @@ that mixes kinds and typed quantities are held to this question as well, so
 `kind_of<isq::frequency> * isq::mass` doesn't convert to
 `isq::angular_measure / isq::time * isq::mass`. A source with no kind factor
 isn't held to this question, as an equation in a definition may leave the tree of a factor
-and gain a declared kind: `isq::photon_number`, a declared kind, is defined as
+and gain a strict kind: `isq::photon_number`, a strict kind, is defined as
 `isq::radiant_energy / isq::photon_energy`.
 
 ```cpp
@@ -775,7 +779,7 @@ and `isq::arc_length / isq::radius` to `isq::angular_measure` gains a numerator 
 `pow<3>(isq::angular_measure)` to `isq::angular_measure` loses two angles, and it is
 `explicit` as well. A kind source (`kind_of<K>`, which has no position below `K` yet)
 gains a kind without this cap. When a quantity converts and the target's kind tree root
-names the declared kind (see [Kinds in equations](#kinds-in-equations)), the cap applies
+names the strict kind (see [Kinds in equations](#kinds-in-equations)), the cap applies
 again. This doesn't hold when the library checks which units a quantity specification
 accepts.
 `isq::angular_measure / isq::time` names the angle, so `1 / s` becomes it only explicitly,
@@ -994,14 +998,14 @@ lower the result.
     the equations, so if `isq::energy` converts to `isq::kinetic_energy` only explicitly,
     so does `isq::energy * isq::time / isq::period_duration` to `isq::kinetic_energy`.
 - Pairing first makes reciprocal ratios of plain quantities castable:
-    `isq::height / isq::width` to `isq::width / isq::height` is `cast`. A declared kind is
+    `isq::height / isq::width` to `isq::width / isq::height` is `cast`. A strict kind is
     different: it behaves much like a dimension, and like a dimension it doesn't convert
     to its inverse, so `isq::angular_measure` to `inverse(isq::angular_measure)` is
     `none`.
-- A declared kind is a boundary in both directions. `isq::angular_measure` to
+- A strict kind is a boundary in both directions. `isq::angular_measure` to
     `isq::arc_length / isq::radius` is explicit, and so is the reverse, however the
     equation is rearranged: `quantity<isq::arc_length[m]>(angle * r)`,
-    `isq::angular_measure(s / r)`. The same holds for declared kinds with a dimension,
+    `isq::angular_measure(s / r)`. The same holds for strict kinds with a dimension,
     such as a user's _fluid head_ under _height_: convert it with `isq::height(h)` before
     using it in a formula.
 - Under plain `isq`, ISQ defines _torque_ and _angular momentum_ without an angle but
@@ -1025,14 +1029,14 @@ lower the result.
         and both conversions stay implicit, provided the quantities use the `angular` units.
         See [Strong Angular System](../systems/strong_angular_system.md).
 
-- A kind converts into a subkind of its tree only explicitly.
+- A kind converts into a strict kind of its tree only explicitly.
     `quantity<isq::angular_measure[rad]> angle = 3 * m / (2 * m);` doesn't compile, since
     `3 * m / (2 * m)` is a kind of _dimensionless_ and _angular measure_ is a kind of its
     own. `isq::angular_measure(3 * m / (2 * m))` says that the ratio is an angle.
 - A named quantity is implicitly convertible from its own equation, but not from a more
     generic one. `isq::length / isq::time` converts implicitly to _speed_, and
     `inverse(isq::period_duration)` to _frequency_, while `inverse(isq::time)` converts to
-    _frequency_ only explicitly. Two exceptions. A declared kind is gained implicitly only
+    _frequency_ only explicitly. Two exceptions. A strict kind is gained implicitly only
     from a source kind and only when the target's kind tree root doesn't name it. A source
     kind `kind_of<K>` converts implicitly to anything of the kind `K` that keeps the kinds
     `K` carries, so `1 / (2 * s)`, a kind of `inverse(isq::time)`, converts to _frequency_
@@ -1048,7 +1052,7 @@ The cases below are not obvious from the rules above.
     `phase_angle / path_length` carries an angle that the parent doesn't. The upcast is
     `explicit`. With the tree rule alone it would be `implicit`, and
     `isq::propagation_coefficient * isq::path_length` to `dimensionless` is `implicit` too,
-    so two implicit steps would shed a declared kind that the single step
+    so two implicit steps would shed a strict kind that the single step
     `isq::phase_coefficient * isq::path_length` to `dimensionless` may shed only explicitly.
     The same rule makes the ISQ information quantities that carry _storage capacity_
     through _transfer rate_, such as `isq::period_of_binary_digits`, upcast to _duration_
@@ -1088,7 +1092,7 @@ The cases below are not obvious from the rules above.
     runs the equation rule on `K`, with the source known to be a kind. The factors that the
     equations bring in are kinds too, of their kind roots, except a plain number of the
     `dimensionless` tree, which stays what it is, so a downcast from any of them
-    within its kind ranks `implicit` and dropping a declared kind stays `explicit`. The
+    within its kind ranks `implicit` and dropping a strict kind stays `explicit`. The
     _wavelength_ inside `isq::repetency` meets `isq::height` as a _length_, while the typed
     quotient meets it as a sibling:
 
@@ -1100,7 +1104,7 @@ The cases below are not obvious from the rules above.
 
 5. **`none` without "nothing in common".** `isq::angular_measure` to
     `inverse(isq::angular_measure)` and `isq::angular_measure` to
-    `isq::solid_angular_measure` are `none` by design. A declared kind doesn't convert to
+    `isq::solid_angular_measure` are `none` by design. A strict kind doesn't convert to
     its inverse, and an angle reaches a solid angle only when squared:
 
     ```cpp
@@ -1134,8 +1138,8 @@ The cases below are not obvious from the rules above.
 8. **The kind boundary caps every verdict of the tree rule and of the kind rules.** The
     tree rule doesn't look at equations. Without the boundary, a kind of _angular
     velocity_ would reach a child defined without the angle implicitly, and two siblings
-    that each carry a declared kind the other lacks would be `cast` while their squares,
-    decided by the equation rule, are `none`. A declared-kind child defined as
+    that each carry a strict kind the other lacks would be `cast` while their squares,
+    decided by the equation rule, are `none`. A strict-kind child defined as
     `inverse(isq::duration)` under _angular velocity_ gains its own kind and lacks the
     angle. The two kinds are related, as the child lies below the quantity that carries
     the angle, so the child converts to its parent and from it only explicitly, squared or
@@ -1150,7 +1154,7 @@ The cases below are not obvious from the rules above.
     inline constexpr struct turn_rate :
       quantity_spec<isq::angular_velocity, inverse(isq::duration), quantity_tensor_order::vector> {} turn_rate;
     inline constexpr struct turn_rate_kind :
-      quantity_spec<isq::angular_velocity, inverse(isq::duration), subkind, quantity_tensor_order::vector> {} turn_rate_kind;
+      quantity_spec<isq::angular_velocity, inverse(isq::duration), strict_kind, quantity_tensor_order::vector> {} turn_rate_kind;
     inline constexpr struct angled_ratio :
       quantity_spec<dimensionless, isq::angular_measure * isq::length / isq::width> {} angled_ratio;
     inline constexpr struct solid_angled_ratio :

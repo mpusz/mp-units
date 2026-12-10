@@ -53,9 +53,10 @@ In natural units where $c = 1$ and $\hbar = 1$:
 
 ## Quantity Hierarchy
 
-The **mp-units** natural units system uses a quantity specification hierarchy that provides
-type safety while respecting the physics of natural units. Quantities with a defining equation
-are annotated in _italics_; quantities marked with `subkind` form independent sub-hierarchies.
+The **mp-units** natural units system uses a quantity specification hierarchy that
+provides type safety while respecting the physics of natural units. Quantities with a
+defining equation are annotated in _italics_; quantities marked with
+[`strict_kind`][mp_units::strict_kind] form independent sub-hierarchies.
 
 The four dimension groups and their rules are described below.
 
@@ -86,7 +87,8 @@ flowchart TD
 `duration` and `length` are siblings under `inverse_energy` — neither is a subtype of the
 other. `duration` follows from $\tau = \hbar/\Gamma$ → with $\hbar = 1$: $\tau =
 1/\Gamma$; `length` from $\bar{\lambda} = \hbar/(mc)$ → with $\hbar = c = 1$: $l = 1/E$.
-Converting between them requires `quantity_cast`, not an implicit conversion.
+Converting between them requires [`quantity_cast`][mp_units::quantity_cast], not an
+implicit conversion.
 
 ### Energy Squared Dimension
 
@@ -112,11 +114,12 @@ flowchart TD
 ```
 
 _Velocities_ and _angles_ are both dimensionless. A natural _speed_ is the plain ratio
-$\beta = v / c$, so it is an ordinary child of `dimensionless` with a recipe, and the
-recipe works in every direction: `speed * duration` is a _length_ and `length / duration`
-is a _speed_, both implicitly. _Angular measure_ is a **separate quantity kind**: the
-`subkind` marker (the dashed arrow) makes leaving or entering it an explicit conversion, and
-a _speed_ cannot be converted to an _angle_ at all.
+$\beta = v / c$, so it is an ordinary child of
+[`dimensionless`][mp_units::dimensionless] with a recipe, and the recipe works in every
+direction: `speed * duration` is a _length_ and `length / duration` is a _speed_, both
+implicitly. _Angular measure_ is a **separate quantity kind**: the `strict_kind` marker
+(the dashed arrow) makes leaving or entering it an explicit conversion, and a _speed_
+cannot be converted to an _angle_ at all.
 
 ## Dimensional Relationships
 
@@ -293,8 +296,9 @@ compute_rest_energy(quantity_cast<mass>(p));  // ✓ Explicit cast OK
 Since natural units form a system of quantities incompatible with ISQ, there is no automatic
 unit conversion. Instead, extract the numerical value and apply the appropriate physical
 constant using SI defining constants from `constants.h`. The optional template parameter `To`
-selects the output unit (defaulting to the SI base unit); the `UnitOf<isq::...>` constraint
-rejects incompatible units at compile time:
+selects the output unit (defaulting to the SI base unit); the
+[`UnitOf<isq::...>`][mp_units::UnitOf] constraint rejects incompatible units at compile
+time:
 
 ```cpp
 // snippet-continues
@@ -372,10 +376,10 @@ The same energy-momentum calculation in both systems:
     std::cout << "E = " << E.in(GeV) << "\n";  // E = 5 GeV
     ```
 
-Because `c` is a `named_constant`, the `c` factors cancel at compile time and no
-floating-point multiplication by the speed of light occurs. The natural units version
-is still clearer — there are no factors to write at all — but the SI version is not
-as costly as it looks.
+Because `c` is a [`named_constant`][mp_units::named_constant], the `c` factors cancel at
+compile time and no floating-point multiplication by the speed of light occurs. The
+natural units version is still clearer — there are no factors to write at all — but the SI
+version is not as costly as it looks.
 
 ## Advantages
 
@@ -403,7 +407,8 @@ as costly as it looks.
    for clarity
 2. **Convert at boundaries**: Keep natural units internal, convert to/from SI at interfaces
    (if required)
-3. **Type-safe functions**: Use `QuantityOf<natural::mass> auto` (template) or
+3. **Type-safe functions**: Use
+   [`QuantityOf<natural::mass> auto`][mp_units::QuantityOf] (template) or
    `quantity<natural::mass[GeV], double>` (non-template) to constrain function parameters
 
 ## See Also

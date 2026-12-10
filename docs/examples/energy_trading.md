@@ -62,7 +62,7 @@ other. That allows a common bug in a _spark spread_: subtracting the _gas price_
 _power price_ and forgetting the _plant efficiency_. The subtraction looks right because
 both _prices_ are in EUR/MWh.
 
-`fuel_energy` is a `subkind` of `isq::heat`, a kind of its own. _Gas energy_ can't be
+`fuel_energy` is a strict kind under `isq::heat`, a kind of its own. _Gas energy_ can't be
 added to _active energy_, compared with it, or stored in it without a conversion, and
 neither can a _price_ per MWh of gas. `plant_efficiency` is a _thermodynamic efficiency_
 (ISO 80000-5 item 5-25.1, _work_ per _heat_), defined by its equation: _active energy_ out
@@ -118,7 +118,7 @@ the hours from the exchange's product calendar instead.
   `isq::active_energy` names it as _active energy_, and `in(MWh)` expresses it in MWh.
 - The _power price_ converts from `92.40 * EUR / MWh` implicitly. The _gas price_ is
   initialized directly, because a plain `34.20 * EUR / MWh` is only a kind, and it becomes
-  a _price_ per `fuel_energy` (a `subkind`) only explicitly.
+  a _price_ per `fuel_energy` (a strict kind) only explicitly.
 - The fuel is the electricity divided by the _efficiency_, which gives `fuel_energy`.
   Divided by a plain `0.52`, it would stay a MWh of electricity.
 - The _spark spread_ divides the _gas price_ by the _efficiency_, which turns EUR per MWh

@@ -835,7 +835,7 @@ class SystemsParser:
                 # Third param might be an equation
                 if (
                     third_param
-                    and third_param not in ("subkind", "is_kind")
+                    and third_param not in ("strict_kind", "is_kind")
                     and third_param not in ("non_negative", "possibly_negative")
                     and not third_param.startswith(
                         (
@@ -855,7 +855,7 @@ class SystemsParser:
                 # Third param might be an equation
                 if (
                     third_param
-                    and third_param not in ("subkind", "is_kind")
+                    and third_param not in ("strict_kind", "is_kind")
                     and third_param not in ("non_negative", "possibly_negative")
                     and not third_param.startswith(
                         (
@@ -1791,6 +1791,29 @@ class SystemsParser:
                 return (1 if base == 2 else 0, exponent)
         return (0, 0)
 
+    @staticmethod
+    def _find_unit(system: SystemInfo, unit_ref: str) -> Optional[Unit]:
+        """Unit that `unit_ref` names when written in the namespace of `system`.
+
+        Several sub-namespaces may declare the same name (`usc::acre` and
+        `usc::survey1893::acre`). As in C++, a reference qualified with a sub-namespace
+        names the unit declared there, and any other one names the unit declared in the
+        namespace of the system or in an inline sub-namespace of it.
+        """
+        parts = unit_ref.split("::")
+        candidates = [unit for unit in system.units if unit.name == parts[-1]]
+        if len(parts) > 1:
+            for unit in candidates:
+                if unit.subnamespace == parts[-2]:
+                    return unit
+        for unit in candidates:
+            if (
+                not unit.subnamespace
+                or unit.subnamespace in system.inline_subnamespaces
+            ):
+                return unit
+        return candidates[0] if candidates else None
+
     def _parse_unit_symbols(
         self, content: str, system: SystemInfo, header_file: str = ""
     ):
@@ -1839,13 +1862,10 @@ class SystemsParser:
                 entity_name = unit_ref.split("::")[-1]
 
                 # Try to find as a unit first
-                found = False
-                for unit in system.units:
-                    if unit.name == entity_name:
-                        if symbol_name not in unit.unit_symbols:
-                            unit.unit_symbols.append(symbol_name)
-                        found = True
-                        break
+                unit = self._find_unit(system, unit_ref)
+                found = unit is not None
+                if unit and symbol_name not in unit.unit_symbols:
+                    unit.unit_symbols.append(symbol_name)
 
                 # If not found as a unit, try to find as a constant
                 # Only match constants from inline namespaces (or no subnamespace)
@@ -1866,10 +1886,8 @@ class SystemsParser:
             for match in re.finditer(prefixed_pattern, symbols_content):
                 symbol_name = match.group(1)
                 prefix_name = match.group(2).split("::")[-1]
-                unit_name = match.group(3).split("::")[-1]
-                for unit in system.units:
-                    if unit.name != unit_name:
-                        continue
+                unit = self._find_unit(system, match.group(3))
+                if unit:
                     entry = (
                         self._prefix_order(system, prefix_name),
                         prefix_name,
@@ -1878,7 +1896,6 @@ class SystemsParser:
                     )
                     if entry not in unit.prefixed_symbols:
                         unit.prefixed_symbols.append(entry)
-                    break
 
             # Parse using declarations (e.g., using si::unit_symbols::cm;)
             for match in re.finditer(using_pattern, symbols_content):
@@ -1936,13 +1953,10 @@ class SystemsParser:
                     # Simple using declaration like: using si::ohm;
                     entity_name = parts[-1]
                     # Try to find as a unit first
-                    found = False
-                    for unit in system.units:
-                        if unit.name == entity_name:
-                            if entity_name not in unit.unit_symbols:
-                                unit.unit_symbols.append(entity_name)
-                            found = True
-                            break
+                    unit = self._find_unit(system, qualified_name)
+                    found = unit is not None
+                    if unit and entity_name not in unit.unit_symbols:
+                        unit.unit_symbols.append(entity_name)
                     # If not found as a unit, try as a constant
                     if not found:
                         for constant in system.constants:
@@ -4007,10 +4021,13 @@ class DocumentationGenerator:
 
                 # Add qualified names - always link to the system being documented
                 # (so iau::astronomical_unit links to iau.md, not si.md). Where several
-                # sub-namespaces declare the name, `sys::name` resolves through the inline one.
+                # sub-namespaces declare the name, `sys::name` is the unit declared in the
+                # namespace of the system or in an inline sub-namespace of it, in whatever
+                # order the header declares them.
                 qualified = f"{sys_ns}::{unit.name}"
                 if (
                     qualified not in all_refs
+                    or not subns_prefix
                     or subns_prefix in system.inline_subnamespaces
                 ):
                     all_refs[qualified] = (sys_ns, anchor_id)
@@ -4533,7 +4550,7 @@ class DocumentationGenerator:
             node_id = qname.replace("::", "_").replace("-", "_")
             opposite_id = qty.declared_opposite.replace("::", "_").replace("-", "_")
             if node_id in emitted and opposite_id in emitted:
-                opposite_lines.append(f"    {opposite_id} <-- opposite --> {node_id}")
+                opposite_lines.append(f"    {opposite_id} <-. opposite .-> {node_id}")
 
         lines = (
             ["```mermaid", "flowchart LR"]
@@ -4544,11 +4561,11 @@ class DocumentationGenerator:
         )
         result = "\n".join(lines)
         legend: list[str] = []
-        # is_kind subgraphs are present if there is any dotted -.- edge
+        # strict-kind subgraphs are present if there is any dotted -.- edge
         if any("-.-" in line for line in main_lines):
             legend.append(
                 "- Subgraphs with a dotted line from the parent indicate a distinct quantity kind "
-                "(created with `subkind`). "
+                "(declared with `strict_kind`). "
                 "These subtrees are type-isolated: quantities inside cannot be added or compared to those "
                 "outside their subgraph without explicit conversion.\n"
             )

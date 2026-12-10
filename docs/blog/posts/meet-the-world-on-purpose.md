@@ -127,19 +127,18 @@ project, and its reach is real.
 
 And yet the gap that closes the series is the one that has shadowed every stage: the
 day-to-day load has concentrated back onto one person. It was not always this way, and it
-isn't for lack of good people. mp-units has had real co-maintainers,
-Johel Ernesto Guerrero Peña and
-[Chip Hogg](https://github.com/chiphogg), who shaped the library as much as I did, not only
-in code but in reviewing designs, answering issues, and helping users. Chip still weighs in
-on the domain side, bringing hard-won metrology experience from his own
-[Au library](https://aurora-opensource.github.io/au). What I never managed was to make the
-maintainer's load light enough to sustain that depth of involvement over the years, so it
-drifted back to a single pair of hands. That is the harder truth about this last stage.
-Evangelism has done its job on the demand side and barely moved the supply side, and even
-when the supply side shows up, keeping it is a second problem underneath the first. Turning
-visibility into a community that can outlive its founder, and survive people stepping back,
-is the real unfinished work. It is the hardest item in the entire talk precisely because you
-can't automate it or gate it in CI, and it is the part I have least figured out.
+isn't for lack of good people. mp-units has had real co-maintainers, Johel Ernesto
+Guerrero Peña and [Chip Hogg](https://github.com/chiphogg), who shaped the library as much
+as I did, not only in code but in reviewing designs, answering issues, and helping users.
+Chip still weighs in on the domain side, bringing hard-won metrology experience from his
+own [Au library](https://aurora-opensource.github.io/au). Over the years the load drifted
+back to a single pair of hands. That is the harder truth about this last stage. Evangelism
+has done its job on the demand side, and it now brings small contributions, but not yet
+maintainers. Even when a maintainer shows up, keeping them is a second problem underneath
+the first. Turning visibility into a community that can outlive its founder, and survive
+people stepping back, is the real unfinished work. It is the hardest item in the entire
+talk precisely because you can't automate it or gate it in CI, and it is the part I have
+least figured out.
 
 That is a fitting place to end. The journey runs from Discovery to Community, and across all
 six stages the pattern holds: excellent code is only the price of entry. Every barrier that

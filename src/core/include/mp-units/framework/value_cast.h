@@ -621,6 +621,13 @@ template<Quantity ToQ, typename FwdQP, detail::RoundingPolicy Policy = truncated
  * conversion steps are ordered to keep intermediate values from overflowing when `ToQP` can
  * represent the point. For a point that `ToQP` can't represent, the behavior may be undefined.
  *
+ * When the representation types are integral, the units have a rational ratio, the origins are
+ * defined with integral deltas, and the factors and the offset fit in 64 bits, the value and the
+ * offset are added exactly, and the sum is rounded once. `absolute_zero + 300 K` is 26.85 °C, so it
+ * becomes 26 °C under @ref truncated. Otherwise, as for an origin defined with a floating-point
+ * delta such as `273.15 * K`, the offset is rounded on its own, and the result may differ from the
+ * rounding of the exact value.
+ *
  * @param qp the point to convert
  * @return The point `qp` as a `ToQP`
  *

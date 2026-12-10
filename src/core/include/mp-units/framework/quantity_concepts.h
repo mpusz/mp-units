@@ -118,6 +118,11 @@ concept QuantityLikeImpl = requires { typename Traits<T>::rep; } && requires(con
  * stored in a `double` is a vector quantity, and a quantity kind stored in a `double` matches every
  * order. The specification side stays exact, so an `isq::speed` is never a vector quantity.
  *
+ * A quantity of a kind matches every order its representation fills: one stored in a vector
+ * representation matches vector and tensor. Overloads constrained on different orders are
+ * therefore ambiguous for a quantity of a kind. The field has no such ordering. A quantity is
+ * either real or complex.
+ *
  * The type of `V` selects the reading: a specification asks only the quantity-tree question, and a
  * character only the character question.
  *

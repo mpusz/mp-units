@@ -72,6 +72,16 @@ Guide. They go in the [FAQ](https://mpusz.github.io/mp-units/latest/getting_star
 and the chapter links to the FAQ entry where the question arises, as _the_affine_space.md_
 does for the quantity point constructor.
 
+The corner cases of a feature don't belong there either. A chapter says why the feature
+exists, how to use it, and what it does. The full contract of each entity, with every
+rule, corner case, and ill-formed use, is in its doc comment, which the
+[API Reference](../../reference/api_reference/overview.md) renders. A chapter that covers
+every case makes the reader afraid of the feature. Link the entity at its first mention,
+as in ``[`opposite_of`][mp_units::opposite_of]``, and where a reader may want the details,
+point to them in a short `!!! info` box. An _Advanced topics_ chapter is for rules that
+span many entities, such as how quantity specifications convert, and not for the corner
+cases of one feature.
+
 - Within a chapter, a section runs goal, then problem, then solution: say what the reader
   wants to achieve, what stands in the way, and how the library solves it.
 - The docs teach the library and its domain, not general C++.

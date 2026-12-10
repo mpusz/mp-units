@@ -8,6 +8,10 @@ This page documents the version history and changes for the **mp-units** library
 
 ### 2.6.0 <small>TBD</small> { id="2.6.0" }
 
+- fix: a strict kind defined as a quantity of another tree times a number, like
+  `price * count`, converts from that equation explicitly instead of not at all
+- (!) fix: `price / length` doesn't convert to `value / width` if `value` is a `currency`
+  defined as `price * count`, `price` is `currency / count`, and `count` is a strict kind
 - feat: `opposite_of` declares a quantity measured in the opposite direction, such as a climb
   rate against a sink rate, and `to_opposite` converts between them by negating the value
 - (!) fix: comparisons, `abs()`, rounding, limits, `non_negative()`, and point bounds use
@@ -87,10 +91,10 @@ This page documents the version history and changes for the **mp-units** library
   keeps the exact unit exact (#902)
 - feat: range-validated quantity points added (bounds policies of point origins)
 - feat: `is_within_bounds` and `try_make` added for bounded quantity points
-- feat: `sin()`, `cos()`, and `tan()` accept a `subkind` of an angle, such as
+- feat: `sin()`, `cos()`, and `tan()` accept a strict kind under an angle, such as
   `isq::loss_angle`
 - feat: `utility::is_derived_from()` tests whether a quantity specification descends from
-  another, across a `subkind` too
+  another, across a strict kind too
 - feat: `zero` compares against quantities and `std::chrono::duration`, and initializes
   them
 - feat: `safe_int` and `constrained` representation types added
@@ -146,7 +150,8 @@ This page documents the version history and changes for the **mp-units** library
   from derived quantity specs
 - (!) refactor: `character` members of `quantity_spec`, `quantity`, and `quantity_point`
   deprecated
-- (!) refactor: `is_kind` renamed to `subkind`
+- (!) refactor: `is_kind` renamed to `strict_kind`
+- (!) fix: a strict kind converts to and from its own equation only explicitly
 - (!) refactor: `quantity_from()` and `quantity_from_zero()` renamed to `delta_from()` and
   `delta_from_zero()`
 - (!) refactor: `quantity_from_zero()` limited to points at the default origin
@@ -206,7 +211,7 @@ This page documents the version history and changes for the **mp-units** library
 - (!) refactor: `character_set`, `unit_symbol_solidus`, `unit_symbol_separator`, and
   `si::prefix_range` no longer use 8-bit underlying types
 - (!) refactor: `angular_frequency` defined as `phase_angle * frequency` (ω = 2π f)
-- (!) refactor: `isq::phase_angle` no longer declared with `subkind`
+- (!) refactor: `isq::phase_angle` no longer declared with `strict_kind`
 - (!) refactor: `isq::phase_speed` and `isq::group_speed` have `isq::speed` as a parent, and
   `isq::phase_speed_of_electromagnetic_waves` has `isq::phase_speed`
 - refactor: CGS <-> SI interop improved with using declarations
@@ -245,9 +250,10 @@ This page documents the version history and changes for the **mp-units** library
 - (!) fix: `hep::decay_constant` is no longer a `hep::frequency`
 - (!) fix: `natural::speed` is no longer a kind of its own
 - (!) fix: `representation_values` provides `zero()` and `one()` only for scalars
-- (!) fix: `1 * Hz` no longer converts to a `quantity<rad / s>`, not even explicitly
+- (!) fix: `1 * Hz` and a `quantity<rad / s>` no longer convert to each other, not even
+  explicitly
 - (!) fix: a quantity of a kind converts implicitly only into quantities of that kind, and
-  a quantity declared with `subkind` starts a kind of its own
+  a quantity declared with `strict_kind` starts a kind of its own
 - (!) fix: an origin offset that overflows its representation type no longer compiles
 - (!) fix: `power` accepts only a reduced exponent, so `power<F, 4, 2>` and
   `power<F, 2, 1>` no longer compile
@@ -304,10 +310,10 @@ This page documents the version history and changes for the **mp-units** library
 - fix: clang-18 workaround for pragmas not working in a C++ module build
 - fix: MSVC 19.52 workarounds added
 - fix: UAV and geographic examples corrected
-- fix: a `subkind` under a parent that carries another declared kind converts to and from
+- fix: a strict kind under a parent that carries another strict kind converts to and from
   it explicitly also when squared, in a product, or in a quotient
 - fix: `rad * rad` and `deg * deg` measure `isq::solid_angular_measure`
-- fix: a `subkind` under a parent that carries an angle no longer converts to a quantity
+- fix: a strict kind under a parent that carries an angle no longer converts to a quantity
   with the angle on the other side of a fraction
 - fix: `q.in(u)`, `value_cast`, and `numerical_value_in` ask whether the new unit measures
   the quantity

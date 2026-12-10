@@ -178,12 +178,12 @@ flowchart TD
     speed --- headwind["<b>headwind</b><br><i>(wind_speed * headwind_share)</i>"]
     speed --- climb_rate["<b>climb_rate</b><br><i>(height / duration)</i>"]
     speed --- sink_rate["<b>sink_rate</b><br><i>(height / duration)</i>"]
-    climb_rate <-- opposite --> sink_rate
+    climb_rate <-. opposite .-> sink_rate
     sink_rate --- polar_sink_rate["<b>polar_sink_rate</b>"]
     sink_rate --- effective_sink_rate["<b>effective_sink_rate</b><br><i>(polar_sink_rate<br>* mass_scale<br>* polar_sink_factor<br>/ wing_cleanliness)</i>"]
 ```
 
-A dotted line to a box marks a `subkind`: a quantity of a kind of its own, which can't be
+A dotted line to a box marks a strict kind: a quantity of a kind of its own, which can't be
 added to or compared with the other quantities of its parent. In the program:
 
 ```cpp title="final_glide_uncertainty.cpp"

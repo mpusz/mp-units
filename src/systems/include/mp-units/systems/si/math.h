@@ -58,7 +58,7 @@ namespace mp_units::si {
  * quantity east = speed * si::sin(heading);  // 6 m/s
  * @endcode
  *
- * A quantity of a `subkind` of _angular measure_, such as `isq::loss_angle` or a user's bearing, is
+ * A quantity of a strict kind under _angular measure_, such as `isq::loss_angle` or a user's bearing, is
  * accepted too: the function accepts every angle.
  *
  * An integral representation is converted to floating point before the angle is converted to
@@ -103,7 +103,7 @@ template<Reference auto R, typename Rep>
  * quantity north = speed * si::cos(heading);  // 10.3923 m/s
  * @endcode
  *
- * A quantity of a `subkind` of _angular measure_, such as `isq::loss_angle` or a user's bearing, is
+ * A quantity of a strict kind under _angular measure_, such as `isq::loss_angle` or a user's bearing, is
  * accepted too: the function accepts every angle.
  *
  * An integral representation is converted to floating point before the angle is converted to
@@ -147,7 +147,7 @@ template<Reference auto R, typename Rep>
  * quantity rise = 200. * m * si::tan(slope);  // 17.4977 m
  * @endcode
  *
- * A quantity of a `subkind` of _angular measure_, such as `isq::loss_angle` or a user's bearing, is
+ * A quantity of a strict kind under _angular measure_, such as `isq::loss_angle` or a user's bearing, is
  * accepted too: the function accepts every angle.
  *
  * An integral representation is converted to floating point before the angle is converted to

@@ -16,7 +16,8 @@ The **mp-units** IAU system implements:
 !!! tip "Astronomy Utilities"
 
     For commonly used astronomy units not standardized by the IAU (such as light-years,
-    jansky, sidereal days, Julian years, etc.), see the `astronomy` utility system:
+    jansky, sidereal days, Julian years, etc.), see the
+    [`astronomy`][mp_units::astronomy] utility system:
 
     ```cpp
     // snippet-template: systems_plain
@@ -162,17 +163,18 @@ std::println("1 parsec = {::N[.4e]}", distance.in(km));
 
 !!! info "SI Integration"
 
-    The astronomical unit is also available in the SI system through `si::astronomical_unit`
-    with symbol `au`. The IAU system uses `using si::astronomical_unit;` to make it available
-    as `iau::astronomical_unit` while avoiding symbol collisions.
+    The astronomical unit is also available in the SI system through
+    [`si::astronomical_unit`][mp_units::si::astronomical_unit] with symbol `au`. The IAU
+    system uses `using si::astronomical_unit;` to make it available as
+    `iau::astronomical_unit` while avoiding symbol collisions.
 
 ## Measured Constants
 
 While nominal values are exact by definition, some physical constants must be measured.
 IAU 2015 Resolution B3 fixes the nominal mass *parameters* exactly and leaves the mass
-itself to follow from the current best estimate of G, so `iau` does not define G at all.
-It imports it from the [CODATA system](codata.md), which means the value tracks whichever
-adjustment is current there:
+itself to follow from the current best estimate of G, so [`iau`][mp_units::iau] does not
+define G at all. It imports it from the [CODATA system](codata.md), which means the value
+tracks whichever adjustment is current there:
 
 ### Newtonian Constant of Gravitation
 

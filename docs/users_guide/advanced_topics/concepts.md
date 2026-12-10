@@ -5,13 +5,15 @@ This chapter enumerates all the user-facing concepts in the **mp-units** library
 
 ## `Dimension<T>` { #Dimension }
 
-`Dimension` concept matches a [dimension](../../reference/glossary.md#dimension) of either
-a base or derived [quantity](../../reference/glossary.md#quantity):
+[`Dimension`][mp_units::Dimension] concept matches a
+[dimension](../../reference/glossary.md#dimension) of either a base or derived
+[quantity](../../reference/glossary.md#quantity):
 
 <!-- markdownlint-disable MD013 -->
 - [Base dimensions](../../reference/glossary.md#base-dimension) are explicitly defined by the
-  user by inheriting from the instantiation of a `base_dimension` class template. It should
-  be instantiated with a unique symbol identifier describing this dimension in a specific
+  user by inheriting from the instantiation of a
+  [`base_dimension`][mp_units::base_dimension] class template. It should be instantiated
+  with a unique symbol identifier describing this dimension in a specific
   [system of quantities](../../reference/glossary.md#system-of-quantities).
 - [Derived dimensions](../../reference/glossary.md#derived-dimension) are implicitly created
   by the library's framework based on the [quantity equation](../../reference/glossary.md#quantity-equation)
@@ -21,8 +23,8 @@ a base or derived [quantity](../../reference/glossary.md#quantity):
 
 ### `DimensionOf<T, V>` { #DimensionOf }
 
-`DimensionOf` concept is satisfied when both arguments satisfy a [`Dimension`](#Dimension)
-concept and when they compare equal.
+[`DimensionOf`][mp_units::DimensionOf] concept is satisfied when both arguments satisfy a
+[`Dimension`](#Dimension) concept and when they compare equal.
 
 !!! warning "Deprecated"
 
@@ -32,12 +34,12 @@ concept and when they compare equal.
 
 ## `QuantitySpec<T>` { #QuantitySpec }
 
-`QuantitySpec` concept matches all the
+[`QuantitySpec`][mp_units::QuantitySpec] concept matches all the
 [quantity specifications](../../reference/glossary.md#quantity_spec) including:
 
 <!-- markdownlint-disable MD013 -->
 - [Base quantities](../../reference/glossary.md#base-quantity) defined by a user by inheriting
-  from the `quantity_spec` class template instantiated with a
+  from the [`quantity_spec`][mp_units::quantity_spec] class template instantiated with a
   [base dimension](../../reference/glossary.md#base-dimension) argument.
 - [Derived named quantities](../../reference/glossary.md#derived-quantity) defined by a user
   by inheriting from the `quantity_spec` class template instantiated with a result of a
@@ -57,18 +59,19 @@ concept and when they compare equal.
 
 ### `QuantitySpecOf<T, V>` { #QuantitySpecOf }
 
-`QuantitySpecOf` concept is satisfied when `T` satisfies a [`QuantitySpec`](#QuantitySpec)
-concept and matches the following value `V`:
+[`QuantitySpecOf`][mp_units::QuantitySpecOf] concept is satisfied when `T` satisfies a
+[`QuantitySpec`](#QuantitySpec) concept and matches the following value `V`:
 
 | `V`            | Condition                                  |
 |----------------|--------------------------------------------|
 | `QuantitySpec` | `T` is implicitly convertible to `V`.      |
 | a character    | `T` **admits** the character named by `V`. |
 
-A character is a bare `quantity_tensor_order`, a bare `quantity_field`, or a full
-`quantity_character`. A concrete specification admits exactly one character. A
-[quantity kind](../../reference/glossary.md#kind) admits every character, because a
-_quantity_ of that kind may hold any.
+A character is a bare [`quantity_tensor_order`][mp_units::quantity_tensor_order], a bare
+[`quantity_field`][mp_units::quantity_field], or a full
+[`quantity_character`][mp_units::quantity_character]. A concrete specification admits
+exactly one character. A [quantity kind](../../reference/glossary.md#kind) admits every
+character, because a _quantity_ of that kind may hold any.
 
 Ask this where no _quantity_ exists yet to ask [`QuantityOf`](#QuantityOf) about,
 such as constraining a _reference_ taken as a template parameter.
@@ -76,7 +79,8 @@ such as constraining a _reference_ taken as a template parameter.
 
 ## `UnitMagnitude<T>` { #UnitMagnitude }
 
-`UnitMagnitude` concept is satisfied by all types defining a unit magnitude.
+[`UnitMagnitude`][mp_units::UnitMagnitude] concept is satisfied by all types defining a
+unit magnitude.
 
 !!! info
 
@@ -85,42 +89,49 @@ such as constraining a _reference_ taken as a template parameter.
 
 ## `Unit<T>` { #Unit }
 
-`Unit` concept matches all the [units](../../reference/glossary.md#unit) in the library including:
+[`Unit`][mp_units::Unit] concept matches all the [units](../../reference/glossary.md#unit)
+in the library including:
 
 - [Base units](../../reference/glossary.md#base-unit) defined by a user by inheriting from
-  the `named_unit` class template instantiated with a unique symbol identifier describing
-  this unit in a specific [system of units](../../reference/glossary.md#system-of-units).
+  the [`named_unit`][mp_units::named_unit] class template instantiated with a unique
+  symbol identifier describing this unit in a specific
+  [system of units](../../reference/glossary.md#system-of-units).
 - Named scaled units defined by a user by inheriting from the `named_unit` class template
   instantiated with a unique symbol identifier and a product of multiplying another unit
   with some magnitude.
-- Prefixed units defined by a user by inheriting from the `prefixed_unit` class template
-  instantiated with a prefix symbol, a magnitude, and a unit to be prefixed.
+- Prefixed units defined by a user by inheriting from the
+  [`prefixed_unit`][mp_units::prefixed_unit] class template instantiated with a prefix
+  symbol, a magnitude, and a unit to be prefixed.
 - [Derived named units](../../reference/glossary.md#derived-unit) defined by a user by
   inheriting from the `named_unit` class template instantiated with a unique symbol identifier
   and a result of [unit equation](../../reference/glossary.md#unit-equation) passed as
   an argument.
 - [Derived unnamed units](../../reference/glossary.md#derived-unit) being a result of a
   [unit equations](../../reference/glossary.md#unit-equation) on other units.
-- Physical constants defined by a user by inheriting from the `named_constant` class template
-  instantiated with a unique symbol identifier and a product of multiplying another unit with
-  some magnitude.
+- Physical constants defined by a user by inheriting from the
+  [`named_constant`][mp_units::named_constant] class template instantiated with a unique
+  symbol identifier and a product of multiplying another unit with some magnitude.
 
 
 ### `PrefixableUnit<T>` { #PrefixableUnit }
 
-`PrefixableUnit` concept is satisfied by all units derived from a `named_unit` class template.
-Such units can be passed as an argument to a `prefixed_unit` class template.
+[`PrefixableUnit`][mp_units::PrefixableUnit] concept is satisfied by all units derived
+from a `named_unit` class template. Such units can be passed as an argument to a
+`prefixed_unit` class template.
 
 
 ### `MeasuredConstant<T>` { #MeasuredConstant }
 
-`MeasuredConstant` concept is satisfied by the physical constants that are measured rather
-than exact by definition, which are the ones defined with a `uncertainty` or a
-`relative_uncertainty` argument to the `named_constant` class template. A constant
-declares exactly one of the two, whichever form its source publishes. For such constants
-`get_standard_uncertainty(constant)` and `get_relative_standard_uncertainty(constant)`
-each return the declared form or derive the other one from it, and
-`utility::uncertain{1.0} * constant` yields a quantity carrying that uncertainty.
+[`MeasuredConstant`][mp_units::MeasuredConstant] concept is satisfied by the physical
+constants that are measured rather than exact by definition, which are the ones defined
+with a [`uncertainty`][mp_units::uncertainty] or a
+[`relative_uncertainty`][mp_units::relative_uncertainty] argument to the `named_constant`
+class template. For such constants
+[`get_standard_uncertainty(constant)`][mp_units::get_standard_uncertainty] and
+[`get_relative_standard_uncertainty(constant)`][mp_units::get_relative_standard_uncertainty]
+return its standard and its relative standard uncertainty, and
+[`utility::uncertain{1.0} * constant`][mp_units::utility::uncertain] yields a quantity
+carrying its uncertainty.
 
 Constants that are exact by definition (for example, the defining constants of the SI or the
 IAU nominal values) do not satisfy this concept, so asking either function for their uncertainty
@@ -132,26 +143,28 @@ is a compile-time error rather than a zero result. See
 
 ### `UnitOf<T, V>` { #UnitOf }
 
-`UnitOf` concept is satisfied for all units `T` for which an associated quantity spec is implicitly
-convertible to the provided [`QuantitySpec`](#QuantitySpec) value.
+[`UnitOf`][mp_units::UnitOf] concept is satisfied for all units `T` for which an
+associated quantity spec is implicitly convertible to the provided
+[`QuantitySpec`](#QuantitySpec) value.
 
 
 ## `Reference<T>` { #Reference }
 
-`Reference` concept is satisfied by all [quantity reference](../../reference/glossary.md#reference)
-types. Such types provide all the meta-information required to create a [`Quantity`](#Quantity).
-A `Reference` can either be:
+[`Reference`][mp_units::Reference] concept is satisfied by all
+[quantity reference](../../reference/glossary.md#reference) types. Such types provide all
+the meta-information required to create a [`Quantity`](#Quantity). A `Reference` can
+either be:
 
 - A [`Unit`](#Unit).
-- The instantiation of a `reference` class template with a
+- The instantiation of a [`reference`][mp_units::reference] class template with a
   [`QuantitySpec`](#QuantitySpec) passed as the first template argument and a
   [`Unit`](#Unit) passed as the second one.
 
 
 ### `ReferenceOf<T, V>` { #ReferenceOf }
 
-`ReferenceOf` concept is satisfied by references `T` which have a quantity specification
-that satisfies [`QuantitySpecOf<V>`](#QuantitySpecOf) concept.
+[`ReferenceOf`][mp_units::ReferenceOf] concept is satisfied by references `T` which have a
+quantity specification that satisfies [`QuantitySpecOf<V>`](#QuantitySpecOf) concept.
 
 `V` may also be a character. A _reference_ has no representation, so only its
 specification is asked. To ask about a _quantity_, use [`QuantityOf`](#QuantityOf).
@@ -159,7 +172,8 @@ specification is asked. To ask about a _quantity_, use [`QuantityOf`](#QuantityO
 
 ## `RepresentationOf<T, V>` { #RepresentationOf }
 
-`RepresentationOf` concept constrains a type `T` of a number that stores the
+[`RepresentationOf`][mp_units::RepresentationOf] concept constrains a type `T` of a number
+that stores the
 [numerical value of a quantity](../../reference/glossary.md#numerical-value).
 
 Every representation type must satisfy a common baseline:
@@ -203,15 +217,16 @@ weighs the specification and the representation together.
 
 ## `Quantity<T>` { #Quantity }
 
-`Quantity` concept matches every
+[`Quantity`][mp_units::Quantity] concept matches every
   [quantity](../../reference/glossary.md#quantity) in the library and is satisfied by all
-  types being or deriving from an instantiation of a `quantity` class template.
+  types being or deriving from an instantiation of a [`quantity`][mp_units::quantity]
+  class template.
 
 
 ### `QuantityOf<T, V>` { #QuantityOf }
 
-`QuantityOf` concept is satisfied by all the quantities `T` that match the following
-value `V`:
+[`QuantityOf`][mp_units::QuantityOf] concept is satisfied by all the quantities `T` that
+match the following value `V`:
 
 | `V`            | Condition                                                                               |
 |----------------|-----------------------------------------------------------------------------------------|
@@ -219,8 +234,7 @@ value `V`:
 | a character    | `T`'s specification admits that character **and** its representation can fill the slot. |
 
 A character is a bare `quantity_tensor_order`, a bare `quantity_field`, or a full
-`quantity_character`. The two readings are guarded by disjoint argument types, so a
-specification argument keeps its quantity-tree meaning.
+`quantity_character`.
 
 The character reading needs both halves. A
 [quantity kind](../../reference/glossary.md#kind) admits every character, so only its
@@ -242,10 +256,10 @@ static_assert(QuantityOf<quantity<isq::stress[Pa], utility::cartesian_tensor<dou
 static_assert(QuantityOf<quantity<km / h, utility::cartesian_vector<double>>, quantity_tensor_order::vector>);  // a kind
 ```
 
-A _quantity_ of a kind admits every order its representation fills, so it can satisfy
-several readings at once. One stored in a `double` matches `scalar`, `vector`, and
-`tensor`, and one stored in a `cartesian_vector<double>` matches `vector` and `tensor`.
-Overloads constrained on different orders are then ambiguous for it.
+!!! info
+
+    The API reference of [`QuantityOf`][mp_units::QuantityOf] says which orders a
+    _quantity_ of a kind matches and what that means for overloads constrained on them.
 
 The field axis isn't rank-ordered: a _quantity_ is either real or complex.
 
@@ -257,12 +271,14 @@ static_assert(QuantityOf<quantity<V, std::complex<double>>, quantity_field::comp
 
 ## `PointOrigin<T>` { #PointOrigin }
 
-`PointOrigin` concept matches all
+[`PointOrigin`][mp_units::PointOrigin] concept matches all
   [quantity point origins](../../reference/glossary.md#point-origin) in the library. It is
   satisfied by either:
 
-- All types derived from an `absolute_point_origin` class template.
-- All types derived from a `relative_point_origin` class template.
+- All types derived from an [`absolute_point_origin`][mp_units::absolute_point_origin]
+  class template.
+- All types derived from a [`relative_point_origin`][mp_units::relative_point_origin]
+  class template.
 
 !!! warning "Deprecated"
 
@@ -272,7 +288,7 @@ static_assert(QuantityOf<quantity<V, std::complex<double>>, quantity_field::comp
 
 ### `PointOriginFor<T, V>` { #PointOriginFor }
 
-`PointOriginFor` concept is satisfied by all
+[`PointOriginFor`][mp_units::PointOriginFor] concept is satisfied by all
   [`PointOrigin`](#PointOrigin) types that have quantity type implicitly convertible from
   quantity specification `V`, which means that `V` must satisfy
   [`QuantitySpecOf<T::quantity_spec>`](#QuantitySpecOf).
@@ -297,14 +313,15 @@ static_assert(QuantityOf<quantity<V, std::complex<double>>, quantity_field::comp
 
 ## `QuantityPoint<T>` { #QuantityPoint }
 
-`QuantityPoint` concept is satisfied by all types being either a specialization or derived
-  from `quantity_point` class template.
+[`QuantityPoint`][mp_units::QuantityPoint] concept is satisfied by all types being either
+  a specialization or derived from [`quantity_point`][mp_units::quantity_point] class
+  template.
 
 
 ### `QuantityPointOf<T, V>` { #QuantityPointOf }
 
-`QuantityPointOf` concept is satisfied by all the quantity points `T` that match the
-  following value `V`:
+[`QuantityPointOf`][mp_units::QuantityPointOf] concept is satisfied by all the quantity
+  points `T` that match the following value `V`:
 
 | `V`            | Condition                                                                                     |
 |----------------|-----------------------------------------------------------------------------------------------|

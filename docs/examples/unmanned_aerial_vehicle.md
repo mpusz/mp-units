@@ -20,7 +20,7 @@ tags:
 <!-- markdownlint-disable MD013 -->
 **Library:**
 
-- [`include/geographic.h`](https://github.com/mpusz/mp-units/blob/master/example/include/geographic.h) - Geographic primitives: 6 bounded angle types (_latitude_, _longitude_, _elevation_, _azimuth_, _bearing_, _CCW bearing_) with distinct point origins, overflow policies, and `subkind` type safety
+- [`include/geographic.h`](https://github.com/mpusz/mp-units/blob/master/example/include/geographic.h) - Geographic primitives: 6 bounded angle types (_latitude_, _longitude_, _elevation_, _azimuth_, _bearing_, _CCW bearing_) with distinct point origins, overflow policies, and `strict_kind` type safety
 
 **Example:**
 
@@ -71,15 +71,15 @@ formatting that appends "AMSL" (Above Mean Sea Level) to clearly identify the re
 
 !!! note "Geographic Coordinate Types"
 
-    The `geographic` module provides **6 distinct angle types**, each with `subkind` to prevent
+    The `geographic` module provides **6 distinct angle types**, each with `strict_kind` to prevent
     accidental mixing:
 
     - **Coordinates**: _latitude_ (reflects ±90°), _longitude_ (wraps [-180°, 180°)), _elevation_ (reflects ±90°)
     - **Orientation**: _azimuth_ (0° = East, CCW), _bearing_ (0° = North, CW), _CCW bearing_ (0° = North, CCW)
 
-    All use half-open intervals `[min, max)` for wrapping (max wraps to min). The `subkind` marker
+    All use half-open intervals `[min, max)` for wrapping (max wraps to min). The `strict_kind` marker
     prevents operations like `latitude + longitude` or `bearing + ccw_bearing` at compile time.
-    The trigonometric functions take every angle, so a `subkind` needs no conversion:
+    The trigonometric functions take every angle, so a strict kind needs no conversion:
 
     ```cpp
     // snippet-after: example/unmanned_aerial_vehicle.cpp

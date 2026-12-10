@@ -214,11 +214,21 @@ def _load_tagfile(corpus: _Corpus) -> None:
         filename = compound.findtext("filename")
         if not name or not filename:
             continue
-        # First definition wins: MrDocs emits the primary page first.
-        corpus.xrefs.setdefault(name, filename)
         if compound.get("kind") == "namespace":
             base = f"{API_DIR}/{filename}"[: -len(".md")]
-            corpus.namespaces[corpus.page_uri(base)] = name
+            uri = corpus.page_uri(base)
+            corpus.namespaces[uri] = name
+            # A link to a namespace follows its page to where run.py moved it.
+            filename = uri[len(API_DIR) + 1 :]
+        # First definition wins: MrDocs emits the primary page first.
+        corpus.xrefs.setdefault(name, filename)
+        # A function that is not overloaded is no compound of its own, only a member of its
+        # namespace or class.
+        for member in compound.iter("member"):
+            member_name = member.findtext("name")
+            anchorfile = member.findtext("anchorfile")
+            if member_name and anchorfile:
+                corpus.xrefs.setdefault(f"{name}::{member_name}", anchorfile)
 
 
 def _slug(text: str) -> str:

@@ -75,12 +75,12 @@ QUANTITY_SPEC_(frequency, inverse(period_duration), non_negative);
 QUANTITY_SPEC_(activity, inverse(time), non_negative);
 QUANTITY_SPEC_(area, pow<2>(length), non_negative);
 QUANTITY_SPEC_(volume, pow<3>(length), non_negative);
-QUANTITY_SPEC_(angular_measure, dimensionless, arc_length / radius, subkind);
+QUANTITY_SPEC_(angular_measure, dimensionless, arc_length / radius, strict_kind);
 QUANTITY_SPEC_(special_angular_measure, angular_measure);
 QUANTITY_SPEC_(rotational_displacement, angular_measure, path_length / radius);
 QUANTITY_SPEC_(phase_angle, angular_measure);
 QUANTITY_SPEC_(restated_angle, angular_measure, angular_measure * length / width);
-QUANTITY_SPEC_(solid_angular_measure, dimensionless, area / pow<2>(radius), subkind, non_negative);
+QUANTITY_SPEC_(solid_angular_measure, dimensionless, area / pow<2>(radius), strict_kind, non_negative);
 QUANTITY_SPEC_(dimensionless_rate, dimensionless / time);
 QUANTITY_SPEC_(angular_measure_rate, angular_measure / time);
 QUANTITY_SPEC_(solid_angular_measure_rate, solid_angular_measure / time);
@@ -131,7 +131,7 @@ QUANTITY_SPEC_(apparent_power, complex_power, quantity_field::real);
 QUANTITY_SPEC_(capacitance, electric_charge / voltage);
 QUANTITY_SPEC_(impedance, voltage_phasor / electric_current_phasor);    // complex
 QUANTITY_SPEC_(resistance, impedance, voltage / electric_current);
-QUANTITY_SPEC_(storage_capacity, dimensionless, subkind);
+QUANTITY_SPEC_(storage_capacity, dimensionless, strict_kind);
 QUANTITY_SPEC_(transfer_rate, storage_capacity / time);
 QUANTITY_SPEC_(pixel_count, dimensionless);
 QUANTITY_SPEC_(pixel_x, pixel_count);
@@ -141,7 +141,7 @@ QUANTITY_SPEC_(scaled_pixel_area, dimensionless, pixel_x* pixel_y* time / period
 QUANTITY_SPEC_(pixel_pitch, length, length / pixel_count);
 QUANTITY_SPEC_(image_width, length, pixel_pitch * pixel_count);
 QUANTITY_SPEC_(geometric_mean_length, length, sqrt(width * height));
-QUANTITY_SPEC_(geometric_mean_kind, length, sqrt(width * height), subkind);
+QUANTITY_SPEC_(geometric_mean_kind, length, sqrt(width * height), strict_kind);
 QUANTITY_SPEC_(aspect_length, length, width* height / radius);
 QUANTITY_SPEC_(eff, dimensionless);
 QUANTITY_SPEC_(len_eff, length, length* eff);
@@ -569,7 +569,7 @@ static_assert(!utility::interconvertible(width, length));
 static_assert(!utility::interconvertible(length, width));
 static_assert(!utility::interconvertible(speed, special_speed));
 
-// descent follows the parents, also across a `subkind` boundary, and never the equation
+// descent follows the parents, also across the boundary of a strict kind, and never the equation
 static_assert(utility::is_derived_from(angular_measure, angular_measure));
 static_assert(utility::is_derived_from(special_angular_measure, angular_measure));
 static_assert(utility::is_derived_from(angular_measure, dimensionless));
@@ -991,7 +991,7 @@ static_assert(convertible(special_speed * time, length) == implicit);
 static_assert(convertible(length / special_speed, time) == implicit);
 static_assert(convertible(inverse(special_speed), time / length) == implicit);
 
-// a declared kind is a boundary in both directions: losing it or gaining it costs explicit_only,
+// a strict kind is a boundary in both directions: losing it or gaining it costs explicit_only,
 // and the verdict doesn't depend on which operations are taken
 static_assert(convertible(angular_measure * radius, arc_length) == explicit_only);
 static_assert(convertible(arc_length, angular_measure* radius) == explicit_only);
@@ -1038,7 +1038,7 @@ static_assert(convertible(aspect_length, width* height / radius) == implicit);
 static_assert(convertible(aspect_length, length* height / radius) == implicit);
 static_assert(convertible(aspect_length, width* length / radius) == implicit);
 
-// a declared kind defined over its own tree converts to its equation explicitly, as it does to its parent
+// a strict kind defined over its own tree converts to its equation explicitly, as it does to its parent
 static_assert(convertible(geometric_mean_kind, sqrt(width* height)) == explicit_only);
 static_assert(convertible(sqrt(width * height), geometric_mean_kind) == explicit_only);
 static_assert(convertible(pow<2>(geometric_mean_kind), width* height) == explicit_only);
@@ -1080,8 +1080,8 @@ static_assert(convertible(length / (speed / rate_of_climb), height) == implicit)
 // a power with only some of it paired counts as left without a partner
 static_assert(convertible(pow<2>(rate_of_climb) * time * length / width, height* speed) == implicit);
 static_assert(convertible(pow<2>(height / time) * time * length / width, height* speed) == implicit);
-// a declared kind in the equation still keeps the quantity apart
-QUANTITY_SPEC_(sink_factor, dimensionless, subkind);
+// a strict kind in the equation still keeps the quantity apart
+QUANTITY_SPEC_(sink_factor, dimensionless, strict_kind);
 QUANTITY_SPEC_(scaled_rate_of_climb, rate_of_climb, rate_of_climb* sink_factor);
 static_assert(convertible(scaled_rate_of_climb * (length / speed), height) == explicit_only);
 static_assert(convertible(scaled_rate_of_climb * time, height) == explicit_only);
@@ -1176,7 +1176,7 @@ static_assert(convertible(dimensionless / storage_capacity, dimensionless) == ex
 static_assert(convertible(dimensionless * storage_capacity, dimensionless) == explicit_only);
 static_assert(convertible(inverse(transfer_rate), period_duration) == explicit_only);
 
-// a declared kind with a larger power on one side, in the numerators or in the denominators of both,
+// a strict kind with a larger power on one side, in the numerators or in the denominators of both,
 // is lost or gained, however large the difference
 static_assert(convertible(pow<2>(storage_capacity), storage_capacity) == explicit_only);
 static_assert(convertible(pow<3>(storage_capacity), storage_capacity) == explicit_only);
@@ -1187,7 +1187,7 @@ static_assert(convertible(pow<3>(angular_measure), angular_measure) == explicit_
 // one has the count in the numerator and the other in the denominator. Divided by the count the target
 // carries, the source only loses kinds, and the siblings convert with a cast, also when it is divided by
 // a power of that count
-QUANTITY_SPEC_(headwind_share, dimensionless, subkind);
+QUANTITY_SPEC_(headwind_share, dimensionless, strict_kind);
 QUANTITY_SPEC_(headwind, speed, north_speed* headwind_share);
 QUANTITY_SPEC_(polar_speed, speed, east_speed / sink_factor);
 static_assert(convertible(headwind, polar_speed) == none);
@@ -1322,8 +1322,8 @@ static_assert(convertible(kind_of<dimensionless / time>, solid_angular_measure_r
 static_assert(convertible(kind_of<dimensionless / time>, kind_of<angular_measure_rate>) == implicit);
 static_assert(convertible(kind_of<dimensionless / time>, kind_of<solid_angular_measure_rate>) == implicit);
 
-// an angle whose equation names the angle again is still one angle: a declared kind of the `subkind`
-// chain counts once, also when the equation carries it
+// an angle whose equation names the angle again is still one angle: each strict kind among its
+// ancestors counts once, also when the equation carries it
 static_assert(convertible(restated_angle, angular_measure) == implicit);
 static_assert(convertible(restated_angle * length / width, angular_measure) == implicit);
 static_assert(convertible(angular_measure, restated_angle) == explicit_only);
@@ -1424,7 +1424,7 @@ static_assert(no_common_quantity_spec<frequency, activity>);
 static_assert(no_common_quantity_spec<kind_of<frequency>, activity>);
 static_assert(no_common_quantity_spec<frequency, kind_of<activity>>);
 static_assert(no_common_quantity_spec<kind_of<frequency>, kind_of<activity>>);
-// a declared kind is a boundary in both directions
+// a strict kind is a boundary in both directions
 static_assert(no_common_quantity_spec<dimensionless, angular_measure>);
 static_assert(no_common_quantity_spec<kind_of<dimensionless>, angular_measure>);
 static_assert(no_common_quantity_spec<kind_of<dimensionless>, kind_of<angular_measure>>);
@@ -1614,7 +1614,7 @@ static_assert(is_non_negative(frequency));
 static_assert(is_non_negative(activity));
 static_assert(is_non_negative(repetency));
 
-// solid_angular_measure: subkind + non_negative coexist; kind_of<> is still NOT non_negative
+// solid_angular_measure: strict_kind + non_negative coexist; kind_of<> is still NOT non_negative
 static_assert(is_non_negative(solid_angular_measure));
 static_assert(!is_non_negative(kind_of<solid_angular_measure>));
 
@@ -1643,10 +1643,10 @@ static_assert(!is_non_negative(weight));
 // Two siblings of different kind roots pair as `none`, unless a remaining factor's equation names
 // one of them: `dilation` is the bridge between `lab_time` and `rest_time`, so dividing it out
 // recovers the other operand. Only the dissolved `dilation` lowers the rank to `explicit_only`.
-QUANTITY_SPEC_(rest_time, time, subkind);
-QUANTITY_SPEC_(lab_time, time, subkind);
-QUANTITY_SPEC_(dilation, dimensionless, lab_time / rest_time, subkind);
-QUANTITY_SPEC_(unrelated_ratio, dimensionless, subkind);
+QUANTITY_SPEC_(rest_time, time, strict_kind);
+QUANTITY_SPEC_(lab_time, time, strict_kind);
+QUANTITY_SPEC_(dilation, dimensionless, lab_time / rest_time, strict_kind);
+QUANTITY_SPEC_(unrelated_ratio, dimensionless, strict_kind);
 static_assert(convertible(lab_time / rest_time, dilation) == explicit_only);
 static_assert(convertible(lab_time / dilation, rest_time) == explicit_only);
 static_assert(convertible(dilation * rest_time, lab_time) == explicit_only);
@@ -1664,11 +1664,26 @@ static_assert(convertible(rotation * angular_measure_rate, phase_angle / time) =
 static_assert(convertible(rotation * angular_measure_rate, phase_angle / time) ==
               convertible(rotation * angular_measure / time, phase_angle / time));
 
-// `is_kind` remains as the deprecated name of `subkind`
+// A twin's remainder is what its equation carries beyond the twin's base. The kind a twin is declared
+// with isn't part of it, so a strict-kind twin converts to and from its equation explicitly. An inverse
+// kind in the base stays in the remainder, so a quantity of the base isn't read as the twin, in either
+// direction.
+QUANTITY_SPEC_(item_count, dimensionless, strict_kind);
+QUANTITY_SPEC_(time_per_item, time / item_count);
+QUANTITY_SPEC_(batch_time, time, time_per_item* item_count, strict_kind);
+QUANTITY_SPEC_(total_time, time, time_per_item* item_count);
+static_assert(convertible(time_per_item * item_count, batch_time) == explicit_only);
+static_assert(convertible(kind_of<item_count> * time_per_item, batch_time) == explicit_only);
+static_assert(convertible(batch_time, time_per_item* item_count) == explicit_only);
+static_assert(convertible(time_per_item * item_count, total_time) == implicit);
+static_assert(convertible(time_per_item / length, total_time / width) == none);
+static_assert(convertible(total_time / width, time_per_item / length) == none);
+
+// `is_kind` remains as the deprecated name of `strict_kind`
 MP_UNITS_DIAGNOSTIC_PUSH
 MP_UNITS_DIAGNOSTIC_IGNORE_DEPRECATED
 QUANTITY_SPEC_(legacy_storage_capacity, dimensionless, is_kind);
-static_assert(std::is_same_v<decltype(is_kind), decltype(subkind)>);
+static_assert(std::is_same_v<decltype(is_kind), decltype(strict_kind)>);
 MP_UNITS_DIAGNOSTIC_POP
 static_assert(get_kind(legacy_storage_capacity) == kind_of<legacy_storage_capacity>);
 static_assert(convertible(legacy_storage_capacity, dimensionless) == explicit_only);
@@ -1684,9 +1699,9 @@ concept quantity_spec_args_accepted = requires { typename quantity_spec<probe_sp
 #endif
 
 static_assert(quantity_spec_args_accepted<length, quantity_tensor_order::vector, quantity_field::real>);
-static_assert(quantity_spec_args_accepted<dimensionless, area / pow<2>(radius), subkind, non_negative>);
+static_assert(quantity_spec_args_accepted<dimensionless, area / pow<2>(radius), strict_kind, non_negative>);
 static_assert(!quantity_spec_args_accepted<length, non_negative, non_negative>);
-static_assert(!quantity_spec_args_accepted<dimensionless, subkind, subkind>);
+static_assert(!quantity_spec_args_accepted<dimensionless, strict_kind, strict_kind>);
 static_assert(!quantity_spec_args_accepted<length, quantity_tensor_order::vector, quantity_tensor_order::scalar>);
 static_assert(!quantity_spec_args_accepted<length, quantity_tensor_order::vector, quantity_tensor_order::vector>);
 static_assert(!quantity_spec_args_accepted<electric_current, quantity_field::real, quantity_field::complex>);

@@ -36,24 +36,24 @@ MP_UNITS_EXPORT
 namespace mp_units::isq {
 
 // space and time
-QUANTITY_SPEC(width, length);
+QUANTITY_SPEC(width, length);  // 3-1.2
 inline constexpr auto breadth = width;
-QUANTITY_SPEC(radius, width);  // differs from ISO 80000
-QUANTITY_SPEC(path_length, length);
+QUANTITY_SPEC(radius, width);        // 3-1.6  // differs from ISO 80000
+QUANTITY_SPEC(path_length, length);  // 3-1.7
 inline constexpr auto arc_length = path_length;
-QUANTITY_SPEC(area, pow<2>(length));
-QUANTITY_SPEC(angular_measure, dimensionless, arc_length / radius, subkind);
-QUANTITY_SPEC(solid_angular_measure, dimensionless, area / pow<2>(radius), subkind, non_negative);
-QUANTITY_SPEC(period_duration, duration);
+QUANTITY_SPEC(area, pow<2>(length));                                                                    // 3-3
+QUANTITY_SPEC(angular_measure, dimensionless, arc_length / radius, strict_kind);                        // 3-5
+QUANTITY_SPEC(solid_angular_measure, dimensionless, area / pow<2>(radius), strict_kind, non_negative);  // 3-8
+QUANTITY_SPEC(period_duration, duration);                                                               // 3-14
 inline constexpr auto period = period_duration;
-QUANTITY_SPEC(frequency, inverse(period_duration));
+QUANTITY_SPEC(frequency, inverse(period_duration));  // 3-17.1
 
 // mechanics
 // not non_negative: thermodynamic potentials, work done against a force, and released heat are all
 // negative, so the genuinely non-negative energies carry the tag individually instead
-QUANTITY_SPEC(energy, mass* pow<2>(length) / pow<2>(time), possibly_negative);  // differs from ISO 80000
-QUANTITY_SPEC(force, mass* length / pow<2>(time), quantity_tensor_order::vector);
-QUANTITY_SPEC(pressure, force / area, quantity_tensor_order::scalar);
+QUANTITY_SPEC(energy, mass* pow<2>(length) / pow<2>(time), possibly_negative);     // 5-20.1  // differs from ISO 80000
+QUANTITY_SPEC(force, mass* length / pow<2>(time), quantity_tensor_order::vector);  // 4-9.1
+QUANTITY_SPEC(pressure, force / area, quantity_tensor_order::scalar);              // 4-14.1
 
 // electromagnetism
 QUANTITY_SPEC(electric_potential, energy / (electric_current * time), quantity_tensor_order::scalar);

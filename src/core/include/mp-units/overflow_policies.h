@@ -350,8 +350,8 @@ template<Quantity V>
 //
 // Each policy stores its bounds as `min` and/or `max`. A checking policy's operator() returns `bool`
 // and the library reports a value it rejects (see apply_bounds_policy above). An adjusting policy's
-// operator() returns the value to store. "Available Overflow Policies" in
-// docs/users_guide/framework_basics/the_affine_space.md describes the full interface.
+// operator() returns the value to store. The doc comment of `absolute_point_origin` describes the
+// full interface.
 //
 // Available policies:
 //   1. check_in_range       - Rejection goes to constraint_violation_handler or violates a precondition
@@ -426,6 +426,9 @@ check_in_range(Lo, Hi) -> check_in_range<Lo, Hi>;
  *
  * Saturates out-of-range values to the nearest boundary.
  * Use when you want to "correct" invalid values rather than signal an error.
+ *
+ * Neither end can be given as @ref exclusive_bound, since an excluded end leaves no value to clamp
+ * to. A NaN is stored as it is.
  */
 MP_UNITS_EXPORT template<Quantity Q>
 struct clamp_to_range {
@@ -460,7 +463,10 @@ clamp_to_range(Lo, Hi) -> clamp_to_range<detail::bound_value_t<Lo>>;
  * For example, with `[0°, 360°)`: 370° -> 10°, -10° -> 350°.
  *
  * `max` may also be given as @ref exclusive_bound. Since it is excluded either way,
- * `quantity_point::max()` is not offered for a point with this policy.
+ * `quantity_point::max()` is not offered for a point with this policy. `min` can't be excluded,
+ * because a wrapped value can take it.
+ *
+ * A finite value of any magnitude is reduced into the range. An infinite or NaN value gives NaN.
  */
 MP_UNITS_EXPORT template<Quantity Q>
 struct wrap_to_range {
@@ -512,6 +518,10 @@ wrap_to_range(Lo, Hi) -> wrap_to_range<detail::bound_value_t<Lo>>;
  *
  * Values that exceed `[min, max]` are "bounced back" from the boundary.
  * For example, with `[-90, 90]` for a latitude: 91 -> 89, 180 -> 0, 270 -> -90.
+ *
+ * Neither end can be given as @ref exclusive_bound, since an excluded end leaves no value to
+ * reflect at. A finite value of any magnitude is reduced into the range. An infinite or NaN value
+ * gives NaN.
  */
 MP_UNITS_EXPORT template<Quantity Q>
 struct reflect_in_range {
@@ -632,6 +642,9 @@ struct zero_quantity_t {
  * A checking policy like @ref check_in_range. It only tests the value. A rejected value goes to the
  * representation's `constraint_violation_handler` or, when there is none, violates the precondition
  * of the operation that stores it.
+ *
+ * The range has no upper end, so `quantity_point::max()` returns the highest point that the
+ * representation type can hold.
  */
 MP_UNITS_EXPORT struct check_non_negative {
   // Lower domain bound: zero in any unit.  Consumed by quantity_point::min() and

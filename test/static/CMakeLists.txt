@@ -66,6 +66,7 @@ add_library(
     ratio_test.cpp
     reference_test.cpp
     si_test.cpp
+    strict_kind_test.cpp
     symbol_text_test.cpp
     type_list_test.cpp
     type_name_test.cpp

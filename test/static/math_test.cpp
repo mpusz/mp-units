@@ -71,12 +71,12 @@ concept invalid_trig_arguments = requires {
 };
 static_assert(invalid_trig_arguments<0.5 * one, 2. * m>);
 
-// a trigonometric function takes every angle: a `subkind` of an angular measure, its children, and
+// a trigonometric function takes every angle: a strict kind under an angular measure, its children, and
 // their differences too, but still no other dimensionless quantity
-QUANTITY_SPEC(test_bearing, isq::angular_measure, subkind);
+QUANTITY_SPEC(test_bearing, isq::angular_measure, strict_kind);
 QUANTITY_SPEC(test_wind_bearing, test_bearing);
-QUANTITY_SPEC(test_cleanliness, dimensionless, subkind);
-QUANTITY_SPEC(test_angular_bearing, angular::angle, subkind);
+QUANTITY_SPEC(test_cleanliness, dimensionless, strict_kind);
+QUANTITY_SPEC(test_angular_bearing, angular::angle, strict_kind);
 
 template<auto Angle>
 concept trig_argument = requires {
@@ -92,14 +92,14 @@ static_assert(trig_argument<test_wind_bearing(30. * deg)>);
 static_assert(trig_argument<test_bearing(30. * deg) - test_bearing(40. * deg)>);
 static_assert(trig_argument<isq::angular_velocity(1. * rad / s) * isq::duration(1. * s)>);
 
-template<auto Number, auto Subkind, auto Solid>
-concept invalid_trig_subkind_arguments = requires {
+template<auto Number, auto StrictKind, auto Solid>
+concept invalid_trig_strict_kind_arguments = requires {
   requires !requires { si::sin(Number); };
-  requires !requires { si::cos(Subkind); };  // a dimensionless subkind is no angle
-  requires !requires { si::tan(Solid); };    // nor is a solid angle
+  requires !requires { si::cos(StrictKind); };  // a dimensionless strict kind is no angle
+  requires !requires { si::tan(Solid); };       // nor is a solid angle
 };
-static_assert(invalid_trig_subkind_arguments<dimensionless(0.5 * one), test_cleanliness(0.5 * one),
-                                             isq::solid_angular_measure(1. * sr)>);
+static_assert(invalid_trig_strict_kind_arguments<dimensionless(0.5 * one), test_cleanliness(0.5 * one),
+                                                 isq::solid_angular_measure(1. * sr)>);
 
 template<auto Angle>
 concept angular_trig_argument = requires {
@@ -119,6 +119,21 @@ concept invalid_fma = requires {
 };
 static_assert(invalid_fma<1 * one>);
 
+// the unit of `a * x` is not equivalent to the unit of the point `b`
+template<auto Point>
+concept invalid_point_fma = requires { requires !requires { fma(2. * m / s, 3. * s, Point); }; };
+static_assert(invalid_point_fma<point<cm>(1.)>);
+
+static_assert(compare(fma(2. * m / s, 3. * s, point<m>(1.)), point<m>(7.)));
+static_assert(compare(fma(2. * (K / s), 3. * s, point<deg_C>(20.)), point<deg_C>(26.)));
+static_assert(compare(fma(2 * m / s, 3 * s, point<m>(1)), point<m>(7.)));
+static_assert(compare(fma(2 * (K / s), 3 * s, point<deg_C>(20)), point<deg_C>(26.)));
+static_assert(compare(midpoint(point<deg_C>(12.), point<deg_C>(20.)), point<deg_C>(16.)));
+static_assert(compare(midpoint(point<m>(1), point<m>(4)), point<m>(2)));
+static_assert(compare(midpoint(point<m>(4), point<m>(1)), point<m>(3)));
+static_assert(compare(midpoint(point<m>(1), point<cm>(300)), point<cm>(200)));
+static_assert(compare(lerp(point<m>(0.), point<m>(10.), 0.25), point<m>(2.5)));
+static_assert(compare(lerp(point<m>(0.), point<cm>(1000.), 0.25), point<cm>(250.)));
 
 static_assert(compare(fma(2.0 * s, 3.0 * Hz, 1.0 * one), 7.0 * one));
 static_assert(compare(fma(2.0 * one, 3.0 * m, 1.0 * m), 7.0 * m));
@@ -153,6 +168,33 @@ static_assert(isinf(std::numeric_limits<double>::infinity() * one));
 static_assert(!isnan(2 * m));
 static_assert(!isnan(std::numeric_limits<double>::infinity() * one));
 static_assert(isnan(std::numeric_limits<double>::quiet_NaN() * m));
+static_assert(isfinite(point<si::metre>(2.)));
+static_assert(!isfinite(point<si::metre>(std::numeric_limits<double>::infinity())));
+static_assert(!isfinite(point<si::metre>(-std::numeric_limits<double>::infinity())));
+static_assert(!isfinite(point<si::metre>(std::numeric_limits<double>::quiet_NaN())));
+static_assert(isfinite(point<si::degree_Celsius>(2.)));
+static_assert(!isfinite(point<si::degree_Celsius>(std::numeric_limits<double>::infinity())));
+static_assert(!isfinite(point<si::degree_Celsius>(-std::numeric_limits<double>::infinity())));
+static_assert(!isfinite(point<si::degree_Celsius>(std::numeric_limits<double>::quiet_NaN())));
+static_assert(isfinite(point<si::metre>(2)));
+static_assert(!isinf(point<si::metre>(2.)));
+static_assert(isinf(point<si::metre>(std::numeric_limits<double>::infinity())));
+static_assert(isinf(point<si::metre>(-std::numeric_limits<double>::infinity())));
+static_assert(!isinf(point<si::metre>(std::numeric_limits<double>::quiet_NaN())));
+static_assert(!isinf(point<si::degree_Celsius>(2.)));
+static_assert(isinf(point<si::degree_Celsius>(std::numeric_limits<double>::infinity())));
+static_assert(isinf(point<si::degree_Celsius>(-std::numeric_limits<double>::infinity())));
+static_assert(!isinf(point<si::degree_Celsius>(std::numeric_limits<double>::quiet_NaN())));
+static_assert(!isinf(point<si::metre>(2)));
+static_assert(!isnan(point<si::metre>(2.)));
+static_assert(!isnan(point<si::metre>(std::numeric_limits<double>::infinity())));
+static_assert(!isnan(point<si::metre>(-std::numeric_limits<double>::infinity())));
+static_assert(isnan(point<si::metre>(std::numeric_limits<double>::quiet_NaN())));
+static_assert(!isnan(point<si::degree_Celsius>(2.)));
+static_assert(!isnan(point<si::degree_Celsius>(std::numeric_limits<double>::infinity())));
+static_assert(!isnan(point<si::degree_Celsius>(-std::numeric_limits<double>::infinity())));
+static_assert(isnan(point<si::degree_Celsius>(std::numeric_limits<double>::quiet_NaN())));
+static_assert(!isnan(point<si::metre>(2)));
 static_assert(compare(sqrt(4 * m2), 2 * m));
 static_assert(compare(sqrt(4 * square(km)), 2 * km));
 static_assert(compare(sqrt(4 * square(ft)), 2 * ft));

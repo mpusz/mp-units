@@ -211,7 +211,8 @@ inline namespace cpo {
  * Customization point object: the real part of a complex value
  *
  * Calls `clx.real()`, or `real(clx)` found by ADL, and accepts only a result that is real and has
- * the order of `clx`. Code written for any complex scalar calls it, whichever form the type provides:
+ * the order of `clx`, a real scalar for a complex scalar and a real vector for a complex vector.
+ * Code written for any complex scalar calls it, whichever form the type provides:
  *
  * @code{.cpp}
  * // the complex conjugate, for `std::complex` and for a type with free `real()` and `imag()`
@@ -221,6 +222,8 @@ inline namespace cpo {
  *   return Complex(mp_units::real(value), -mp_units::imag(value));
  * }
  * @endcode
+ *
+ * When the member function exists and returns anything else, the free function isn't tried.
  *
  * @param clx a complex value
  * @return the real part of `clx`
@@ -257,7 +260,8 @@ inline namespace cpo {
  * Customization point object: the imaginary part of a complex value
  *
  * Calls `clx.imag()`, or `imag(clx)` found by ADL, and accepts only a result that is real and has
- * the order of `clx`. Code written for any complex scalar calls it, whichever form the type provides:
+ * the order of `clx`, a real scalar for a complex scalar and a real vector for a complex vector.
+ * Code written for any complex scalar calls it, whichever form the type provides:
  *
  * @code{.cpp}
  * // the phase angle of an impedance stored in any complex scalar type
@@ -267,6 +271,8 @@ inline namespace cpo {
  *   return std::atan2(mp_units::imag(impedance), mp_units::real(impedance));
  * }
  * @endcode
+ *
+ * When the member function exists and returns anything else, the free function isn't tried.
  *
  * @param clx a complex value
  * @return the imaginary part of `clx`
@@ -329,6 +335,8 @@ inline namespace cpo {
  *   return std::sqrt(sum);
  * }
  * @endcode
+ *
+ * When the first function that exists returns anything else, the next one isn't tried.
  *
  * @param clx a complex scalar
  * @return the modulus of `clx`, a real scalar
@@ -511,6 +519,16 @@ inline namespace cpo {
  * double from_real = mp_units::magnitude(-5.);                                      // 5
  * double from_complex = mp_units::magnitude(std::complex{3., 4.});                  // 5
  * @endcode
+ *
+ * The CPO tries these in order, with the free functions found by ADL, and uses the first that exists:
+ *
+ * - `vec.magnitude()`, then `magnitude(vec)`
+ * - `vec.norm()`, then `norm(vec)`, for a type that isn't a scalar
+ * - the absolute value, for an arithmetic type
+ * - `modulus(vec)` for a complex scalar
+ * - `vec.abs()`, then `abs(vec)`, for a real scalar
+ *
+ * `norm()` isn't used for a scalar, because `std::norm` returns the square of the absolute value.
  *
  * Generic code calls it to handle whichever vector type its caller uses, as
  * @ref utility::spherical_vector does when it is built from a Cartesian vector:

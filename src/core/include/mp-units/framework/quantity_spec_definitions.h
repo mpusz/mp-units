@@ -712,17 +712,20 @@ concept QSProperty = !QuantitySpec<T>;
 MP_UNITS_EXPORT_BEGIN
 
 /**
- * Makes a quantity a kind of its own within the tree of its parent
+ * Makes a quantity a strict kind, a kind of its own that converts to and from its parent and its
+ * equation only explicitly
  *
- * The quantity keeps the dimension and units of its parent, but doesn't add to, compare with, or
- * implicitly convert to any other quantity of its parent's kind, the parent included. A quantity of
- * the parent's kind, such as `10 * one`, converts to it only explicitly. That keeps apart quantities
- * measured in the same unit that must not be mixed:
+ * The quantity keeps the dimension and units of its parent or of its equation, but doesn't add to or
+ * compare with a quantity of its parent's kind. It converts to and from its ancestors, the kind of
+ * its parent, and its own equation only explicitly. A quantity defined by an equation alone, which is
+ * already a kind, becomes strict as well. A product or a quotient that holds a strict kind carries
+ * it, so unless the kind cancels, it doesn't become the plain result implicitly either. For example,
+ * two counts measured in the same unit:
  *
  * @code{.cpp}
  * // both count pixels, but a horizontal count added to a vertical one is a bug
- * inline constexpr struct pixel_x : quantity_spec<dimensionless, subkind> {} pixel_x;
- * inline constexpr struct pixel_y : quantity_spec<dimensionless, subkind> {} pixel_y;
+ * inline constexpr struct pixel_x : quantity_spec<dimensionless, strict_kind> {} pixel_x;
+ * inline constexpr struct pixel_y : quantity_spec<dimensionless, strict_kind> {} pixel_y;
  *
  * quantity left = pixel_x(10 * one);
  * quantity top = pixel_y(20 * one);
@@ -731,32 +734,42 @@ MP_UNITS_EXPORT_BEGIN
  *
  * A quantity defined with it is a valid argument of @ref kind_of.
  *
- * @see [Subkind](docs:users_guide/framework_basics/systems_of_quantities#creating-distinct-quantity-kinds-with-subkind)
+ * @see [Strict kinds](docs:users_guide/framework_basics/systems_of_quantities#strict-kinds)
  * in the User's Guide
  */
-inline constexpr struct subkind {
-} subkind;
+inline constexpr struct strict_kind {
+} strict_kind;
 
-// the former name of `subkind`, of the same type, so a quantity declared with it is still a kind
+// the former name of `strict_kind`, of the same type, so a quantity declared with it is still a strict kind
 /**
- * The former name of @ref subkind
+ * The former name of @ref strict_kind
  */
-[[deprecated("2.6.0: Use `subkind` instead")]] inline constexpr struct subkind is_kind = subkind;
+[[deprecated("2.6.0: Use `strict_kind` instead")]] inline constexpr struct strict_kind is_kind = strict_kind;
 
 /**
  * Marks a quantity that is never negative
  *
  * A point measured from the @ref natural_point_origin of such a quantity is checked not to lie
- * below zero. A quantity equation is non-negative when each of its factors is. A quantity of
- * real scalar character is non-negative when all it is defined from is: its parent, its defining
- * equation, or both. A definition with this mark or with @ref possibly_negative states the sign
- * instead. The mark is stated where the factors or the parent are signed and the quantity is not:
+ * below zero. A quantity equation is non-negative when each of its factors is. An even power of
+ * one quantity is non-negative, so `pow<2>(isq::electric_current)` is, while
+ * `isq::electric_current * isq::electric_current` multiplies two values that may differ in sign,
+ * and is not. A quantity kind carries no sign unless it carries this mark, so an equation with an
+ * unmarked kind among its factors is not non-negative. A quantity of real scalar character is
+ * non-negative when all it is defined from is: its parent, its defining equation, or both. A
+ * definition with this mark or with @ref possibly_negative states the sign instead. The mark is
+ * stated where the factors or the parent are signed and the quantity is not:
  *
  * @code{.cpp}
  * // the charge on a capacitor and the voltage across it have the same sign
  * inline constexpr struct capacitance :
  *   quantity_spec<isq::electric_charge / isq::voltage, non_negative> {} capacitance;
  * @endcode
+ *
+ * The math functions mark the sign of their result. For a typed argument, `abs()` and `hypot()`
+ * return a non-negative quantity, and so do `sqrt()` and `pow()` with an even numerator or an even
+ * denominator; for a value of a quantity kind, none of them marks the result. `sin()`, `cos()`, and
+ * `tan()` return a dimensionless quantity that may be negative, so a length multiplied by a cosine
+ * is signed.
  *
  * @see [Systems of Quantities](docs:users_guide/framework_basics/systems_of_quantities#non-negative-quantities)
  * in the User's Guide
@@ -837,18 +850,60 @@ struct opposite_of_ {
  * @endcode
  *
  * The relation is symmetric and holds for every descendant of either quantity that stays a real
- * scalar of the same kind. A cast, an explicit conversion, addition, subtraction, and comparison
- * between such quantities are
- * ill-formed, because each of them would keep the sign while the meaning flips. @ref to_opposite
- * converts between them.
+ * scalar of the same kind. A descendant that isn't a real scalar, or one declared with
+ * @ref strict_kind, leaves the pair together with its own descendants. A cast, an explicit
+ * conversion, addition, subtraction, and comparison between quantities in the pair are ill-formed,
+ * because each of them would keep the sign while the meaning flips. @ref to_opposite converts
+ * between them.
+ *
+ * The same holds for unnamed quantities built from a pair, such as `climb_rate * isq::duration`
+ * and `sink_rate * isq::duration`, or `pow<2>(climb_rate)` and `pow<2>(sink_rate)`. A named
+ * quantity is read through its equation and the equations of its ancestors, so `height_gained` defined as
+ * `climb_rate * isq::duration` and `height_lost` defined as `sink_rate * isq::duration` can't be
+ * added or compared either.
+ *
+ * A conversion through a common ancestor keeps the value: `sink_rate(isq::speed(climb))` is
+ * well-formed.
+ *
+ * The definition checks that the two quantities are of one kind, that neither is an ancestor of
+ * the other, that both are real scalars, and that neither is non-negative, because the opposite of
+ * a non-negative quantity would be non-positive. A quantity declares at most one opposite. A
+ * non-negative descendant, such as `isq::height` below `isq::altitude`, stays in the pair, but
+ * @ref to_opposite doesn't produce one, because its value would be negative.
+ *
+ * A descendant may declare a more specific pair, whose opposite is a descendant of the inherited
+ * one. @ref to_opposite then follows the most specific pair:
+ *
+ * @code{.cpp}
+ * // snippet-template: scoped
+ * QUANTITY_SPEC(sink_rate, speed, possibly_negative);
+ * QUANTITY_SPEC(climb_rate, speed, possibly_negative, opposite_of<sink_rate>);
+ * QUANTITY_SPEC(aircraft_sink_rate, sink_rate);
+ * QUANTITY_SPEC(aircraft_climb_rate, climb_rate, opposite_of<aircraft_sink_rate>);
+ * QUANTITY_SPEC(air_sink_rate, sink_rate);
+ * @endcode
+ *
+ * An `aircraft_climb_rate` converts to an `aircraft_sink_rate` and to a `sink_rate`, but not to an
+ * `air_sink_rate`: the air around the aircraft is another entity, so that takes two steps,
+ * `to_opposite<sink_rate>` and then `air_sink_rate(...)`. Restating a pair one level down, such as
+ * an `aircraft_climb_rate` declared opposite to `sink_rate`, is ill-formed.
+ *
+ * Two quantities on the same side declared opposite to each other, such as two children of
+ * `sink_rate`, are not diagnosed: only `climb_rate` records that both are sink rates, and C++ can't
+ * enumerate the quantities that declare `sink_rate` their opposite.
  *
  * @tparam Q the quantity specification of the opposite quantity
+ *
+ * @see @ref to_opposite for converting between the two quantities
+ * @see [Opposite quantities](docs:users_guide/framework_basics/systems_of_quantities#opposite-quantities)
+ * in the User's Guide
  */
+template<
 #if MP_UNITS_CONSTRAINED_AUTO_NTTP_HACK
-template<auto Q>
+  auto Q>
   requires detail::NamedQuantitySpec<MP_UNITS_NONCONST_TYPE(Q)>
 #else
-template<detail::NamedQuantitySpec auto Q>
+  detail::NamedQuantitySpec auto Q>
 #endif
 constexpr opposite_of_<MP_UNITS_NONCONST_TYPE(Q)> opposite_of;
 
@@ -1024,14 +1079,14 @@ struct opposite_base_selector {
 };
 
 // A child inherits the pair of its parent only while it stays a real scalar of the same kind. A
-// vector or complex child, or one declared a `subkind`, leaves the pair, and so do its descendants.
+// vector or complex child, or one declared a strict kind, leaves the pair, and so do its descendants.
 // A child defined with an equation takes its character from the equation, so `CharacterSource` is
 // the equation then, and the parent otherwise.
 template<>
 struct opposite_base_selector<1> {
   template<auto QS, auto CharacterSource, auto... Args>
   using type =
-    std::conditional_t<!mp_units::contains<struct mp_units::subkind, Args...>() &&
+    std::conditional_t<!mp_units::contains<struct mp_units::strict_kind, Args...>() &&
                          detail::is_real_scalar(detail::quantity_character_init<Args...>(CharacterSource._character_)),
                        inherited_opposite<MP_UNITS_NONCONST_TYPE(QS)>, no_opposite>;
 };
@@ -1040,7 +1095,7 @@ template<>
 struct opposite_base_selector<2> {
   template<auto QS, auto CharacterSource, auto... Args>
   using type = declared_opposite_base<MP_UNITS_NONCONST_TYPE(QS), decltype(detail::declared_opposite<Args...>()),
-                                      mp_units::contains<struct mp_units::subkind, Args...>()>;
+                                      mp_units::contains<struct mp_units::strict_kind, Args...>()>;
 };
 
 template<auto QS, auto CharacterSource, auto... Args>
@@ -1143,6 +1198,7 @@ struct quantity_spec<Self, Dim, Args...> : detail::quantity_spec_interface<Self>
  *
  * @tparam Eq quantity equation specification of a derived quantity
  * @tparam Args optionally a value of a `quantity_character` in case the base quantity should not be real scalar
+ *              or `strict_kind` in case the quantity is a strict kind
  */
 #if MP_UNITS_API_NO_CRTP
 template<detail::DerivedQuantitySpec auto Eq, detail::QSProperty auto... Args>
@@ -1291,7 +1347,7 @@ struct child_quantity_spec_base : propagate_equation<QS>, opposite_base<QS, QS, 
  *
  * @tparam Q quantity specification of a parent quantity
  * @tparam Args optionally a value of a `quantity_character` in case the base quantity should not be real scalar
- *              or `subkind` in case the quantity starts a new hierarchy tree of a kind
+ *              or `strict_kind` in case the quantity is a strict kind
  */
 #if MP_UNITS_API_NO_CRTP
 template<detail::NamedQuantitySpec auto QS, detail::QSProperty auto... Args>
@@ -1344,7 +1400,7 @@ struct quantity_spec<Self, QS, Args...> :
  * For example:
  *
  * @code{.cpp}
- * inline constexpr struct angular_measure : quantity_spec<dimensionless, arc_length / radius, subkind> {} angular_measure;
+ * inline constexpr struct angular_measure : quantity_spec<dimensionless, arc_length / radius, strict_kind> {} angular_measure;
  * inline constexpr struct velocity : quantity_spec<speed, displacement / duration> {} velocity;
  * inline constexpr struct weight : quantity_spec<force, mass * acceleration_of_free_fall> {} weight;
  * inline constexpr struct kinetic_energy : quantity_spec<mechanical_energy, mass * pow<2>(speed)> {} kinetic_energy;
@@ -1357,7 +1413,7 @@ struct quantity_spec<Self, QS, Args...> :
  *
  * @tparam Q quantity specification of a parent quantity
  * @tparam Args optionally a value of `quantity_character` in case the base quantity should not
- *              be real scalar or `subkind` in case the quantity starts a new hierarchy tree of a kind
+ *              be real scalar or `strict_kind` in case the quantity is a strict kind
  */
 // clang-format on
 #if MP_UNITS_API_NO_CRTP
@@ -1528,7 +1584,7 @@ struct derived_quantity_spec : detail::derived_quantity_spec_impl<Expr...> {};
  * _relative permittivity_, and they add to each other and to it. With the unit @ref one, they also
  * take a raw number wherever a quantity is expected.
  *
- * A few are subkinds instead, such as _angular measure_, _solid angular measure_, _number of
+ * A few are strict kinds instead, such as _angular measure_, _solid angular measure_, _number of
  * entities_, and _storage capacity_. They have dimension one too, but each is a kind of its own,
  * so it doesn't add to or implicitly convert to `dimensionless` or its children, and it doesn't
  * take a raw number. The unit @ref one measures them too, but `3 * one` is a quantity of the kind of
@@ -1541,7 +1597,7 @@ struct derived_quantity_spec : detail::derived_quantity_spec_impl<Expr...> {};
  *
  * quantity gain = power_gain(2. * kW / (1. * kW));  // 2
  * quantity total = gain + 0.5;                      // 2.5, a raw number needs no `* one`
- * // auto bad = gain + 0.5 * rad;                   // ❌ an angle is a subkind
+ * // auto bad = gain + 0.5 * rad;                   // ❌ an angle is a strict kind
  * @endcode
  *
  * @see [Dimensionless Quantities](docs:users_guide/framework_basics/dimensionless_quantities) in the
@@ -1583,7 +1639,7 @@ struct kind_of_<Q> : quantity_spec<kind_of_<Q>, Q{}>::_base_type_ {
 /**
  * Every quantity of the kind of `Q`
  *
- * `Q` is the root of a quantity tree or a quantity defined with @ref subkind. A unit defined
+ * `Q` is the root of a quantity tree or a quantity defined with @ref strict_kind. A unit defined
  * with it measures any quantity of that kind, and a quantity created with that unit alone converts
  * implicitly to every quantity of the kind:
  *
@@ -1598,11 +1654,12 @@ struct kind_of_<Q> : quantity_spec<kind_of_<Q>, Q{}>::_base_type_ {
  * @see [Systems of Quantities](docs:users_guide/framework_basics/systems_of_quantities#modeling-a-quantity-kind)
  * in the User's Guide
  */
+MP_UNITS_EXPORT template<
 #if MP_UNITS_CONSTRAINED_AUTO_NTTP_HACK
-MP_UNITS_EXPORT template<auto Q>
+  auto Q>
   requires QuantitySpec<decltype(Q)> && requires { typename kind_of_<decltype(Q)>; }
 #else
-MP_UNITS_EXPORT template<QuantitySpec auto Q>
+  QuantitySpec auto Q>
   requires requires { typename kind_of_<MP_UNITS_NONCONST_TYPE(Q)>; }
 #endif
 constexpr kind_of_<MP_UNITS_NTTP_HACK(decltype(Q))> kind_of;
