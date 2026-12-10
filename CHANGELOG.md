@@ -8,6 +8,10 @@ This page documents the version history and changes for the **mp-units** library
 
 ### 2.6.0 <small>TBD</small> { id="2.6.0" }
 
+- fix: a `subkind` defined as a quantity of another tree times a number, like
+  `price * count`, converts from that equation explicitly instead of not at all
+- (!) fix: `price / length` doesn't convert to `value / width` if `value` is a `currency`
+  defined as `price * count`, `price` is `currency / count`, and `count` is a `subkind`
 - feat: `opposite_of` declares a quantity measured in the opposite direction, such as a climb
   rate against a sink rate, and `to_opposite` converts between them by negating the value
 - (!) fix: comparisons, `abs()`, rounding, limits, `non_negative()`, and point bounds use
