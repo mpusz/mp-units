@@ -378,13 +378,78 @@ polar_vector(quantity<VR, V>)
 }  // namespace mp_units::utility
 
 #if MP_UNITS_HOSTED
+namespace mp_units::utility::detail {
+
+// A vector formats its radius and its angles from one specification, so that spec is parsed once per
+// component kind. Rewinding the enclosing context rather than parsing a fresh one over the same
+// characters keeps the argument checks of `std::format`, which a context of its own cannot do because
+// it does not know how many arguments there are. The rewind is only equivalent while nothing reads an
+// automatic argument id: a nested replacement field written without an index, as the width of
+// `{:{}}`, would take one id on the first parse and the next id on the second, so the radius and the
+// angle would be formatted from different arguments. Rejecting it here, rather than making it work for
+// one component only, also keeps the `std` and the {fmt} backends in agreement. A field that names its
+// argument, as `{0:{1}}` or `{0:{width}}`, resolves to the same one in both parses and stays allowed.
+template<typename It>
+constexpr void check_indexed_specs(It begin, It end)
+{
+  int depth = 0;
+  for (auto pos = begin; pos != end; ++pos) {
+    if (*pos == '}') {
+      if (depth == 0) return;  // the `}` that closes the replacement field
+      --depth;
+    } else if (*pos == '{') {
+      auto next = pos;
+      ++next;
+      if (depth == 0 && next != end && *next == '}')
+        MP_UNITS_THROW(MP_UNITS_STD_FMT::format_error(
+          "an unindexed nested replacement field is not supported, give it an argument id or a name"));
+      ++depth;
+    }
+  }
+}
+
+// Parses one component specification into the two formatters of a vector.
+template<typename Radius, typename Angle, typename Char>
+constexpr auto parse_component_specs(MP_UNITS_STD_FMT::basic_format_parse_context<Char>& ctx,
+                                     MP_UNITS_STD_FMT::formatter<Radius, Char>& radius_formatter,
+                                     MP_UNITS_STD_FMT::formatter<Angle, Char>& angle_formatter) -> decltype(ctx.begin())
+{
+  const auto begin = ctx.begin();
+  check_indexed_specs(begin, ctx.end());
+  const auto end = radius_formatter.parse(ctx);
+  ctx.advance_to(begin);
+  if (angle_formatter.parse(ctx) != end) MP_UNITS_THROW(MP_UNITS_STD_FMT::format_error("invalid format specification"));
+  ctx.advance_to(end);
+  return end;
+}
+
+}  // namespace mp_units::utility::detail
+
+// The specification reaches both components: `{::N[.2f]}` writes two decimals for the radius and for
+// the angle and `{:>8}` pads each of them to eight columns, as in
+// `(r =      2 m, θ =  0.5 rad)`.
 template<auto RadiusRef, auto AngleUnit, std::floating_point Rep, typename Char>
-struct MP_UNITS_STD_FMT::formatter<mp_units::utility::polar_vector<RadiusRef, AngleUnit, Rep>, Char> :
-    formatter<std::basic_string_view<Char>, Char> {
+class MP_UNITS_STD_FMT::formatter<mp_units::utility::polar_vector<RadiusRef, AngleUnit, Rep>, Char> {
+  using radius_quantity = mp_units::quantity<RadiusRef, Rep>;
+  using angle_quantity = mp_units::quantity<AngleUnit, Rep>;
+
+  MP_UNITS_STD_FMT::formatter<radius_quantity, Char> radius_formatter_;
+  MP_UNITS_STD_FMT::formatter<angle_quantity, Char> angle_formatter_;
+
+public:
+  constexpr auto parse(MP_UNITS_STD_FMT::basic_format_parse_context<Char>& ctx) -> decltype(ctx.begin())
+  {
+    return mp_units::utility::detail::parse_component_specs(ctx, radius_formatter_, angle_formatter_);
+  }
+
   template<typename FormatContext>
   auto format(const mp_units::utility::polar_vector<RadiusRef, AngleUnit, Rep>& v, FormatContext& ctx) const
   {
-    return format_to(ctx.out(), "(r = {}, θ = {})", v._r_, v._theta_);
+    ctx.advance_to(MP_UNITS_STD_FMT::format_to(ctx.out(), "(r = "));
+    ctx.advance_to(radius_formatter_.format(v._r_, ctx));
+    ctx.advance_to(MP_UNITS_STD_FMT::format_to(ctx.out(), ", θ = "));
+    ctx.advance_to(angle_formatter_.format(v._theta_, ctx));
+    return MP_UNITS_STD_FMT::format_to(ctx.out(), ")");
   }
 };
 #endif

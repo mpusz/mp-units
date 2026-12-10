@@ -21,6 +21,8 @@
 // SOFTWARE.
 
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers.hpp>
+#include <catch2/matchers/catch_matchers_exception.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 #include <mp-units/compat_macros.h>  // QUANTITY_SPEC - a macro, so needed even in the module build
 #include <mp-units/ext/format.h>
@@ -203,6 +205,34 @@ TEST_CASE("polar_vector", "[polar]")
     stream.str("");
     stream << polar_vector{2.0 * m, 400.0 * deg};
     CHECK(stream.str() == "(r = 2 m, θ = 40°)");
+
+    // `std::format` writes the same text for `{}` and, unlike `operator<<`, passes its specification
+    // on to both components, so `{::N[.2f]}` rounds each of them and `{:>8}` pads each of them.
+    const polar_vector pv{2.0 * m, 0.5 * rad};
+    stream.str("");
+    stream << pv;
+    CHECK(MP_UNITS_STD_FMT::format("{}", pv) == stream.str());
+    CHECK(MP_UNITS_STD_FMT::format("{}", pv) == "(r = 2 m, θ = 0.5 rad)");
+    CHECK(MP_UNITS_STD_FMT::format("{::N[.2f]}", pv) == "(r = 2.00 m, θ = 0.50 rad)");
+    CHECK(MP_UNITS_STD_FMT::format("{:>8}", pv) == "(r =      2 m, θ =  0.5 rad)");
+    CHECK(MP_UNITS_STD_FMT::format("{::N[.1f]}", polar_vector{2.0 * m, 90.0 * deg}) == "(r = 2.0 m, θ = 90.0°)");
+    CHECK(MP_UNITS_STD_FMT::format("{}", polar_vector{3.0 * m, 90.0 * deg}) == "(r = 3 m, θ = 90°)");
+
+    // An invalid specification throws in a runtime format string and does not compile as a literal.
+    REQUIRE_THROWS_MATCHES(MP_UNITS_STD_FMT::vformat("{::N[.2f]x}", MP_UNITS_STD_FMT::make_format_args(pv)),
+                           MP_UNITS_STD_FMT::format_error,
+                           Catch::Matchers::Message("unknown `subentity-id` token 'x'"));
+
+    // One specification is parsed once per component kind, so a nested field that leaves the argument
+    // to the automatic index would take a different one for the radius than for the angle.  A field
+    // with an explicit id resolves the same argument in both, and is supported.
+    const int width = 8;
+    REQUIRE_THROWS_MATCHES(MP_UNITS_STD_FMT::vformat("{:{}}", MP_UNITS_STD_FMT::make_format_args(pv, width)),
+                           MP_UNITS_STD_FMT::format_error,
+                           Catch::Matchers::Message("an unindexed nested replacement field is not supported, "
+                                                    "give it an argument id or a name"));
+    CHECK(MP_UNITS_STD_FMT::vformat("{0:{1}}", MP_UNITS_STD_FMT::make_format_args(pv, width)) ==
+          "(r =      2 m, θ =  0.5 rad)");
   }
 }
 
@@ -303,6 +333,24 @@ TEST_CASE("spherical_vector", "[spherical]")
     stream.str("");
     stream << spherical_vector{2.0 * m, 45.0 * deg, 90.0 * deg};
     CHECK(stream.str() == "(r = 2 m, θ = 45°, φ = 90°)");
+
+    // The specification reaches all three components, and `theta` and `phi` share it.
+    const spherical_vector sv{2.0 * m, 0.5 * rad, 1.0 * rad};
+    stream.str("");
+    stream << sv;
+    CHECK(MP_UNITS_STD_FMT::format("{}", sv) == stream.str());
+    CHECK(MP_UNITS_STD_FMT::format("{::N[.2f]}", sv) == "(r = 2.00 m, θ = 0.50 rad, φ = 1.00 rad)");
+    CHECK(MP_UNITS_STD_FMT::format("{:>8}", sv) == "(r =      2 m, θ =  0.5 rad, φ =    1 rad)");
+    CHECK(MP_UNITS_STD_FMT::format("{::N[.1f]}", spherical_vector{2.0 * m, 45.0 * deg, 90.0 * deg}) ==
+          "(r = 2.0 m, θ = 45.0°, φ = 90.0°)");
+
+    const int width = 8;
+    CHECK(MP_UNITS_STD_FMT::vformat("{0:{1}}", MP_UNITS_STD_FMT::make_format_args(sv, width)) ==
+          "(r =      2 m, θ =  0.5 rad, φ =    1 rad)");
+    REQUIRE_THROWS_MATCHES(MP_UNITS_STD_FMT::vformat("{:{}}", MP_UNITS_STD_FMT::make_format_args(sv, width)),
+                           MP_UNITS_STD_FMT::format_error,
+                           Catch::Matchers::Message("an unindexed nested replacement field is not supported, "
+                                                    "give it an argument id or a name"));
   }
 }
 
@@ -426,38 +474,5 @@ TEST_CASE("angle unit is an extension point via radian_of", "[polar][spherical][
     // a full custom-turn (360 tdeg) is the identity, proving canonicalization scales through trad
     CHECK(sph == sph.rotated_about_z(360.0 * degree));
     CHECK(sph == sph.tilted_by(360.0 * degree));
-  }
-}
-
-TEST_CASE("polar_vector and spherical_vector std::format support", "[polar][spherical][fmt]")
-{
-  SECTION("polar_vector default formatting matches operator<<")
-  {
-    const polar_vector p{2.0 * m, 0.5 * rad};
-    std::ostringstream os;
-    os << p;
-    CHECK(MP_UNITS_STD_FMT::format("{}", p) == os.str());
-    CHECK(MP_UNITS_STD_FMT::format("{}", p) == "(r = 2 m, θ = 0.5 rad)");
-  }
-
-  SECTION("spherical_vector default formatting matches operator<<")
-  {
-    const spherical_vector sv{2.0 * m, 0.5 * rad, 0.3 * rad};
-    std::ostringstream os;
-    os << sv;
-    CHECK(MP_UNITS_STD_FMT::format("{}", sv) == os.str());
-    CHECK(MP_UNITS_STD_FMT::format("{}", sv) == "(r = 2 m, θ = 0.5 rad, φ = 0.3 rad)");
-  }
-
-  SECTION("polar_vector with degree unit")
-  {
-    const polar_vector p{3.0 * m, 90.0 * deg};
-    CHECK(MP_UNITS_STD_FMT::format("{}", p) == "(r = 3 m, θ = 90°)");
-  }
-
-  SECTION("spherical_vector with degree unit")
-  {
-    const spherical_vector sv{3.0 * m, 45.0 * deg, 30.0 * deg};
-    CHECK(MP_UNITS_STD_FMT::format("{}", sv) == "(r = 3 m, θ = 45°, φ = 30°)");
   }
 }

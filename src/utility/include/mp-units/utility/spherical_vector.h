@@ -215,13 +215,32 @@ spherical_vector(quantity<VR, V>)
 }  // namespace mp_units::utility
 
 #if MP_UNITS_HOSTED
+// The same specification reaches all three components; `theta` and `phi` share the unit and the rep,
+// so one parsed angle formatter serves both.
 template<auto RadiusRef, auto AngleUnit, std::floating_point Rep, typename Char>
-struct MP_UNITS_STD_FMT::formatter<mp_units::utility::spherical_vector<RadiusRef, AngleUnit, Rep>, Char> :
-    formatter<std::basic_string_view<Char>, Char> {
+class MP_UNITS_STD_FMT::formatter<mp_units::utility::spherical_vector<RadiusRef, AngleUnit, Rep>, Char> {
+  using radius_quantity = mp_units::quantity<RadiusRef, Rep>;
+  using angle_quantity = mp_units::quantity<AngleUnit, Rep>;
+
+  MP_UNITS_STD_FMT::formatter<radius_quantity, Char> radius_formatter_;
+  MP_UNITS_STD_FMT::formatter<angle_quantity, Char> angle_formatter_;
+
+public:
+  constexpr auto parse(MP_UNITS_STD_FMT::basic_format_parse_context<Char>& ctx) -> decltype(ctx.begin())
+  {
+    return mp_units::utility::detail::parse_component_specs(ctx, radius_formatter_, angle_formatter_);
+  }
+
   template<typename FormatContext>
   auto format(const mp_units::utility::spherical_vector<RadiusRef, AngleUnit, Rep>& v, FormatContext& ctx) const
   {
-    return format_to(ctx.out(), "(r = {}, θ = {}, φ = {})", v._r_, v._theta_, v._phi_);
+    ctx.advance_to(MP_UNITS_STD_FMT::format_to(ctx.out(), "(r = "));
+    ctx.advance_to(radius_formatter_.format(v._r_, ctx));
+    ctx.advance_to(MP_UNITS_STD_FMT::format_to(ctx.out(), ", θ = "));
+    ctx.advance_to(angle_formatter_.format(v._theta_, ctx));
+    ctx.advance_to(MP_UNITS_STD_FMT::format_to(ctx.out(), ", φ = "));
+    ctx.advance_to(angle_formatter_.format(v._phi_, ctx));
+    return MP_UNITS_STD_FMT::format_to(ctx.out(), ")");
   }
 };
 #endif
