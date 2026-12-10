@@ -120,7 +120,7 @@ QUANTITY_SPEC(mass, dim_mass, non_negative);      // 4-1
 QUANTITY_SPEC(duration, dim_time, non_negative);  // 3-9
 inline constexpr auto time = duration;
 QUANTITY_SPEC(electric_current, dim_electric_current);
-QUANTITY_SPEC(thermodynamic_temperature, dim_thermodynamic_temperature, non_negative);
+QUANTITY_SPEC(thermodynamic_temperature, dim_thermodynamic_temperature, non_negative);  // 5-1
 QUANTITY_SPEC(amount_of_substance, dim_amount_of_substance, non_negative);
 // one base quantity per photometric condition; every condition roots its own kind tree
 // over `dim_luminous_intensity`, and `luminous_intensity` is the photopic one

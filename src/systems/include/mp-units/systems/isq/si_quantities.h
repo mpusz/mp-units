@@ -51,7 +51,7 @@ QUANTITY_SPEC(frequency, inverse(period_duration));  // 3-17.1
 // mechanics
 // not non_negative: thermodynamic potentials, work done against a force, and released heat are all
 // negative, so the genuinely non-negative energies carry the tag individually instead
-QUANTITY_SPEC(energy, mass* pow<2>(length) / pow<2>(time), possibly_negative);     // differs from ISO 80000
+QUANTITY_SPEC(energy, mass* pow<2>(length) / pow<2>(time), possibly_negative);     // 5-20.1  // differs from ISO 80000
 QUANTITY_SPEC(force, mass* length / pow<2>(time), quantity_tensor_order::vector);  // 4-9.1
 QUANTITY_SPEC(pressure, force / area, quantity_tensor_order::scalar);              // 4-14.1
 
