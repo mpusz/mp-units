@@ -48,7 +48,7 @@ QUANTITY_SPEC(power, mass* pow<2>(length) / pow<3>(time), possibly_negative);
 QUANTITY_SPEC(energy_density, mass / (length * pow<2>(time)));
 
 // ISO 80000-4 item 4-2; parents the mass concentrations of part 5, divides those of part 7
-QUANTITY_SPEC(mass_density, mass / volume);
+QUANTITY_SPEC(mass_density, mass / volume);  // 4-2
 inline constexpr auto density = mass_density;
 
 // ISO 80000-6 item 6-35.2; part 7 needs it for the refractive index (item 7-1.2)
