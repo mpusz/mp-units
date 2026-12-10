@@ -246,7 +246,8 @@ This page documents the version history and changes for the **mp-units** library
 - (!) fix: `hep::decay_constant` is no longer a `hep::frequency`
 - (!) fix: `natural::speed` is no longer a kind of its own
 - (!) fix: `representation_values` provides `zero()` and `one()` only for scalars
-- (!) fix: `1 * Hz` no longer converts to a `quantity<rad / s>`, not even explicitly
+- (!) fix: `1 * Hz` and a `quantity<rad / s>` no longer convert to each other, not even
+  explicitly
 - (!) fix: a quantity of a kind converts implicitly only into quantities of that kind, and
   a quantity declared with `strict_kind` starts a kind of its own
 - (!) fix: an origin offset that overflows its representation type no longer compiles
