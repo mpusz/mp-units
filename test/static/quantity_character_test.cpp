@@ -77,6 +77,21 @@ static_assert(!detail::is_definite(detail::admitted_character(kind_equation_spee
 static_assert(!detail::is_definite(detail::admitted_character(kind_equation_speed * isq::time).order));
 static_assert(!detail::is_definite(detail::admitted_character(kind_equation_speed * isq::time).field));
 static_assert(RepresentationOf<double, kind_equation_speed * isq::time>);
+// a kind factor leaves an axis open, but never below the other factors
+static_assert(!detail::admits(detail::admitted_character(isq::velocity * get_kind(isq::time)).order,
+                              quantity_tensor_order::scalar));
+static_assert(detail::admits(detail::admitted_character(isq::velocity * get_kind(isq::time)).order,
+                             quantity_tensor_order::vector));
+static_assert(detail::admits(detail::admitted_character(isq::velocity * get_kind(isq::time)).order,
+                             quantity_tensor_order::tensor));
+static_assert(!detail::admits(detail::admitted_character(isq::velocity * get_kind(isq::time) / isq::length).order,
+                              quantity_tensor_order::scalar));
+static_assert(detail::admits_only(detail::admitted_character(isq::stress * get_kind(isq::time)).order,
+                                  quantity_tensor_order::tensor));
+static_assert(detail::admits_only(detail::admitted_character(isq::electric_current_phasor * get_kind(isq::time)).field,
+                                  quantity_field::complex));
+static_assert(detail::admits(detail::admitted_character(isq::speed * get_kind(isq::time)).field,
+                             quantity_field::complex));
 
 // ---- non_negative precondition ----
 static_assert(detail::is_real_scalar(detail::admitted_character(isq::speed)));

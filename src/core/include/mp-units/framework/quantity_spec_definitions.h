@@ -119,29 +119,27 @@ template<QuantitySpec QS, UnitOf<QS{}> U>
 }
 
 // The character of a quantity formed from other quantities: per axis, the highest order or field among
-// the factors wins (`displacement / duration` is a vector because `displacement` is), and an axis that
-// one factor leaves unconstrained stays unconstrained. Such a factor is a kind factor of a mixed equation
-// (`isq::speed * kind_of<isq::time>`) or a specification defined by a kind equation
+// the factors wins (`displacement / duration` is a vector because `displacement` is). A factor that
+// leaves an axis open makes the result admit every order or field from the highest of the other
+// factors up: `isq::velocity * kind_of<isq::time>` may be a vector or a tensor, but not a scalar.
+// Such a factor is a kind factor of a mixed equation (`isq::speed * kind_of<isq::time>`) or a
+// specification defined by an equation with a kind factor
 // (`quantity_spec<kind_of<isq::length> / kind_of<isq::time>>`).
 template<std::same_as<character_mask>... Ts>
 [[nodiscard]] consteval character_mask common_quantity_character(Ts... args)
 {
   quantity_tensor_order order = quantity_tensor_order::scalar;
   quantity_field field = quantity_field::real;
-  bool order_unconstrained = false;
-  bool field_unconstrained = false;
+  bool order_open = false;
+  bool field_open = false;
   for (const character_mask mask : {args...}) {
-    if (!is_definite(mask.order))
-      order_unconstrained = true;
-    else
-      order = detail::max(order, highest_order(mask.order));
-    if (!is_definite(mask.field))
-      field_unconstrained = true;
-    else
-      field = detail::max(field, highest_field(mask.field));
+    order = detail::max(order, lowest_order(mask.order));
+    order_open = order_open || !is_definite(mask.order);
+    field = detail::max(field, lowest_field(mask.field));
+    field_open = field_open || !is_definite(mask.field);
   }
-  return character_mask{order_unconstrained ? any_order : to_flags(order),
-                        field_unconstrained ? any_field : to_flags(field)};
+  return character_mask{order_open ? orders_from(order) : to_flags(order),
+                        field_open ? fields_from(field) : to_flags(field)};
 }
 
 template<typename... Qs1, typename... Qs2>

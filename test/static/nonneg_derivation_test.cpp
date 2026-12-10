@@ -157,6 +157,8 @@ static_assert(can_mark_spec_non_negative<dimensionless>);
 static_assert(!can_mark_spec_non_negative<isq::velocity>);
 static_assert(!can_mark_spec_non_negative<isq::displacement / isq::duration>);
 static_assert(!can_mark_spec_non_negative<isq::electric_current_phasor>);
+static_assert(!can_mark_spec_non_negative<isq::velocity * kind_of<isq::time>>);
+static_assert(can_mark_spec_non_negative<isq::speed * kind_of<isq::time>>);
 
 // the sign of the named result follows its equation
 static_assert(is_non_negative(isq::kinetic_energy));
