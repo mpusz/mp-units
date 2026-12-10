@@ -972,16 +972,22 @@ template<typename Root, typename T, typename... Ts>
     return detail::twin_base_factor<Root>(type_list<Ts...>{});
 }
 
-// What the remainder of the equation of the twin `A` carries: the kinds of `A` less those of its
-// factor of the tree of `B`. A twin defined over a `subkind` of `frequency` carries that subkind,
-// which isn't part of the remainder.
+// What the remainder of the equation of the twin `A` carries: the kinds of that equation less those
+// of its factor of the tree of `B`, netted. A twin defined over a `subkind` of `frequency` carries that
+// subkind, which isn't part of the remainder. Neither is the kind a `subkind` twin is declared with,
+// as the kind boundary decides how the twin converts to and from its own equation. When the base
+// carries an inverse kind, as `price = currency / market_quantity` does, the remainder of
+// `price * market_quantity` holds `market_quantity`.
 template<typename A, typename B>
 struct twin_remainder_kinds {
   using base = decltype(detail::twin_base_factor<hierarchy_root<B>>(typename equation_of<open_base<A>>::_num_{}))::type;
-  using num =
-    simplify_quantity_spec_factors<typename carried_kinds<open_base<A>>::num, typename carried_kinds<base>::num>::num;
-  using den =
-    simplify_quantity_spec_factors<typename carried_kinds<open_base<A>>::den, typename carried_kinds<base>::den>::num;
+  using equation =
+    side_carried_kinds<typename equation_of<open_base<A>>::_num_, typename equation_of<open_base<A>>::_den_>;
+  using netted = simplify_quantity_spec_factors<
+    merge_quantity_spec_factors<typename equation::num, typename carried_kinds<base>::den>,
+    merge_quantity_spec_factors<typename equation::den, typename carried_kinds<base>::num>>;
+  using num = netted::num;
+  using den = netted::den;
 };
 
 // Whether a declared kind of the remainder of the twin `A` survives on the twin's side `ANum / ADen`
@@ -992,8 +998,12 @@ template<typename A, typename B, typename ANum, typename ADen, typename BNum, ty
   using remainder = twin_remainder_kinds<A, B>;
   using a_side = side_carried_kinds<ANum, ADen>;
   using b_side = side_carried_kinds<BNum, BDen>;
-  using num_excess = simplify_quantity_spec_factors<typename a_side::num, typename b_side::num>::num;
-  using den_excess = simplify_quantity_spec_factors<typename a_side::den, typename b_side::den>::num;
+  // what the twin's side carries beyond the other side, netted as the remainder is
+  using excess =
+    simplify_quantity_spec_factors<merge_quantity_spec_factors<typename a_side::num, typename b_side::den>,
+                                   merge_quantity_spec_factors<typename a_side::den, typename b_side::num>>;
+  using num_excess = excess::num;
+  using den_excess = excess::den;
   return []<typename... Ns, typename... Ds>(type_list<Ns...>, type_list<Ds...>) {
     return (... || detail::holds_kind<expr_type<Ns>>(typename remainder::num{})) ||
            (... || detail::holds_kind<expr_type<Ds>>(typename remainder::den{}));
