@@ -41,10 +41,10 @@ inline constexpr auto breadth = width;
 QUANTITY_SPEC(radius, width);        // 3-1.6  // differs from ISO 80000
 QUANTITY_SPEC(path_length, length);  // 3-1.7
 inline constexpr auto arc_length = path_length;
-QUANTITY_SPEC(area, pow<2>(length));                                                                // 3-3
-QUANTITY_SPEC(angular_measure, dimensionless, arc_length / radius, subkind);                        // 3-5
-QUANTITY_SPEC(solid_angular_measure, dimensionless, area / pow<2>(radius), subkind, non_negative);  // 3-8
-QUANTITY_SPEC(period_duration, duration);                                                           // 3-14
+QUANTITY_SPEC(area, pow<2>(length));                                                                    // 3-3
+QUANTITY_SPEC(angular_measure, dimensionless, arc_length / radius, strict_kind);                        // 3-5
+QUANTITY_SPEC(solid_angular_measure, dimensionless, area / pow<2>(radius), strict_kind, non_negative);  // 3-8
+QUANTITY_SPEC(period_duration, duration);                                                               // 3-14
 inline constexpr auto period = period_duration;
 QUANTITY_SPEC(frequency, inverse(period_duration));  // 3-17.1
 

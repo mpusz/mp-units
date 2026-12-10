@@ -408,18 +408,18 @@ kind states its coefficient with `log_coefficient<N>`:
 inline constexpr struct electric_potential :
     quantity_spec<isq::energy / (isq::electric_current * isq::time), log_coefficient<2>> {} electric_potential;
 
-// sound_pressure is root-power but shares the (power) pressure dimension, so subkind makes it its
+// sound_pressure is root-power but shares the (power) pressure dimension, so strict_kind makes it its
 // own kind, while it stays kind_of pressure so the unit Pa applies:
 inline constexpr struct sound_pressure :
-    quantity_spec<isq::pressure, subkind, log_coefficient<2>> {} sound_pressure;
+    quantity_spec<isq::pressure, strict_kind, log_coefficient<2>> {} sound_pressure;
 ```
 
 So a root-power kind carries `log_coefficient<2>` on its root (`electric_potential`), and
-every quantity of that kind inherits it through `get_kind`. `subkind` is needed only when
+every quantity of that kind inherits it through `get_kind`. `strict_kind` is needed only when
 a root-power quantity *shares a dimension with a power one* (`sound_pressure` versus
-general `pressure`): its natural kind root is the power `pressure`, so `subkind` gives it
-its own subkind. Because `subkind` makes `sound_pressure` a distinct kind, converting to or
-from plain `pressure` is explicit in **both** directions, the widening up as well as the
+general `pressure`): its natural kind root is the power `pressure`, so `strict_kind` makes
+it a strict kind. Because `sound_pressure` is then a distinct kind, converting to or from
+plain `pressure` is explicit in **both** directions, the widening up as well as the
 narrowing down, so a `sound_pressure` value never silently decays to `pressure`'s
 coefficient `1`.
 
@@ -447,13 +447,13 @@ own kind carrying that value: pH uses `-1`, stellar magnitude `-5/2`.
 
 ```cpp
 // snippet-template: none (not this library: proposed logarithmic-quantities design, not implemented)
-// pH is its own kind (a subkind of concentration) with coefficient -1; the pH unit just reads it
+// pH is its own kind (a strict kind under concentration) with coefficient -1; the pH unit just reads it
 inline constexpr struct hydrogen_ion_concentration :
-    quantity_spec<isq::concentration, subkind, log_coefficient<-1>> {} hydrogen_ion_concentration;
+    quantity_spec<isq::concentration, strict_kind, log_coefficient<-1>> {} hydrogen_ion_concentration;
 ```
 
 **The cost.** A kind specifier means classifying the library's kinds: a
-one-time audit deciding, for each kind (including subkinds like `sound_pressure`), its
+one-time audit deciding, for each kind (including strict kinds like `sound_pressure`), its
 coefficient: power by default, root-power, or a custom value. The coefficient then rides
 along on the quantity spec unconditionally, including for the many users who never take a
 logarithm. We consider this acceptable. The classification is an intrinsic property of the
@@ -1000,11 +1000,11 @@ come out as three units over two kinds:
 ```cpp
 // snippet-template: none (not this library: proposed logarithmic-quantities design, not implemented)
 // a digital sample level is a root-power quantity of its own dimensionless kind
-inline constexpr struct digital_level : quantity_spec<dimensionless, subkind, log_coefficient<2>> {} digital_level;
+inline constexpr struct digital_level : quantity_spec<dimensionless, strict_kind, log_coefficient<2>> {} digital_level;
 // the statistic is its own kind (the coefficient comes from the parent), because the peak
 // and the RMS of one signal differ by its crest factor, which is not a fixed offset
-inline constexpr struct peak_sample_level : quantity_spec<digital_level, subkind> {} peak_sample_level;
-inline constexpr struct rms_sample_level : quantity_spec<digital_level, subkind> {} rms_sample_level;
+inline constexpr struct peak_sample_level : quantity_spec<digital_level, strict_kind> {} peak_sample_level;
+inline constexpr struct rms_sample_level : quantity_spec<digital_level, strict_kind> {} rms_sample_level;
 
 // one unit per cell: the sine definition agrees with the square one on a peak value and
 // sits 3.01 dB lower on an RMS one
@@ -1021,7 +1021,7 @@ say which one it came from. Only three units appear because the peak column of t
 is one cell in practice: both definitions reference full scale there, so `dBFS (peak)`
 serves them both, and `dBov` is left where it is actually used, on RMS values.
 
-The `subkind` on the two statistics is what keeps the framework from
+The `strict_kind` on the two statistics is what keeps the framework from
 [converting](#conversions-within-the-log-domain) a peak figure into an RMS one by adding
 3.01 dB. Those two differ by the signal's crest factor, which is 3.01 dB for a sine and
 anything at all for music, so the crest factor stays where it belongs, in a measurement the
@@ -1072,7 +1072,7 @@ reads it, with no override:
 // snippet-template: none (not this library: proposed logarithmic-quantities design, not implemented)
 // the transfer function is its own root-power kind (coefficient 2); dB reads it
 inline constexpr struct sensitivity :
-    quantity_spec<isq::voltage / isq::sound_pressure, subkind, log_coefficient<2>> {} sensitivity;
+    quantity_spec<isq::voltage / isq::sound_pressure, strict_kind, log_coefficient<2>> {} sensitivity;
 inline constexpr struct dB_VPa : named_unit<"dB(V/Pa)", dB<sensitivity>, V / Pa> {} dB_VPa;
 ```
 
@@ -1124,7 +1124,7 @@ quantity" discipline.
 ### pH
 
 pH is $-\log_{10}([\mathrm{H^+}] / c_0)$ with $c_0 = 1\ \mathrm{mol/L}$. It is a **level**
-(a point) over the `hydrogen_ion_concentration` kind, its own subkind of _concentration_
+(a point) over the `hydrogen_ion_concentration` kind, its own strict kind under _concentration_
 carrying coefficient `-1` (defined in
 [Classifying the quantity](#classifying-the-quantity-the-multiplier)). The negative
 coefficient means lower _concentration_ gives higher pH. The units read that coefficient
@@ -1141,7 +1141,7 @@ inline constexpr struct pH_unit     : named_unit<"pH", pH_interval, mol / L> {} 
 ### Stellar magnitude
 
 Apparent magnitude follows the Pogson relation $m_1 - m_2 = -2.5\log_{10}(E_1/E_2)$ over
-_irradiance_. It is a **level** over its own kind (a subkind of _irradiance_) carrying
+_irradiance_. It is a **level** over its own kind (a strict kind under _irradiance_) carrying
 coefficient `-5/2`, with the reference flux (Vega, or the AB system) as the origin. One
 magnitude is a flux factor of $10^{0.4} \approx 2.512$. Brighter stars have lower (more
 negative) magnitudes. A difference of two magnitudes is a flux ratio on the Pogson scale,

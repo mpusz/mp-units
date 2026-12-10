@@ -635,7 +635,7 @@ provide.
     separate `absolute_point_origin` types connected via `frame_projection`. This ensures
     type safety while allowing the framework to handle coordinate transformations automatically.
 
-    **Type Safety with `subkind`**: All geographic quantity specs use `subkind` to prevent
+    **Type Safety with `strict_kind`**: All geographic quantity specs use `strict_kind` to prevent
     accidental mixing of different angle types (e.g., `latitude + longitude`, `bearing + ccw_bearing`).
     A trigonometric function takes every angle, so a latitude needs no conversion:
 

@@ -276,7 +276,7 @@ template<auto R, typename Rep>
  *
  * @deprecated The exponential of a number is a number. Call `exp` on the number in the unit
  *             `one`, as in `using std::exp; exp(q.numerical_value_in(one))`, which also refuses
- *             a quantity that has a dimension. Unlike this function, it accepts a subkind of
+ *             a quantity that has a dimension. Unlike this function, it accepts a strict kind under
  *             `dimensionless`, such as an angle.
  *
  * @param q the exponent

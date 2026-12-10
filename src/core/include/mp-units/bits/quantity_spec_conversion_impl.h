@@ -67,7 +67,7 @@ template<QuantitySpec From, QuantitySpec To, kind_source Source = quantity_kind>
     // derived specification of kind roots. When either side is derived the equation rule runs on `K`
     // itself, told that the source is a kind, so that each downcast step from it within its kind ranks
     // `implicit` (see the kind rules in `quantity_spec_hierarchy_conversion.h`). A target whose own
-    // factors name a declared kind the source lacks is of another kind, which only the kind of a unit
+    // factors name a strict kind the source lacks is of another kind, which only the kind of a unit
     // reaches implicitly. They are inlined here rather than a function of their own, which would be
     // one more instantiation per conversion.
     using from_root = decltype(detail::remove_kind(From{}));
@@ -109,7 +109,7 @@ template<QuantitySpec From, QuantitySpec To, kind_source Source = quantity_kind>
 // the committed form of operands that keep a kind for some of their factors.
 // Whether an operand reaches a candidate is always asked of the engine, never inferred from where
 // the candidate came from: the kind root of a derived operand can be out of reach when the operand
-// carries a declared kind its root lacks.
+// carries a strict kind its root lacks.
 
 struct no_common_quantity_spec {};
 
@@ -404,7 +404,7 @@ struct fold_result {
 // Folds the side `ANum / ADen` toward the first factor of `Elems` (one part of the other side) that
 // the other side holds to a higher power and whose equation, raised to the excess, the side
 // contains: that sub-multiset is replaced by the factor. Only a factor that defines its equation is
-// folded to, because expanding any other one is a downcast, and never a declared kind, which the
+// folded to, because expanding any other one is a downcast, and never a strict kind, which the
 // fold would silently enter.
 template<typename ANum, typename ADen, typename Elems, bool InNum>
 [[nodiscard]] consteval auto fold_toward_elems()
@@ -419,7 +419,7 @@ template<typename ANum, typename ADen, typename Elems, bool InNum>
       detail::get_exponent(element{}) - detail::exponent_of<element>(std::conditional_t<InNum, ANum, ADen>{});
     if constexpr (!(ratio{0} < exponent))
       return detail::fold_toward_elems<ANum, ADen, rest, InNum>();
-    else if constexpr (detail::defines_equation<factor>() && !DeclaredKind<factor>) {
+    else if constexpr (detail::defines_equation<factor>() && !StrictKind<factor>) {
       using eq = equation_of<factor>;
       // a factor in the denominator carries a negative exponent, which inverts its equation
       using sub_num = rational_power_list<std::conditional_t<InNum, typename eq::_num_, typename eq::_den_>, exponent>;
@@ -484,7 +484,7 @@ template<typename List, std::size_t I = 0>
     return I;
   else {
     using factor = expr_type<type_list_element<List, I>>;
-    if constexpr (HasEquation<factor> && !DeclaredKind<factor>)
+    if constexpr (HasEquation<factor> && !StrictKind<factor>)
       return I;
     else
       return detail::first_expandable<List, I + 1>();
@@ -497,7 +497,7 @@ struct factor_lists {
   using den = Den;
 };
 
-// Every factor with an equation replaced by it, recursively. A declared kind never expands.
+// Every factor with an equation replaced by it, recursively. A strict kind never expands.
 template<typename Num, typename Den>
 [[nodiscard]] consteval auto expand_all()
 {
@@ -945,7 +945,7 @@ template<typename Q, typename Other>
 // Whether a factor of the equation of `Q`, or of the equation of an ancestor of `Q`, is opposite to
 // `Other`. A descendant is also what its ancestors are, so a child of `height_gained` that restates
 // a more general equation is still a climbed height. Only the equations of the ancestors count, not
-// the ancestors themselves: a vector or `subkind` descendant has left the pair of its ancestor. The
+// the ancestors themselves: a vector or strict-kind descendant has left the pair of its ancestor. The
 // search goes up only while an ancestor has an equation and either side can contain an opposite.
 template<typename Q, typename Other>
 [[nodiscard]] consteval bool equations_opposite_to()
@@ -1008,7 +1008,7 @@ template<QuantitySpec Q1, QuantitySpec Q2>
   else if constexpr (NamedQuantitySpec<Q1> && NamedQuantitySpec<Q2>) {
     // Two named quantities: every candidate lies on their parent chains, so the most specific one both
     // reach is the operand the other reaches, else the nearest common ancestor when both reach it (a
-    // declared kind in between stops that), and two trees have nothing in common.
+    // strict kind in between stops that), and two trees have nothing in common.
     if constexpr (reaches<Q1, Q2>)
       return Q2{};
     else if constexpr (reaches<Q2, Q1>)

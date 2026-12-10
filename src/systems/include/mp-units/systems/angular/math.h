@@ -58,7 +58,7 @@ namespace mp_units::angular {
  * quantity east = speed * angular::sin(heading);  // 6 m/s
  * @endcode
  *
- * A quantity of a `subkind` of _angle_ is accepted too: the function accepts every angle.
+ * A quantity of a strict kind under _angle_ is accepted too: the function accepts every angle.
  *
  * An integral representation is converted to floating point before the angle is converted to
  * radians, so `angular::sin(90 * deg)` is `1`.
@@ -99,7 +99,7 @@ template<Reference auto R, typename Rep>
  * quantity north = speed * angular::cos(heading);  // 10.3923 m/s
  * @endcode
  *
- * A quantity of a `subkind` of _angle_ is accepted too: the function accepts every angle.
+ * A quantity of a strict kind under _angle_ is accepted too: the function accepts every angle.
  *
  * An integral representation is converted to floating point before the angle is converted to
  * radians, so `angular::cos(180 * deg)` is `-1`.
@@ -139,7 +139,7 @@ template<Reference auto R, typename Rep>
  * quantity rise = 200. * si::metre * angular::tan(slope);  // 17.4977 m
  * @endcode
  *
- * A quantity of a `subkind` of _angle_ is accepted too: the function accepts every angle.
+ * A quantity of a strict kind under _angle_ is accepted too: the function accepts every angle.
  *
  * An integral representation is converted to floating point before the angle is converted to
  * radians, so `angular::tan(45 * deg)` is close to `1` instead of `0` (the tangent of 45° truncated to 0 rad).

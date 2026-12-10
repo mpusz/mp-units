@@ -22,7 +22,7 @@ tags:
 <!-- markdownlint-disable MD013 -->
 **Library:**
 
-- [`include/geographic.h`](https://github.com/mpusz/mp-units/blob/master/example/include/geographic.h) - Geographic primitives: bounded coordinates (_latitude_, _longitude_, _elevation_) and orientation angles (_azimuth_, _bearing_, _CCW bearing_) with overflow policies and type-safe `subkind` constraints
+- [`include/geographic.h`](https://github.com/mpusz/mp-units/blob/master/example/include/geographic.h) - Geographic primitives: bounded coordinates (_latitude_, _longitude_, _elevation_) and orientation angles (_azimuth_, _bearing_, _CCW bearing_) with overflow policies and type-safe `strict_kind` constraints
 
 **Example:**
 
@@ -89,15 +89,15 @@ Each quantity below catches a mistake:
 | `sink_rate` | a _speed_, _height_ / _duration_, opposite to `rate_of_climb_speed` | a sink used as a climb with the same sign |
 | `glide_ratio` | _speed_ / `sink_rate` | a glide ratio from two unrelated speeds |
 | `polar_glide_ratio` | a `glide_ratio` | the manufacturer's ratio used as the one flown |
-| `polar_sink_factor`, `wing_cleanliness` | `subkind`s of _dimensionless_ | the two factors swapped, forgotten, or applied twice |
+| `polar_sink_factor`, `wing_cleanliness` | `strict_kind`s of _dimensionless_ | the two factors swapped, forgotten, or applied twice |
 | `effective_glide_ratio` | `polar_glide_ratio` × `wing_cleanliness` / `polar_sink_factor` | a ratio degraded the wrong way |
 | `true_airspeed`, `wind_speed`, `ground_speed` | _speeds_ | one speed passed for another |
 | `ground_glide_ratio` | `effective_glide_ratio` × `ground_speed` / `true_airspeed` | the two speeds swapped |
 | `required_glide_ratio` | _distance_ / _height_ | a required ratio built from anything else |
 | `tailwind_component`, `crosswind_component` | `wind_speed` × `tailwind_share` (`crosswind_share`) | the whole wind used as a component |
-| `mass_scale` | a `subkind` of _dimensionless_ | the mass scale forgotten or applied twice |
+| `mass_scale` | a strict kind under _dimensionless_ | the mass scale forgotten or applied twice |
 | `polar_airspeed` | `true_airspeed` / `mass_scale` | the published polar read at the true airspeed |
-| `bank_angle` | a `subkind` of _angular measure_ | a bank angle mixed up with a course |
+| `bank_angle` | a strict kind under _angular measure_ | a bank angle mixed up with a course |
 <!-- markdownlint-enable MD013 -->
 
 ### Climb and sink
@@ -135,7 +135,7 @@ much faster this particular glider sinks than its polar says, and how clean its 
 
 Both factors are dimensionless numbers close to one, so with plain `quantity<one>` nothing
 would stop the code from swapping them, applying one twice, forgetting one, or using the
-polar glide ratio where the degraded one belongs. Here each factor is a `subkind` of
+polar glide ratio where the degraded one belongs. Here each factor is a strict kind under
 `dimensionless`, and the _effective glide ratio_ has an equation that names both of them:
 
 - `polar_sink_factor` and `wing_cleanliness` can't be added or compared, and a plain
@@ -273,7 +273,7 @@ and in a narrow, strong one at more than 50°:
 ![The lift](glide_computer_thermal.svg){style="width:80%;display:block;margin:0 auto"}
 
 A thermal is given by its lift in the center and its radius, and the bank angle is a
-`subkind`, so it can't be mixed up with a course:
+`strict_kind`, so it can't be mixed up with a course:
 
 ```cpp title="glide_computer.cpp" linenums="213"
 --8<-- "example/glide_computer.cpp:213:217"
@@ -307,7 +307,7 @@ angle from 15° to 70° in 1° steps, and keeps the one with the best climb:
 ```
 
 The trigonometric functions take every angle, so the bank angle goes to them as it is,
-although it is a `subkind`. The standard acceleration of gravity
+although it is a strict kind. The standard acceleration of gravity
 is an exact constant, and `g0` gives it the short name a formula uses. The radius comes
 out in an unusual unit, the square of km/h over $g_0$, and the code asks for meters once,
 where the radius is defined.
@@ -344,7 +344,7 @@ Two of the gliders can carry water in their wings: the Jantar 150 L and the Dian
 A heavier glider moves every point of its polar along its line through the origin, by the
 square root of the mass ratio: it flies faster at the same _glide ratio_, and sinks faster
 at a low _speed_. The published polar is read at the _polar airspeed_, the true one over
-that scale, and the scale is a `subkind`:
+that scale, and the scale is a strict kind:
 
 ```cpp title="glide_computer.cpp" linenums="118"
 --8<-- "example/glide_computer.cpp:118:121"
@@ -420,7 +420,7 @@ The module defines six distinct angle types for geographic and aviation use:
 - **_Bearing_**: 0° = North, clockwise, wraps [-180°, 180°)
 - **_CCW bearing_**: 0° = North, counter-clockwise, wraps [-180°, 180°)
 
-All types use `subkind` to prevent accidental mixing (e.g., `latitude + longitude` or
+All types use `strict_kind` to prevent accidental mixing (e.g., `latitude + longitude` or
 `bearing + ccw_bearing` won't compile). Each has:
 
 - Distinct point origins with appropriate overflow policies
@@ -439,7 +439,7 @@ _CCW bearing_ above.
 
 The `spherical_distance` function calculates the shortest _distance_ between two points
 on Earth's surface using the great-circle formula. The angles from the equator and from
-the prime meridian are each a `subkind`, so one can't be added to the other, but the
+the prime meridian are each a strict kind, so one can't be added to the other, but the
 trigonometric functions take both as they are:
 
 ```cpp title="geographic.h" linenums="383"

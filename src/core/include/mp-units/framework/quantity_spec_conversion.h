@@ -40,8 +40,8 @@ namespace utility {
  * Tests whether a quantity of one specification converts implicitly to another
  *
  * A named quantity converts implicitly to a more general one, such as its parent, and to the
- * equation that defines it, unless the conversion drops or gains a declared kind (a quantity
- * declared with `subkind`, carried through parents and equations). So `isq::angular_measure`
+ * equation that defines it, unless the conversion drops or gains a strict kind (a quantity
+ * declared with `strict_kind`, carried through parents and equations). So `isq::angular_measure`
  * converts to `dimensionless` only explicitly. `kind_of<Q>` converts implicitly to most quantities
  * of that kind. The complete rules are on the page linked below. An implicit conversion happens on
  * copy-initialization and when passing an argument. A project checks its own quantities with it
@@ -172,14 +172,14 @@ MP_UNITS_EXPORT template<QuantitySpec QS1, QuantitySpec QS2>
  * Tests whether a quantity specification is another one or descends from it
  *
  * The test follows the parents of `spec` up its hierarchy tree, across the boundary of a quantity
- * declared with `subkind` too. A kind, such as the one of `deg`, stands for the quantity it is a
+ * declared with `strict_kind` too. A kind, such as the one of `deg`, stands for the quantity it is a
  * kind of. A derived quantity specification written as an expression, such as
  * `isq::arc_length / isq::radius`, has no parent, so it descends from nothing. An operation that is
  * defined for every quantity of a branch, the way a trigonometric function is for every angle,
  * constrains on it:
  *
  * @code{.cpp}
- * inline constexpr struct bearing final : quantity_spec<isq::angular_measure, subkind> {} bearing;
+ * inline constexpr struct bearing final : quantity_spec<isq::angular_measure, strict_kind> {} bearing;
  *
  * static_assert(utility::is_derived_from(bearing, isq::angular_measure));
  * static_assert(!utility::implicitly_convertible(bearing, isq::angular_measure));
@@ -193,7 +193,7 @@ MP_UNITS_EXPORT template<QuantitySpec QS1, QuantitySpec QS2>
  * @tparam QS the type of the quantity specification tested
  * @tparam Root the type of the quantity specification it may descend from
  *
- * @see @ref utility::implicitly_convertible, which stops at a `subkind`
+ * @see @ref utility::implicitly_convertible, which stops at a strict kind
  */
 MP_UNITS_EXPORT template<QuantitySpec QS, mp_units::detail::NamedQuantitySpec Root>
 [[nodiscard]] consteval bool is_derived_from([[maybe_unused]] QS spec, [[maybe_unused]] Root root)
@@ -210,7 +210,7 @@ MP_UNITS_EXPORT template<QuantitySpec QS, mp_units::detail::NamedQuantitySpec Ro
 namespace detail {
 
 // Whether a unit whose quantity specification is `from` may measure a quantity of `to`. The kind of
-// a unit reaches through a `subkind` of its own kind, although a quantity of that kind doesn't
+// a unit reaches through a strict kind under its own kind, although a quantity of that kind doesn't
 // convert to it implicitly. `isq::angular_measure[one]` is valid, while `1 * one` converts to it
 // only explicitly. The kind of a unit never ranks below the kind of a quantity, so the conversion of a
 // quantity's kind is asked first: it is the instantiation the quantity built from that unit uses as

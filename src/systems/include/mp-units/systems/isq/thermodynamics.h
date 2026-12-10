@@ -99,12 +99,12 @@ QUANTITY_SPEC(Joule_Thomson_coefficient, thermodynamic_temperature / pressure); 
 QUANTITY_SPEC(thermodynamic_efficiency, dimensionless, work / heat);             // 5-25.1
 // ISO 80000-5 defines it as 1 - T_c/T_h; a recipe can't express the difference, so this one
 // encodes only the dimension
-QUANTITY_SPEC(maximum_efficiency, thermodynamic_temperature / thermodynamic_temperature);  // 5-25.2
-QUANTITY_SPEC(specific_gas_constant, entropy / mass);                                      // 5-26
-QUANTITY_SPEC(mass_concentration_of_water, mass_density, mass / volume, subkind);          // 5-27
-QUANTITY_SPEC(mass_concentration_of_water_vapour, mass_density, mass / volume, subkind);   // 5-28
-QUANTITY_SPEC(mass_ratio_of_water_to_dry_matter, mass / mass);                             // 5-29
-QUANTITY_SPEC(mass_ratio_of_water_vapour_to_dry_gas, mass / mass);                         // 5-30
+QUANTITY_SPEC(maximum_efficiency, thermodynamic_temperature / thermodynamic_temperature);     // 5-25.2
+QUANTITY_SPEC(specific_gas_constant, entropy / mass);                                         // 5-26
+QUANTITY_SPEC(mass_concentration_of_water, mass_density, mass / volume, strict_kind);         // 5-27
+QUANTITY_SPEC(mass_concentration_of_water_vapour, mass_density, mass / volume, strict_kind);  // 5-28
+QUANTITY_SPEC(mass_ratio_of_water_to_dry_matter, mass / mass);                                // 5-29
+QUANTITY_SPEC(mass_ratio_of_water_vapour_to_dry_gas, mass / mass);                            // 5-30
 // ISO 80000-5 defines it as u/(1 + u); a recipe can't express the sum, so this one encodes only
 // the dimension
 QUANTITY_SPEC(mass_fraction_of_water, mass_ratio_of_water_to_dry_matter / mass_ratio_of_water_to_dry_matter);  // 5-31

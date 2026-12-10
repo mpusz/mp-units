@@ -330,10 +330,10 @@ quantity E_total = KE + E0;  // quantity<hep::total_energy[...]>
 // quantity<hep::rest_mass_energy[MeV]> bad2 = E_total;  // ❌
 ```
 
-### Distinct Quantity Subkinds
+### Strict Quantity Kinds
 
 Some quantities are physically incompatible even though they share the same
-dimension, unit, *and* parent quantity. The HEP system uses the `subkind`
+dimension, unit, *and* parent quantity. The HEP system uses the strict kind
 specifier to make mixing them a compile error.
 
 **_Relativistic time_.** `proper_time` (τ, Lorentz-invariant) and
@@ -583,10 +583,10 @@ type-safe.
 Even dimensionless values can be distinguished by physical meaning:
 
 ```cpp
-inline constexpr struct efficiency : quantity_spec<dimensionless, subkind> {} efficiency;
-inline constexpr struct branching_ratio : quantity_spec<dimensionless, subkind> {} branching_ratio;
-inline constexpr struct event_count : quantity_spec<dimensionless, subkind> {} event_count;
-inline constexpr struct yield : quantity_spec<dimensionless, subkind> {} yield;
+inline constexpr struct efficiency : quantity_spec<dimensionless, strict_kind> {} efficiency;
+inline constexpr struct branching_ratio : quantity_spec<dimensionless, strict_kind> {} branching_ratio;
+inline constexpr struct event_count : quantity_spec<dimensionless, strict_kind> {} event_count;
+inline constexpr struct yield : quantity_spec<dimensionless, strict_kind> {} yield;
 
 quantity<yield[one]> compute_yield(quantity<efficiency[one]> eff,
                                    quantity<event_count[one], int> n_events);

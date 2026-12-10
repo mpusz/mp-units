@@ -77,13 +77,13 @@ inline constexpr struct sink_rate :  // positive downwards
 inline constexpr struct climb_rate :  // positive upwards
   quantity_spec<isq::speed, isq::height / isq::duration, possibly_negative, opposite_of<sink_rate>> {} climb_rate;
 inline constexpr struct wind_speed : quantity_spec<isq::speed> {} wind_speed;
-inline constexpr struct headwind_share : quantity_spec<dimensionless, subkind> {} headwind_share;
+inline constexpr struct headwind_share : quantity_spec<dimensionless, strict_kind> {} headwind_share;
 inline constexpr struct headwind : quantity_spec<isq::speed, wind_speed * headwind_share> {} headwind;
-inline constexpr struct mass_scale : quantity_spec<dimensionless, subkind> {} mass_scale;
+inline constexpr struct mass_scale : quantity_spec<dimensionless, strict_kind> {} mass_scale;
 inline constexpr struct polar_airspeed : quantity_spec<isq::speed, true_airspeed / mass_scale> {} polar_airspeed;
 inline constexpr struct polar_sink_rate : quantity_spec<sink_rate> {} polar_sink_rate;
-inline constexpr struct polar_sink_factor : quantity_spec<dimensionless, subkind> {} polar_sink_factor;
-inline constexpr struct wing_cleanliness : quantity_spec<dimensionless, subkind> {} wing_cleanliness;
+inline constexpr struct polar_sink_factor : quantity_spec<dimensionless, strict_kind> {} polar_sink_factor;
+inline constexpr struct wing_cleanliness : quantity_spec<dimensionless, strict_kind> {} wing_cleanliness;
 inline constexpr struct effective_sink_rate :
   quantity_spec<sink_rate, polar_sink_rate * mass_scale * polar_sink_factor / wing_cleanliness> {} effective_sink_rate;
 
@@ -93,7 +93,7 @@ inline constexpr struct minimum_finish_altitude : quantity_spec<isq::altitude> {
 ```
 
 Some decisions were clear once I asked about them. The polar factor and the bug setting
-are dimensionless, and mixing them up gives a wrong number, so each became a `subkind`,
+are dimensionless, and mixing them up gives a wrong number, so each became a strict kind,
 and the _sink rate_ the glider really flies became a quantity defined by them. The first
 typed version found a real error at once. The _speed_ over the ground had been typed as a
 _true airspeed_, and an _airspeed_ less a _headwind_ isn't one. The compiler refused it,
@@ -157,7 +157,7 @@ makes a climb a sink.
 
 A cast still checks something. A _headwind_ on its own doesn't cast to a `polar_airspeed`,
 because the _headwind_ carries the kind of its share, the _polar airspeed_ that of the
-_mass scale_, and a cast won't trade one declared kind for an unrelated one. Divided by
+_mass scale_, and a cast won't trade one strict kind for an unrelated one. Divided by
 the scale once, it casts:
 
 ```cpp
@@ -176,7 +176,7 @@ and it isn't one. A cast may drop a kind that the source carries in excess, so i
 the second scale from the type, though not from the number, which is still divided twice.
 That is the documented
 [kind boundary](../../users_guide/advanced_topics/quantity_spec_conversions.md#the-kind-boundary).
-The cast refuses to trade one declared kind for an unrelated one. It doesn't require the
+The cast refuses to trade one strict kind for an unrelated one. It doesn't require the
 scale, because a _true airspeed_ casts to a `polar_airspeed` without one, and it doesn't
 count it.
 
@@ -231,9 +231,9 @@ example, neither said how to tell where that is. An agent that helps a team use 
 library in their own project starts with much less than that.
 
 The assistant wrote correct C++ quickly. The modeling was another matter. Its first typed
-design listed the gaps itself but left out the `subkind`, which I had to ask for. It added
-the _volume_ type, and it twice recommended keeping the _mass scale_ a plain number. It
-called closing one more gap overkill. When I asked why, it admitted that this was a
+design listed the gaps itself but left out the strict kind, which I had to ask for. It
+added the _volume_ type, and it twice recommended keeping the _mass scale_ a plain number.
+It called closing one more gap overkill. When I asked why, it admitted that this was a
 judgment by feel and that no principle backed it. It talked me out of the quantities for
 the three _altitudes_, which I had been right to ask for, and it reported a documented
 rule of the library as an inconsistency. Most of the strengthening of the model came from
