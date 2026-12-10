@@ -52,12 +52,20 @@ flowchart LR
     isq_distance --- isq_radial_distance
     isq_wavelength["<b><a href="../../systems/isq/#wavelength" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::wavelength</a></b>"]
     isq_length --- isq_wavelength
+    isq_Compton_wavelength["<b><a href="../../systems/isq/#Compton_wavelength" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::Compton_wavelength</a></b>"]
+    isq_wavelength --- isq_Compton_wavelength
     isq_width["<b><a href="../../systems/isq/#width" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::width</a> | <a href="../../systems/isq/#breadth" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::breadth</a></b>"]
     isq_length --- isq_width
     isq_diameter["<b><a href="../../systems/isq/#diameter" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::diameter</a></b>"]
     isq_width --- isq_diameter
     isq_radius["<b><a href="../../systems/isq/#radius" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::radius</a></b>"]
     isq_width --- isq_radius
+    isq_Bohr_radius["<b><a href="../../systems/isq/#Bohr_radius" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::Bohr_radius</a></b>"]
+    isq_radius --- isq_Bohr_radius
+    isq_electron_radius["<b><a href="../../systems/isq/#electron_radius" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::electron_radius</a></b><br><i>(pow<2>(<a href="../../systems/isq/#elementary_charge" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">elementary_charge</a>) / (<a href="../../systems/isq/#electric_constant" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">electric_constant</a> * <a href="../../systems/isq/#rest_energy" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">rest_energy</a>))</i>"]
+    isq_radius --- isq_electron_radius
+    isq_nuclear_radius["<b><a href="../../systems/isq/#nuclear_radius" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::nuclear_radius</a></b>"]
+    isq_radius --- isq_nuclear_radius
     isq_radius_of_curvature["<b><a href="../../systems/isq/#radius_of_curvature" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::radius_of_curvature</a></b>"]
     isq_radius --- isq_radius_of_curvature
     isq_thickness["<b><a href="../../systems/isq/#thickness" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::thickness</a></b>"]
