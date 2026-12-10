@@ -1,10 +1,11 @@
 # Quantity Specification Conversions
 
 Every time a quantity is copied into a differently typed one, passed through the call
-operator of a quantity specification, or put through `quantity_cast`, the library has to
-answer one question: how are these two quantity specifications related? The answer decides
-whether the code compiles as written, needs an explicit conversion, needs a cast, or is
-rejected altogether.
+operator of a quantity specification, or put through
+[`quantity_cast`][mp_units::quantity_cast], the library has to answer one question: how
+are these two quantity specifications related? The answer decides whether the code
+compiles as written, needs an explicit conversion, needs a cast, or is rejected
+altogether.
 
 [Systems of Quantities](../framework_basics/systems_of_quantities.md#converting-between-quantities)
 shows the four outcomes on the _length_ hierarchy, which is all that everyday code needs.
@@ -16,20 +17,21 @@ quantity kinds are involved.
 
 A quantity specification comes in one of three shapes:
 
-- A **named quantity** is defined with `quantity_spec`. It has a dimension, an optional
-    **parent**, an optional **equation**, and may be marked with `subkind`.
+- A **named quantity** is defined with [`quantity_spec`][mp_units::quantity_spec]. It has
+    a dimension, an optional **parent**, an optional **equation**, and may be marked with
+    [`subkind`][mp_units::subkind].
 - A **derived quantity** is a product of powers of named quantities, such as
     `isq::mass * pow<2>(isq::length) / pow<2>(isq::time)`. The library keeps it
-    normalized, so equal names are merged, zero exponents disappear, and `dimensionless`
-    is the identity (`isq::length / isq::length` _is_ `dimensionless`, while
-    `isq::width / isq::length` stays a derived quantity). A factor may itself be a kind,
-    spelled `kind_of_<K>`, when a kind and a typed quantity met in one equation (see
-    [Kinds](#kinds)).
-- A **kind**, spelled `kind_of<K>`, where `K` is a named quantity that is its own kind
-    root, or a product of such quantities, stands for any quantity of the kind `K`, which
-    is the hierarchy below `K` without the quantities declared with `subkind` there and
-    their subtrees. This is what a bare unit carries: `42 * m` has the quantity specification
-    `kind_of<isq::length>`.
+    normalized, so equal names are merged, zero exponents disappear, and
+    [`dimensionless`][mp_units::dimensionless] is the identity
+    (`isq::length / isq::length` _is_ `dimensionless`, while `isq::width / isq::length`
+    stays a derived quantity). A factor may itself be a kind, spelled `kind_of_<K>`, when
+    a kind and a typed quantity met in one equation (see [Kinds](#kinds)).
+- A **kind**, spelled [`kind_of<K>`][mp_units::kind_of], where `K` is a named quantity
+    that is its own kind root, or a product of such quantities, stands for any quantity of
+    the kind `K`, which is the hierarchy below `K` without the quantities declared with
+    `subkind` there and their subtrees. This is what a bare unit carries: `42 * m` has the
+    quantity specification `kind_of<isq::length>`.
 
 The rules refer to a few facts about a named quantity:
 
@@ -128,9 +130,11 @@ A conversion gets one of four ranks, ordered from worst to best:
 | `explicit` | the target is more specific than the source, or a declared kind is lost or gained                            |
 | `implicit` | every source quantity is a target quantity, or the source is an uncommitted kind that the target specializes |
 
-`utility::implicitly_convertible()` is `true` for `implicit`,
-`utility::explicitly_convertible()` for `implicit` and `explicit`, and
-`utility::castable()` for all but `none`.
+[`utility::implicitly_convertible()`][mp_units::utility::implicitly_convertible] is `true`
+for `implicit`,
+[`utility::explicitly_convertible()`][mp_units::utility::explicitly_convertible] for
+`implicit` and `explicit`, and [`utility::castable()`][mp_units::utility::castable] for
+all but `none`.
 
 A conversion is `explicit` for one of two reasons: the target is more specific than
 the source (a downcast), or the conversion drops or gains a declared kind. The two

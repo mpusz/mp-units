@@ -658,6 +658,69 @@ consteval auto bounds_arg()
 
 }  // namespace detail
 
+/**
+ * A point origin that is not defined in terms of another origin
+ *
+ * A type derived from it is the zero of an independent scale of the quantity `QS`. Points measured
+ * from two absolute origins convert into each other only through a @ref frame_projection that
+ * connects the origins. They don't subtract or compare, even when they share the quantity and the
+ * unit, and the two origins don't subtract either:
+ *
+ * @code{.cpp}
+ * // an altitude above mean sea level and one above the ellipsoid differ by the geoid undulation
+ * inline constexpr struct mean_sea_level final :
+ *   absolute_point_origin<isq::altitude> {} mean_sea_level;
+ * inline constexpr struct height_above_ellipsoid final :
+ *   absolute_point_origin<isq::altitude> {} height_above_ellipsoid;
+ *
+ * quantity_point baro = mean_sea_level + 1200. * m;
+ * quantity_point gnss = height_above_ellipsoid + 1240. * m;
+ * quantity above_sea = baro - mean_sea_level;  // 1200 m
+ * // quantity diff = gnss - baro;              // ❌ unrelated origins
+ * @endcode
+ *
+ * `Args` may hold one bounds policy. It limits the values of the points measured from the origin
+ * and from every @ref relative_point_origin defined relative to it that states no bounds of its own:
+ *
+ * @code{.cpp}
+ * inline constexpr struct geo_latitude : quantity_spec<isq::angular_measure> {} geo_latitude;
+ * inline constexpr struct equator final :
+ *   absolute_point_origin<geo_latitude, check_in_range{-90. * deg, 90. * deg}> {} equator;
+ *
+ * quantity_point lat = equator + 54.25 * deg;
+ * @endcode
+ *
+ * A bounds policy is a class with a `min` or a `max` data member, or both, and a call operator
+ * that takes the quantity to store. The data members declare the range, which
+ * `quantity_point::min()` and `quantity_point::max()` report. The return type of the call operator
+ * sets the kind of the policy:
+ *
+ * - A checking policy returns `bool` and tells whether the value lies in its domain. The value is
+ *   stored unchanged. A rejected one is reported through the `constraint_violation_handler` of
+ *   the representation type or, when there is none, violates a precondition of the operation that
+ *   stores it.
+ * - An adjusting policy returns the quantity to store.
+ *
+ * A policy whose call operator returns anything else, even a type convertible to `bool`, doesn't
+ * compile. The policy is applied when a point is constructed from a quantity, when it is converted
+ * from another point, including a change of the unit or of the origin, and by `++`, `--`, `+=`, and
+ * `-=`.
+ *
+ * The library provides the following policies:
+ *
+ * - @ref check_in_range, a checking policy for a range
+ * - @ref clamp_to_range, which stores the nearest end of the range
+ * - @ref wrap_to_range, which wraps a periodic value into the range
+ * - @ref reflect_in_range, which folds the value back at each end
+ * - @ref check_non_negative, a checking policy for a value that must not be negative
+ * - @ref clamp_non_negative, which stores zero for a negative value
+ *
+ * @tparam QS the quantity specification of the points measured from the origin
+ * @tparam Args an optional bounds policy
+ *
+ * @see [The Affine Space](docs:users_guide/framework_basics/the_affine_space#absolute-point-origin) in the
+ * User's Guide
+ */
 MP_UNITS_EXPORT template<QuantitySpec auto QS, auto... Args>
 struct absolute_point_origin : detail::point_origin_interface {
   static_assert(detail::bounds_arg_count<Args...>() <= 1, "at most one bounds policy may be provided");
@@ -666,6 +729,61 @@ struct absolute_point_origin : detail::point_origin_interface {
   static constexpr auto _bounds_ = detail::bounds_arg<Args...>();
 };
 
+/**
+ * A point origin defined as a point measured from another origin
+ *
+ * `QP` places the origin at a fixed offset from an absolute origin or from another relative one, so
+ * origins stack. All the origins that share an absolute origin form one scale: points measured from
+ * any of them subtract, compare, and convert into each other, and so do the origins themselves:
+ *
+ * @code{.cpp}
+ * // snippet-template: systems
+ * // a thermostat works with offsets from the temperature it keeps
+ * inline constexpr struct room_reference_temp final :
+ *   relative_point_origin<point<deg_C>(21.)> {} room_reference_temp;
+ *
+ * quantity_point temp = room_reference_temp + delta<deg_C>(1.5);
+ * quantity above_ice_point = temp - si::ice_point;         // 22.5 °C
+ * quantity_point celsius = temp.point_for(si::ice_point);  // the same point, 22.5 °C from the ice point
+ * quantity offset = room_reference_temp - si::ice_point;   // 21 °C
+ * @endcode
+ *
+ * `Args` may hold one bounds policy, as for @ref absolute_point_origin.
+ *
+ * An origin without bounds of its own inherits those of the nearest origin above it that has
+ * them. A value is translated into the frame of that origin, and the policy is applied there. A
+ * value that the policy changed is translated back, and a value that it let through is stored as
+ * it was. If the representation type isn't floating-point, the quantity type of the point has to
+ * hold the offset to that origin exactly, as it has to hold the bounds. An `int` point measured
+ * from an origin 0.5 m above its bounded ancestor, or an `int` kilometre point 1500 m above it, is
+ * rejected. If the representation type is floating-point, the offset may round.
+ *
+ * The bounds of an origin that states its own have to fit within those of the nearest bounded
+ * origin above it, translated into its frame. This is checked at compile time:
+ *
+ * - If that ancestor has a lower or an upper bound, the origin has to declare that bound too.
+ * - The bounds are compared by value and by exclusivity. Where the ancestor excludes an end and
+ *   the origin includes it, the end of the origin has to lie strictly inside the range of the
+ *   ancestor. An origin whose nearest bounded ancestor uses @ref wrap_to_range ends strictly below
+ *   the maximum of that ancestor, unless it excludes its own maximum too.
+ * - A user-defined checking policy is compared by its `min` and `max` as well, and its predicate
+ *   is not consulted.
+ *
+ * A value inside the bounds of an origin lies between the `min` and `max` of every bounded
+ * origin above it, up to rounding. Each floating-point offset in the chain rounds, so a
+ * value at the edge of the range can end up outside the range of an ancestor by the rounding of
+ * the offsets, which can exceed one ulp of the bound of that ancestor. Defining the origin or
+ * naming a point type in a declaration doesn't run the check. It runs when the point type is
+ * completed (by a variable of it, `sizeof`, or a trait such as `std::is_trivially_copyable`) or
+ * when the bounds of the origin are first used, for example when a point is constructed from a
+ * quantity, in arithmetic, in `quantity_point::is_within_bounds`, or in `quantity_point::min()`.
+ *
+ * @tparam QP the point that the origin lies at
+ * @tparam Args an optional bounds policy
+ *
+ * @see [The Affine Space](docs:users_guide/framework_basics/the_affine_space#relative-point-origin) in the
+ * User's Guide
+ */
 MP_UNITS_EXPORT template<QuantityPoint auto QP, auto... Args>
 struct relative_point_origin : detail::point_origin_interface {
   static_assert(detail::bounds_arg_count<Args...>() <= 1, "at most one bounds policy may be provided");
@@ -1629,6 +1747,48 @@ struct bounds_violation {
  *
  * An absolute quantity measured from an origin.
  *
+ * The origin may limit the values of the point with a bounds policy, its own or one inherited
+ * from an origin above it (see @ref absolute_point_origin and @ref relative_point_origin). A policy
+ * compares a value with its bounds in the quantity type of the point, so that type has to hold
+ * each bound exactly. Otherwise the policy would compare against a rounded bound. A point whose
+ * quantity type can't hold a bound offers no constructor from a quantity, no `is_within_bounds`,
+ * and no `try_make`:
+ *
+ * @code{.cpp}
+ * inline constexpr struct tape_start final :
+ *   absolute_point_origin<isq::length, check_in_range{0.1 * m, 10. * m}> {} tape_start;
+ * inline constexpr struct tape_start_f final :
+ *   absolute_point_origin<isq::length, check_in_range{0.1f * m, 10.f * m}> {} tape_start_f;
+ *
+ * quantity_point<isq::length[m], tape_start> p1{0.5 * m, tape_start};              // OK
+ * quantity_point<isq::length[m], tape_start_f, float> p2{0.5f * m, tape_start_f};  // OK
+ * // quantity_point<isq::length[m], tape_start, float> p3{0.5f * m, tape_start};   // ❌
+ * @endcode
+ *
+ * `p3` doesn't compile because the `double` value of `0.1` isn't a `float` value. A bound with a
+ * small integral value, such as `-90. * deg`, is exact in `float`. For a floating-point
+ * representation, the bound has to be exact only in its own unit. Scaling it to the unit of the
+ * point may round, because the scaling can't be exact in general (0.3048 m per foot has no exact
+ * binary form).
+ *
+ * `std::numeric_limits` is specialized for a quantity point whose representation type has a
+ * specialization. Its `min()` and `max()` return
+ * @ref min and @ref max of the point and exist only where those do. `lowest()` returns `min()`.
+ * For a point without bounds, the other members follow the representation type. Where bounds
+ * apply, each of `epsilon()`, `round_error()`, `infinity()`, `quiet_NaN()`, `signaling_NaN()`, and
+ * `denorm_min()` is offered only where its value, measured from the origin, lies within the range
+ * that the bounds declare by their `min` and `max`. For a floating-point representation:
+ *
+ * - On a range from zero upwards, as with @ref check_non_negative, `infinity()` is offered, and so
+ *   are the positive finite values of `epsilon()`, `round_error()`, and `denorm_min()`.
+ * - On `[-10°, 10°]` only those three are, and on `(-∞, 0]` none of the six.
+ * - A NaN lies in no range, so `quiet_NaN()` and `signaling_NaN()` are not offered where bounds
+ *   apply, even with a policy such as @ref clamp_to_range that would store one.
+ *
+ * `has_infinity`, `has_quiet_NaN`, and `has_signaling_NaN` are `true` exactly where the matching
+ * member is offered and the representation type has that value. `is_iec559` is `false` wherever
+ * bounds apply, since a range doesn't hold every value of the format.
+ *
  * @tparam R a reference of the quantity point providing all information about quantity properties
  * @tparam PO a type that represents the origin point from which the quantity point is measured from
  * @tparam Rep a type to be used to represent values of a quantity point
@@ -1661,10 +1821,23 @@ public:
   quantity_type quantity_from_origin_is_an_implementation_detail_;  // needs to be public for a structural type
 
   // static member functions
-  // min() reports the lowest value the bounds accept: those of the origin, or those of its nearest
-  // bounded ancestor translated into the point's frame. max() reports the highest. Neither is offered
-  // when those bounds exclude that end, and without a bound on that side each reports the
-  // representation's limit.
+  /**
+   * Returns the lowest point that the bounds of the origin accept
+   *
+   * The bounds are those of the origin or, for a relative origin without bounds of its own, those
+   * of its nearest bounded ancestor translated into the frame of the point. When there is no lower
+   * bound, the function returns the lowest point that the representation type can hold.
+   *
+   * For a floating-point representation, the translation of an inherited bound rounds. The
+   * function then returns the lowest value that the bound of the ancestor accepts, which can
+   * differ from the translated bound by the rounding of each offset.
+   *
+   * Not offered where the bounds exclude their lower end, where the quantity type of the point
+   * can't hold a bound exactly, or for an inherited bound with a floating-point representation
+   * other than IEEE 754 binary32 or binary64, such as the 80-bit x87 `long double`.
+   *
+   * @see @ref max for the highest point
+   */
   [[nodiscard]] static constexpr quantity_point min()
     requires(detail::limit_source<PO, quantity_type, true>() != detail::point_limit_source::none)
   {
@@ -1684,6 +1857,20 @@ public:
     }
   }
 
+  /**
+   * Returns the highest point that the bounds of the origin accept
+   *
+   * The counterpart of @ref min for the upper bound. The bound comes from the same origin, and its
+   * translation rounds in the same way. When there is no upper bound, as with
+   * @ref check_non_negative, the function returns the highest point that the representation type
+   * can hold.
+   *
+   * Not offered under the conditions stated for @ref min, here for the upper end. A
+   * @ref wrap_to_range policy always excludes its maximum, so a point with that policy has no
+   * `max()`.
+   *
+   * @see @ref min for the lowest point
+   */
   [[nodiscard]] static constexpr quantity_point max()
     requires(detail::limit_source<PO, quantity_type, false>() != detail::point_limit_source::none)
   {
@@ -1714,9 +1901,16 @@ public:
    * rounding of floating-point offsets. No point is constructed, so a rejected value neither calls the
    * representation's violation handler nor violates a precondition.
    *
+   * The conversion to `quantity_type` comes first, as in the constructor, so an integral narrowing
+   * conversion happens before the test. The representation type does that conversion and the
+   * translation into the frame of an ancestor. One that checks its own arithmetic, such as
+   * `utility::safe_int`, can still throw or terminate there.
+   *
    * Offered when the enforced bounds policy is a checking policy, such as @ref check_in_range,
    * @ref check_non_negative, or a user-defined policy whose `operator()` returns `bool`. Also offered
-   * when the point has no bounds, where it always returns `true`.
+   * when the point has no bounds, where it always returns `true`. An adjusting policy, such as
+   * @ref clamp_to_range, replaces an out-of-range value instead of rejecting it, so the function is not
+   * offered for it.
    *
    * @see @ref try_make for the same test returning the constructed point
    */

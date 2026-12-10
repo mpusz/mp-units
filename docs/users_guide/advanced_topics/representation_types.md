@@ -144,9 +144,10 @@ the rare case a type misreports its element's field, override it by specializing
     quantity sigma = isq::stress(100.0 * Pa);   // Scalar tensor measure
     ```
 
-    The type safety comes from **`quantity_character`** matching in the quantity specification,
-    not from mutually exclusive representation concepts. The `RepresentationOf` concept ensures
-    your representation type has the capabilities needed for the quantity's character.
+    The type safety comes from **[`quantity_character`][mp_units::quantity_character]**
+    matching in the quantity specification, not from mutually exclusive representation
+    concepts. The `RepresentationOf` concept ensures your representation type has the
+    capabilities needed for the quantity's character.
 
     The same rank-ordering applies to a complex scalar (such as `std::complex`): it is a valid
     1-dimensional *complex* vector, and its magnitude is the modulus `|z|` of its single component,
@@ -154,19 +155,21 @@ the rare case a type misreports its element's field, override it by specializing
 
     **Engineering practice with tensors:**
 
-    For the full second-order tensor, the library provides the built-in `cartesian_tensor` (a fixed
-    3×3 representation). Most engineering, however, does not work with full 3×3 matrices. Instead,
-    scalar measures are extracted from the tensor field and used for analysis:
+    For the full second-order tensor, the library provides the built-in
+    [`cartesian_tensor`][mp_units::utility::cartesian_tensor] (a fixed 3×3
+    representation). Most engineering, however, does not work with full 3×3 matrices.
+    Instead, scalar measures are extracted from the tensor field and used for analysis:
 
     - **_Von Mises stress_**: Single scalar derived from _stress tensor_ (used for failure prediction)
     - **_Principal stresses_**: Three eigenvalues from _stress tensor_
     - **_Shear stress_ components**: Individual tensor elements
     - **_Hydrostatic stress_**: Average of diagonal elements
 
-    This is why arithmetic types remain useful for tensor quantities. They represent these scalar
-    measures commonly used in finite element analysis, structural engineering, and materials science,
-    without paying for a full matrix. The rank-ordering also lets a `cartesian_vector` stand in for a
-    tensor quantity, since a vector is a tensor of the first order.
+    This is why arithmetic types remain useful for tensor quantities. They represent these
+    scalar measures commonly used in finite element analysis, structural engineering, and
+    materials science, without paying for a full matrix. The rank-ordering also lets a
+    [`cartesian_vector`][mp_units::utility::cartesian_vector] stand in for a tensor
+    quantity, since a vector is a tensor of the first order.
 
 
 ## Customization Points
@@ -181,14 +184,16 @@ your type).
 
 !!! note
 
-    Every customization point in this section is keyed on the **representation type**. One further
-    customization point, `component_vectors`, is keyed on the **quantity spec** instead: it names the
-    axes a vector quantity [decomposes into](#decomposing-a-vector-quantity). Because it
-    parameterizes on the quantity rather than its representation, it is documented in
-    [its own section below](#decomposing-a-vector-quantity) rather than listed here. Another one,
-    `measured_constant_factors`, is keyed on a **measured constant**: it names the sources of
-    uncertainty the constant shares with other constants, so that conversions through correlated
-    constants get the right uncertainty. It is documented with the
+    Every customization point in this section is keyed on the **representation type**. One
+    further customization point, [`component_vectors`][mp_units::component_vectors], is
+    keyed on the **quantity spec** instead: it names the axes a vector quantity
+    [decomposes into](#decomposing-a-vector-quantity). Because it parameterizes on the
+    quantity rather than its representation, it is documented in
+    [its own section below](#decomposing-a-vector-quantity) rather than listed here.
+    Another one, [`measured_constant_factors`][mp_units::measured_constant_factors], is
+    keyed on a **measured constant**: it names the sources of uncertainty the constant
+    shares with other constants, so that conversions through correlated constants get the
+    right uncertainty. It is documented with the
     [measured constants](../../how_to_guides/advanced_usage/working_with_measurement_uncertainty.md#conversions-materialize-the-uncertainty).
 
 ### Character Determination
@@ -196,78 +201,22 @@ your type).
 #### Customization Point Objects (CPOs)
 
 The library uses several CPOs to support different representation types. Providing these CPOs
-determines the **character** of your representation type. Each CPO checks for implementations
-in the following priority order:
+determines the **character** of your representation type. Each calls a member function of
+that name or, when there is none, a free function found via ADL:
 
-**`mp_units::real(c)`** - Returns the real part of a complex number:
+- [`mp_units::real(c)`][mp_units::real] and [`mp_units::imag(c)`][mp_units::imag] return
+  the real and the imaginary part of a complex value,
+- [`mp_units::modulus(c)`][mp_units::modulus] returns the modulus of a complex scalar, and
+  falls back to `abs()`, which is the name `std::complex` uses for it,
+- [`mp_units::magnitude(v)`][mp_units::magnitude] returns the magnitude (norm) of a vector
+  or tensor as a scalar, and falls back to `norm()`, which is the name linear algebra
+  libraries use for it. For a real scalar it returns the absolute value and for a complex
+  one the modulus, so a scalar also works as a one-dimensional vector.
 
-1. `c.real()` member function
-2. `real(c)` free function found via ADL
+!!! info
 
-**`mp_units::imag(c)`** - Returns the imaginary part of a complex number:
-
-1. `c.imag()` member function
-2. `imag(c)` free function found via ADL
-
-**`mp_units::modulus(c)`** - Returns the magnitude of a complex number:
-
-1. `c.modulus()` member function
-2. `modulus(c)` free function found via ADL
-3. `c.abs()` member function
-4. `abs(c)` free function found via ADL
-
-`real` and `imag` must return a real value of the argument's tensor order (a real scalar for
-a complex scalar, a real vector for a complex vector), and `modulus` must return a real
-scalar. Only the first implementation found in the lists above counts: if it returns
-anything else, the CPO is not satisfied and the next one isn't tried.
-
-**`mp_units::magnitude(v)`** - Returns the magnitude (norm) of a vector or tensor as a scalar:
-
-1. `v.magnitude()` member function
-2. `magnitude(v)` free function found via ADL
-3. For non-scalar types: `v.norm()` member function
-4. For non-scalar types: `norm(v)` free function found via ADL
-5. For arithmetic types: `std::abs(v)`
-6. For complex scalar types: `modulus(v)`
-7. For real scalar types: `v.abs()` member function
-8. For real scalar types: `abs(v)` free function found via ADL
-
-!!! info "Why `norm()` and `abs()` are also checked?"
-
-    **Vectors and Tensors: `norm()` fallback**
-
-    Linear algebra libraries (Eigen, NumPy, MATLAB, Armadillo) conventionally name the
-    Euclidean norm `norm()`. Recognizing `norm()` as a fallback (steps 3–4) means existing
-    vector types integrate without any adaptation. The fallback is guarded to non-scalar
-    types (neither real nor complex scalars) for two reasons: `std::norm(double)` (from
-    `<complex>`) returns `x²`, not `|x|`; and `std::norm(complex)` returns `|z|²`, not
-    `|z|`. Both would produce silently wrong magnitudes if `norm()` were called on scalar
-    types. If `norm` were ever promoted to a proper CPO, this guarding would make its
-    semantics unambiguous.
-
-    **Vectors and Tensors: `abs()` fallback for arithmetic types**
-
-    Allows real scalar types (like `int`, `double`) to represent:
-
-    - **1-dimensional vectors** (very common in engineering for linear motion)
-    - **Scalar tensor measures** (von Mises stress, principal stress, etc.)
-
-    This enables seamless use of arithmetic types for scalar, vector, AND tensor quantities,
-    which accurately reflects real engineering practice where most calculations use scalar
-    values rather than full vector/tensor representations.
-
-    **Complex scalars as 1-D complex vectors: `modulus()` (step 6)**
-
-    Symmetrically, a complex scalar (such as `std::complex`) stands in for a 1-dimensional
-    *complex* vector, whose magnitude is the modulus `|z|` of its single component. So the
-    `magnitude()` CPO routes a complex scalar through `modulus()`, mirroring the arithmetic
-    `abs()` case above.
-
-    **Complex Scalars: `abs()` fallback**
-
-    Provides compatibility with `std::complex` and similar types that use `abs()` as the
-    function name for returning the modulus value. This is checked as a fallback if
-    `modulus()` is not provided.
+    The API reference of each CPO says which functions it tries, in which order, and what
+    they have to return.
 
 ---
 
@@ -291,9 +240,9 @@ representation at all?".
 **Default:** A type is opted out when it is, or its elements are, a quantity or a
 [quantity-like][external-quantities] type. So a bare `quantity`, a `std::chrono::duration`,
 and a container of either are all rejected. The library also opts out `bool` and the character
-types `char`, `wchar_t`, `char8_t`, `char16_t`, and `char32_t`. They are totally ordered and
-support arithmetic, yet they hold a truth value or a character, not a number. `signed char`
-and `unsigned char` stay representations, as `std::int8_t` and `std::uint8_t` name them.
+types. They are totally ordered and support arithmetic, yet they hold a truth value or a
+character, not a number. The API reference of
+[`disable_representation`][mp_units::disable_representation] says which types these are.
 
 **When to specialize:** When a type accidentally satisfies a representation concept but must
 never store a quantity:
@@ -320,29 +269,18 @@ constexpr quantity_field mp_units::numeric_field =
      element additionally requires the container itself to expose real()/imag() */;
 ```
 
-**Default:** The field is read off a scalar *element* of the representation. For an
-order >= 1 type (a vector or tensor) the trait recurses into one element reached by indexing;
-for a scalar (order 0) it checks the `mp_units::real()` and `mp_units::imag()` CPOs directly.
-So `std::complex<double>` is complex and `double` real.
+**Default:** The field is read off a scalar *element* of the representation. The element
+is complex when it provides `real()` and `imag()`. So `std::complex<double>` is complex
+and `double` real, a `cartesian_vector<std::complex<double>>` is complex and a
+`cartesian_vector<double>` is real, with no extra wiring. Reading the field from the
+element also keeps a real Eigen or Blaze matrix real, although those libraries expose
+`real()` and `imag()` on their real matrices too.
 
-A vector or tensor carries the field of its element, **plus** one consistency requirement:
-a container whose element is complex must also expose the `real()`/`imag()` decomposition
-API on its own surface. A `cartesian_vector<std::complex<double>>` is complex (it exposes
-`real()`/`imag()`) and a `cartesian_vector<double>` is real, with no extra wiring.
+!!! info
 
-This handles the linear algebra libraries for free from both sides. Eigen and Blaze expose
-`real()` and `imag()` on their **real** matrices and vectors (a real value is a degenerate
-complex one), which would fool a check made only on the container surface, but the field is
-read from the (real) element, so a real Eigen matrix is correctly real. Their **complex**
-matrices carry a complex element *and* expose `real()`/`imag()`, so they are correctly
-complex.
-
-A container with a complex element that does **not** expose `real()`/`imag()` cannot be used
-as a complex representation (the decomposition API is missing). Rather than silently classify
-it real, which would pick a Euclidean instead of a Hermitian magnitude, its field is left
-**undefined** here, exactly as `tensor_order` is left undefined for an ambiguous shape. The
-field and order axes then reject such a type together until the author either exposes the
-API or specializes `numeric_field`.
+    A vector or tensor of complex elements has to provide `real()` and `imag()` itself.
+    Otherwise it has no field and isn't a representation until
+    [`numeric_field`][mp_units::numeric_field] is specialized for it.
 
 **When to specialize:** Rarely, in one of two cases:
 
@@ -366,10 +304,10 @@ imaginary part when a complex value is assigned where a real one is expected.
 
 #### `tensor_order<T>` { #tensor_order }
 
-A specializable variable template that reports the intrinsic **order** of a representation
-type: `0` for a scalar, `1` for a vector, `2` for a second-order tensor. Its primary template
-is left *undefined*. A specialization detects the order for a type that exposes exactly one
-indexing shape:
+[`tensor_order`][mp_units::tensor_order] is a specializable variable template that reports
+the intrinsic **order** of a representation type: `0` for a scalar, `1` for a vector, `2`
+for a second-order tensor. Its primary template is left *undefined*. A specialization
+detects the order for a type that exposes exactly one indexing shape:
 
 ```cpp
 // snippet-template: none (pseudo-code: synopsis, constraint and value elided in comments)
@@ -431,21 +369,14 @@ template<typename T>
 using mp_units::representation_underlying_type_t = representation_underlying_type<T>::type;
 ```
 
-**Default detection** (via partial specializations provided by the library, mirroring
-the shape of `std::indirectly_readable_traits` for its `value_type` / `element_type`
-cases):
+**Default detection:** the library reads the nested `T::value_type` or, when there is
+none, `T::element_type`, and the underlying integer type of a scoped enumeration.
 
-- nested `T::value_type`, else
-- nested `T::element_type`;
-- a top-level `const` on `T` is passed through to the unqualified type;
-- the detected alias has its cv-qualification removed;
-- if `T` provides both `value_type` and `element_type` whose underlying types differ
-  after ignoring top-level cv-qualification, the trait is empty — the user must
-  disambiguate explicitly;
-- for scoped enumeration types, the underlying integer type is used (via
-  `std::underlying_type_t`) — a representation-model extension not present in the
-  standard's iterator-oriented trait. Unscoped enumerations are deliberately excluded
-  because they already implicitly convert to their underlying type.
+!!! info
+
+    The API reference of
+    [`representation_underlying_type`][mp_units::representation_underlying_type] says how
+    it treats cv-qualifiers, a type with both members, and unscoped enumerations.
 
 **For your own types:** provide a `value_type` member type so the library detects the
 underlying type automatically:
@@ -501,8 +432,9 @@ used in mixed conversions.
 
 #### `representation_canonical_type<T>` { #representation_canonical_type }
 
-A specializable class template that maps a representation **value type** to the
-concrete type a `quantity` should *store*. The primary template simply decays the type:
+[`representation_canonical_type`][mp_units::representation_canonical_type] is a
+specializable class template that maps a representation **value type** to the concrete
+type a `quantity` should *store*. The primary template simply decays the type:
 
 ```cpp
 // snippet-template: none (pseudo-code: synopsis of the library's primary template, alias elided in a comment)
@@ -535,10 +467,12 @@ is correct and no specialization is needed.
 #### Scaling operators { #scaling-operators }
 
 The library scales a representation value by calling `value * factor` and `value / factor`,
-where `factor` is of type `representation_underlying_type_t<T>` (or a wider integer type
-for the rational integer path — see [widened integers](#how-scaling-works) for details).
-These operators must be provided so that the built-in scaling paths can apply the unit
-magnitude ratio during unit conversions.
+where `factor` is of type
+[`representation_underlying_type_t<T>`][mp_units::representation_underlying_type_t] (or a
+wider integer type for the rational integer path — see
+[widened integers](#how-scaling-works) for details). These operators must be provided so
+that the built-in scaling paths can apply the unit magnitude ratio during unit
+conversions.
 
 Alternatively (or additionally), a type may provide `operator*(T, UnitMagnitude)` to
 receive the full compile-time unit magnitude instead of a numeric factor. When present,
@@ -588,8 +522,9 @@ definitions, and design rationale.
 
 #### `treat_as_floating_point<Rep>` { #treat_as_floating_point }
 
-A specializable variable template that tells the library whether a type should be treated
-as floating-point for the purpose of allowing implicit conversions:
+[`treat_as_floating_point`][mp_units::treat_as_floating_point] is a specializable variable
+template that tells the library whether a type should be treated as floating-point for the
+purpose of allowing implicit conversions:
 
 ```cpp
 // snippet-template: none (pseudo-code: synopsis of the library's primary template, value elided in a comment)
@@ -624,16 +559,17 @@ for details on how this affects implicit conversions between quantities.
 
 !!! note "Advanced use case"
 
-    Most users will never need to specialize `implicitly_scalable`. The defaults handle
+    Most users will never need to specialize
+    [`implicitly_scalable`][mp_units::implicitly_scalable]. The defaults handle
     all standard numeric types correctly. Only specialize when you have a custom
     representation type with non-standard implicit-conversion semantics.
 
 A specializable variable template that controls **whether** a conversion from
 `quantity<FromUnit, FromRep>` to `quantity<ToUnit, ToRep>` is implicit or requires
-an explicit cast via `value_cast` or a conversion with a rounding policy. It is the
-layer built on top of `treat_as_floating_point`: the default formula derives the
-implicit-conversion decision from it, and a specialization overrides that decision for
-types where the derived rule is incorrect:
+an explicit cast via [`value_cast`][mp_units::value_cast] or a conversion with a rounding
+policy. It is the layer built on top of `treat_as_floating_point`: the default formula
+derives the implicit-conversion decision from it, and a specialization overrides that
+decision for types where the derived rule is incorrect:
 
 ```cpp
 // snippet-template: none (pseudo-code: synopsis of the library's primary template)
@@ -643,9 +579,10 @@ constexpr bool mp_units::implicitly_scalable =
    (!treat_as_floating_point<FromRep> && is_integral_scaling(FromUnit, ToUnit));
 ```
 
-`mp_units::is_integral_scaling(from, to)` is a `consteval` predicate you can also use
-in your own specializations to distinguish the integral-factor case (e.g. `m → mm` (×1000))
-from fractional ones (e.g. `mm → m` (÷1000), `ft → m`, `deg → rad`).
+[`mp_units::is_integral_scaling(from, to)`][mp_units::is_integral_scaling] is a
+`consteval` predicate you can also use in your own specializations to distinguish the
+integral-factor case (e.g. `m → mm` (×1000)) from fractional ones (e.g. `mm → m` (÷1000),
+`ft → m`, `deg → rad`).
 
 The default rules are:
 
@@ -734,14 +671,11 @@ struct mp_units::representation_values {
 };
 ```
 
-**Default behavior:**
-
-- In hosted environments: inherits from `std::chrono::duration_values<Rep>`
-- `zero()`: returns `Rep(0)` if `Rep` is a scalar constructible from `int` (in a hosted
-  environment, `std::chrono::duration_values<Rep>::zero()`, so a specialization of it is used)
-- `one()`: returns `Rep(1)` if `Rep` is a scalar constructible from `int`
-- `min()`: returns `std::numeric_limits<Rep>::lowest()` if available
-- `max()`: returns `std::numeric_limits<Rep>::max()` if available
+**Default behavior:** For a scalar constructible from `int`, `zero()` returns `Rep(0)` and
+`one()` returns `Rep(1)`. `min()` and `max()` return `std::numeric_limits<Rep>::lowest()`
+and `std::numeric_limits<Rep>::max()` if available. The API reference of
+[`representation_values`][mp_units::representation_values] says how a hosted build uses
+`std::chrono::duration_values<Rep>`.
 
 **When to specialize:** If your type needs custom special values. A vector or a tensor
 type gets no default `zero()`, because `Rep(0)` doesn't build a zero vector for every
@@ -788,7 +722,9 @@ struct mp_units::representation_values<my_custom_type<T>> {
 
 **Usage:** These values are used by:
 
-- `quantity::zero()`, `quantity::min()`, `quantity::max()` static member functions
+- [`quantity::zero()`][mp_units::quantity::zero],
+  [`quantity::min()`][mp_units::quantity::min], and
+  [`quantity::max()`][mp_units::quantity::max] static member functions
 - Comparison against [`zero`](../framework_basics/quantity_arithmetics.md#comparison-against-zero),
   and the conversion of `zero` to a quantity
 - Mathematical operations like `floor()`, `ceil()`, `round()`
@@ -798,17 +734,20 @@ struct mp_units::representation_values<my_custom_type<T>> {
 
 #### `constraint_violation_handler<Rep>` { #constraint-violation-handler }
 
-A specializable class template that defines how constraint violations are reported for
-a representation type. For usage and code examples, see
+[`constraint_violation_handler`][mp_units::constraint_violation_handler] is a
+specializable class template that defines how constraint violations are reported for a
+representation type. For usage and code examples, see
 [Ensure Ultimate Safety](../../how_to_guides/advanced_usage/ultimate_safety.md).
 
 
 ## Character-Specific Operations
 
 A vector quantity can be multiplied with `*` only by a scalar. V2 has no quantity-level dot
-or cross product. Compute them on the representation (`scalar_product()` and
-`vector_product()` for `cartesian_vector`) and re-attach the reference. Complex quantities
-restrict `real()`, `imag()`, and `modulus()` to quantities of the correct character. See
+or cross product. Compute them on the representation
+([`scalar_product()`][mp_units::utility::scalar_product] and
+[`vector_product()`][mp_units::utility::vector_product] for `cartesian_vector`) and
+re-attach the reference. Complex quantities restrict `real()`, `imag()`, and `modulus()`
+to quantities of the correct character. See
 [Character of a Quantity](../framework_basics/character_of_a_quantity.md)
 for full details and examples.
 
@@ -919,8 +858,9 @@ provide `operator*` and `operator/` for your own types.
 ### Built-in scaling algorithm
 
 When two quantities of convertible units are combined or converted, the library applies the
-unit magnitude `M` to the representation value via `scale_by_magnitude<To>(M, value)`. The
-built-in decision tree is:
+unit magnitude `M` to the representation value via
+[`scale_by_magnitude<To>(M, value)`][mp_units::scale_by_magnitude]. The built-in decision
+tree is:
 
 ```mermaid
 flowchart TD
@@ -1051,9 +991,10 @@ inverse instead of multiplying, avoiding FP rounding errors.
 The library calls `value * M{}` in `scale_by_magnitude()` before trying the built-in
 paths. When a conversion also changes the representation type and the destination type
 provides the operator, the value is converted to the destination type first and scaled
-there. Because the return type may differ from the input, `quantity::in(unit)` propagates
-the new representation type through `sudo_cast`, and the resulting `quantity` (or
-`quantity_point`) automatically uses the scaled-bounds representation.
+there. Because the return type may differ from the input,
+[`quantity::in(unit)`][mp_units::quantity::in] propagates the new representation type
+through `sudo_cast`, and the resulting `quantity` (or `quantity_point`) automatically uses
+the scaled-bounds representation.
 
 #### The uncertainty of a conversion factor { #uncertainty-of-a-conversion-factor }
 
@@ -1069,13 +1010,13 @@ isn't. Converting a solar _mass_ to kilograms goes through the CODATA value of `
 factor is known only as well as `G` is.
 
 A measured constant is a factor of the magnitude of every unit defined with it, the way π
-is, and `relative_standard_uncertainty(m)` returns the relative standard uncertainty of
-the magnitude `m`. It is zero for an exact magnitude. The constants that the two units of
-a conversion share cancel before it is computed, so converting solar _masses_ to Earth
-_masses_ passes an exact factor, because both units are defined through `G`. A
-representation that stores an uncertainty adds the factor's uncertainty in its
-`operator*(T, UnitMagnitude)`. Taking the two as independent, that is
-`σ' = √(σ² + (x·u_r)²)`, which is what
+is, and [`relative_standard_uncertainty(m)`][mp_units::relative_standard_uncertainty]
+returns the relative standard uncertainty of the magnitude `m`. It is zero for an exact
+magnitude. The constants that the two units of a conversion share cancel before it is
+computed, so converting solar _masses_ to Earth _masses_ passes an exact factor, because
+both units are defined through `G`. A representation that stores an uncertainty adds the
+factor's uncertainty in its `operator*(T, UnitMagnitude)`. Taking the two as independent,
+that is `σ' = √(σ² + (x·u_r)²)`, which is what
 [`uncertain<T>`](../../how_to_guides/advanced_usage/working_with_measurement_uncertainty.md)
 does in its `independent` model:
 
@@ -1167,7 +1108,8 @@ quantity sigma = utility::cartesian_tensor{1., 0., 0., 0., 1., 0., 0., 0., 1.} *
 ```
 
 The dimension is deduced from the number of components, and operations close only at a
-matching `N`. `embed` and `project` convert explicitly between the plane and space,
+matching `N`. [`embed`][mp_units::utility::embed] and
+[`project`][mp_units::utility::project] convert explicitly between the plane and space,
 zero-filling or dropping the last coordinate:
 
 ```cpp

@@ -25,7 +25,8 @@ end up with slightly different results.
 !!! note
 
     In **mp-units**, dividing two quantities of the same dimension always results in a quantity
-    with the dimension being `dimension_one`. This is often different for other physical units
+    with the dimension being [`dimension_one`][mp_units::dimension_one]. This is often
+    different for other physical units
     libraries, which may return a raw representation type for such cases. A raw value is also always
     returned from the division of two `std::chrono::duration` objects.
 
@@ -52,7 +53,7 @@ static_assert(q.unit == one);
 
 A ratio of two heights can't be negative, so its quantity specification is
 [non-negative](systems_of_quantities.md#signs-of-quantity-equations). It converts to
-`dimensionless` implicitly.
+[`dimensionless`][mp_units::dimensionless] implicitly.
 
 In case we would like to print its value, we would see a raw value of `4` in the output
 with no unit being printed.
@@ -67,7 +68,7 @@ which have different quantity types:
 constexpr QuantityOf<dimensionless> auto q = isq::work(200 * J) / isq::heat(50 * J);
 ```
 
-Again we end up with `dimension_one` and `one`, but this time:
+Again we end up with `dimension_one` and [`one`][mp_units::one], but this time:
 
 ```cpp
 // snippet-continues
@@ -87,7 +88,8 @@ static_assert(utility::implicitly_convertible(q.quantity_spec, isq::thermodynami
 !!! note
 
     The quantity of `isq::thermodynamic_efficiency` is of a kind `dimensionless`, so it is implicitly
-    convertible to `dimensionless` and satisfies the `QuantityOf<dimensionless>` concept.
+    convertible to `dimensionless` and satisfies the
+    [`QuantityOf<dimensionless>`][mp_units::QuantityOf] concept.
 
 
 ### Dividing quantities of different units
@@ -178,8 +180,8 @@ inline constexpr auto ppm = parts_per_million;
 
     Units defined in terms of `one` will be addable, subtractible, comparable, and
     convertible with `one`. If that is not your intent, you should instead base your
-    units on `kind_of<dimensionless>`. This will make each such unit "independent" from
-    other units.
+    units on [`kind_of<dimensionless>`][mp_units::kind_of]. This will make each such unit
+    "independent" from other units.
 
 ### Superpowers of the unit `one`
 
@@ -203,7 +205,8 @@ This property also expands to usual arithmetic operators.
 !!! note
 
     Those rules do not apply to all the dimensionless quantities. It would be unsafe and misleading
-    to allow such operations on units with a magnitude different than `1` (e.g., `percent`) or
+    to allow such operations on units with a magnitude different than `1` (e.g.,
+    [`percent`][mp_units::percent]) or
     for quantities that are not implicitly convertible to `dimensionless` (e.g., `angular_measure`).
 
 
@@ -301,7 +304,8 @@ flowchart TD
     dimensionless -.- storage_capacity
 ```
 
-To provide such support in the library, we use the `subkind` specifier in the quantity
+To provide such support in the library, we use the [`subkind`][mp_units::subkind]
+specifier in the quantity
 specification. This feature is not limited to dimensionless quantities—it can be used
 with any dimension to create distinct quantity kinds. For a comprehensive explanation
 of `subkind` and how to use it with dimensional quantities, see
@@ -335,8 +339,9 @@ For dimensionless quantities specifically, the `subkind` specifier is applied as
     QUANTITY_SPEC(storage_capacity, dimensionless, subkind);
     ```
 
-With the above, we can constrain `radian`, `steradian`, and `bit` to be allowed for usage
-with specific quantity kinds only:
+With the above, we can constrain [`radian`][mp_units::si::radian],
+[`steradian`][mp_units::si::steradian], and [`bit`][mp_units::iec::bit] to be allowed for
+usage with specific quantity kinds only:
 
 ```cpp
 // snippet-template: si_excerpt

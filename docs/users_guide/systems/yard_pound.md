@@ -68,8 +68,9 @@ flowchart TD
 
 ### `mp_units::yard_pound` - Foundation System
 
-The `yard_pound` namespace contains the base units defined by the 1959 international agreement
-and units derived from them that are common across all yard-pound systems:
+The [`yard_pound`][mp_units::yard_pound] namespace contains the base units defined by the
+1959 international agreement and units derived from them that are common across all
+yard-pound systems:
 
 ```cpp
 #include <mp-units/systems/yard_pound.h>
@@ -106,15 +107,16 @@ quantity vehicle_speed = 65 * mph;
 | poundal       | pdl    | _force_  | lb⋅ft/s²                      |
 | knot          | kn     | _speed_  | nmi/h                         |
 
-The `pound` (`lb`) is a unit of _mass_. The full name `pound_mass` is available as a
-clarifying alias for code that prefers to make the mass-versus-force distinction explicit
-in the name (see [The Pound: Mass or Force?](#the-pound-mass-or-force) below).
+The [`pound`][mp_units::yard_pound::pound] (`lb`) is a unit of _mass_. The full name
+[`pound_mass`][mp_units::yard_pound::pound_mass] is available as a clarifying alias for
+code that prefers to make the mass-versus-force distinction explicit in the name (see
+[The Pound: Mass or Force?](#the-pound-mass-or-force) below).
 
 ### `mp_units::imperial` - British Imperial System
 
-The `imperial` namespace extends `yard_pound` with units specific to the British Imperial
-system, which remained the official system in the United Kingdom until metrication began
-in 1965:
+The [`imperial`][mp_units::imperial] namespace extends `yard_pound` with units specific to
+the British Imperial system, which remained the official system in the United Kingdom
+until metrication began in 1965:
 
 ```cpp
 #include <mp-units/systems/imperial.h>
@@ -140,8 +142,9 @@ quantity heavy_mass = 2 * imperial::long_ton; // Long ton (2240 lb)
 
 ### `mp_units::usc` - US Customary System
 
-The `usc` namespace extends `yard_pound` with units specific to the United States Customary
-system, which remains the primary system for everyday use in the United States:
+The [`usc`][mp_units::usc] namespace extends `yard_pound` with units specific to the
+United States Customary system, which remains the primary system for everyday use in the
+United States:
 
 ```cpp
 #include <mp-units/systems/usc.h>
@@ -177,11 +180,13 @@ quantity shipping = 3 * usc::short_ton;                       // Short ton (2000
 !!! warning "`lb` is mass, `lbf` is force"
 
     **mp-units** follows the metrological convention: `pound` (`lb`) is a unit of _mass_ (the
-    1959 international pound), and the separate unit of _force_ is `pound_force` (`lbf`), with
-    `poundal` (`pdl`) as the absolute FPS force unit. This is a deliberate choice, because the
-    name "pound" is genuinely ambiguous across systems: US customary engineering practice
-    routinely uses "pound" to mean a _force_ (which is why pounds per square inch is a pressure
-    and foot-pounds a torque), while the avoirdupois system anchored to SI treats it as a _mass_.
+    1959 international pound), and the separate unit of _force_ is
+    [`pound_force`][mp_units::yard_pound::pound_force] (`lbf`), with
+    [`poundal`][mp_units::yard_pound::poundal] (`pdl`) as the absolute FPS force unit.
+    This is a deliberate choice, because the name "pound" is genuinely ambiguous across
+    systems: US customary engineering practice routinely uses "pound" to mean a _force_
+    (which is why pounds per square inch is a pressure and foot-pounds a torque), while
+    the avoirdupois system anchored to SI treats it as a _mass_.
 
     If you work in a domain where "pound" means force, reach for `pound_force` explicitly. The
     type system backs you up either way: `pound` and `pound_force` carry different dimensions, so
@@ -269,8 +274,9 @@ quantity total_volume = uk_tank + us_tank;   // Correctly converts and adds both
     foot and U.S. survey mile is **deprecated**. The international foot (0.3048 m exactly)
     should be used for all applications.
 
-    However, **mp-units** still provides these units in the `usc::survey1893` namespace
-    for legacy data and historical calculations.
+    However, **mp-units** still provides these units in the
+    [`usc::survey1893`][mp_units::usc::survey1893] namespace for legacy data and
+    historical calculations.
 
 **Historical Context:**
 

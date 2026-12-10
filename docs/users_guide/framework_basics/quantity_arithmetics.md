@@ -2,7 +2,8 @@
 
 ## `quantity` is a numeric wrapper
 
-The `quantity` class template is a "smart" numeric wrapper that exposes a properly constrained
+The [`quantity`][mp_units::quantity] class template is a "smart" numeric wrapper that
+exposes a properly constrained
 set of arithmetic operations on one or two operands.
 
 !!! important "Important: `quantity` propagates the underlying interface"
@@ -319,7 +320,8 @@ if (auto q = q1 / q2; q != q.zero())
 but that is a bit inconvenient, and inexperienced users could be unaware of this technique
 and its reasons.
 
-For the above reasons, the library provides `zero`, a constant that compares against a
+For the above reasons, the library provides [`zero`][mp_units::zero], a constant that
+compares against a
 quantity of any unit without converting it. For a quantity that isn't a point, zero is the
 only value whose meaning doesn't depend on the unit, so it is the only value a quantity may
 be compared against without stating a unit (the exception is a dimensionless quantity in
@@ -360,25 +362,18 @@ bool is_positive(const T& value)
 ```
 
 `zero` is a tag rather than a number, and it doesn't compare against or convert to `int` or
-`double`. Its value is part of its type, so it keeps working after it is passed to a
-function, as in `std::less<>{}(q, zero)` or `std::ranges::find(v, zero)`. The FAQ
-explains
+`double`. The FAQ explains
 [why `q > 0` doesn't compile](../../getting_started/faq.md#why-doesnt-q-0-compile-for-a-quantity-with-a-unit).
 
-!!! tip
+A quantity point can't be compared against `zero`, because its numerical value depends on
+its origin. Compare its delta from a named origin instead, such as
+`qp.delta_from(mean_sea_level) < zero`.
 
-    `zero` compares against a quantity of a representation type `rep` if
-    `representation_values<rep>::zero()` is provided. `==` and `!=` need an equality
-    comparable `rep`, and the other four operators a three-way comparable scalar one, so a complex
-    quantity only supports `==` and `!=`. So does a vector or a tensor quantity, whose
-    representation type provides its zero by
-    [specializing `representation_values`](../advanced_topics/representation_types.md#representation_values).
-    A `std::chrono::duration` compares against `zero`, and is initialized from it, once
-    `<mp-units/systems/si/chrono.h>` is included.
+!!! info
 
-    A quantity point can't be compared against `zero`, because its numerical value depends
-    on its origin. Compare its delta from a named origin instead, such as
-    `qp.delta_from(mean_sea_level) < zero`.
+    The API reference of [`zero`][mp_units::zero] says what a representation type has to
+    provide for each comparison, which header a `std::chrono::duration` needs, and how
+    `zero` works with the standard algorithms.
 
 
 ## Other maths
@@ -387,20 +382,24 @@ This chapter scopes only on the `quantity` type's operators. However, there are 
 math functions taking quantities or quantity points as arguments. Those can be found in the
 _mp-units/math.h_ header file. Among others, we can find there the following:
 
-- `pow()`, `sqrt()`, `cbrt()`,
-- `abs()`,
+- [`pow()`][mp_units::pow], [`sqrt()`][mp_units::sqrt], [`cbrt()`][mp_units::cbrt],
+- [`abs()`][mp_units::abs],
 - `epsilon()`,
-- `fma()`, `fmod()`, `remainder()`,
-- `isfinite()`, `isinf()`, `isnan()`,
-- `floor()`, `ceil()`, `round()`,
-- `inverse()`,
-- `hypot()`,
-- `sin()`, `cos()`, `tan()`,
-- `asin()`, `acos()`, `atan()`, `atan2()`.
+- [`fma()`][mp_units::fma], [`fmod()`][mp_units::fmod],
+  [`remainder()`][mp_units::remainder],
+- [`isfinite()`][mp_units::isfinite], [`isinf()`][mp_units::isinf],
+  [`isnan()`][mp_units::isnan],
+- [`floor()`][mp_units::floor], [`ceil()`][mp_units::ceil], [`round()`][mp_units::round],
+- [`inverse()`][mp_units::inverse],
+- [`hypot()`][mp_units::hypot],
+- [`sin()`][mp_units::si::sin], [`cos()`][mp_units::si::cos],
+  [`tan()`][mp_units::si::tan],
+- [`asin()`][mp_units::si::asin], [`acos()`][mp_units::si::acos],
+  [`atan()`][mp_units::si::atan], [`atan2()`][mp_units::si::atan2].
 
 `floor()`, `ceil()`, and `round()` take a target unit as a template argument and round a
 quantity or a quantity point to a whole number of that unit, for floating-point
-representation types too. `round()` breaks a tie towards the even value. A rounding policy
+representation types too. A rounding policy
 passed to a conversion answers a different question, as
 [Value-truncating conversions](value_conversions.md#value-truncating-conversions) explains.
 

@@ -84,8 +84,9 @@ concept has_element_type_member = requires { typename T::element_type; };
  * The library reads it to tell whether the values of a representation scale like floating-point
  * or like integral numbers, and with what precision. Without a specialization it names the
  * `value_type` or the `element_type` member of `T`, without cv-qualifiers, and the underlying
- * type of a scoped enumeration. It names nothing for a type that has neither member, or both
- * with different types. Specialize it for such a type when the type can't be changed:
+ * type of a scoped enumeration, but not of an unscoped one, which converts to its underlying type
+ * implicitly. It names nothing for a type that has neither member, or both with different types.
+ * Specialize it for such a type when the type can't be changed:
  *
  * @code{.cpp}
  * class big_float;  // from another library, wraps a long double and has no value_type
@@ -704,6 +705,11 @@ concept scalar_values = std::constructible_from<Rep, int> && scalar_order<Rep>;
  * The primary template provides `zero()` and `one()` only for a scalar type constructible from
  * `int`. A vector or a tensor type specializes it to provide `zero()`, which is what a quantity
  * of it, and @ref zero, compare against.
+ *
+ * `min()` and `max()` return `std::numeric_limits<Rep>::lowest()` and `std::numeric_limits<Rep>::max()`.
+ * In a hosted build they come from `std::chrono::duration_values<Rep>`, which the primary template
+ * derives from and which returns the same values. A specialization of that class template then sets
+ * `min()`, `max()`, and the `zero()` of a scalar type.
  *
  * @tparam Rep a representation type for which a type trait is defined
  */

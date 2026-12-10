@@ -78,13 +78,18 @@ This User's Guide provides in-depth documentation for the following systems:
   and chemistry
 - **[Yard-Pound Systems](yard_pound.md)** - Family of measurement systems used primarily in
   the United States and historically throughout the British Commonwealth:
-    - **`yard_pound`** - Foundation system based on the 1959 international agreement
-    - **`imperial`** - British Imperial system extending yard-pound with UK-specific units
-    - **`usc`** - United States customary system extending yard-pound with US-specific units
+    - **[`yard_pound`][mp_units::yard_pound]** - Foundation system based on the 1959
+      international agreement
+    - **[`imperial`][mp_units::imperial]** - British Imperial system extending yard-pound
+      with UK-specific units
+    - **[`usc`][mp_units::usc]** - United States customary system extending yard-pound
+      with US-specific units
 - **[Strong Angular Systems](strong_angular_system.md)** - Experimental extensions treating
   angle as a dimensional quantity:
-    - **`angular`** - Standalone system with strong angular dimensions and units
-    - **`isq_angle`** - ISQ amendment incorporating strong angular definitions
+    - **[`angular`][mp_units::angular]** - Standalone system with strong angular
+      dimensions and units
+    - **[`isq_angle`][mp_units::isq_angle]** - ISQ amendment incorporating strong angular
+      definitions
 - **[High Energy Physics (HEP)](hep.md)** - System of Quantities and Units for
   particle physics with energy and electric charge as base quantities (unlike
   ISQ), using mm, ns, MeV, eplus as base units; provides CODATA 2014/2018/2022
@@ -95,8 +100,8 @@ This User's Guide provides in-depth documentation for the following systems:
 !!! tip "Complete Catalog"
 
     For a comprehensive list of all available systems (including IEC, Typographic,
-    and the `astronomy` utility system for commonly used astronomy units like light-years,
-    jansky, sidereal days, etc.), see the
+    and the [`astronomy`][mp_units::astronomy] utility system for commonly used astronomy
+    units like light-years, jansky, sidereal days, etc.), see the
     [Systems Reference](../../reference/systems_reference/index.md) in the Reference section.
 
 ## Choosing the Right System

@@ -24,7 +24,8 @@ template<Reference auto R,
 class quantity;
 ```
 
-The concept `Reference` is satisfied by a type that provides all the domain-specific
+The concept [`Reference`][mp_units::Reference] is satisfied by a type that provides all
+the domain-specific
 metadata describing a quantity (besides the representation type and its value).
 Such a type can be either:
 
@@ -41,7 +42,8 @@ A reference type is implicitly created as a result of the following expression:
 constexpr auto ref = isq::length[m];
 ```
 
-The above example results in the following type `reference<isq::length(), si::metre()>`
+The above example results in the following type
+[`reference<isq::length(), si::metre()>`][mp_units::reference]
 being instantiated.
 
 As we have two alternative options that satisfy the `Reference` concept in the **mp-units**
@@ -562,7 +564,8 @@ error: no matching constructor for initialization of 'StorageTank'
 
 ### `quantity_cast()` to force unsafe conversions
 
-Did you notice the `quantity_cast()` usage in the other child class?
+Did you notice the [`quantity_cast()`][mp_units::quantity_cast] usage in the other child
+class?
 
 ```cpp hl_lines="5"
 // snippet-template: isq

@@ -155,6 +155,11 @@ struct zero_t {
  * compared against `zero`, because its numerical value depends on the origin. Compare its delta
  * from a named origin instead.
  *
+ * A quantity compares against `zero` when @ref representation_values provides `zero()` for its
+ * representation type. `==` and `!=` also need that type to be equality comparable, and the other
+ * four operators need a three-way comparable scalar type. A complex quantity therefore supports
+ * only `==` and `!=`, and so does a vector or a tensor quantity.
+ *
  * @see [Comparison against zero](docs:users_guide/framework_basics/quantity_arithmetics#comparison-against-zero)
  */
 inline constexpr zero_t zero{};
