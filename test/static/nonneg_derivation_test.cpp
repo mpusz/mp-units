@@ -143,6 +143,20 @@ static_assert(!can_mark_non_negative<quantity<si::ampere, std::complex<double>>>
 static_assert(!can_mark_non_negative<quantity<si::metre, utility::cartesian_vector<double>>>);
 static_assert(!can_mark_non_negative<std::complex<double>>);
 #endif
+// a quantity specification that is never a real scalar has no sign either, whatever the
+// representation; a kind may be a real scalar, so it is marked
+static_assert(can_mark_non_negative<quantity<isq::length[m], double>>);
+static_assert(!can_mark_non_negative<quantity<isq::velocity[m / s], double>>);
+
+template<auto QS>
+concept can_mark_spec_non_negative = requires { non_negative(QS); };
+static_assert(can_mark_spec_non_negative<isq::length>);
+static_assert(can_mark_spec_non_negative<isq::length / isq::duration>);
+static_assert(can_mark_spec_non_negative<kind_of<isq::length>>);
+static_assert(can_mark_spec_non_negative<dimensionless>);
+static_assert(!can_mark_spec_non_negative<isq::velocity>);
+static_assert(!can_mark_spec_non_negative<isq::displacement / isq::duration>);
+static_assert(!can_mark_spec_non_negative<isq::electric_current_phasor>);
 
 // the sign of the named result follows its equation
 static_assert(is_non_negative(isq::kinetic_energy));

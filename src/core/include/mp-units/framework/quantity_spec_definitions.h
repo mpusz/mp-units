@@ -774,7 +774,13 @@ inline constexpr struct subkind {
 inline constexpr struct non_negative {
   // States that an expression, a quantity, or a raw number is non-negative. A value is
   // checked once, here, and its quantity specification then says so.
+  // A vector, tensor, or complex quantity has no sign, so it is rejected, as in a definition. A
+  // quantity kind admits a real scalar, so it is marked here, though a definition with this mark
+  // must be a real scalar.
   template<QuantitySpec T>
+    requires(
+      QuantitySpecOf<T, quantity_character{quantity_tensor_order::scalar, quantity_field::real}> ||
+      detail::unsatisfied<"'{}' is not a real scalar quantity, so it has no sign to mark">(detail::type_name(T{})))
   [[nodiscard]] consteval QuantitySpec auto operator()(T) const
   {
     return detail::make_non_negative_spec(T{});
@@ -784,7 +790,12 @@ inline constexpr struct non_negative {
   // Only a real scalar has a sign to state, as for a raw number below. The check reads the
   // value of the quantity: in a unit with a negative magnitude, a negative number is a positive value.
   template<Quantity Q>
-    requires RepresentationOf<typename Q::rep, quantity_character{quantity_tensor_order::scalar, quantity_field::real}>
+    requires RepresentationOf<typename Q::rep,
+                              quantity_character{quantity_tensor_order::scalar, quantity_field::real}> &&
+             (QuantitySpecOf<MP_UNITS_NONCONST_TYPE(Q::quantity_spec),
+                             quantity_character{quantity_tensor_order::scalar, quantity_field::real}> ||
+              detail::unsatisfied<"'{}' is not a real scalar quantity, so it has no sign to mark">(
+                detail::type_name(Q::quantity_spec)))
   [[nodiscard]] constexpr Quantity auto operator()(const Q & q) const
     MP_UNITS_PRE_DEFERRED(detail::value_is_non_negative(q))
   {

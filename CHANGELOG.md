@@ -18,8 +18,8 @@ This page documents the version history and changes for the **mp-units** library
 - feat: unit and dimension symbols can be generated for `char8_t`, `char16_t`, and `char32_t`
 - fix: the sign checks in the contracts of `sqrt()`, `pow()`, `abs()`, `hypot()`, and
       `non_negative()` passed an infinity of either sign
-- fix: `non_negative()` of a quantity requires a real scalar value, as it already did of a
-      number, so a complex or vector value is no longer marked non-negative
+- fix: `non_negative()` requires a real scalar: a complex or vector value, or a quantity
+      specification such as `isq::velocity`, doesn't compile
 - build: `scripts/clang_tidy_changed.py` runs clang-tidy on the translation units a change
       touches, also as the manual pre-commit hook `clang-tidy-changed`
 - (!) fix: the bounds of an origin whose chain ends at the natural origin of a quantity kind,
