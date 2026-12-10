@@ -68,8 +68,9 @@ some issues start to be clearly visible:
 3. Besides the obvious runtime cost, some unit conversions may result in a value truncation,
    which means that the result will not be exactly equal to a direct division of the
    function's arguments.
-4. We have to use a floating-point representation type (the `quantity` class template by
-   default uses `double` as a representation type) which is considered
+4. We have to use a floating-point representation type (the
+   [`quantity`][mp_units::quantity] class template by default uses `double` as a
+   representation type) which is considered
    [value-preserving](value_conversions.md#value-preserving-conversions).
    Trying to use an integral type in this scenario will work only for `s1`, while `s2` and
    `s3` will fail to compile. Failing to compile is a good thing here as the library tries
@@ -247,6 +248,7 @@ a function is actually what we expected here.
 
 !!! note
 
-    The `QuantityOf` and `QuantityPointOf` concepts are probably the most useful, but there
-    are a few more to play with. A list of all the concepts can be found in
-    the [Basic Concepts](../advanced_topics/concepts.md) chapter.
+    The [`QuantityOf`][mp_units::QuantityOf] and
+    [`QuantityPointOf`][mp_units::QuantityPointOf] concepts are probably the most useful,
+    but there are a few more to play with. A list of all the concepts can be found in the
+    [Basic Concepts](../advanced_topics/concepts.md) chapter.

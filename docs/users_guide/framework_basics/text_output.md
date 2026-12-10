@@ -82,7 +82,8 @@ composes to express dimensions and units of derived quantities.
 
 !!! tip
 
-    For older compilers, it might be required to specify a `symbol_text` class explicitly
+    For older compilers, it might be required to specify a
+    [`symbol_text`][mp_units::symbol_text] class explicitly
     template name to initialize it with two symbols:
 
     ```cpp
@@ -101,7 +102,9 @@ target for text output. However, in some applications or environments, output li
 the [basic literal character set](https://en.cppreference.com/w/cpp/language/charset) can
 be preferred by users.
 
-This is why the library lets you select the character set to render a symbol in:
+This is why the library lets you select, with the
+[`character_set`][mp_units::character_set] enumeration, the character set a symbol is
+rendered in:
 
 ```cpp
 enum class character_set {
@@ -119,8 +122,8 @@ enum class character_set {
 
 #### `dimension_symbol_formatting`
 
-`dimension_symbol_formatting` is a data type describing the configuration of the symbol generation
-algorithm.
+[`dimension_symbol_formatting`][mp_units::dimension_symbol_formatting] is a data type
+describing the configuration of the symbol generation algorithm.
 
 ```cpp
 struct dimension_symbol_formatting {
@@ -130,7 +133,8 @@ struct dimension_symbol_formatting {
 
 #### `dimension_symbol()`
 
-Returns a `std::basic_string_view<CharT>` with the symbol of a dimension for the provided
+[`dimension_symbol`][mp_units::dimension_symbol] returns a
+`std::basic_string_view<CharT>` with the symbol of a dimension for the provided
 configuration:
 
 ```cpp
@@ -146,7 +150,8 @@ static_assert(dimension_symbol<{.char_set = character_set::basic}>(get_dimension
 
 #### `dimension_symbol_to()`
 
-Inserts the generated dimension symbol into the output text iterator at runtime.
+[`dimension_symbol_to`][mp_units::dimension_symbol_to] inserts the generated dimension
+symbol into the output text iterator at runtime.
 
 ```cpp
 template<typename CharT = char, std::output_iterator<CharT> Out, Dimension D>
@@ -173,8 +178,9 @@ L^2MT^-3
 
 #### `unit_symbol_formatting`
 
-`unit_symbol_formatting` is a data type describing the configuration of the symbol generation
-algorithm. It contains three orthogonal fields, each with a default value.
+[`unit_symbol_formatting`][mp_units::unit_symbol_formatting] is a data type describing the
+configuration of the symbol generation algorithm. It contains three orthogonal fields,
+each with a default value.
 
 ```cpp
 enum class unit_symbol_solidus {
@@ -195,17 +201,18 @@ struct unit_symbol_formatting {
 };
 ```
 
-`unit_symbol_solidus` impacts how the division of unit symbols is being presented in the text
-output. By default, the '/' will be printed if only one unit component is in the
-denominator. Otherwise, the exponent syntax will be used.
+[`unit_symbol_solidus`][mp_units::unit_symbol_solidus] impacts how the division of unit
+symbols is being presented in the text output. By default, the '/' will be printed if only
+one unit component is in the denominator. Otherwise, the exponent syntax will be used.
 
-`unit_symbol_separator` specifies how multiple multiplied units should be separated from each
-other. By default, the space (' ') will be used as a separator.
+[`unit_symbol_separator`][mp_units::unit_symbol_separator] specifies how multiple
+multiplied units should be separated from each other. By default, the space (' ') will be
+used as a separator.
 
 #### `unit_symbol()`
 
-Returns a `std::basic_string_view<CharT>` with the symbol of a unit for the provided
-configuration:
+[`unit_symbol`][mp_units::unit_symbol] returns a `std::basic_string_view<CharT>` with the
+symbol of a unit for the provided configuration:
 
 ```cpp
 template<unit_symbol_formatting fmt = unit_symbol_formatting{}, typename CharT = char, Unit U>
@@ -221,7 +228,8 @@ static_assert(unit_symbol<{.solidus = unit_symbol_solidus::never,
 
 #### `unit_symbol_to()`
 
-Inserts the generated unit symbol into the output text iterator at runtime.
+[`unit_symbol_to`][mp_units::unit_symbol_to] inserts the generated unit symbol into the
+output text iterator at runtime.
 
 ```cpp
 template<typename CharT = char, std::output_iterator<CharT> Out, Unit U>
@@ -272,10 +280,10 @@ prints:
 ## Symbols of common units
 
 Some [common units](systems_of_units.md#common-units) expressed with a specialization of the
-`common_unit` class template need special printing rules for their symbols. As they represent
-a minimum set of equivalent common units resulting from the addition or subtraction of multiple
-quantities, we print all of them as a scaled version of the source unit. For example,
-the following:
+[`common_unit`][mp_units::common_unit] class template need special printing rules for
+their symbols. As they represent a minimum set of equivalent common units resulting from
+the addition or subtraction of multiple quantities, we print all of them as a scaled
+version of the source unit. For example, the following:
 
 ```cpp
 // snippet-template: systems
@@ -327,11 +335,14 @@ The [SI Brochure](../../reference/bibliography.md#SIBrochure) says:
     second for plane angle, `°`, `′` and `″`, respectively, for which no space is left between the
     numerical value and the unit symbol.
 
-The library prints `non_si::degree`, `non_si::arcminute`, `non_si::arcsecond` and
-`angular::degree` with no space, and `angular::gradian` too, as its superscript symbol
-`ᵍ` is written the same way. Each of them, and any other unit to be printed with no space,
-passes `no_space_before_unit_symbol` to `named_unit`. The tag goes after the other
-arguments, before or after a point origin if the unit has one:
+The library prints [`non_si::degree`][mp_units::non_si::degree],
+[`non_si::arcminute`][mp_units::non_si::arcminute],
+[`non_si::arcsecond`][mp_units::non_si::arcsecond] and
+[`angular::degree`][mp_units::angular::degree] with no space, and
+[`angular::gradian`][mp_units::angular::gradian] too, as its superscript symbol `ᵍ` is
+written the same way. Each of them, and any other unit to be printed with no space, passes
+[`no_space_before_unit_symbol`][mp_units::no_space_before_unit_symbol] to
+[`named_unit`][mp_units::named_unit]:
 
 ```cpp
 // right ascension in astronomy is written as 5ʰ 35ᵐ, with no space
@@ -342,9 +353,12 @@ inline constexpr struct hour_angle final :
 std::cout << 5 * hour_angle << '\n';  // 5ʰ
 ```
 
-A prefixed unit, or another named unit defined in terms of the degree, has a symbol of
-its own, so it is printed with the space, for example `5 m″`, unless it passes the tag
-itself.
+!!! info
+
+    The API reference of
+    [`no_space_before_unit_symbol`][mp_units::no_space_before_unit_symbol] says where the
+    tag goes among the arguments of `named_unit` and how a unit defined in terms of such
+    a unit is printed.
 
 !!! note
 
@@ -596,7 +610,8 @@ In the above grammar:
     - 'N' inserts a default-formatted numerical value of the quantity,
     - 'U' inserts a default-formatted unit of the quantity,
     - 'D' inserts a default-formatted dimension of the quantity,
-    - '?' inserts a space between the number and a unit, unless the unit is `one` or was
+    - '?' inserts a space between the number and a unit, unless the unit is
+      [`one`][mp_units::one] or was
       defined with [`no_space_before_unit_symbol`](#no-space-before-the-unit-symbol),
     - '%' just inserts '%' character.
 - `defaults-specs` token allows overwriting defaults for the underlying formatters with the
@@ -608,9 +623,10 @@ In the above grammar:
 #### Two levels of format specification
 
 The grammar above introduces a two-level design that may initially look unfamiliar, so it
-is worth describing in detail. A `quantity` is a wrapper over a numerical value tagged with
-a unit (and, indirectly, a dimension). When formatting it, there are two independent
-concerns, and each `:` delimiter opens the section that addresses one of them:
+is worth describing in detail. A [`quantity`][mp_units::quantity] is a wrapper over
+a numerical value tagged with a unit (and, indirectly, a dimension). When formatting it,
+there are two independent concerns, and each `:` delimiter opens the section that
+addresses one of them:
 
 - The first `:` (as in any `std::format` replacement field) starts the **quantity-level**
   format specification. Here we provide `fill-and-align` and `width` that treat the entire
@@ -820,12 +836,14 @@ std::println("{::N[.3F]}", 1.2345678e8 * m);    // 123456780.000 m
 
 ## Text output for `quantity_point`
 
-Text output is supported for `quantity_point` only when its point origin equals
-`default_point_origin(R)` — the library-chosen default for the given reference.
+Text output is supported for [`quantity_point`][mp_units::quantity_point] only when its
+point origin equals [`default_point_origin(R)`][mp_units::default_point_origin] — the
+library-chosen default for the given reference.
 
 - For references without an offset unit (e.g., `quantity_point<isq::length[m]>`),
-  `default_point_origin` is `natural_point_origin<QuantitySpec>`, which represents the
-  mathematical zero. The stored quantity is unambiguous and can be printed directly:
+  `default_point_origin` is
+  [`natural_point_origin<QuantitySpec>`][mp_units::natural_point_origin], which represents
+  the mathematical zero. The stored quantity is unambiguous and can be printed directly:
 
     ```cpp
     quantity_point qp{42 * m};
@@ -835,9 +853,9 @@ Text output is supported for `quantity_point` only when its point origin equals
     ```
 
 - For references whose unit carries a built-in origin (e.g., `quantity_point<deg_C>`),
-  `default_point_origin` is the unit's canonical reference point (`si::ice_point`). The
-  output matches the conventional notation — "20 °C" means 20 degrees above ice point,
-  exactly as expected:
+  `default_point_origin` is the unit's canonical reference point
+  ([`si::ice_point`][mp_units::si::ice_point]). The output matches the conventional
+  notation — "20 °C" means 20 degrees above ice point, exactly as expected:
 
     ```cpp
     quantity_point temp = point<deg_C>(20.);

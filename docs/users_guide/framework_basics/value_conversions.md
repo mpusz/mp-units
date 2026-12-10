@@ -83,12 +83,12 @@ in code reviews or while chasing a bug in the source code.
 
 The library provides four rounding policies:
 
-| Policy         | Semantics                                                           | Consistent with                             |
-|----------------|---------------------------------------------------------------------|---------------------------------------------|
-| `truncated`    | rounds towards zero                                                 | `static_cast`, `std::chrono::duration_cast` |
-| `rounded`      | rounds to the nearest representable value, to even in halfway cases | `std::chrono::round`                        |
-| `rounded_down` | rounds towards negative infinity                                    | `std::chrono::floor`                        |
-| `rounded_up`   | rounds towards positive infinity                                    | `std::chrono::ceil`                         |
+| Policy                                   | Semantics                                                           | Consistent with                             |
+|------------------------------------------|---------------------------------------------------------------------|---------------------------------------------|
+| [`truncated`][mp_units::truncated]       | rounds towards zero                                                 | `static_cast`, `std::chrono::duration_cast` |
+| [`rounded`][mp_units::rounded]           | rounds to the nearest representable value, to even in halfway cases | `std::chrono::round`                        |
+| [`rounded_down`][mp_units::rounded_down] | rounds towards negative infinity                                    | `std::chrono::floor`                        |
+| [`rounded_up`][mp_units::rounded_up]     | rounds towards positive infinity                                    | `std::chrono::ceil`                         |
 
 `truncated` accepts any destination, as `static_cast` does. The other three need an integral
 one, and the note below explains why.
@@ -100,7 +100,8 @@ one, and the note below explains why.
     destination, which of the neighboring representable values should be picked? A value
     the destination represents exactly is never adjusted.
 
-    `mp_units::floor/ceil/round<U>(q)` are the tools for the other question. They round to
+    [`mp_units::floor<U>(q)`][mp_units::floor], [`ceil<U>(q)`][mp_units::ceil], and
+    [`round<U>(q)`][mp_units::round] are the tools for the other question. They round to
     an integral multiple of the provided unit even when the representation could store the
     exact result. Both operations coincide for integral representations, and differ as soon
     as the destination can hold the exact value:
@@ -150,9 +151,10 @@ quantity<si::metre, int> q4 = (3.14 * m).in<int>(rounded);
     types provide better precision and are privileged in the library as they are considered
     to be value-preserving.
 
-The same policies may be passed as the last argument to `value_cast`, which remains the
-escape hatch for generic contexts where the representation type is a dependent name and
-the member function would require the `template` disambiguator:
+The same policies may be passed as the last argument to
+[`value_cast`][mp_units::value_cast], which remains the escape hatch for generic contexts
+where the representation type is a dependent name and the member function would require
+the `template` disambiguator:
 
 ```cpp
 quantity q5 = value_cast<km>(1567 * m, rounded);  // 2 km
@@ -181,8 +183,8 @@ for backward compatibility.
 
 In some cases, a unit and a representation type should be changed simultaneously. Moreover,
 sometimes, the order of doing those operations matters. In such cases, the library provides
-the `value_cast<U, Rep>(q)` and `q.in<Rep>(U, policy)` which always return the most precise
-result:
+the `value_cast<U, Rep>(q)` and [`q.in<Rep>(U, policy)`][mp_units::quantity::in] which
+always return the most precise result:
 
 === "C++23"
 
@@ -283,12 +285,11 @@ In contrast to a separate `value_cast` followed by `point_for` (or vice-versa), 
 both overflow and unnecessary loss of precision. Overflow is a risk because the change of
 origin point may require an addition of a potentially large offset (the difference between
 the origin points), which may well be outside the range of one or both quantity types.
-With integral representation types, a rational ratio between the units, and an origin
-offset the library computes as an integer (every origin the library defines, but not a
-user origin defined with a floating-point delta such as `273.15 * K`), the value and the
-offset are added exactly, and the sum is rounded once, as long as the factors and the
-offset fit 64 bits: `absolute_zero + 300 K` is `26.85 °C`, so it becomes `26 °C` under
-`truncated`.
+
+!!! info
+
+    The API reference of [`value_cast`][mp_units::value_cast] says when the value and the
+    offset are added exactly, so that the result is rounded only once.
 
 
 ## Integer scaling: fixed-point arithmetic
@@ -421,7 +422,8 @@ In the table below, `p` is one of the rounding policies (`truncated`, `rounded`,
 The non-member functions may also be called without a policy, in which case they keep the
 `static_cast`-like (`truncated`) truncating semantics.
 
-A raw number follows the same rules as `in`: `x.numerical_value_in(u)` and
+A raw number follows the same rules as `in`:
+[`x.numerical_value_in(u)`][mp_units::quantity::numerical_value_in] and
 `x.numerical_value_in<T>(u)` compile only where the conversion preserves the value, and
 `x.numerical_value_in(u, p)` and `x.numerical_value_in<T>(u, p)` take a policy for the
 rest. A _point_ provides them only when it is measured from its default origin.

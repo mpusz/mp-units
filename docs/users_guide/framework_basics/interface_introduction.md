@@ -98,11 +98,11 @@ of:
 
 <!-- markdownlint-disable MD013 -->
 - [dimension equation](../../reference/glossary.md#dimension-equation) - the result is put into
-  the `derived_dimension<>` class template
+  the [`derived_dimension<>`][mp_units::derived_dimension] class template
 - [quantity equation](../../reference/glossary.md#quantity-equation) - the result is put into
-  the `derived_quantity_spec<>` class template
+  the [`derived_quantity_spec<>`][mp_units::derived_quantity_spec] class template
 - [unit equation](../../reference/glossary.md#unit-equation) - the result is put into the
-  `derived_unit<>` class template
+  [`derived_unit<>`][mp_units::derived_unit] class template
 <!-- markdownlint-enable MD013 -->
 
 For example, dividing base units inside a quantity definition:
@@ -132,11 +132,11 @@ The same identifier appears in compilation errors.
 Equations on dimensions, quantities, and units require an identity object for each domain:
 
 
-| Domain Concept |    Identity     |
-|----------------|:---------------:|
-| `Dimension`    | `dimension_one` |
-| `QuantitySpec` | `dimensionless` |
-| `Unit`         |      `one`      |
+| Domain Concept                           |                  Identity                  |
+|------------------------------------------|:------------------------------------------:|
+| [`Dimension`][mp_units::Dimension]       | [`dimension_one`][mp_units::dimension_one] |
+| [`QuantitySpec`][mp_units::QuantitySpec] | [`dimensionless`][mp_units::dimensionless] |
+| [`Unit`][mp_units::Unit]                 |           [`one`][mp_units::one]           |
 
 You can explicitly refer to an identity object:
 
@@ -147,7 +147,8 @@ constexpr auto my_unit = one / second;
 
 !!! note
 
-    Another way to achieve the same result is to call an `inverse()` function:
+    Another way to achieve the same result is to call an
+    [`inverse()`][mp_units::inverse] function:
 
     ```cpp
     // snippet-after: metre-per-second

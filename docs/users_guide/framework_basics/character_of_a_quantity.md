@@ -119,7 +119,7 @@ Also, it explicitly states that:
 ## Defining the character of a quantity
 
 A character is one value from each axis. The two axes are plain enumerations, and
-`quantity_character` pairs them:
+[`quantity_character`][mp_units::quantity_character] pairs them:
 
 ```cpp
 enum class quantity_tensor_order { scalar, vector, tensor };  // rank-ordered: a lower order fills a higher
@@ -132,8 +132,10 @@ struct quantity_character {
 };
 ```
 
-To set the character explicitly, append a `quantity_tensor_order` value (for a vector or
-tensor) or a `quantity_field` value (for a complex quantity) to the `quantity_spec` describing
+To set the character explicitly, append a
+[`quantity_tensor_order`][mp_units::quantity_tensor_order] value (for a vector or
+tensor) or a [`quantity_field`][mp_units::quantity_field] value (for a complex quantity)
+to the [`quantity_spec`][mp_units::quantity_spec] describing
 the quantity type:
 
 === "C++23"
@@ -231,7 +233,7 @@ static_assert(get_kind(isq::velocity) == get_kind(isq::speed));   // one kind, t
 ```
 
 A [simple quantity](simple_and_typed_quantities.md) is of a kind as well, since the spec
-its unit yields is a `kind_of<…>`:
+its unit yields is a [`kind_of<…>`][mp_units::kind_of]:
 
 ```cpp
 // snippet-template: utility
@@ -275,10 +277,10 @@ because a scalar representation can fill a vector slot. A concrete spec such as
 _quantity point_ asks [`QuantityPointOf`](../advanced_topics/concepts.md#QuantityPointOf)
 the same way, since a _point_ isn't a `Quantity`.
 
-The library asks the same question to decide which operations exist. `magnitude()` exists
+The library asks the same question to decide which operations exist.
+[`magnitude()`][mp_units::quantity::magnitude] exists
 when the quantity may be a vector or a tensor and its representation can produce a norm.
-This includes a quantity of a kind stored in a `double`, so `(5. * m).magnitude()`
-compiles. It never exists on a quantity whose spec is a concrete scalar such as
+It never exists on a quantity whose spec is a concrete scalar such as
 `isq::speed`:
 
 ```cpp
@@ -292,7 +294,7 @@ const quantity scalar_speed = 30.0 * isq::speed[m / s];
 
 ## Representation types for vector and tensor quantities
 
-The `quantity` class template's second parameter is constrained with
+The [`quantity`][mp_units::quantity] class template's second parameter is constrained with
 [`RepresentationOf`](../advanced_topics/concepts.md#RepresentationOf), which verifies that
 the representation type satisfies the requirements for the quantity's character. See
 [Representation Types](../advanced_topics/representation_types.md) for the full details on
@@ -302,8 +304,10 @@ requirements and how to use custom types.
 
     The current version of the C++ Standard Library does not provide any types that could be used as
     a representation type for vector and tensor quantities. **mp-units** ships two built-in types:
-    `cartesian_vector<T, N>` for `N`-dimensional Cartesian vectors and
-    `cartesian_tensor<T, N>` for second-order `N`×`N` Cartesian tensors, where the
+    [`cartesian_vector<T, N>`][mp_units::utility::cartesian_vector] for `N`-dimensional
+    Cartesian vectors and
+    [`cartesian_tensor<T, N>`][mp_units::utility::cartesian_tensor] for second-order
+    `N`×`N` Cartesian tensors, where the
     compile-time dimension `N` is `2` or `3` (default `3`). Any third-party linear
     algebra library types can also be used via the customization points described in
     [Representation Types](../advanced_topics/representation_types.md).
@@ -329,7 +333,9 @@ Quantity auto stress = utility::cartesian_tensor{1., 0., 0., 0., 1., 0., 0., 0.,
 ```
 
 `cartesian_tensor` satisfies the tensor character and provides the ISO 80000-2 second-order
-operations (`tensor_product`, `inner_product`, `scalar_product`). It is kept out of the vector
+operations ([`tensor_product`][mp_units::utility::tensor_product],
+[`inner_product`][mp_units::utility::inner_product],
+[`scalar_product`][mp_units::utility::scalar_product]). It is kept out of the vector
 character on purpose, so it cannot be used where a vector representation is expected.
 
 !!! quote "ISO 80000-2"

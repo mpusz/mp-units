@@ -421,6 +421,39 @@ struct safe_int_binary_ops {
  * operation checks for overflow and delegates to the ErrorPolicy::on_overflow()
  * handler on detection.
  *
+ * @code{.cpp}
+ * // snippet-template: utility
+ * #include <mp-units/utility/safe_int.h>
+ *
+ * quantity<mm, utility::safe_i32> distance{1'500 * km};
+ * quantity<mm, utility::safe_i32> doubled = distance + distance;  // throws by default, 3×10⁹ doesn't fit in 32 bits
+ * @endcode
+ *
+ * An arithmetic operator follows the integral promotions and the usual arithmetic conversions of the
+ * wrapped types, so the sum of two `safe_int<std::int16_t>` is a `safe_int<int>`. The other operand
+ * decides the result:
+ *
+ * - A `safe_int` with the same policy and signedness, or an integer of the same signedness, gives a
+ *   `safe_int` of the promoted type, and the operation is checked.
+ * - A `safe_int` or an integer of the opposite signedness doesn't compile, because the usual
+ *   arithmetic conversions would turn a negative value into a large unsigned one, unless the
+ *   `safe_int` type of one operand holds every value of the other, as `safe_int<int>` holds every
+ *   `std::uint16_t`. The other operand then converts to that type, and the operation is checked. A
+ *   `safe_int` with another policy doesn't compile either.
+ * - A floating-point value gives a plain floating-point value, and nothing is checked. `%` isn't
+ *   provided for it.
+ * - A @ref constrained of an integer of the same signedness gives a `safe_int` of the promoted type,
+ *   and the operation is checked. The policy of the `constrained` is dropped, as a `constrained`
+ *   checks nothing itself.
+ * - A @ref constrained of a non-integral type gives a `constrained` with its policy, and nothing is
+ *   checked. `%` isn't provided for it.
+ *
+ * A comparison never overflows, so two `safe_int` compare whatever their policies and signedness,
+ * and a `safe_int` compares with any floating-point value and any integer other than `bool`, `char`,
+ * `wchar_t`, `char8_t`, `char16_t`, and `char32_t`. Integers of opposite
+ * signedness are compared by value, as `std::cmp_less` does, so `safe_int{-1} < 2u` is `true`,
+ * where `-1 < 2u` is `false`.
+ *
  * @tparam T            the underlying integral type (e.g. int, long, uint32_t)
  * @tparam ErrorPolicy  how to react to overflow — default: safe_int_throw_policy on hosted with
  *                      exceptions enabled, safe_int_terminate_policy otherwise
