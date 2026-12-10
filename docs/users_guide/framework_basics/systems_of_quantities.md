@@ -543,18 +543,26 @@ units of its parent:
     // Both inherit metre as unit and length as dimension from isq::height
     ```
 
-A quantity defined by an equation alone is the root of a tree, so it is a kind already.
-Without the flag it still converts implicitly to and from its equation, so a bare
-`0.05 / (1 * s)` becomes an _interest rate_ implicitly. With the flag it is a strict kind
-as well:
+A quantity defined with a parent and an equation may be a strict kind too. An _interest
+ratio_, the interest earned per unit of principal, is a number, yet adding it to an
+efficiency would be a bug. An _interest rate_ is that ratio per unit of time. It needs no
+flag of its own. As a root it is a kind already and doesn't convert to a _frequency_, and
+the strict kind in its equation keeps it from becoming the plain inverse of a duration
+implicitly:
 
 ```cpp
 // snippet-continues
-inline constexpr struct interest_rate : quantity_spec<inverse(isq::duration), strict_kind> {} interest_rate;
+inline constexpr struct dim_currency final : base_dimension<"$"> {} dim_currency;
+inline constexpr struct currency : quantity_spec<dim_currency> {} currency;
+inline constexpr struct principal : quantity_spec<currency> {} principal;
+inline constexpr struct interest : quantity_spec<currency> {} interest;
+inline constexpr struct interest_ratio : quantity_spec<dimensionless, interest / principal, strict_kind> {} interest_ratio;
+inline constexpr struct interest_rate : quantity_spec<interest_ratio / isq::duration> {} interest_rate;
 ```
 
-A quantity defined with a parent and an equation may be a strict kind too, as
-`quantity_spec<isq::mass_density, isq::mass / isq::volume, strict_kind>`.
+A quantity defined by an equation alone is the root of a tree, so it is a kind already,
+and it converts implicitly to and from its equation. With the flag it is a strict kind as
+well, and converts to and from its equation only explicitly.
 
 For quantities that are unrelated, so that no quantity should be the parent of both,
 define separate roots instead (_frequency_ and _activity_ are independent roots, not
@@ -576,12 +584,12 @@ The flag has these effects:
 
     ```cpp
     // snippet-continues
-    inline constexpr struct overnight_rate : quantity_spec<interest_rate> {} overnight_rate;
+    inline constexpr struct static_head : quantity_spec<fluid_head> {} static_head;
 
     static_assert(get_kind(fluid_head) == kind_of<fluid_head>);
-    static_assert(get_kind(overnight_rate) == kind_of<interest_rate>);
-    static_assert(utility::implicitly_convertible(overnight_rate, interest_rate));
-    static_assert(get_kind(interest_rate) == kind_of<interest_rate>);
+    static_assert(get_kind(static_head) == kind_of<fluid_head>);
+    static_assert(utility::implicitly_convertible(static_head, fluid_head));
+    static_assert(get_kind(interest_ratio) == kind_of<interest_ratio>);
     static_assert(get_kind(isq::height) == kind_of<isq::length>);
     static_assert(get_kind(fluid_head) != get_kind(water_head));
     static_assert(UnitOf<decltype(si::metre), fluid_head>);
@@ -612,23 +620,24 @@ The flag has these effects:
 
     ```cpp
     // snippet-continues
-    static_assert(utility::explicitly_convertible(inverse(isq::duration), interest_rate));
-    static_assert(!utility::implicitly_convertible(inverse(isq::duration), interest_rate));
-    static_assert(!utility::implicitly_convertible(interest_rate, inverse(isq::duration)));
+    static_assert(utility::explicitly_convertible(interest / principal, interest_ratio));
+    static_assert(!utility::implicitly_convertible(interest / principal, interest_ratio));
+    static_assert(!utility::implicitly_convertible(interest_ratio, interest / principal));
     static_assert(utility::implicitly_convertible(inverse(isq::duration), isq::activity));
 
-    quantity rate = interest_rate(0.05 / (1 * s));
-    // quantity<interest_rate[one / s]> bad = 0.05 / (1 * s);  // ❌
+    quantity ratio = interest_ratio(5 * percent);
+    // quantity<interest_ratio[percent]> bad = 5 * percent;  // ❌
     ```
 
 4. **The kind is carried through quantity equations.** A product or a quotient that
    holds a strict kind doesn't become the plain quantity implicitly, unless the kind
-   cancels. `rate * duration` is not a plain number until the code says so, and
-   `h_fluid / duration` is not a _speed_:
+   cancels. `rate * duration` converts to an _interest ratio_ implicitly, but to a plain
+   number only when the code says so, and `h_fluid / duration` is not a _speed_:
 
     ```cpp
     // snippet-continues
-    quantity accrued = rate * isq::duration(2 * s);
+    quantity rate = ratio / isq::duration(1 * si::day);
+    quantity<interest_ratio[percent]> accrued = rate * isq::duration(2 * si::day);
     quantity<one> factor{accrued};                    // explicit conversion required
     // quantity<one> bad = accrued;                   // ❌
     static_assert(!utility::implicitly_convertible(fluid_head / isq::duration, isq::speed));
@@ -637,8 +646,8 @@ The flag has these effects:
     A named quantity whose equation holds a strict kind carries it as well. Such a named
     quantity, under a parent, converts to and from that equation implicitly, but to and
     from its parent only explicitly. A root defined by such an equation starts a tree of
-    its own, so it and the named quantity of the plain equation (`isq::speed` below)
-    don't convert at all:
+    its own, so it and the named quantity of the plain equation (`isq::speed` and
+    `isq::frequency` below) don't convert at all:
 
     ```cpp
     // snippet-continues
@@ -649,6 +658,7 @@ The flag has these effects:
     static_assert(!utility::implicitly_convertible(growth, dimensionless));
     static_assert(utility::explicitly_convertible(growth, dimensionless));
     static_assert(!utility::castable(head_change_rate, isq::speed));
+    static_assert(!utility::castable(interest_rate, isq::frequency));
     ```
 
     Convert a strict kind explicitly before passing it to a formula written for its
