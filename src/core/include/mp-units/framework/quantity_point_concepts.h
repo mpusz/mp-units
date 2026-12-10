@@ -72,7 +72,15 @@ concept AbsolutePointOrigin = detail::PointOrigin<T> && is_derived_from_speciali
  * quantity_point depth = altitude.point_for(ocean_surface);  // 100 m from ocean_surface
  * @endcode
  *
- * The library never derives the inverse, so each direction is specialized on its own.
+ * The library never derives the inverse, so each direction is specialized on its own. It doesn't
+ * chain projections either. Only the specialization for the two absolute origins of a conversion
+ * is used, and a conversion through a third frame is composed by the caller.
+ *
+ * The points on either side may be measured from relative origins. `point_for` first converts the
+ * point to its absolute origin, projects it, and then converts the result down the origin tree of
+ * the target. Extra arguments of `point_for` are forwarded to the callable. The converting
+ * constructor of @ref quantity_point uses the projection too. It passes no extra arguments and is
+ * always explicit.
  *
  * @tparam From the absolute origin the point is measured from
  * @tparam To the absolute origin the point is projected to

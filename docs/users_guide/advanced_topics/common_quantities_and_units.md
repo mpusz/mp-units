@@ -3,17 +3,18 @@
 When two quantities meet in one expression, the library has to decide what the result is.
 `1 * km + 1 * mi` needs a unit that holds both operands exactly. `width + height` needs
 a quantity specification that both a _width_ and a _height_ are. The comparison `a < b`,
-`std::common_type`, `fma`, `hypot`, `lerp`, `midpoint`, and the difference of two quantity
-points all ask the same two questions. This page states the answers as rules, so that the
-type of `a + b` can be predicted from the types of `a` and `b` without running the compiler,
-and so that `b + a` has the same type.
+`std::common_type`, [`fma`][mp_units::fma], [`hypot`][mp_units::hypot],
+[`lerp`][mp_units::lerp], [`midpoint`][mp_units::midpoint], and the difference of two
+quantity points all ask the same two questions. This page states the answers as rules, so
+that the type of `a + b` can be predicted from the types of `a` and `b` without running
+the compiler, and so that `b + a` has the same type.
 
 Two properties hold everywhere below. The result depends on how a quantity or a unit is
 defined, and on its name in C++ only to order two units with the same symbol and the same
 definition. Otherwise the one text that takes part is a unit's own symbol, and it only
 orders two members of one magnitude, or of magnitudes too close to compare exactly,
-inside a `common_unit`. And the result is the same for both operand orders, which was
-checked over every pair of ISQ quantities and over the unit
+inside a [`common_unit`][mp_units::common_unit]. And the result is the same for both
+operand orders, which was checked over every pair of ISQ quantities and over the unit
 pairs of eleven shipped systems.
 
 ## The common quantity specification
@@ -26,11 +27,13 @@ This holds for two quantities whose references are units alone too.
 
 The operands in the examples are quantity types, written with the unit symbols of
 `si::unit_symbols`. A quantity whose reference is only a unit has the kind of that unit:
-`quantity<m>` is a quantity of `kind_of<isq::length>`.
+[`quantity<m>`][mp_units::quantity] is a quantity of
+[`kind_of<isq::length>`][mp_units::kind_of].
 
 ### Vocabulary
 
-- A quantity specification `Q` **reaches** `C` when `utility::implicitly_convertible(Q, C)`
+- A quantity specification `Q` **reaches** `C` when
+    [`utility::implicitly_convertible(Q, C)`][mp_units::utility::implicitly_convertible]
     holds.
 - A **candidate** is a specification that may be returned. The candidates are listed in the
     next section.

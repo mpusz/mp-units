@@ -1083,6 +1083,27 @@ public:
   // feature). This does not fix the character in general - it collapses to `real_scalar` only for units
   // built from scalar base units (e.g. `km/h`); for one tied to a vector spec (e.g. `N`) the result
   // keeps `vector` character, so one could even take the magnitude of a magnitude. A known V2 limitation.
+  /**
+   * Returns the magnitude (the norm) of a vector or a tensor quantity
+   *
+   * The function exists when the quantity may be a vector or a tensor and its representation type
+   * can produce a norm. A simple quantity may be a vector even when it is stored in a `double`, so
+   * `(5. * m).magnitude()` compiles. A quantity of a scalar quantity specification, such as
+   * `isq::speed`, has no `magnitude()`.
+   *
+   * @code{.cpp}
+   * // snippet-template: utility
+   * const quantity v = isq::velocity(utility::cartesian_vector{3.0, 4.0, 0.0} * m / s);
+   * const quantity speed = v.magnitude();         // 5 m/s
+   *
+   * const quantity scalar_speed = 30.0 * isq::speed[m / s];
+   * // auto nonsense = scalar_speed.magnitude();  // ❌ a speed is a scalar
+   * @endcode
+   *
+   * @return The norm of the numerical value, as a simple quantity in the same unit
+   *
+   * @see [Character of a Quantity](docs:users_guide/framework_basics/character_of_a_quantity#asking-what-a-quantity-is)
+   */
   [[nodiscard]] constexpr Quantity auto magnitude() const
     // Only a quantity that may be a vector or a tensor gets a magnitude (a kind quantity in a `double`
     // qualifies), and its representation has to be able to produce one.

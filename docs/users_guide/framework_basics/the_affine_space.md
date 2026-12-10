@@ -72,7 +72,8 @@ As we already know, a `quantity` type provides all operations required for a
 _displacement vector_ abstraction in the affine space. It can be constructed with:
 
 - the multiply syntax (works for most of the units),
-- `delta<Reference>` construction helper (e.g., `delta<isq::height[m]>(42)`, `delta<deg_C>(3)`),
+- [`delta<Reference>`][mp_units::delta] construction helper (e.g.,
+  `delta<isq::height[m]>(42)`, `delta<deg_C>(3)`),
 - two-parameter constructor taking a number and a quantity reference/unit.
 
 !!! note
@@ -87,8 +88,8 @@ In the **mp-units** library, the _Point_ abstraction is modelled by:
 
 - [`PointOrigin` concept](../advanced_topics/concepts.md#PointOrigin) that specifies
   measurement origin, and
-- `quantity_point` class template that specifies a _Point_ relative to a specific
-  predefined origin.
+- [`quantity_point`][mp_units::quantity_point] class template that specifies a _Point_
+  relative to a specific predefined origin.
 
 
 ### `quantity_point`
@@ -114,16 +115,19 @@ a `quantity_point` can be considered as a model of a vector space from such an o
 
 Forcing the user to manually predefine an origin for every domain may be cumbersome and
 discourage users from using such abstractions at all. This is why, by default, the `PO`
-template parameter is initialized with the `default_point_origin(R)` that provides the
-quantity points' scale origin using the following rules:
+template parameter is initialized with the
+[`default_point_origin(R)`][mp_units::default_point_origin] that provides the quantity
+points' scale origin using the following rules:
 
 - if the measurement unit of a quantity specifies its point origin in its definition
   (e.g., degree Celsius), then this origin is being used,
-- otherwise, an instantiation of `natural_point_origin<QuantitySpec>` is being used which
-  provides a well-established natural origin for a specific quantity type.
+- otherwise, an instantiation of
+  [`natural_point_origin<QuantitySpec>`][mp_units::natural_point_origin] is being used
+  which provides a well-established natural origin for a specific quantity type.
 
-Quantity points with default point origins may be constructed with the `point` construction
-helper or forcing an explicit conversion from the `quantity`:
+Quantity points with default point origins may be constructed with the
+[`point`][mp_units::point] construction helper or forcing an explicit conversion from the
+`quantity`:
 
 ```cpp
 // quantity_point qp1 = 42 * m;           // ❌
@@ -250,7 +254,8 @@ quantity_point length = point<isq::length[m]>(1);
 
 In cases where we want to implement an isolated independent space in which points are not
 compatible with other spaces, even of the same quantity type, we should manually predefine
-an absolute point origin.
+an absolute point origin by deriving a type from
+[`absolute_point_origin`][mp_units::absolute_point_origin].
 
 ![affine_space_2](affine_space_2.svg){style="width:80%;display: block;margin: 0 auto;"}
 
@@ -355,7 +360,8 @@ one common scale, but we measure various quantities relative to different points
 expect those points to be compatible. There are many examples here, but probably the most
 common are temperatures, timestamps, and altitudes.
 
-For such cases, relative point origins should be used:
+For such cases, relative point origins should be used. Each derives from
+[`relative_point_origin`][mp_units::relative_point_origin]:
 
 ![affine_space_4](affine_space_4.svg){style="width:80%;display: block;margin: 0 auto;"}
 
@@ -449,20 +455,10 @@ assert(qp2 == qp2B);
 assert(qp2 == qp2A);
 ```
 
-!!! important
-
-    Between origins sharing the same `absolute_point_origin` root, the converting constructor
-    may be implicit (when the quantity types are safely convertible). To convert across two
-    **independent** `absolute_point_origin` types, a [frame projection](#frame-proj) must be
-    registered first. The constructor then works but is always `explicit`
-    (no runtime arguments; use `.point_for(origin, args...)` when extra data is needed):
-
-    ```cpp
-    // snippet-after: altitude-below:decls
-    // snippet-setup: quantity_point altitude = sea_level + (-100. * m);
-    // Requires mp_units::frame_projection<sea_level, ocean_surface> to be defined:
-    quantity_point<si::metre, ocean_surface> depth{altitude};  // always explicit
-    ```
+Between origins that share an absolute origin, the converting constructor is implicit when
+the quantity types convert implicitly and the offset between the origins converts as well.
+Two independent absolute origins need a
+[frame projection](#frame-proj), and the conversion is then explicit.
 
 
 ### Frame projections between independent origins { #frame-proj }
@@ -479,9 +475,8 @@ conversions cannot be expressed that way:
 - **Runtime-parameter conversions** — world frame ↔ camera frame: the transformation
   depends on calibration data that is not known at compile time.
 
-The `frame_projection` customization point bridges pairs of `absolute_point_origin` values
-with user-supplied callables. The primary template is intentionally left as `undefined`,
-so that the library can detect whether a user specialization exists for a given pair:
+The [`frame_projection`][mp_units::frame_projection] customization point bridges pairs of
+`absolute_point_origin` values with user-supplied callables:
 
 | Property                     | `relative_point_origin`      | `frame_projection`                                    |
 |:-----------------------------|:-----------------------------|:------------------------------------------------------|
@@ -586,14 +581,10 @@ CameraCalibration cal = load_calibration("cam.json");
 quantity_point cam_pt = world_pt.point_for(camera_frame, cal);
 ```
 
-!!! important
+!!! info
 
-    - **Both directions must be explicit.** The library never derives an inverse automatically.
-    - **Chain walks within a frame are automatic.** Projecting to an `absolute_point_origin`
-      whose tree contains the requested `relative_point_origin` triggers the compile-time
-      walk-down inside `point_for`.
-    - **Chains do not cross frame boundaries.** Only direct `(From, To)` specializations are
-      considered; multi-hop projections must be composed by the caller.
+    The API reference of [`frame_projection`][mp_units::frame_projection] says how a
+    projection combines with relative origins and that projections are not chained.
 
 
 ## Range-Validated Quantity Points { #range-validated-quantity-points }
@@ -612,7 +603,9 @@ In many domains, quantity points must stay within specific bounds. For example:
 
 The library provides six overflow policies that can be passed as template parameters to
 point origins. These policies enforce bounds during construction, unit conversion, and
-arithmetic operations.
+arithmetic operations. The API reference of
+[`absolute_point_origin`][mp_units::absolute_point_origin] says what a policy has to
+provide.
 
 ??? info "Production Use Case: Geographic Coordinate Systems"
 
@@ -662,24 +655,23 @@ arithmetic operations.
 
 ### Available Overflow Policies
 
-A bounds policy has `min` and/or `max` data members, which declare its range. The library
-finds the policy among the template arguments of an origin by these members. It reports
-them through `quantity_point::min()` and `max()` and through `std::numeric_limits`, and it
-compares them in the nesting check described under _Hierarchical bounds validation_ below.
+A policy either checks a value or adjusts it:
 
-The return type of the policy's `operator()` sets its kind:
+- A **checking** policy tells whether the value lies in its domain. The value is stored
+  unchanged, and the library reports a rejected one as the note below the table describes.
+- An **adjusting** policy returns the value to store.
 
-- A **checking** policy has the signature `bool operator()(const V& v) const`. It tells
-  whether `v` lies in its domain. The value is stored unchanged, and the library reports a
-  rejected one as the note below the table describes.
-- An **adjusting** policy has the signature `V operator()(V v) const` and returns the value
-  to store.
+| Policy                                               | Behavior                                             | Error Handling       | Use Case                                                   |
+|------------------------------------------------------|------------------------------------------------------|----------------------|------------------------------------------------------------|
+| [`check_in_range`][mp_units::check_in_range]         | Tests whether the value lies between `min` and `max` | Depends on rep type  | Bounds checking with customizable error behavior           |
+| [`clamp_to_range`][mp_units::clamp_to_range]         | Clamps to nearest boundary: `clamp(value, min, max)` | Silent correction    | Saturating arithmetic, sensor limits, UI controls          |
+| [`wrap_to_range`][mp_units::wrap_to_range]           | Wraps circularly to `[min, max)`: modulo arithmetic  | Value transformation | Periodic quantities (_angles_, _time-of-day_, _longitude_) |
+| [`reflect_in_range`][mp_units::reflect_in_range]     | Reflects at boundaries (like a bouncing ball)        | Value transformation | Geographic _elevation angle_, physical boundaries          |
+| [`check_non_negative`][mp_units::check_non_negative] | Tests whether the value is zero or positive          | Depends on rep type  | Inherently non-negative quantities (_length_, _mass_)      |
+| [`clamp_non_negative`][mp_units::clamp_non_negative] | Clamps negative values to zero                       | Silent correction    | FP rounding noise in non-negative domains                  |
 
-A policy whose `operator()` returns anything else, even a type convertible to `bool`,
-doesn't compile.
-
-A plain quantity given as `min` or `max` is included in the range. `exclusive_bound` marks
-an end as excluded:
+A plain quantity given as `min` or `max` is included in the range.
+[`exclusive_bound`][mp_units::exclusive_bound] marks an end as excluded:
 
 ```cpp
 // snippet-template: none (pseudo-code: bare initializer expressions, not statements)
@@ -687,33 +679,10 @@ check_in_range{0 * deg, exclusive_bound{360 * deg}}  // [0°, 360°)
 check_in_range{exclusive_bound{0 * m}, 100 * m}      // (0 m, 100 m]
 ```
 
-`check_in_range` accepts `exclusive_bound` at either end. `wrap_to_range` excludes its
-maximum anyway, so it takes the maximum plain or as `exclusive_bound`. It rejects an
-excluded minimum, because a wrapped value can take that value. `clamp_to_range` and
-`reflect_in_range` reject `exclusive_bound` at compile time, since an excluded end leaves
-them no value to clamp or reflect to. No `quantity_point::min()` or `max()` is offered for
-an excluded end, including the maximum of `wrap_to_range`, and neither are the matching
-`std::numeric_limits` members.
+!!! info
 
-| Policy               | Behavior                                                                   | Error Handling       | Use Case                                                   |
-|----------------------|----------------------------------------------------------------------------|----------------------|------------------------------------------------------------|
-| `check_in_range`     | Tests whether the value lies between `min` and `max`                       | Depends on rep type  | Bounds checking with customizable error behavior           |
-| `clamp_to_range`     | Clamps to nearest boundary: `clamp(value, min, max)`                       | Silent correction    | Saturating arithmetic, sensor limits, UI controls          |
-| `wrap_to_range`      | Wraps circularly to `[min, max)`: modulo arithmetic                        | Value transformation | Periodic quantities (_angles_, _time-of-day_, _longitude_) |
-| `reflect_in_range`   | Reflects at boundaries (like a bouncing ball)                              | Value transformation | Geographic _elevation angle_, physical boundaries          |
-| `check_non_negative` | Tests whether the value is zero or positive                                | Depends on rep type  | Inherently non-negative quantities (_length_, _mass_)      |
-| `clamp_non_negative` | Clamps negative values to zero                                             | Silent correction    | FP rounding noise in non-negative domains                  |
-
-`check_in_range` and `check_non_negative` reject NaN. `wrap_to_range` and
-`reflect_in_range` reduce a finite value of any magnitude into the range and return NaN for
-an infinite or NaN input.
-
-!!! important
-
-    The four bounded-range policies (`check_in_range`, `clamp_to_range`, `wrap_to_range`,
-    `reflect_in_range`) have both `min` and `max` data members. `check_non_negative` and
-    `clamp_non_negative` are halfline policies with no upper bound and therefore do not
-    expose `max`. See the `std::numeric_limits` note below for details.
+    The API reference of each of the four range policies says which of its ends may be
+    excluded.
 
 !!! info "Error behavior of checking policies"
 
@@ -721,17 +690,13 @@ an infinite or NaN input.
     depends on the representation type:
 
     - If the rep has a [`constraint_violation_handler`](../advanced_topics/representation_types.md#constraint-violation-handler)
-      specialization (e.g. `constrained<double, throw_policy>`), the operation has a wide
-      contract. The library calls the handler's `on_violation()` in every build mode. The
-      handler may throw, terminate, or log and return. If it returns, the value is stored
-      unchanged.
-    - Otherwise, the operation has a narrow contract. The value must lie within the
-      bounds as a precondition of construction of a point from a value, of the converting
-      constructors (including unit and origin conversion), and of `++`, `--`, `+=`, and
-      `-=`. The library declares this precondition with C++26 `pre` where it can and
-      otherwise checks it in the function body with the configured
-      [contract backend](../../how_to_guides/integration/wide_compatibility.md#contract-checking-macros),
-      if any. How a violation is handled follows the contract configuration of the build.
+      specialization (e.g. `constrained<double, throw_policy>`), the library calls the
+      handler's `on_violation()` in every build mode. The handler may throw, terminate, or
+      log and return.
+    - Otherwise, the value must lie within the bounds as a precondition of the operation
+      that stores it. How a violation is handled follows the
+      [contract configuration](../../how_to_guides/integration/wide_compatibility.md#contract-checking-macros)
+      of the build.
 
     To test a value before storing it, use `is_within_bounds` or `try_make`, described in
     [Validating Untrusted Values](#validating-untrusted-values).
@@ -785,41 +750,16 @@ Bounds are enforced at these points:
 
 After each mutation the library transparently applies the bounds policy specified on the origin.
 
-A bounded point is default-constructed at its origin. Value-initialization, as in
-`point_type{}`, and default-initialization, as in `point_type p;`, both store a zero delta,
-which is the origin itself. A bounded point therefore never holds an indeterminate value,
-and its default constructor is offered only where the origin lies within the range of the
-policy, as its `min` and `max` declare. With `check_in_range{10 * m, 20 * m}` on an
-absolute origin, neither form compiles, and neither does `std::vector<point_type>(n)`, since
-each would store 0 m. A point without bounds is default-constructed like its representation
-type, so with `double` default-initialization leaves its delta indeterminate.
+A bounded point is default-constructed at its origin, so it never holds an indeterminate
+value. Its default constructor exists only where the origin lies within the range of the
+policy.
 
-### Bounds the Point Can Hold
+!!! info
 
-A policy compares a value with its bounds in the value's own type. Each bound therefore has
-to be exactly representable in the point's quantity type (for a floating-point
-representation, in the bound's own unit). Otherwise the policy would compare against a
-rounded bound. A point whose quantity type can't hold a bound offers no constructor from a
-quantity, no `is_within_bounds`, and no `try_make`:
-
-```cpp
-inline constexpr struct tape_start :
-    absolute_point_origin<isq::length, check_in_range{0.1 * m, 10. * m}> {} tape_start;
-inline constexpr struct tape_start_f :
-    absolute_point_origin<isq::length, check_in_range{0.1f * m, 10.f * m}> {} tape_start_f;
-
-quantity_point<isq::length[m], tape_start> p1{0.5 * m, tape_start};              // OK
-quantity_point<isq::length[m], tape_start_f, float> p2{0.5f * m, tape_start_f};  // OK
-// quantity_point<isq::length[m], tape_start, float> p3{0.5f * m, tape_start};   // ❌
-```
-
-`p3` doesn't compile because the `double` value of `0.1` isn't a `float` value. A `float`
-point needs an origin with `float` bounds, such as `tape_start_f`. A bound with a small
-integral value, such as `-90. * deg`, is exact in `float`, which holds every integer up to
-16'777'216.
-
-With a floating-point representation, scaling a bound to the point's unit is accepted,
-because it can't be exact in general (0.3048 m per foot has no exact binary form).
+    A policy compares a value with its bounds in the quantity type of the point, so that
+    type has to hold each bound exactly. A `float` point, for example, needs an origin with
+    `float` bounds. The API reference of [`quantity_point`][mp_units::quantity_point] says
+    what a point offers when its quantity type can't hold a bound.
 
 ### Origin Inheritance
 
@@ -860,55 +800,30 @@ quantity_point low = average_height_origin - 1500.0 * m;
 // quantity_point bad = average_height_origin - 1701.0 * m;  // fails at runtime
 ```
 
-A point is translated into the frame of its bounded ancestor by the offset to that
-ancestor. With an integral representation, the point's quantity type must hold that offset
-exactly, as it must hold the bounds (see
-[Bounds the Point Can Hold](#bounds-the-point-can-hold)): an `int` point measured from an
-origin 0.5 m above its bounded ancestor, or an `int` kilometre point 1500 m above it, is
-rejected. With a floating-point representation, rounding the offset is accepted.
+When a `relative_point_origin` defines its **own bounds**, they have to fit within the
+bounds of the nearest bounded origin above it, which the library checks at compile time.
+If you model origin `B` as relative to origin `A`, and `A` has operational constraints,
+then `B` is subject to them as well: a room's temperature range shouldn't exceed the
+capability of the building's HVAC system, and a drone's altitude above its launch point
+shouldn't exceed the airspace authorization limits.
 
-When a `relative_point_origin` defines its **own bounds**, they are additionally checked at
-compile time to nest within the bounds of the nearest bounded origin above it (see the
-_Hierarchical bounds validation_ note in the
-[Custom Policies](#custom-policies-one-sided-bounds) section below).
+`std::numeric_limits` of a bounded point reports the bounds, own or inherited:
 
-!!! info "`std::numeric_limits` integration"
+```cpp
+// snippet-after: geo:decls
+// prime_meridian defined with wrap_to_range{-180 * deg, 180 * deg}
+using longitude = quantity_point<geo_longitude[deg], prime_meridian>;
 
-    When a `quantity_point` has a bounds policy on its origin, the
-    `std::numeric_limits` specialization automatically reflects the constrained bounds:
+quantity_point lon_min = std::numeric_limits<longitude>::min();  // prime_meridian - 180°
+// auto lon_max = std::numeric_limits<longitude>::max();         // ❌ 180° is excluded
+```
 
-    ```cpp
-    // snippet-after: geo:decls
-    // prime_meridian defined with wrap_to_range{-180 * deg, 180 * deg}
-    using longitude = quantity_point<geo_longitude[deg], prime_meridian>;
+!!! info
 
-    quantity_point lon_min = std::numeric_limits<longitude>::min();  // prime_meridian - 180°
-    // auto lon_max = std::numeric_limits<longitude>::max();         // ❌ 180° is excluded
-    ```
-
-    This works because the policy struct exposes public `min` and `max` data members, which
-    `quantity_point::min()` and `max()` access to provide meaningful bounds. A relative
-    origin without bounds of its own reports those of its nearest bounded ancestor,
-    translated into its frame. With a floating-point representation the translation rounds,
-    so `min()` and `max()` report the lowest and highest values that ancestor's bounds
-    accept, which can differ from the translated bound by the rounding of each offset.
-    Without a bounds policy, `std::numeric_limits` delegates to the representation type's
-    limits.
-
-    `lowest()` returns `min()` in both cases. Where bounds apply, own or inherited, each of
-    `epsilon()`, `round_error()`, `infinity()`, `quiet_NaN()`, `signaling_NaN()`, and
-    `denorm_min()` is offered only where its value lies within the range that the bounds
-    declare by their `min` and `max`, the rule of default construction:
-
-    - On `[0, ∞)`, as with `check_non_negative`, `infinity()` is offered, and so are the
-      positive finite values of `epsilon()`, `round_error()`, and `denorm_min()`.
-    - On `[-10°, 10°]` only those three are, and on `(-∞, 0]` none of the six.
-    - A NaN lies in no range, so `quiet_NaN()` and `signaling_NaN()` are never offered where
-      bounds apply, even with a policy such as `clamp_to_range` that would store one.
-
-    `has_infinity`, `has_quiet_NaN`, and `has_signaling_NaN` are `true` exactly where the
-    matching member is offered. `is_iec559` is `false` wherever bounds apply, since a range
-    doesn't hold every value of the format.
+    The API reference of [`relative_point_origin`][mp_units::relative_point_origin] says
+    how bounds are inherited and nested, and the API reference of
+    [`quantity_point`][mp_units::quantity_point] says what `std::numeric_limits` offers
+    for a bounded point.
 
 ### Validating Untrusted Values
 
@@ -916,8 +831,9 @@ A value read from a sensor, a bus, or persistent storage often has to be rejecte
 stopping the program. Catching the violation works only when the representation throws, and
 code built without exceptions has nothing to catch.
 
-The static member function `is_within_bounds` tells whether constructing the point from
-the same arguments would satisfy the bounds. It doesn't construct the point:
+The static member function
+[`is_within_bounds`][mp_units::quantity_point::is_within_bounds] tells whether constructing
+the point from the same arguments would satisfy the bounds. It doesn't construct the point:
 
 ```cpp
 inline constexpr struct trim_zero :
@@ -933,8 +849,9 @@ std::optional<trim_angle> make_trim(quantity<si::degree> raw)
 }
 ```
 
-Where `<expected>` is available (C++23), the static member function `try_make` does the same
-in one call and returns a rejection as an error value:
+Where `<expected>` is available (C++23), the static member function
+[`try_make`][mp_units::quantity_point::try_make] does the same in one call and returns a
+rejection as an error value:
 
 ```cpp
 // snippet-continues
@@ -944,60 +861,24 @@ std::expected<trim_angle, bounds_violation> try_make_trim(quantity<si::degree> r
 }
 ```
 
-`try_make` tests the value once. A value that passes is stored without the constructor
-testing it again.
-
-Both functions also take a point of another type, and test the conversion that
-constructing the point from it performs. The point may be measured from another origin
-with the same absolute origin, be stored in another unit or representation, be a
-point-like type measured from the origin of the target, or come from another absolute
-origin through a [frame projection](#frame-proj). Here a `trim_angle` is converted to a
-point measured from a narrower origin:
-
-```cpp
-// snippet-continues
-inline constexpr struct takeoff_trim :
-    relative_point_origin<trim_zero + 0. * deg, check_in_range{-5. * deg, 5. * deg}> {} takeoff_trim;
-
-using takeoff_angle = quantity_point<si::degree, takeoff_trim>;
-
-std::expected<takeoff_angle, bounds_violation> for_takeoff(trim_angle trim)
-{
-  return takeoff_angle::try_make(trim);
-}
-```
-
-A frame projection is given a point at the absolute origin of the source, unless the
-source is measured from there already, and returns a point in the frame of the target.
-Constructing either of them applies the bounds of its origin, and a checking policy there
-would report a rejected value as a violation instead of as `false` or a
-`bounds_violation`. For a point from another absolute origin, both functions are therefore
-offered only when no checking policy applies to these points.
-
 A rejected value is never passed to the constructor. The representation's violation
 handler is not called and no precondition is violated, so both functions work in code
 built with `-fno-exceptions` and under any contract evaluation semantic, apart from
-anything a frame projection does itself, such as throwing.
+anything the representation type or a frame projection does itself, such as throwing.
 
-The test follows construction in two steps:
+Both functions also take a point of another type, such as one measured from another
+origin, and test the conversion that constructing the point from it performs. They are
+available when the point's bounds are enforced by a
+[checking policy](#available-overflow-policies), a user-defined one included, or when the
+point has no bounds. An adjusting policy replaces an out-of-range value instead of
+rejecting it, so neither function is offered for it.
 
-- The value is first converted to the point's quantity type, as the constructor does. An
-  integral narrowing conversion therefore happens before the test.
-- The value is tested against the bounds of the point's origin. For a
-  `relative_point_origin` without bounds of its own, the value is translated into the frame
-  of its nearest bounded ancestor and tested against that ancestor's bounds. The
-  compile-time nesting check (see _Hierarchical bounds validation_ below) makes testing
-  those bounds enough.
+!!! info
 
-The conversion and the translation into an ancestor's frame are done by the
-representation. A representation that checks its own arithmetic, such as
-[`safe_int`](safe_int.md), can still throw or terminate there.
-
-Both functions are available when the point's bounds are enforced by a
-[checking policy](#available-overflow-policies), a user-defined one included, and for a
-point without bounds, where `is_within_bounds` always returns `true`. They call the same
-predicate that construction calls. The library's adjusting policies replace an
-out-of-range value instead of rejecting it, so neither function is offered for them.
+    The API reference of
+    [`is_within_bounds`][mp_units::quantity_point::is_within_bounds] says exactly which
+    value is tested and when a function is offered for a point that comes through a
+    [frame projection](#frame-proj).
 
 ### Custom Policies (One-Sided Bounds)
 
@@ -1067,39 +948,12 @@ static_assert(!tx_frequency::is_within_bounds(3. * GHz, tuning_zero));
 Its `min` and `max` declare the outer ends of the domain, which `quantity_point::min()` and
 `max()` report.
 
-!!! important "Hierarchical bounds validation"
+!!! note
 
-    When a `relative_point_origin` defines bounds, the library enforces at **compile
-    time** that they fit within the bounds of its nearest bounded ancestor (after
-    translating to that ancestor's reference frame). Origins without bounds of their own
-    between the two are skipped. If that ancestor has a lower or an upper bound, the child
-    must declare that bound too. The bounds are compared by value and by exclusivity. Where
-    the ancestor excludes an end and the child includes it, the child's end must lie
-    strictly inside the ancestor's range. A child of a `wrap_to_range` ancestor must thus
-    end strictly below the ancestor's maximum, unless it excludes its own maximum too. A
-    user-defined checking policy is compared by its `min` and `max` as well, and its
-    predicate is not consulted. A value inside an origin's own bounds therefore lies between
-    the `min` and `max` of every bounded origin above it, up to rounding with floating-point
-    offsets. Each floating-point offset in the chain rounds, so a value at the edge of a
-    child's range can end up one ulp outside an ancestor's range several levels up.
-
-    Defining the origin or naming a point type doesn't trigger the check. It fires when the
-    origin's bounds are first used, for example when a point is constructed from a value, in
-    arithmetic, in `is_within_bounds` or `try_make`, or in `min()` and `max()`.
-
-    This hierarchical validation ensures semantic correctness: if you model origin `B` as
-    relative to origin `A`, and `A` has operational constraints, then `B` inheriting those
-    constraints is physically and logically appropriate (e.g., a room's temperature range
-    shouldn't exceed the building HVAC system's capability, a drone's altitude above launch
-    point shouldn't exceed airspace authorization limits).
-
-    **Absolute origin bounds** represent physical constraints (e.g., temperature can't go below
-    absolute zero) and are always enforced—this is non-negotiable.
-
-    **Relative origin bounds** hierarchical enforcement represents our current design decision
-    based on typical use cases. If you encounter scenarios where nested relative origins need
-    independent bounds (not constrained by their parent), please [share your feedback](https://github.com/mpusz/mp-units/discussions)
-    so we can evaluate adding opt-in flexibility.
+    That a relative origin with bounds of its own is limited by the origins above it is a
+    design decision based on typical use cases. If you encounter a scenario where
+    nested relative origins need independent bounds, please
+    [share your feedback](https://github.com/mpusz/mp-units/discussions).
 
 ??? note "Implementation reference"
 

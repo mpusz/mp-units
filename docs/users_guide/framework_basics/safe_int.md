@@ -2,8 +2,9 @@
 
 ## Overview
 
-`safe_int<T>` is a thin wrapper around an integral type `T` that **detects all arithmetic
-overflow at runtime**. It participates in the ordinary C++ arithmetic system and satisfies
+[`safe_int<T>`][mp_units::utility::safe_int] is a thin wrapper around an integral type `T`
+that **detects all arithmetic overflow at runtime**. It participates in the ordinary C++
+arithmetic system and satisfies
 all the concepts that **mp-units** requires of a [representation
 type](../advanced_topics/representation_types.md) — making it a true drop-in replacement
 for plain integers.
@@ -120,10 +121,10 @@ class safe_int;
 
 **mp-units** ships two policies:
 
-| Policy                      | Behaviour                    | Environment                     |
-|-----------------------------|------------------------------|---------------------------------|
-| `safe_int_terminate_policy` | `std::abort()` immediately   | freestanding + hosted           |
-| `safe_int_throw_policy`     | throws `std::overflow_error` | hosted, with exceptions enabled |
+| Policy                                                                      | Behaviour                    | Environment                     |
+|-----------------------------------------------------------------------------|------------------------------|---------------------------------|
+| [`safe_int_terminate_policy`][mp_units::utility::safe_int_terminate_policy] | `std::abort()` immediately   | freestanding + hosted           |
+| [`safe_int_throw_policy`][mp_units::utility::safe_int_throw_policy]         | throws `std::overflow_error` | hosted, with exceptions enabled |
 
 The default policy is `safe_int_throw_policy` on hosted platforms with exceptions enabled,
 and `safe_int_terminate_policy` everywhere else, including hosted builds compiled with
@@ -177,10 +178,13 @@ The policy must provide a `static void on_overflow(std::string_view)` member fun
 !!! tip "Shared policies with `constrained<T>`"
 
     The built-in `safe_int_throw_policy` and `safe_int_terminate_policy` already inherit
-    from `throw_policy` / `terminate_policy`, so they satisfy both `OverflowPolicy` and
-    `ConstraintPolicy` out of the box. When writing a custom policy, add both
-    `on_overflow(std::string_view)` and `on_constraint_violation(std::string_view)` to the
-    same struct, and it will work with `safe_int` and `constrained` alike. See
+    from [`throw_policy`][mp_units::utility::throw_policy] /
+    [`terminate_policy`][mp_units::utility::terminate_policy], so they satisfy both
+    [`OverflowPolicy`][mp_units::utility::OverflowPolicy] and
+    [`ConstraintPolicy`][mp_units::utility::ConstraintPolicy] out of the box. When writing
+    a custom policy, add both `on_overflow(std::string_view)` and
+    `on_constraint_violation(std::string_view)` to the same struct, and it will work with
+    `safe_int` and [`constrained`][mp_units::utility::constrained] alike. See
     [Relation to `constrained<T, Policy>`](#relation-to-constrainedt-policy) and
     [Ensure Ultimate Safety](../../how_to_guides/advanced_usage/ultimate_safety.md) for
     a complete example.
@@ -223,8 +227,7 @@ overflows that plain integers silently ignore.
 ## Arithmetic result types
 
 The result type of any `safe_int` arithmetic expression is fully determined by the operand
-types. The subsections below cover all supported combinations; unsupported pairings are
-**compile-time errors**.
+types. Unsupported pairings are **compile-time errors**.
 
 ### Integral promotion rules
 
@@ -253,24 +256,10 @@ without changing the fundamental arithmetic behavior.
 
 ### Arithmetic operators (`+`, `-`, `*`, `/`, `%`)
 
-The following tables use this notation:
-
-- `S<T, EP>` — `safe_int<T, EP>`, where `EP` is the policy of the `safe_int` operand
-- `C<U, CP>` — `constrained<U, CP>`, where `CP` is the policy of the `constrained` operand
-- *promote(T, U)* — the type produced by `T{} + U{}` under C++ usual arithmetic
-  conversions (integral promotion + common type), as illustrated above
-
-| Left operand | Right operand                            | Condition                             | Result type                | Overflow check                                    |
-|--------------|------------------------------------------|---------------------------------------|----------------------------|---------------------------------------------------|
-| `S<T, EP>`   | `S<T, EP>`                               | same `T`, same `EP`                   | `S<promote(T,T), EP>`      | yes — every operation                             |
-| `S<T, EP>`   | `S<U, EP>`                               | same-sign, different width, same `EP` | `S<promote(T,U), EP>`      | yes — narrower widens implicitly, then checked    |
-| `S<T, EP>`   | `S<U, EP>`                               | **opposite signedness**               | **ill-formed**             | —                                                 |
-| `S<T, EP1>`  | `S<T, EP2>`                              | **different `EP`**                    | **ill-formed**             | —                                                 |
-| `S<T, EP>`   | integral `U`                             | same-signedness                       | `S<promote(T,U), EP>`      | yes — every operation                             |
-| `S<T, EP>`   | integral `U`                             | **opposite signedness**               | **ill-formed**             | —                                                 |
-| `S<T, EP>`   | floating-point `U`                       | —                                     | plain `U` (floating-point) | no — `safe_int` wrapper is lost                   |
-| `S<T, EP>`   | `C<U, CP>` (`U` integral, same-sign)     | —                                     | `S<promote(T,U), EP>`      | yes — `safe_int` wins; policy `CP` is dropped     |
-| `S<T, EP>`   | `C<U, CP>` (`U` non-integral / floating) | —                                     | `C<U, CP>`                 | no — `constrained` wins; policy `CP` is preserved |
+A `safe_int` combines with another `safe_int` of the same policy and with a plain integer,
+as long as both operands have the same signedness or the `safe_int` type of one operand
+holds every value of the other. The result is a `safe_int` of the promoted type, and the
+operation is checked.
 
 !!! warning "safe_int + float loses overflow protection"
 
@@ -279,25 +268,21 @@ The following tables use this notation:
     intentional: floating-point arithmetic has its own overflow semantics (infinity / NaN)
     that are incompatible with the binary-integer overflow model.
 
-!!! info "`safe_int` wins over `constrained<integral>`"
+!!! info
 
-    When a `safe_int` meets a `constrained<U>` wrapping an **integral** `U`, the result
-    is `safe_int` and the `constrained` policy `CP` is dropped. The rationale is that
-    `constrained` is a transparent policy-carrying tag — it performs no checks itself;
-    `safe_int` is the type that actively checks arithmetic, so it is the more meaningful
-    wrapper to preserve.
-
-    When `U` is a **non-integral** type (e.g. `double` inside `constrained`), the result
-    is `constrained` because the `safe_int` overflow model does not apply to floating-point.
+    The API reference of [`safe_int`][mp_units::utility::safe_int] says what the result
+    is for every kind of operand, including a `constrained` one.
 
 ### Mixed-signedness arithmetic
 
 Arithmetic between opposite signedness is **intentionally ill-formed** — a compile-time
-error. This applies to **both** `safe_int×safe_int` and `safe_int×scalar` combinations.
-The rationale is the same in both cases: mixed-signedness arithmetic under C++ usual
-arithmetic conversions reinterprets the signed value as unsigned before operating, silently
-producing counterintuitive results (e.g., `safe_int<int>{-1} * 2u` → `UINT_MAX - 1`).
-`safe_int` rejects these outright rather than hiding the problem behind an overflow check.
+error, unless the `safe_int` type of one operand holds every value of the other, as
+`safe_int<int>` holds every `std::uint16_t`. This applies to **both** `safe_int×safe_int`
+and `safe_int×scalar` combinations. The rationale is the same in both cases:
+mixed-signedness arithmetic under C++ usual arithmetic conversions reinterprets the signed
+value as unsigned before operating, silently producing counterintuitive results (e.g.,
+`safe_int<int>{-1} * 2u` → `UINT_MAX - 1`). `safe_int` rejects these outright rather than
+hiding the problem behind an overflow check.
 
 Comparisons between mixed-signedness values remain allowed — both when the right-hand side
 is a raw integral scalar and when it is another `safe_int` of opposite signedness. The
@@ -331,18 +316,6 @@ comparisons; its contribution is elsewhere: the mixed-signedness operators use `
 instead of C++ usual arithmetic conversions, which gives the correct result where raw
 integers would silently mislead.
 
-### Comparison operators (`==`, `!=`, `<`, `>`, `<=`, `>=`)
-
-| Left operand  | Right operand      | Condition                         | Result         | Notes                                                                           |
-|---------------|--------------------|-----------------------------------|----------------|---------------------------------------------------------------------------------|
-| `S<T, EP>`    | `S<T, EP>`         | same `T`, same `EP`               | `bool`         | direct value comparison                                                         |
-| `S<T, EP>`    | `S<U, EP>`         | same-sign, same `EP`              | `bool`         | narrower widens implicitly, then compared                                       |
-| `S<T, EP1>`   | `S<U, EP2>`        | same-sign, **different `EP`**     | `bool`         | comparisons yield `bool` — no result policy to propagate                        |
-| `S<signed T>` | `S<unsigned U>`    | **opposite signedness**, any `EP` | `bool`         | uses `std::cmp_equal` / `std::cmp_less` — cross-sign is **correct and allowed** |
-| `S<T, EP>`    | integral `U`       | **any** sign combination          | `bool`         | uses `std::cmp_equal` / `std::cmp_less` — cross-sign is **correct and allowed** |
-| `S<T, EP>`    | floating-point `U` | —                                 | `bool`         | standard floating-point comparison                                              |
-| `S<T, EP>`    | `C<U, CP>`         | —                                 | `bool`         | compares underlying values directly                                             |
-
 !!! tip "Cross-sign comparison is intentionally allowed"
 
     All `safe_int` comparison operators — whether comparing against a raw integral scalar or
@@ -360,7 +333,8 @@ integers would silently mislead.
 
 `safe_int<T, EP>` follows the same policy-based design as
 [`constrained<T, EP>`](the_affine_space.md#range-validated-quantity-points), the wrapper
-used for `quantity_point` domain bounds. They address complementary concerns:
+used for [`quantity_point`][mp_units::quantity_point] domain bounds. They address
+complementary concerns:
 
 | Wrapper              | Purpose                                                           |
 |----------------------|-------------------------------------------------------------------|
