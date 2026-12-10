@@ -189,8 +189,8 @@ exists. The units carry no such distinction.
 
 We want an angle and a plain number to stay apart. The SI Brochure (9th edition, Table 4)
 lists the radian as `m/m`, so the two share a dimension and the unit `one` measures both.
-The library models _angular measure_ as a `subkind` of _dimensionless_, which makes it a
-kind of its own:
+The library models _angular measure_ as a strict kind under _dimensionless_, which makes
+it a kind of its own:
 
 ```cpp
 // auto sum = 1 * rad + 1 * one;   // Compile-time error: quantities of different kinds
@@ -209,7 +209,7 @@ quantity number = dimensionless((1. * rad).in(one)) + 1 * one;                  
 ```
 
 The unit `one` still measures an _angular measure_, so `isq::angular_measure[one]` is a
-valid reference. The same rule applies to every `subkind`, such as _storage capacity_ or
+valid reference. The same rule applies to every strict kind, such as _storage capacity_ or
 the axes of a
 [vector decomposition](../how_to_guides/advanced_usage/decompose_vector_quantity.md).
 
@@ -273,8 +273,8 @@ type with an uncertainty.
 `numerical_value_in(one)` doesn't compile for an integral representation in a scaled unit,
 such as `5 * percent`, as the conversion would truncate. Such a quantity is converted to a
 floating-point representation first. `numerical_value_in(one)` accepts a quantity of a
-subkind of `dimensionless`, such as an angle or a storage capacity, and the function then
-treats its number as a plain number.
+strict kind under `dimensionless`, such as an angle or a storage capacity, and the function
+then treats its number as a plain number.
 
 
 ## Why Derived Units Order Is Not Preserved from the Multiplication

@@ -46,7 +46,7 @@ inline constexpr struct dim_currency final : base_dimension<"$"> {} dim_currency
 // clang-format on
 
 QUANTITY_SPEC(currency, dim_currency);
-QUANTITY_SPEC(market_quantity, dimensionless, subkind);
+QUANTITY_SPEC(market_quantity, dimensionless, strict_kind);
 QUANTITY_SPEC(price, currency / market_quantity);
 QUANTITY_SPEC(trade_value, currency, price* market_quantity);
 

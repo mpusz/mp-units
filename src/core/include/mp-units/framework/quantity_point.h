@@ -1023,8 +1023,8 @@ template<typename Policy>
     return false;
 }
 
-// A bound of a `subkind` origin is usually written with a bare unit (`-180 * deg`), a quantity of the
-// parent's kind that is neither added to nor compared with an offset of the subkind. The nesting
+// A bound of a strict-kind origin is usually written with a bare unit (`-180 * deg`), a quantity of the
+// parent's kind that is neither added to nor compared with an offset of the strict kind. The nesting
 // check gives such a bound the specification of the offset; any other bound is compared as it is.
 template<Quantity Offset, typename B>
 [[nodiscard]] consteval auto bound_value_for(const B& bound)

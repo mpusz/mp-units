@@ -835,7 +835,7 @@ class SystemsParser:
                 # Third param might be an equation
                 if (
                     third_param
-                    and third_param not in ("subkind", "is_kind")
+                    and third_param not in ("strict_kind", "is_kind")
                     and third_param not in ("non_negative", "possibly_negative")
                     and not third_param.startswith(
                         (
@@ -855,7 +855,7 @@ class SystemsParser:
                 # Third param might be an equation
                 if (
                     third_param
-                    and third_param not in ("subkind", "is_kind")
+                    and third_param not in ("strict_kind", "is_kind")
                     and third_param not in ("non_negative", "possibly_negative")
                     and not third_param.startswith(
                         (
@@ -4561,11 +4561,11 @@ class DocumentationGenerator:
         )
         result = "\n".join(lines)
         legend: list[str] = []
-        # is_kind subgraphs are present if there is any dotted -.- edge
+        # strict-kind subgraphs are present if there is any dotted -.- edge
         if any("-.-" in line for line in main_lines):
             legend.append(
                 "- Subgraphs with a dotted line from the parent indicate a distinct quantity kind "
-                "(created with `subkind`). "
+                "(declared with `strict_kind`). "
                 "These subtrees are type-isolated: quantities inside cannot be added or compared to those "
                 "outside their subgraph without explicit conversion.\n"
             )

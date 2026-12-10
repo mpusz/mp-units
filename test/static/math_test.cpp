@@ -71,12 +71,12 @@ concept invalid_trig_arguments = requires {
 };
 static_assert(invalid_trig_arguments<0.5 * one, 2. * m>);
 
-// a trigonometric function takes every angle: a `subkind` of an angular measure, its children, and
+// a trigonometric function takes every angle: a strict kind under an angular measure, its children, and
 // their differences too, but still no other dimensionless quantity
-QUANTITY_SPEC(test_bearing, isq::angular_measure, subkind);
+QUANTITY_SPEC(test_bearing, isq::angular_measure, strict_kind);
 QUANTITY_SPEC(test_wind_bearing, test_bearing);
-QUANTITY_SPEC(test_cleanliness, dimensionless, subkind);
-QUANTITY_SPEC(test_angular_bearing, angular::angle, subkind);
+QUANTITY_SPEC(test_cleanliness, dimensionless, strict_kind);
+QUANTITY_SPEC(test_angular_bearing, angular::angle, strict_kind);
 
 template<auto Angle>
 concept trig_argument = requires {
@@ -92,14 +92,14 @@ static_assert(trig_argument<test_wind_bearing(30. * deg)>);
 static_assert(trig_argument<test_bearing(30. * deg) - test_bearing(40. * deg)>);
 static_assert(trig_argument<isq::angular_velocity(1. * rad / s) * isq::duration(1. * s)>);
 
-template<auto Number, auto Subkind, auto Solid>
-concept invalid_trig_subkind_arguments = requires {
+template<auto Number, auto StrictKind, auto Solid>
+concept invalid_trig_strict_kind_arguments = requires {
   requires !requires { si::sin(Number); };
-  requires !requires { si::cos(Subkind); };  // a dimensionless subkind is no angle
-  requires !requires { si::tan(Solid); };    // nor is a solid angle
+  requires !requires { si::cos(StrictKind); };  // a dimensionless strict kind is no angle
+  requires !requires { si::tan(Solid); };       // nor is a solid angle
 };
-static_assert(invalid_trig_subkind_arguments<dimensionless(0.5 * one), test_cleanliness(0.5 * one),
-                                             isq::solid_angular_measure(1. * sr)>);
+static_assert(invalid_trig_strict_kind_arguments<dimensionless(0.5 * one), test_cleanliness(0.5 * one),
+                                                 isq::solid_angular_measure(1. * sr)>);
 
 template<auto Angle>
 concept angular_trig_argument = requires {

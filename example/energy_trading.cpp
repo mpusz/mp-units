@@ -52,7 +52,7 @@ QUANTITY_SPEC(money, dim_money);
 // The energy content of the gas: the heat (ISO 80000-5, item 5-6.1) its combustion releases, on
 // the gross calorific value basis used for gas trading. It is a kind of its own, so a MWh of gas
 // is never implicitly added to, or compared with, a MWh of electricity (ISO 80000-6, item 6-62).
-QUANTITY_SPEC(fuel_energy, isq::heat, subkind);
+QUANTITY_SPEC(fuel_energy, isq::heat, strict_kind);
 
 // A thermodynamic efficiency (ISO 80000-5, item 5-25.1): the electricity a gas-fired plant
 // delivers per unit of fuel energy it burns.
@@ -126,7 +126,7 @@ int main()
 
   // Sell 25 MW base-load for October 2027 and buy the gas that produces it
   const base_load_contract sale = {year{2027} / October, 25. * MW, 92.40 * EUR / MWh};
-  const gas_price ttf(34.20 * EUR / MWh);             // fuel_energy is a subkind: the price enters it explicitly
+  const gas_price ttf(34.20 * EUR / MWh);             // fuel_energy is a strict kind: the price enters it explicitly
   const quantity eta = plant_efficiency(0.52 * one);  // gross calorific value basis, like the gas price
 
   const quantity hours = delivery_hours(sale.delivery);
