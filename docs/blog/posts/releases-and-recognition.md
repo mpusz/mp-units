@@ -92,16 +92,26 @@ not changelogs: they explain the why, walk through breaking changes with migrati
 and mark each one clearly. Deprecations carry their replacement in the message. And getting
 a release in front of people, on r/cpp and LinkedIn, is the part I never struggle with.
 
-Two gaps remain, and both come back to scale. First, the releases have grown large. 2.6.0,
-the last before the 3.0 rework, kept accreting features until it was a lot to absorb in
-one post, and in hindsight I should have split it into smaller, more frequent releases
-that are easier to read and to adopt. Second, the recognition rituals beyond the release
-post, contributor spotlights, co-presenting invitations, reference letters, stay sparse.
-The reason isn't that I am too busy for them. There are simply very few contributors to
-celebrate, the same shortage the Contribution post ended on. The hardest version of
-recognition, turning a regular contributor into a co-maintainer who genuinely shares the
-load, is the one that would break that cycle. mp-units has had that before and could not
-keep it, which is the harder half of the problem and the one the final post takes up.
+Two gaps remain, and both come back to scale. First, the releases have grown large. A
+large release is a long post to read, but that is the smaller problem. It is harder to
+manage and harder to ship. Without a fixed cadence there is never an obvious moment to
+release because something is always still in progress. Many features are already stable
+and could ship, but the one still being worked on holds all of them back. And the worst
+part is that by the time it is done, another one is in progress, and the release slips
+again. This is where 2.6.0, the last before the 3.0 rework, is today: still not out, and
+still gathering features. A large release is also harder to adopt. Users who want the new
+features have to work on `master` and live at head, which is not an option for everyone,
+so they stay on the last release, and a release from a year ago is really outdated
+compared to what is on `master`. A fixed release cadence could help, a bit like the
+three-year ISO train, only much faster, for example every three months.
+
+Second, the recognition rituals beyond the release post, contributor spotlights,
+co-presenting invitations, reference letters, stay sparse. The reason isn't that I am too
+busy for them. There are simply very few contributors to celebrate, the same shortage the
+Contribution post ended on. The hardest version of recognition, turning a regular
+contributor into a co-maintainer who genuinely shares the load, is the one that would
+break that cycle. mp-units has had that before and could not keep it, which is the harder
+half of the problem and the one the final post takes up.
 
 These tips come from my conference talk on why technically excellent C++ libraries fail to
 get adopted, and how to fix it. You can
