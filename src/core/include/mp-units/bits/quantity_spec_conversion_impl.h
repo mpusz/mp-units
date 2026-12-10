@@ -419,7 +419,7 @@ template<typename ANum, typename ADen, typename Elems, bool InNum>
       detail::get_exponent(element{}) - detail::exponent_of<element>(std::conditional_t<InNum, ANum, ADen>{});
     if constexpr (!(ratio{0} < exponent))
       return detail::fold_toward_elems<ANum, ADen, rest, InNum>();
-    else if constexpr (detail::defines_equation<factor>() && !DeclaredKind<factor>) {
+    else if constexpr (detail::defines_equation<factor>() && !StrictKind<factor>) {
       using eq = equation_of<factor>;
       // a factor in the denominator carries a negative exponent, which inverts its equation
       using sub_num = rational_power_list<std::conditional_t<InNum, typename eq::_num_, typename eq::_den_>, exponent>;
@@ -484,7 +484,7 @@ template<typename List, std::size_t I = 0>
     return I;
   else {
     using factor = expr_type<type_list_element<List, I>>;
-    if constexpr (HasEquation<factor> && !DeclaredKind<factor>)
+    if constexpr (HasEquation<factor> && !StrictKind<factor>)
       return I;
     else
       return detail::first_expandable<List, I + 1>();

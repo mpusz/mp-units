@@ -61,20 +61,20 @@ enum kind_source : std::int8_t { not_a_kind, quantity_kind, unit_kind };
 // strict kinds
 
 template<typename T>
-struct is_declared_kind_impl : std::false_type {};
+struct is_strict_kind_impl : std::false_type {};
 
 #if MP_UNITS_API_NO_CRTP
 template<auto... Args>
-struct is_declared_kind_impl<quantity_spec<Args...>> :
+struct is_strict_kind_impl<quantity_spec<Args...>> :
     std::bool_constant<mp_units::contains<struct strict_kind, Args...>()> {};
 #else
 template<typename Self, auto... Args>
-struct is_declared_kind_impl<quantity_spec<Self, Args...>> :
+struct is_strict_kind_impl<quantity_spec<Self, Args...>> :
     std::bool_constant<mp_units::contains<struct strict_kind, Args...>()> {};
 #endif
 
 template<typename Q>
-concept DeclaredKind = is_declared_kind_impl<typename Q::_base_type_>::value;
+concept StrictKind = is_strict_kind_impl<typename Q::_base_type_>::value;
 
 // kind roots
 
@@ -84,7 +84,7 @@ struct kind_root_impl {
 };
 
 template<HasParent Q>
-  requires(!DeclaredKind<Q>)
+  requires(!StrictKind<Q>)
 struct kind_root_impl<Q> : kind_root_impl<parent_of<Q>> {};
 
 // A kind factor wraps a kind root, and an open factor has the kind root of what it wraps.

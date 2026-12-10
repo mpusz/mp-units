@@ -140,15 +140,15 @@ struct carried_kinds_result {
 // kind root, so the walk jumps straight to it, and a quantity whose kind root is the undeclared root
 // of its tree has none.
 template<typename Q>
-[[nodiscard]] consteval auto declared_kinds_of()
+[[nodiscard]] consteval auto strict_kinds_of()
 {
   using nearest = kind_root<Q>;
-  if constexpr (!DeclaredKind<nearest>)
+  if constexpr (!StrictKind<nearest>)
     return type_list<>{};
   else if constexpr (!HasParent<nearest>)
     return type_list<nearest>{};
   else
-    return merge_quantity_spec_factors<type_list<nearest>, decltype(detail::declared_kinds_of<parent_of<nearest>>())>{};
+    return merge_quantity_spec_factors<type_list<nearest>, decltype(detail::strict_kinds_of<parent_of<nearest>>())>{};
 }
 
 template<typename Q>
@@ -228,7 +228,7 @@ struct kind_target_carried_kinds {
 // quantity not declared `strict_kind` carries nothing. It is a class template, so the compiler computes
 // it once per quantity.
 template<typename Q>
-struct carried_kinds : carried_kinds_result<decltype(detail::declared_kinds_of<Q>()), type_list<>> {};
+struct carried_kinds : carried_kinds_result<decltype(detail::strict_kinds_of<Q>()), type_list<>> {};
 
 template<HasEquation Q>
 struct carried_kinds<Q> :
@@ -237,7 +237,7 @@ struct carried_kinds<Q> :
         typename side_carried_kinds<typename equation_of<Q>::_num_, typename equation_of<Q>::_den_>::normalised::num,
         // the chain's kinds that the equation doesn't carry already
         typename simplify_quantity_spec_factors<
-          decltype(detail::declared_kinds_of<Q>()),
+          decltype(detail::strict_kinds_of<Q>()),
           typename side_carried_kinds<typename equation_of<Q>::_num_,
                                       typename equation_of<Q>::_den_>::normalised::num>::num>,
       typename side_carried_kinds<typename equation_of<Q>::_num_, typename equation_of<Q>::_den_>::normalised::den> {};
@@ -584,9 +584,9 @@ template<typename From, typename To, conversion_rank TreeRank, kind_source Sourc
 
 // The strict kinds among the factors of a list, with their exponents.
 template<typename... Ts>
-[[nodiscard]] consteval auto declared_kind_factors(type_list<Ts...>)
+[[nodiscard]] consteval auto strict_kind_factors(type_list<Ts...>)
 {
-  return type_list_join<type_list<>, conditional<DeclaredKind<expr_type<Ts>>, type_list<Ts>, type_list<>>...>{};
+  return type_list_join<type_list<>, conditional<StrictKind<expr_type<Ts>>, type_list<Ts>, type_list<>>...>{};
 }
 
 // Whether the kind roots of `To` name a strict kind that the kind root `K` of a source doesn't carry.
@@ -602,8 +602,8 @@ template<typename K, typename To>
   using from_factors = quantity_spec_factors<K>;
   using from = side_carried_kinds<typename from_factors::num, typename from_factors::den>;
   using to = quantity_spec_factors<MP_UNITS_NONCONST_TYPE(detail::get_kind_tree_root(To{}))>;
-  using written_num = decltype(detail::declared_kind_factors(typename to::num{}));
-  using written_den = decltype(detail::declared_kind_factors(typename to::den{}));
+  using written_num = decltype(detail::strict_kind_factors(typename to::num{}));
+  using written_den = decltype(detail::strict_kind_factors(typename to::den{}));
   using num_diff = simplify_quantity_spec_factors<typename from::num, written_num>;
   using den_diff = simplify_quantity_spec_factors<typename from::den, written_den>;
   return type_list_size<typename num_diff::den> + type_list_size<typename den_diff::den> > 0;
@@ -613,10 +613,10 @@ template<typename K, typename To>
 // target writes no strict kind and gains none this way. Variable templates, so that the common
 // case, a target without one, instantiates no function.
 template<typename List>
-constexpr bool any_factor_of_declared_kind = false;
+constexpr bool any_factor_of_strict_kind = false;
 
 template<typename... Ts>
-constexpr bool any_factor_of_declared_kind<type_list<Ts...>> = (... || DeclaredKind<kind_root<expr_type<Ts>>>);
+constexpr bool any_factor_of_strict_kind<type_list<Ts...>> = (... || StrictKind<kind_root<expr_type<Ts>>>);
 
 template<typename K, typename To, bool ToWritesKind>
 constexpr bool gains_written_kind_when = false;
@@ -627,8 +627,8 @@ constexpr bool gains_written_kind_when<K, To, true> = detail::gains_written_kind
 template<typename K, typename To>
 constexpr bool gains_written_kind_v =
   gains_written_kind_when<K, To,
-                          any_factor_of_declared_kind<typename quantity_spec_factors<To>::num> ||
-                            any_factor_of_declared_kind<typename quantity_spec_factors<To>::den>>;
+                          any_factor_of_strict_kind<typename quantity_spec_factors<To>::num> ||
+                            any_factor_of_strict_kind<typename quantity_spec_factors<To>::den>>;
 
 // operation ranks
 
@@ -846,7 +846,7 @@ constexpr bool all_defining_kinds = false;
 
 template<typename... Ts>
 constexpr bool all_defining_kinds<type_list<Ts...>> =
-  (... && (DeclaredKind<kind_root<expr_type<Ts>>> && detail::defines_equation<kind_root<expr_type<Ts>>>()));
+  (... && (StrictKind<kind_root<expr_type<Ts>>> && detail::defines_equation<kind_root<expr_type<Ts>>>()));
 
 // Whether a pairing that ranked `none` is left to the equations; computed only for such a pairing.
 template<bool PairedNone, typename FromFactors, typename ToFactors>
@@ -1262,7 +1262,7 @@ template<typename Root, typename... Ts>
 [[nodiscard]] consteval auto written_kinds_beside(type_list<Ts...>)
 {
   return type_list_join<type_list<>, conditional<std::is_same_v<hierarchy_root<expr_type<Ts>>, Root>, type_list<>,
-                                                 decltype(detail::declared_kinds_of<open_base<expr_type<Ts>>>())>...>{};
+                                                 decltype(detail::strict_kinds_of<open_base<expr_type<Ts>>>())>...>{};
 }
 
 template<typename... Ks, typename Written>
