@@ -55,6 +55,7 @@ intended.
 - **[alex-tee](https://github.com/alex-tee)**
 - **[AndreyG](https://github.com/AndreyG)**
 - **[aostrowski](https://github.com/aostrowski)**
+- **[Asimmirzac](https://github.com/Asimmirzac)**
 - **[badbadc0ffee](https://github.com/badbadc0ffee)**
 - **[bhargavikvmpl-2001](https://github.com/bhargavikvmpl-2001)**
 - **[bourumir-wyngs](https://github.com/bourumir-wyngs)**
@@ -105,7 +106,7 @@ intended.
 - **[uilianries](https://github.com/uilianries)**
 - **[yasamoka](https://github.com/yasamoka)**
 
-_55 people, last updated 2026-12-08._
+_56 people, last updated 2026-12-10._
 
 <!-- CONTRIBUTORS_END -->
 
