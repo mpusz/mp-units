@@ -886,12 +886,20 @@ struct opposite_of_ {
  * QUANTITY_SPEC(aircraft_sink_rate, sink_rate);
  * QUANTITY_SPEC(aircraft_climb_rate, climb_rate, opposite_of<aircraft_sink_rate>);
  * QUANTITY_SPEC(air_sink_rate, sink_rate);
+ * QUANTITY_SPEC(balloon_climb_rate, climb_rate);
+ * QUANTITY_SPEC(balloon_sink_rate, sink_rate, opposite_of<balloon_climb_rate>);
  * @endcode
  *
  * An `aircraft_climb_rate` converts to an `aircraft_sink_rate` and to a `sink_rate`, but not to an
  * `air_sink_rate`: the air around the aircraft is another entity, so that takes two steps,
  * `to_opposite<sink_rate>` and then `air_sink_rate(...)`. Restating a pair one level down, such as
  * an `aircraft_climb_rate` declared opposite to `sink_rate`, is ill-formed.
+ *
+ * A more specific pair narrows @ref to_opposite to and from the quantity that declares it, so a
+ * `balloon_sink_rate` converts to a `balloon_climb_rate` or a `climb_rate`, but not to another child
+ * of `climb_rate`. A `balloon_climb_rate` declares nothing, and C++ can't see from it that
+ * `balloon_sink_rate` narrowed the pair, so it keeps the general one: it converts to an
+ * `aircraft_sink_rate` in one step, and back.
  *
  * Two quantities on the same side declared opposite to each other, such as two children of
  * `sink_rate`, are not diagnosed: only `climb_rate` records that both are sink rates, and C++ can't

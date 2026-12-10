@@ -156,8 +156,8 @@ concept OppositePair = (HasOpposite<A> || HasOpposite<B>) && are_opposite<A, B>;
 
 // A more specific declaration narrows what a quantity converts to with `to_opposite`. It converts
 // only to its nearest declared opposite, its descendants, and its ancestors that are still
-// opposite. `aircraft_sink_rate`, declared opposite to `aircraft_climb_rate`, doesn't become an
-// `air_climb_rate`.
+// opposite. `aircraft_climb_rate`, declared opposite to `aircraft_sink_rate`, doesn't become an
+// `air_sink_rate`.
 template<typename A, typename B>
 [[nodiscard]] consteval bool within_nearest_opposite_of()
 {
