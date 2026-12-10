@@ -51,12 +51,12 @@ quantity k_m = isq::maximum_luminous_efficacy(683. * si::lumen / si::watt);
 quantity k_lambda = isq::spectral_luminous_efficacy(500. * si::lumen / si::watt);
 take_maximum_efficacy(k_m);                             // OK
 // take_maximum_efficacy(k_lambda);                     // ❌
-// take_maximum_efficacy(683. * si::lumen / si::watt);  // ❌ a simple quantity doesn't fill a quantity declared with `subkind`
+// take_maximum_efficacy(683. * si::lumen / si::watt);  // ❌ a simple quantity doesn't fill a quantity declared with `strict_kind`
 ```
 
 A bare `683. * si::lumen / si::watt` is a quantity of the kind of _luminous efficacy_.
 _Luminous efficacy of radiation_, the parent of _maximum luminous efficacy_, is declared
-with `subkind`, so the bare value converts to it only explicitly.
+with `strict_kind`, so the bare value converts to it only explicitly.
 
 Derived quantities work within each condition as usual:
 
@@ -126,8 +126,8 @@ ISO 80000-7 names two different quantities "luminous efficacy": _of radiation_ (
 $K = \Phi_\mathrm{v} / \Phi_\mathrm{e}$) and _of a source_ (item 7-11.4,
 $\eta_\mathrm{v} = \Phi_\mathrm{v} / P$, with $P$ the power the source consumes). Both are
 lm/W, and mixing them silently overstates or understates a lamp's performance, so they are
-distinct subkinds of a common `isq::luminous_efficacy` parent, in the same way _fluid head_
-and _water head_ are distinct subkinds of _height_.
+distinct strict kinds under a common `isq::luminous_efficacy` parent, in the same way
+_fluid head_ and _water head_ are distinct strict kinds under _height_.
 
 Crossing between them is real physics, $\eta_\mathrm{v} = K \eta_\mathrm{e}$ with
 $\eta_\mathrm{e}$ the radiant efficiency of the source, so write it as a function that
@@ -144,10 +144,10 @@ constexpr QuantityOf<isq::luminous_efficacy_of_source> auto to_source_efficacy(
 quantity k = isq::luminous_efficacy_of_radiation(400. * si::lumen / si::watt);
 quantity eta_v = to_source_efficacy(k, 0.3 * one);  // 120 lm/W
 
-// auto sum = k + eta_v;  // ❌ distinct subkinds
+// auto sum = k + eta_v;  // ❌ distinct strict kinds
 ```
 
-Note the explicit `isq::luminous_efficacy(k)` step. A subkind never converts to its parent
+Note the explicit `isq::luminous_efficacy(k)` step. A strict kind never converts to its parent
 implicitly, which is what stops the two efficacies from meeting by accident.
 
 ## Work at a mesopic adaptation level

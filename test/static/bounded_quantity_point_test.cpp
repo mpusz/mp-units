@@ -2204,9 +2204,9 @@ static_assert((wing_south + course_heading(240. * deg)).delta_from(wing_south) =
 static_assert((wing_south + course_heading(240. * deg)).delta_from(wing_north) == course_heading(60. * deg));
 static_assert((wing_south + course_heading(420. * deg)).delta_from(wing_south) == course_heading(60. * deg));
 
-// The same with a `subkind`, whose bounds are written with a bare unit, and a relative origin with
-// bounds of its own: the nesting check gives the bounds the subkind of the offset.
-QUANTITY_SPEC(compass_bearing, isq::angular_measure, subkind);
+// The same with a strict kind, whose bounds are written with a bare unit, and a relative origin with
+// bounds of its own: the nesting check gives the bounds the strict kind of the offset.
+QUANTITY_SPEC(compass_bearing, isq::angular_measure, strict_kind);
 QUANTITY_SPEC(leg_bearing, compass_bearing);
 inline constexpr struct compass_north final :
     absolute_point_origin<compass_bearing, wrap_to_range{-180. * deg, 180. * deg}> {

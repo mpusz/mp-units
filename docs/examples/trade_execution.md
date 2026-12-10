@@ -38,7 +38,7 @@ encodes this with derived quantity specifications:
 --8<-- "example/trade_execution.cpp:44:51"
 ```
 
-`market_quantity` carries `subkind`, so _market quantity_ is its own kind, distinct from
+`market_quantity` carries `strict_kind`, so _market quantity_ is its own kind, distinct from
 generic `dimensionless` quantities (ratios, percentages, etc.). Without it, a _market
 quantity_ would convert implicitly to a plain `dimensionless` quantity.
 
@@ -54,7 +54,7 @@ its parent; a plain _currency_ amount doesn't become a _trade value_ implicitly.
 
 The _notional_ of a derivative, such as an interest rate swap, is a different quantity:
 the payments are computed from it, but it usually isn't paid itself. It would be a kind
-of its own, defined with `subkind`, so that it can't be added to a _currency_ amount.
+of its own, defined with `strict_kind`, so that it can't be added to a _currency_ amount.
 
 ### Integer Fixed-Point Units
 
@@ -161,7 +161,7 @@ human-readable `USD/sh` value at varying precisions.
   _price_ × _market quantity_ algebra compile-time-safe — you can't confuse a
   _trade value_ with a _price_, and a plain _currency_ amount doesn't become a
   _trade value_ implicitly
-- **Kind Safety**: `subkind` on `market_quantity` ensures that a _market quantity_
+- **Kind Safety**: `strict_kind` on `market_quantity` ensures that a _market quantity_
   doesn't convert implicitly to a plain `dimensionless` quantity
 - **Lossless Accumulation**: Integer arithmetic in `USD_8` avoids floating-point drift
   across many fills, and the average is computed once from the exact totals

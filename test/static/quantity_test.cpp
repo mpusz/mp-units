@@ -316,8 +316,8 @@ static_assert(std::constructible_from<quantity<isq::angular_measure[one]>, doubl
 static_assert(!std::convertible_to<double, quantity<isq::angular_measure[one]>>);
 
 // a dimensionless quantity in `one` is not a number to construct another one from
-QUANTITY_SPEC(wing_cleanliness, dimensionless, subkind);
-QUANTITY_SPEC(polar_sink_factor, dimensionless, subkind);
+QUANTITY_SPEC(wing_cleanliness, dimensionless, strict_kind);
+QUANTITY_SPEC(polar_sink_factor, dimensionless, strict_kind);
 static_assert(!std::constructible_from<quantity<polar_sink_factor[one]>, quantity<wing_cleanliness[one]>>);
 static_assert(!std::constructible_from<quantity<polar_sink_factor[one], int>, quantity<wing_cleanliness[one], int>>);
 static_assert(!std::constructible_from<quantity<polar_sink_factor[one], float>, quantity<wing_cleanliness[one]>>);
@@ -1285,7 +1285,7 @@ static_assert(convertible_to_hertz<decltype(isq::frequency(1. / s))>);
 // a change of unit asks whether the new unit measures the quantity, not whether the two units' kinds
 // relate: a sampling rate in hertz times a duration is a number of samples, while a frequency times a
 // time is no count, as a hertz counts cycles
-QUANTITY_SPEC(sample_count, dimensionless, subkind);
+QUANTITY_SPEC(sample_count, dimensionless, strict_kind);
 QUANTITY_SPEC(sample_duration, isq::period_duration);
 QUANTITY_SPEC(sampling_rate, isq::frequency, sample_count / sample_duration);
 inline constexpr struct sample final : named_unit<"Smpl", one, kind_of<sample_count>> {

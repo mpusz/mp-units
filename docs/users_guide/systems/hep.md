@@ -197,13 +197,13 @@ The HEP system provides specialized quantities for:
 For complete hierarchy trees and all available specialized quantities, see the
 [HEP System Reference](../../reference/systems_reference/systems/hep.md).
 
-## Distinct Quantity Subkinds
+## Strict Quantity Kinds
 
 Some HEP quantities share the same dimension, unit, and even the same parent quantity,
 yet represent fundamentally **incompatible physical concepts** that should never be added
 to or compared with each other. The HEP system uses the
-[`subkind`][mp_units::subkind] specifier to enforce this at compile time. See
-[Creating Distinct Quantity Kinds with `subkind`](../framework_basics/systems_of_quantities.md#creating-distinct-quantity-kinds-with-subkind)
+[`strict_kind`][mp_units::strict_kind] specifier to enforce this at compile time. See
+[Strict kinds](../framework_basics/systems_of_quantities.md#strict-kinds)
 for the general mechanism.
 
 ### Relativistic Time: `proper_time` and `coordinate_time`

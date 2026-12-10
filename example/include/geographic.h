@@ -86,22 +86,22 @@ namespace geographic {
 // - ccw_bearing: 0° = North, increases counter-clockwise (not a heading: a heading is clockwise too)
 //   Conversion: ccw_bearing = geometric_azimuth - 90°
 //
-// All geographic quantity specs are marked with subkind to prevent accidental mixing
+// All geographic quantity specs are declared with `strict_kind` to prevent accidental mixing
 // (e.g., latitude + longitude, bearing + ccw_bearing) and to require explicit conversions
 // between different angle reference frames.
 //
-// The trigonometric functions take every angle, so a subkind needs no conversion:
+// The trigonometric functions take every angle, so a strict kind needs no conversion:
 //   si::sin(lat.delta_from(equator));
 
 // Basic geographic coordinates
-QUANTITY_SPEC(geo_latitude, mp_units::isq::angular_measure, mp_units::subkind);
-QUANTITY_SPEC(geo_longitude, mp_units::isq::angular_measure, mp_units::subkind);
-QUANTITY_SPEC(geo_elevation, mp_units::isq::angular_measure, mp_units::subkind);
+QUANTITY_SPEC(geo_latitude, mp_units::isq::angular_measure, mp_units::strict_kind);
+QUANTITY_SPEC(geo_longitude, mp_units::isq::angular_measure, mp_units::strict_kind);
+QUANTITY_SPEC(geo_elevation, mp_units::isq::angular_measure, mp_units::strict_kind);
 
 // Orientation angles (different zero references and rotation directions)
-QUANTITY_SPEC(geometric_azimuth, mp_units::isq::angular_measure, mp_units::subkind);
-QUANTITY_SPEC(geo_bearing, mp_units::isq::angular_measure, mp_units::subkind);
-QUANTITY_SPEC(geo_ccw_bearing, mp_units::isq::angular_measure, mp_units::subkind);
+QUANTITY_SPEC(geometric_azimuth, mp_units::isq::angular_measure, mp_units::strict_kind);
+QUANTITY_SPEC(geo_bearing, mp_units::isq::angular_measure, mp_units::strict_kind);
+QUANTITY_SPEC(geo_ccw_bearing, mp_units::isq::angular_measure, mp_units::strict_kind);
 
 // Note: equator carries no `reflect_in_range` bounds. Latitude reflection at the
 // poles is coupled with a 180° longitude shift, which a single-axis policy
@@ -341,7 +341,7 @@ public:
     using mp_units::quantity;
     using mp_units::si::degree;
 
-    // each angle is its own kind (`subkind`), so the constants name the one they apply to
+    // each angle is a strict kind, so the constants name the one they apply to
     constexpr quantity half_turn = geo_latitude(T{180} * degree);
     constexpr quantity full_turn = geo_latitude(T{360} * degree);
     constexpr quantity quarter_turn = geo_latitude(T{90} * degree);

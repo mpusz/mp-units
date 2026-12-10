@@ -164,7 +164,7 @@ take_scotopic_flux(sp_ratio * led);                      // OK
 The same applies to a typed variable or a function return type. None of this needs a
 hand-written check. The quantity kinds of the two lumens do the work.
 
-## Subkinds inside one condition
+## Strict kinds inside one condition
 
 Separating the conditions is only half of the safety. Within a single condition, ISO 80000-7
 names two different quantities "luminous efficacy": *of radiation* (item 7-11.1,
@@ -174,8 +174,8 @@ lm/W. A lamp quoted at 400 lm/W of radiation and 120 lm/W as a device reports tw
 quantities, and code that adds or compares them is wrong.
 
 We model them the way the library already models *fluid head* and *water head*: distinct
-subkinds of a common parent, sharing its unit but isolated from each other, with the physics
-of the crossing written out as a function.
+strict kinds under a common parent, sharing its unit but isolated from each other, with the
+physics of the crossing written out as a function.
 
 ```cpp
 constexpr QuantityOf<isq::luminous_efficacy_of_source> auto to_source_efficacy(
@@ -186,7 +186,7 @@ constexpr QuantityOf<isq::luminous_efficacy_of_source> auto to_source_efficacy(
 ```
 
 The same reasoning applies elsewhere in part 7. A *photon number* counts photons, so it is
-a subkind of *dimensionless* rather than a plain ratio (the treatment
+a strict kind under *dimensionless* rather than a plain ratio (the treatment
 `isq::storage_capacity` already receives) and cannot be added to a *reflectance*.
 Conversely, *absorptance*, *reflectance*, and *transmittance* must stay freely mixable,
 because $\alpha + \rho + \tau = 1$ is a

@@ -66,13 +66,13 @@ QUANTITY_SPEC(spectral_radiant_exposure, radiant_exposure / wavelength);
 
 // ISO 80000 names both items "luminous efficacy" (7-11.1 <of radiation>, 7-11.4 <of a source>).
 // They share the lumen per watt, yet must not be mixed: crossing between them takes the radiant
-// efficiency of the source, so each is a distinct subkind of a common parent (like fluid and water head)
+// efficiency of the source, so each is a distinct strict kind under a common parent (like fluid and water head)
 MP_UNITS_PHOTOMETRIC_QSPEC(luminous_efficacy, luminous_flux_of<Condition> / power, non_negative);
 MP_UNITS_PHOTOMETRIC_QSPEC(luminous_efficacy_of_radiation, luminous_efficacy_of<Condition>,
-                           luminous_flux_of<Condition> / radiant_flux, subkind);
+                           luminous_flux_of<Condition> / radiant_flux, strict_kind);
 MP_UNITS_PHOTOMETRIC_QSPEC(spectral_luminous_efficacy, luminous_efficacy_of_radiation_of<Condition>);
 MP_UNITS_PHOTOMETRIC_QSPEC(maximum_luminous_efficacy, luminous_efficacy_of_radiation_of<Condition>);
-MP_UNITS_PHOTOMETRIC_QSPEC(luminous_efficacy_of_source, luminous_efficacy_of<Condition>, subkind);
+MP_UNITS_PHOTOMETRIC_QSPEC(luminous_efficacy_of_source, luminous_efficacy_of<Condition>, strict_kind);
 MP_UNITS_PHOTOMETRIC_QSPEC(luminous_efficiency,
                            luminous_efficacy_of_radiation_of<Condition> / luminous_efficacy_of_radiation_of<Condition>);
 MP_UNITS_PHOTOMETRIC_QSPEC(spectral_luminous_efficiency, luminous_efficiency_of<Condition>);
@@ -83,7 +83,7 @@ MP_UNITS_PHOTOMETRIC_QSPEC(luminous_exposure, illuminance_of<Condition>* time);
 
 // photon quantities (ISO 80000-7:2019, items 7-19 to 7-25)
 QUANTITY_SPEC(photon_energy, energy, non_negative);
-QUANTITY_SPEC(photon_number, number_of_entities, radiant_energy / photon_energy, subkind);
+QUANTITY_SPEC(photon_number, number_of_entities, radiant_energy / photon_energy, strict_kind);
 QUANTITY_SPEC(photon_flux, photon_number / duration);
 QUANTITY_SPEC(photon_intensity, photon_flux / solid_angular_measure);
 QUANTITY_SPEC(photon_radiance, photon_intensity / area);

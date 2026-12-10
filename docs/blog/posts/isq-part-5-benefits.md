@@ -278,10 +278,10 @@ and others should not be possible to be intermixed with each other:
 ```cpp
 namespace ni {
 
-inline constexpr struct SampleCount : quantity_spec<dimensionless, subkind> {} SampleCount;
-inline constexpr struct UnitSampleAmount : quantity_spec<dimensionless, subkind> {} UnitSampleAmount;
-inline constexpr struct MIDIClock : quantity_spec<dimensionless, subkind> {} MIDIClock;
-inline constexpr struct BeatCount : quantity_spec<dimensionless, subkind> {} BeatCount;
+inline constexpr struct SampleCount : quantity_spec<dimensionless, strict_kind> {} SampleCount;
+inline constexpr struct UnitSampleAmount : quantity_spec<dimensionless, strict_kind> {} UnitSampleAmount;
+inline constexpr struct MIDIClock : quantity_spec<dimensionless, strict_kind> {} MIDIClock;
+inline constexpr struct BeatCount : quantity_spec<dimensionless, strict_kind> {} BeatCount;
 
 }  // namespace ni
 ```
