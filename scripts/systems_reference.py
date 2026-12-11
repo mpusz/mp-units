@@ -345,6 +345,11 @@ class SystemsParser:
                 if main_header.exists() and main_header not in main_headers:
                     main_headers.append(main_header)
 
+        # The order of `glob()` and `iterdir()` is the order of the filesystem, which
+        # differs between machines, and the first system to declare a name owns its
+        # unqualified references, so an unsorted list made the generated pages differ too.
+        main_headers.sort()
+
         # Parse each main header and its includes
         # The parse_system_with_includes method follows include directives,
         # ensuring dependencies are parsed before dependents (just like C++ compilation)
