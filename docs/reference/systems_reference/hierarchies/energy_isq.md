@@ -48,6 +48,8 @@ flowchart LR
     isq_energy --- isq_radiant_energy
     isq_signal_energy_per_binary_digit["<b><a href="../../systems/isq/#signal_energy_per_binary_digit" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::signal_energy_per_binary_digit</a></b><br><i>(<a href="../../systems/isq/#carrier_power" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">carrier_power</a> * <a href="../../systems/isq/#period_of_binary_digits" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">period_of_binary_digits</a>)</i>"]
     isq_energy --- isq_signal_energy_per_binary_digit
+    isq_sound_energy["<b><a href="../../systems/isq/#sound_energy" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::sound_energy</a></b><br><i>(<a href="../../systems/isq/#sound_energy_density" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">sound_energy_density</a> * <a href="../../systems/isq/#volume" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">volume</a>)</i>"]
+    isq_energy --- isq_sound_energy
     isq_work_function["<b><a href="../../systems/isq/#work_function" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::work_function</a></b>"]
     isq_energy --- isq_work_function
 ```

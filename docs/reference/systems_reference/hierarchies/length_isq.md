@@ -32,6 +32,8 @@ flowchart LR
     isq_position_vector --- isq_particle_position_vector
     isq_equilibrium_position_vector["<b><a href="../../systems/isq/#equilibrium_position_vector" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::equilibrium_position_vector</a></b>"]
     isq_particle_position_vector --- isq_equilibrium_position_vector
+    isq_sound_particle_displacement["<b><a href="../../systems/isq/#sound_particle_displacement" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::sound_particle_displacement</a></b>"]
+    isq_displacement --- isq_sound_particle_displacement
     isq_path_length["<b><a href="../../systems/isq/#path_length" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::path_length</a> | <a href="../../systems/isq/#arc_length" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::arc_length</a></b>"]
     isq_length --- isq_path_length
     isq_distance["<b><a href="../../systems/isq/#distance" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::distance</a></b>"]

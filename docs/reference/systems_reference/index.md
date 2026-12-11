@@ -22,13 +22,13 @@ Automatically generated reference documentation for all **mp-units** systems.
 | [Angular](systems/angular.md) | 1 | 2 | — | 5 | — | — |
 | [Astronomy](systems/astronomy.md) | — | — | — | 10 | — | — |
 | [CGS](systems/cgs.md) | — | — | — | 10 | — | — |
-| [CODATA](systems/codata.md) | — | — | — | 11 | 671 | — |
+| [CODATA](systems/codata.md) | — | — | — | 13 | 669 | — |
 | [Core](systems/core.md) | 1 | 1 | — | 5 | 2 | — |
 | [HEP](systems/hep.md) | 8 | 79 | — | 45 | 45 | — |
 | [IAU](systems/iau.md) | — | — | — | 5 | 12 | — |
 | [IEC](systems/iec.md) | — | 31 | 10 | 5 | — | — |
 | [Imperial](systems/imperial.md) | — | — | — | 22 | — | — |
-| [ISQ](systems/isq.md) | 8 | 461 | — | — | — | — |
+| [ISQ](systems/isq.md) | 8 | 472 | — | — | — | — |
 | [ISQ Angle](systems/isq_angle.md) | — | 54 | — | — | — | — |
 | [IUPAC](systems/iupac.md) | — | — | — | 4 | — | — |
 | [Natural](systems/natural.md) | 1 | 12 | — | 2 | 2 | — |
