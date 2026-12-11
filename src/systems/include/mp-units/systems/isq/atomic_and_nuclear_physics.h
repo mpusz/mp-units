@@ -23,6 +23,9 @@
 #pragma once
 
 #include <mp-units/bits/module_macros.h>
+#include <mp-units/systems/isq/electromagnetism.h>
+#include <mp-units/systems/isq/shared_quantities.h>
+#include <mp-units/systems/isq/space_and_time.h>
 
 // IWYU pragma: begin_exports
 #include <mp-units/systems/isq/si_quantities.h>
@@ -34,6 +37,21 @@
 
 MP_UNITS_EXPORT
 namespace mp_units::isq {
+
+// rest mass and atomic and nuclear scales (ISO 80000-10:2019)
+QUANTITY_SPEC(rest_mass, mass);  // 10-2
+inline constexpr auto proper_mass = rest_mass;
+QUANTITY_SPEC(rest_energy, energy, rest_mass* pow<2>(speed_of_light_in_vacuum), non_negative);  // 10-3
+QUANTITY_SPEC(Bohr_radius, radius);                                                             // 10-6
+QUANTITY_SPEC(Rydberg_constant, repetency);                                                     // 10-7
+QUANTITY_SPEC(Hartree_energy, energy, pow<2>(elementary_charge) / (electric_constant * Bohr_radius),
+              non_negative);            // 10-8
+QUANTITY_SPEC(nuclear_radius, radius);  // 10-19.1
+QUANTITY_SPEC(electron_radius, radius, pow<2>(elementary_charge) / (electric_constant * rest_energy),
+              non_negative);                          // 10-19.2
+QUANTITY_SPEC(Compton_wavelength, wavelength);        // 10-20
+QUANTITY_SPEC(mass_excess, mass, possibly_negative);  // 10-21.1
+QUANTITY_SPEC(mass_defect, mass);                     // 10-21.2
 
 // ionizing radiation (ISO 80000-10:2019, items 10-81.2 and 10-86.1)
 // TODO ISO 80000-10 defines specific energy imparted as `energy_imparted / mass`, and the recipe
