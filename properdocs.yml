@@ -378,6 +378,7 @@ nav:
               - Seebeck_coefficient: reference/systems_reference/hierarchies/Seebeck_coefficient.md
               - absorbed_dose (hep): reference/systems_reference/hierarchies/absorbed_dose_hep.md
               - absorbed_dose (isq): reference/systems_reference/hierarchies/absorbed_dose_isq.md
+              - absorbed_dose_rate: reference/systems_reference/hierarchies/absorbed_dose_rate.md
               - acceleration: reference/systems_reference/hierarchies/acceleration.md
               - action: reference/systems_reference/hierarchies/action.md
               - activity (hep): reference/systems_reference/hierarchies/activity_hep.md
@@ -414,6 +415,7 @@ nav:
               - density_of_vibrational_states (isq_angle): reference/systems_reference/hierarchies/density_of_vibrational_states_isq_angle.md
               - dimensionless: reference/systems_reference/hierarchies/dimensionless.md
               - dose_equivalent: reference/systems_reference/hierarchies/dose_equivalent.md
+              - dose_equivalent_rate: reference/systems_reference/hierarchies/dose_equivalent_rate.md
               - duration (hep): reference/systems_reference/hierarchies/duration_hep.md
               - duration (isq): reference/systems_reference/hierarchies/duration_isq.md
               - dynamic_viscosity: reference/systems_reference/hierarchies/dynamic_viscosity.md
@@ -451,6 +453,8 @@ nav:
               - inductance (hep): reference/systems_reference/hierarchies/inductance_hep.md
               - inductance (isq): reference/systems_reference/hierarchies/inductance_isq.md
               - inverse_energy: reference/systems_reference/hierarchies/inverse_energy.md
+              - ionizing_radiation_exposure: reference/systems_reference/hierarchies/ionizing_radiation_exposure.md
+              - ionizing_radiation_exposure_rate: reference/systems_reference/hierarchies/ionizing_radiation_exposure_rate.md
               - irradiance: reference/systems_reference/hierarchies/irradiance.md
               - kinematic_viscosity: reference/systems_reference/hierarchies/kinematic_viscosity.md
               - length (hep): reference/systems_reference/hierarchies/length_hep.md
