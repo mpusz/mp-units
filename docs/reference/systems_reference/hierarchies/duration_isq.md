@@ -16,6 +16,8 @@ flowchart LR
     isq_period_duration --- isq_period_of_binary_digits
     isq_period_of_data_elements["<b><a href="../../systems/isq/#period_of_data_elements" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::period_of_data_elements</a></b><br><i>(inverse(<a href="../../systems/isq/#transfer_rate" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">transfer_rate</a>))</i>"]
     isq_period_duration --- isq_period_of_data_elements
+    isq_reverberation_time["<b><a href="../../systems/isq/#reverberation_time" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::reverberation_time</a></b>"]
+    isq_duration --- isq_reverberation_time
     isq_time_constant["<b><a href="../../systems/isq/#time_constant" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::time_constant</a></b>"]
     isq_duration --- isq_time_constant
     isq_carrier_lifetime["<b><a href="../../systems/isq/#carrier_lifetime" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::carrier_lifetime</a></b>"]
