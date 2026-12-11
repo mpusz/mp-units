@@ -176,8 +176,8 @@ flowchart TD
     speed --- polar_airspeed["<b>polar_airspeed</b><br><i>(true_airspeed / mass_scale)</i>"]
     speed --- wind_speed["<b>wind_speed</b>"]
     speed --- headwind["<b>headwind</b><br><i>(wind_speed * headwind_share)</i>"]
-    speed --- climb_rate["<b>climb_rate</b><br><i>(height / duration)</i>"]
-    speed --- sink_rate["<b>sink_rate</b><br><i>(height / duration)</i>"]
+    speed --- climb_rate["<b>climb_rate</b><br><i>(climb / duration)</i>"]
+    speed --- sink_rate["<b>sink_rate</b><br><i>(descent / duration)</i>"]
     climb_rate <-. opposite .-> sink_rate
     sink_rate --- polar_sink_rate["<b>polar_sink_rate</b>"]
     sink_rate --- effective_sink_rate["<b>effective_sink_rate</b><br><i>(polar_sink_rate<br>* mass_scale<br>* polar_sink_factor<br>/ wing_cleanliness)</i>"]
@@ -187,7 +187,7 @@ A dotted line to a box marks a strict kind: a quantity of a kind of its own, whi
 added to or compared with the other quantities of its parent. In the program:
 
 ```cpp title="final_glide_uncertainty.cpp"
---8<-- "example/final_glide_uncertainty.cpp:68:92"
+--8<-- "example/final_glide_uncertainty.cpp:68:95"
 ```
 
 So `predict_arrival` compiles only when the sink rate is the polar sink rate times the mass
@@ -207,45 +207,48 @@ the LK8000 polar files store them, in km/h and m/s. The coefficients come out in
 units such as (m/s)/(km/h)²:
 
 ```cpp title="final_glide_uncertainty.cpp"
---8<-- "example/final_glide_uncertainty.cpp:94:117"
+--8<-- "example/final_glide_uncertainty.cpp:97:120"
 ```
 
 `main` fits it to the three points, published for 326 kg:
 
 ```cpp title="final_glide_uncertainty.cpp"
---8<-- "example/final_glide_uncertainty.cpp:325:328"
+--8<-- "example/final_glide_uncertainty.cpp:328:331"
 ```
 
 The polar can be written out term by term or in Horner form, and the two are the same
 function:
 
 ```cpp title="final_glide_uncertainty.cpp"
---8<-- "example/final_glide_uncertainty.cpp:119:133"
+--8<-- "example/final_glide_uncertainty.cpp:122:136"
 ```
 
 The inputs are gathered in one structure, generic in the representation type. An altitude
-above the airfield is a point measured from the airfield, and a climb or a loss of height
-is the difference of two such points. Two points can't be added, and a point can't be
-passed where a difference is expected. No calculation needs to tell the altitude now apart
-from any other altitude, so it stays a plain altitude. The altitudes of the departure, of
-the arrival, and the minimum finish altitude each enter another step of the computation,
-so each has a quantity of its own, and code turns an altitude into one of them only
-explicitly. Most other members hold a quantity, not only a unit: the climb is a height,
-the distance a distance, the change of the wind a headwind, and the time of the climb a
-duration. The track and the course are bearings, points measured clockwise from the north,
-as in the [Glide Computer](glide_computer.md) example; their difference is the angle
-between them. The masses and the water keep only their units: they enter nothing but the
-sum of the masses, where nothing else could take their place. The wind, the climb rate,
-and the scale of the polar each have a function of their own, because more than one
-calculation needs them. The radius of the finish ring is a constant:
+above the airfield is a point measured from the airfield, and two such points differ by an
+altitude. A climb and a descent are opposite to each other. Two points can't be
+added, and a point can't be passed where a difference is expected. No calculation needs
+to tell the altitude now apart from any other altitude, so it stays a plain altitude. The
+altitudes of the departure, of the arrival, and the minimum finish altitude each enter
+another step of the computation, so each has a quantity of its own, and code turns an
+altitude into one of them only explicitly. Most other members hold a quantity, not only a
+unit: the climb in the thermal is a climb, the distance a distance, the change of the
+wind a headwind, and the time of the climb a duration. The track and the course are
+bearings, points measured clockwise from the north, as in the
+[Glide Computer](glide_computer.md) example; their difference is the angle between them.
+The masses and the water keep only their units: they enter nothing but the sum of the
+masses, where nothing else could take their place. The wind, the climb rate, and the scale
+of the polar each have a function of their own, because more than one calculation needs
+them. The radius of the finish ring is a constant:
 
 ```cpp title="final_glide_uncertainty.cpp"
---8<-- "example/final_glide_uncertainty.cpp:135:198"
+--8<-- "example/final_glide_uncertainty.cpp:138:201"
 ```
 
 The vertical quantities form a tree of their own. In the library today, `isq::height` is a
-child of `isq::altitude`, so a climb adds to an altitude without a conversion, and the
-three altitudes of the flight phases are its siblings:
+child of `isq::altitude`, so a climb adds to an altitude without a conversion, and
+the three altitudes of the flight phases are its siblings. A descent is the depth
+below the altitude where it started, so it is a child of `isq::depth`, which
+counts downwards as the opposite of an altitude:
 
 ```mermaid
 flowchart TD
@@ -255,6 +258,10 @@ flowchart TD
     altitude --- departure_altitude["<b>departure_altitude</b>"]
     altitude --- arrival_altitude["<b>arrival_altitude</b>"]
     altitude --- minimum_finish_altitude["<b>minimum_finish_altitude</b>"]
+    height --- climb["<b>climb</b>"]
+    length --- depth["<b>depth</b>"]
+    depth --- descent["<b>descent</b>"]
+    altitude <-. opposite .-> depth
 ```
 
 <!-- markdownlint-disable-next-line MD013 -->
@@ -269,24 +276,26 @@ axis: the bug setting, the polar factor, and the mass scale then turn the mark i
 on the published polar, where it meets the constant of the polar:
 
 ```cpp title="final_glide_uncertainty.cpp"
---8<-- "example/final_glide_uncertainty.cpp:200:217"
+--8<-- "example/final_glide_uncertainty.cpp:203:220"
 ```
 
 The flight computer shows the speed, and the pilot holds it on the airspeed indicator, so
 the glider flies the commanded speed plus the error of the indicator. The glide ends at
-the finish ring. The sink rate times the time of the glide is a height. The sink rate the
-glider flies carries the kinds of its factors, so it becomes a plain sink rate only
-explicitly, and the same holds for the headwind. The altitude that remains at the ring
-becomes the arrival altitude explicitly too:
+the finish ring. The sink rate times the time of the glide is a descent, which counts
+downwards, so the library doesn't add it to or subtract it from an altitude, and the
+wrong sign, `glide.altitude + sink_rate(sink) * time_to_goal`, doesn't compile. The code
+turns the sink rate into a climb rate with `to_opposite`, which negates it. The headwind
+carries the kinds of its factors, so it becomes a plain speed only explicitly. The
+altitude that remains at the ring becomes the arrival altitude explicitly too:
 
 ```cpp title="final_glide_uncertainty.cpp"
---8<-- "example/final_glide_uncertainty.cpp:219:239"
+--8<-- "example/final_glide_uncertainty.cpp:222:242"
 ```
 
 The time to goal is the climb to the altitude of the departure plus the glide to the ring:
 
 ```cpp title="final_glide_uncertainty.cpp"
---8<-- "example/final_glide_uncertainty.cpp:241:250"
+--8<-- "example/final_glide_uncertainty.cpp:244:253"
 ```
 
 ## The estimates
@@ -298,13 +307,13 @@ for both models compared below. The water is a parameter as well, because the dr
 half-full, and full glides below pass different amounts of it:
 
 ```cpp title="final_glide_uncertainty.cpp"
---8<-- "example/final_glide_uncertainty.cpp:252:275"
+--8<-- "example/final_glide_uncertainty.cpp:255:278"
 ```
 
 The dump is three more measurements, and the water left is computed from them:
 
 ```cpp title="final_glide_uncertainty.cpp"
---8<-- "example/final_glide_uncertainty.cpp:277:286"
+--8<-- "example/final_glide_uncertainty.cpp:280:289"
 ```
 
 There are seventeen measurements, but no value depends on all of them. The arrival altitude
@@ -313,7 +322,7 @@ speed, and the speed is an exact value. The time to goal depends on ten. A track
 needs room for the most sources any one value depends on:
 
 ```cpp title="final_glide_uncertainty.cpp"
---8<-- "example/final_glide_uncertainty.cpp:288:290"
+--8<-- "example/final_glide_uncertainty.cpp:291:293"
 ```
 
 With `tracked<14>` the calculation would violate a contract, and with contracts disabled it
@@ -333,14 +342,14 @@ in either form, and the mass twice, through $r$. Each appearance counts as a new
 independent measurement:
 
 ```cpp title="final_glide_uncertainty.cpp"
---8<-- "example/final_glide_uncertainty.cpp:330:343"
+--8<-- "example/final_glide_uncertainty.cpp:333:346"
 ```
 
 With `tracked`, each value records which measurements it depends on, so the airspeed and
 the mass are counted once however often they appear:
 
 ```cpp title="final_glide_uncertainty.cpp"
---8<-- "example/final_glide_uncertainty.cpp:345:356"
+--8<-- "example/final_glide_uncertainty.cpp:348:359"
 ```
 
 The output:
@@ -380,7 +389,7 @@ altitude delta, so `main` converts it to a height explicitly:
 <!-- TODO with quantity_spec operation guides, `arrival - finish_altitude` should yield a dedicated margin quantity that `climb_for_*_arrival` require, so that the reversed difference `finish_altitude - arrival` doesn't compile -->
 
 ```cpp title="final_glide_uncertainty.cpp"
---8<-- "example/final_glide_uncertainty.cpp:292:319"
+--8<-- "example/final_glide_uncertainty.cpp:295:322"
 ```
 
 `main` asks for both altitudes and for the time to goal from the higher one. The altitude
@@ -388,7 +397,7 @@ now plus the climb is a plain altitude, and it becomes a departure altitude only
 explicitly, because `time_to_goal` accepts nothing else:
 
 ```cpp title="final_glide_uncertainty.cpp"
---8<-- "example/final_glide_uncertainty.cpp:358:372"
+--8<-- "example/final_glide_uncertainty.cpp:361:375"
 ```
 
 ```text
@@ -430,7 +439,7 @@ the one that comes from a given measurement, in the unit of the result. The same
 prints the budget of the arrival altitude and of the time to goal:
 
 ```cpp title="final_glide_uncertainty.cpp"
---8<-- "example/final_glide_uncertainty.cpp:374:402"
+--8<-- "example/final_glide_uncertainty.cpp:377:405"
 ```
 
 ```text
@@ -504,7 +513,7 @@ the tanks are empty, and when the water reaches the filler cap, they are full. E
 has its own MacCready speed and its own altitude of the departure:
 
 ```cpp title="final_glide_uncertainty.cpp"
---8<-- "example/final_glide_uncertainty.cpp:404:421"
+--8<-- "example/final_glide_uncertainty.cpp:407:424"
 ```
 
 ```text

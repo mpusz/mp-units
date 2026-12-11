@@ -236,6 +236,11 @@ static_assert(convertible_to_opposite(balloon_sink_rate, climb_rate));
 static_assert(!convertible_to_opposite(balloon_sink_rate, aircraft_climb_rate));
 static_assert(!convertible_to_opposite(aircraft_climb_rate, balloon_sink_rate));
 static_assert(are_opposite(balloon_sink_rate, aircraft_climb_rate));
+// the narrower pair also holds towards the declaring quantity: another child of `climb_rate` is
+// not converted to `balloon_sink_rate`, nor `balloon_sink_rate` to it
+static_assert(!convertible_to_opposite(variometer_climb_rate, balloon_sink_rate));
+static_assert(!convertible_to_opposite(balloon_sink_rate, variometer_climb_rate));
+static_assert(convertible_to_opposite(climb_rate, balloon_sink_rate));
 // up to the general opposite and down from it
 static_assert(convertible_to_opposite(aircraft_climb_rate, sink_rate));
 static_assert(convertible_to_opposite(sink_rate, aircraft_climb_rate));

@@ -81,7 +81,8 @@ using namespace mp_units;
 // https://en.wikipedia.org/wiki/Rate_of_climb
 QUANTITY_SPEC(rate_of_climb_speed, mp_units::isq::speed, mp_units::isq::height / mp_units::isq::duration,
               mp_units::possibly_negative);
-// The glide ratio divides by how fast the glider sinks, which is the rate of climb measured downwards.
+// The glide ratio divides by how fast the glider sinks, which is the rate of climb measured downwards. Unlike in the
+// Final Glide example, it is a height over a duration, so that a distance over a height is a glide ratio.
 QUANTITY_SPEC(sink_rate, mp_units::isq::speed, mp_units::isq::height / mp_units::isq::duration,
               mp_units::possibly_negative, mp_units::opposite_of<rate_of_climb_speed>);
 
