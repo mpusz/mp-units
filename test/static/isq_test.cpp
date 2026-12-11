@@ -435,6 +435,14 @@ static_assert(verify(isq::dose_equivalent, scalar, non_negative, Sv, J / kg, m2 
 static_assert(verify(isq::specific_energy_imparted, scalar, non_negative, Gy, J / kg, m2 / s2));
 static_assert(verify(isq::kerma, scalar, non_negative, Gy, J / kg, m2 / s2));
 
+static_assert(verify(isq::energy_imparted, scalar, J, kg* m2 / s2));
+static_assert(verify(isq::mean_energy_imparted, scalar, J, kg* m2 / s2));
+static_assert(verify(isq::dose_equivalent_rate, scalar, non_negative, Sv / s, J / (kg * s), m2 / s3));
+static_assert(verify(isq::absorbed_dose_rate, scalar, non_negative, Gy / s, J / (kg * s), m2 / s3));
+static_assert(verify(isq::kerma_rate, scalar, non_negative, Gy / s, J / (kg * s), m2 / s3));
+static_assert(verify(isq::ionizing_radiation_exposure, scalar, non_negative, C / kg, A* s / kg));
+static_assert(verify(isq::ionizing_radiation_exposure_rate, scalar, non_negative, C / (kg * s), A / kg));
+
 // information science and technology
 static_assert(verify(isq::traffic_intensity, scalar, non_negative, E));
 static_assert(verify(isq::traffic_offered_intensity, scalar, non_negative, E));
@@ -567,6 +575,16 @@ template<template<auto, typename> typename Q>
 concept kerma_adds_to_dose_equivalent =
   requires { Q<isq::kerma[Gy], double>(1. * Gy) + Q<isq::dose_equivalent[Sv], double>(1. * Sv); };
 static_assert(!kerma_adds_to_dose_equivalent<quantity>);
+
+static_assert(get_kind(isq::kerma_rate) == get_kind(isq::absorbed_dose_rate));
+static_assert(get_kind(isq::kerma_rate) != get_kind(isq::dose_equivalent_rate));
+static_assert(isq::kerma_rate(1. * Gy / s) == isq::absorbed_dose_rate(1. * Gy / s));
+static_assert(requires { isq::kerma_rate(1. * Gy / s) + isq::absorbed_dose_rate(1. * Gy / s); });
+template<template<auto, typename> typename Q>
+concept kerma_rate_adds_to_dose_equivalent_rate = requires {
+  Q<isq::kerma_rate[Gy / s], double>(1. * Gy / s) + Q<isq::dose_equivalent_rate[Sv / s], double>(1. * Sv / s);
+};
+static_assert(!kerma_rate_adds_to_dose_equivalent_rate<quantity>);
 
 // a photon number counts photons, so it does not mix with plain ratios (as `isq::storage_capacity`)
 static_assert(get_kind(isq::photon_number) != get_kind(isq::absorptance));

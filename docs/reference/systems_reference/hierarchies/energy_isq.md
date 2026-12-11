@@ -14,6 +14,10 @@ flowchart LR
     isq_energy --- isq_active_energy
     isq_electron_affinity["<b><a href="../../systems/isq/#electron_affinity" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::electron_affinity</a></b>"]
     isq_energy --- isq_electron_affinity
+    isq_energy_imparted["<b><a href="../../systems/isq/#energy_imparted" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::energy_imparted</a></b>"]
+    isq_energy --- isq_energy_imparted
+    isq_mean_energy_imparted["<b><a href="../../systems/isq/#mean_energy_imparted" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::mean_energy_imparted</a></b>"]
+    isq_energy_imparted --- isq_mean_energy_imparted
     isq_exchange_integral["<b><a href="../../systems/isq/#exchange_integral" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::exchange_integral</a></b>"]
     isq_energy --- isq_exchange_integral
     isq_gap_energy["<b><a href="../../systems/isq/#gap_energy" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::gap_energy</a></b>"]

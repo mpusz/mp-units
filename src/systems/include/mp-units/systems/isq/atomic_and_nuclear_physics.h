@@ -25,6 +25,7 @@
 #include <mp-units/bits/module_macros.h>
 
 // IWYU pragma: begin_exports
+#include <mp-units/systems/isq/electromagnetism.h>
 #include <mp-units/systems/isq/si_quantities.h>
 
 #ifndef MP_UNITS_IN_MODULE_INTERFACE
@@ -35,11 +36,13 @@
 MP_UNITS_EXPORT
 namespace mp_units::isq {
 
-// ionizing radiation (ISO 80000-10:2019, items 10-81.2 and 10-86.1)
-// TODO ISO 80000-10 defines specific energy imparted as `energy_imparted / mass`, and the recipe
-// awaits `energy_imparted` (item 10-80.1). Kerma is defined from the mean sum of the initial kinetic
-// energies of the liberated charged particles, which ISO 80000-10 doesn't list as a quantity of its own
-QUANTITY_SPEC(specific_energy_imparted, absorbed_dose);
+QUANTITY_SPEC(energy_imparted, energy);
+QUANTITY_SPEC(mean_energy_imparted, energy_imparted);
+QUANTITY_SPEC(specific_energy_imparted, absorbed_dose, energy_imparted / mass, non_negative);
 QUANTITY_SPEC(kerma, absorbed_dose);
-
+QUANTITY_SPEC(dose_equivalent_rate, dose_equivalent / time);
+QUANTITY_SPEC(absorbed_dose_rate, absorbed_dose / time);
+QUANTITY_SPEC(kerma_rate, absorbed_dose_rate, kerma / time);
+QUANTITY_SPEC(ionizing_radiation_exposure, electric_charge / mass, non_negative);
+QUANTITY_SPEC(ionizing_radiation_exposure_rate, ionizing_radiation_exposure / time);
 }  // namespace mp_units::isq
