@@ -108,7 +108,7 @@ constexpr quantity sp_ratio =
   (luminous_flux_of<scotopic_vision>(1700. * si::lumen_of<scotopic_vision>) / luminous_flux(1000. * si::lumen)).in(one);
 static_assert(sp_ratio.numerical_value_in(one) == 1.7);
 
-// the two "luminous efficacy" items of ISO 80000-7 share lm/W but are distinct subkinds:
+// the two "luminous efficacy" items of ISO 80000-7 share lm/W but are distinct strict kinds:
 // crossing between them requires the radiant efficiency of the source (like fluid and water head)
 static_assert(get_kind(luminous_efficacy_of_radiation) != get_kind(luminous_efficacy_of_source));
 static_assert(!utility::implicitly_convertible(luminous_efficacy_of_radiation, luminous_efficacy_of_source));
@@ -120,7 +120,7 @@ static_assert(!utility::implicitly_convertible(luminous_efficacy_of_radiation, l
 static_assert(can_use_unit<luminous_efficacy_of_radiation, si::lumen / si::watt>);
 static_assert(can_use_unit<luminous_efficacy_of_source, si::lumen / si::watt>);
 static_assert(can_use_unit<luminous_efficacy_of_source_of<scotopic_vision>, si::lumen_of<scotopic_vision> / si::watt>);
-// the subkinds still separate the photometric conditions
+// the strict kinds still separate the photometric conditions
 static_assert(get_kind(luminous_efficacy_of_source_of<scotopic_vision>) != get_kind(luminous_efficacy_of_source));
 
 // dimensionless ratios share the dimensionless kind (like other efficiencies and factors)

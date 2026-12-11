@@ -123,7 +123,8 @@ static_assert(get_dimension(length / time) == dim_length / dim_time);
 
 The [dimension equation](../../reference/glossary.md#dimension-equation) of
 `isq::dim_length / isq::dim_time` results in the
-`derived_dimension<isq::dim_length, per<isq::dim_time>>` type.
+[`derived_dimension<isq::dim_length, per<isq::dim_time>>`][mp_units::derived_dimension]
+type.
 
 
 ## Quantity character
@@ -187,9 +188,10 @@ This is why the **mp-units** library introduces a quantity specification entity 
 
     In the **mp-units** library, we have a:
 
-    - **quantity** - implemented as a `quantity` class template,
-    - **quantity specification** - implemented with a `quantity_spec` class template that among others identifies
-      a specific **quantity type/name**.
+    - **quantity** - implemented as a [`quantity`][mp_units::quantity] class template,
+    - **quantity specification** - implemented with a
+      [`quantity_spec`][mp_units::quantity_spec] class template that among others
+      identifies a specific **quantity type/name**.
 
 | Quantity Specification | Dimension | Quantity Kind          | Character | Equation                            |
 |------------------------|-----------|------------------------|-----------|-------------------------------------|
@@ -211,8 +213,8 @@ This is why the **mp-units** library introduces a quantity specification entity 
 
     The [quantity equation](../../reference/glossary.md#quantity-equation) of
     `isq::length / isq::duration` results in the
-    `derived_quantity_spec<isq::length, per<isq::duration>>` type which is convertible to `isq::speed`,
-    but not the `isq::speed` itself.
+    [`derived_quantity_spec<isq::length, per<isq::duration>>`][mp_units::derived_quantity_spec]
+    type which is convertible to `isq::speed`, but not the `isq::speed` itself.
 
 
 ## Unit
@@ -256,7 +258,7 @@ inline constexpr struct speed_of_light_in_vacuum : named_constant<"c", mag<299'7
 ```
 
 The [unit equation](../../reference/glossary.md#unit-equation) of `si::metre / si::second`
-results in the `derived_unit<si::metre, per<si::second>>` type.
+results in the [`derived_unit<si::metre, per<si::second>>`][mp_units::derived_unit] type.
 
 !!! note
 
@@ -303,7 +305,8 @@ In the library, we have two different ways to provide a reference:
 - every unit with the associated [quantity kind](systems_of_quantities.md#quantities-of-the-same-kind)
   is a valid reference,
 - providing a unit to an indexing operator of a quantity specification explicitly instantiates
-  a `reference` class template with this quantity spec and a unit passed as arguments.
+  a [`reference`][mp_units::reference] class template with this quantity spec and a unit
+  passed as arguments.
 
 !!! note
 

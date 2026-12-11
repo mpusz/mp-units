@@ -46,9 +46,9 @@ namespace mp_units::detail {
 enum class conversion_rank : std::int8_t { none, cast, explicit_only, implicit };
 
 // What the source of a conversion is. A `kind_of<K>` source has not committed to a position below
-// `K`, but as a quantity it stays a quantity of kind `K`. A quantity below a `subkind` of `K` is of
+// `K`, but as a quantity it stays a quantity of kind `K`. A quantity below a strict kind under `K` is of
 // another kind and is reached only explicitly. The kind of a unit only asks whether the unit may
-// measure a quantity in the tree of `K`, and there a `subkind` is no boundary, so `one` measures
+// measure a quantity in the tree of `K`, and there a strict kind is no boundary, so `one` measures
 // `isq::angular_measure`. A kind boundary that ranks `none` applies to the kind of a unit as well.
 enum kind_source : std::int8_t { not_a_kind, quantity_kind, unit_kind };
 
@@ -58,23 +58,23 @@ enum kind_source : std::int8_t { not_a_kind, quantity_kind, unit_kind };
   return lhs < rhs ? lhs : rhs;
 }
 
-// declared kinds
+// strict kinds
 
 template<typename T>
-struct is_declared_kind_impl : std::false_type {};
+struct is_strict_kind_impl : std::false_type {};
 
 #if MP_UNITS_API_NO_CRTP
 template<auto... Args>
-struct is_declared_kind_impl<quantity_spec<Args...>> :
-    std::bool_constant<mp_units::contains<struct subkind, Args...>()> {};
+struct is_strict_kind_impl<quantity_spec<Args...>> :
+    std::bool_constant<mp_units::contains<struct strict_kind, Args...>()> {};
 #else
 template<typename Self, auto... Args>
-struct is_declared_kind_impl<quantity_spec<Self, Args...>> :
-    std::bool_constant<mp_units::contains<struct subkind, Args...>()> {};
+struct is_strict_kind_impl<quantity_spec<Self, Args...>> :
+    std::bool_constant<mp_units::contains<struct strict_kind, Args...>()> {};
 #endif
 
 template<typename Q>
-concept DeclaredKind = is_declared_kind_impl<typename Q::_base_type_>::value;
+concept StrictKind = is_strict_kind_impl<typename Q::_base_type_>::value;
 
 // kind roots
 
@@ -84,7 +84,7 @@ struct kind_root_impl {
 };
 
 template<HasParent Q>
-  requires(!DeclaredKind<Q>)
+  requires(!StrictKind<Q>)
 struct kind_root_impl<Q> : kind_root_impl<parent_of<Q>> {};
 
 // A kind factor wraps a kind root, and an open factor has the kind root of what it wraps.
@@ -96,7 +96,7 @@ struct kind_root_impl<kind_of_<N>> {
 template<typename N>
 struct kind_root_impl<open_factor<N>> : kind_root_impl<N> {};
 
-// The nearest ancestor-or-self declared with `subkind`, else the root of the tree.
+// The nearest ancestor-or-self declared with `strict_kind`, else the root of the tree.
 template<typename Q>
 using kind_root = kind_root_impl<Q>::type;
 
@@ -121,7 +121,7 @@ template<QuantitySpec Q>
 
 // A descendant takes part in a pair only while every quantity on its chain up to the quantity of
 // the pair is a real scalar of the same kind. A vector or complex child has no single sign to
-// flip, and a child declared a `subkind` is a different kind, so they and their descendants
+// flip, and a child declared a strict kind is a different kind, so they and their descendants
 // follow the tree rule instead. The other side inherits the pair the same way
 // (`inherits_opposite`), so a quantity that has an opposite is always such a descendant.
 template<typename Of, typename Q>
@@ -178,7 +178,7 @@ constexpr bool convertible_to_opposite = are_opposite<From, To> && detail::withi
 // alone. Equations are never consulted here.
 
 // A source `kind_of<K>` has not committed to a position below `K`, so a downcast from it is implicit
-// as long as it stays within the kind. Leaving a declared kind on the way up stays explicit for any
+// as long as it stays within the kind. Leaving a strict kind on the way up stays explicit for any
 // source.
 template<typename From, typename To, kind_source SourceIsKind = not_a_kind>
 [[nodiscard]] consteval conversion_rank convertible_named()
@@ -210,8 +210,8 @@ template<typename From, typename To, kind_source SourceIsKind = not_a_kind>
 // `speed`, not as the sibling `velocity`.)
 
 // `kind_of<K> -> To` (and `kind_of<K> -> kind_of<To>`): the kind may be specialized freely within
-// the kind `K`. Below a `subkind` of `K` is another kind, which only the kind of a unit reaches
-// implicitly. Above its root it leaves a declared kind.
+// the kind `K`. Below a strict kind under `K` is another kind, which only the kind of a unit reaches
+// implicitly. Above its root it leaves a strict kind.
 template<typename K, typename To, kind_source Source>
 [[nodiscard]] consteval conversion_rank convertible_from_kind()
 {

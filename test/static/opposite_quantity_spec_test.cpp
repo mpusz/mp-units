@@ -66,16 +66,16 @@ QUANTITY_SPEC(depth, isq::length, possibly_negative, opposite_of<isq::altitude>)
 // descendants that leave the conditions checked at the declaration
 QUANTITY_SPEC(climb_velocity, climb_rate, quantity_tensor_order::vector);
 QUANTITY_SPEC(sink_velocity, sink_rate, quantity_tensor_order::vector);
-QUANTITY_SPEC(climb_subkind, climb_rate, subkind);
-// the chain stops at a vector or a `subkind`: their descendants are outside the pair, and a
-// pair below a `subkind` is a pair of its own
+QUANTITY_SPEC(climb_strict_kind, climb_rate, strict_kind);
+// the chain stops at a vector or a strict kind: their descendants are outside the pair, and a
+// pair below a strict kind is a pair of its own
 QUANTITY_SPEC(climb_component, climb_velocity, quantity_tensor_order::scalar);
 QUANTITY_SPEC(sink_component, sink_velocity, quantity_tensor_order::scalar);
 // a child that takes the vector character from its equation
 QUANTITY_SPEC(climb_velocity_eq, climb_rate, isq::displacement / isq::duration);
 QUANTITY_SPEC(climb_component_eq, climb_velocity_eq, quantity_tensor_order::scalar);
-QUANTITY_SPEC(climb_subkind_down, climb_subkind);
-QUANTITY_SPEC(climb_subkind_up, climb_subkind, opposite_of<climb_subkind_down>);
+QUANTITY_SPEC(climb_strict_kind_down, climb_strict_kind);
+QUANTITY_SPEC(climb_strict_kind_up, climb_strict_kind, opposite_of<climb_strict_kind_down>);
 QUANTITY_SPEC(climb_magnitude, climb_rate, non_negative);
 // named quantities defined by equations with opposite factors
 QUANTITY_SPEC(height_gain, climb_rate* isq::duration);
@@ -111,18 +111,18 @@ static_assert(!are_opposite(sink_rate, true_airspeed));
 static_assert(!are_opposite(climb_rate, isq::speed));
 static_assert(!are_opposite(sink_rate, polar_sink_rate));
 static_assert(!are_opposite(climb_rate, vertical_sink));
-// a vector has no sign to flip, and a subkind is another kind
+// a vector has no sign to flip, and a strict kind is another kind
 static_assert(!are_opposite(climb_velocity, sink_velocity));
 static_assert(!are_opposite(climb_velocity, sink_rate));
-static_assert(!are_opposite(climb_subkind, sink_rate));
+static_assert(!are_opposite(climb_strict_kind, sink_rate));
 static_assert(!are_opposite(climb_component, sink_rate));
 static_assert(!are_opposite(sink_component, climb_rate));
 static_assert(!are_opposite(climb_component, sink_component));
 static_assert(!are_opposite(climb_velocity_eq, sink_rate));
 static_assert(!are_opposite(climb_component_eq, sink_rate));
-static_assert(!are_opposite(climb_subkind_down, sink_rate));
-static_assert(are_opposite(climb_subkind_up, climb_subkind_down));
-static_assert(!are_opposite(climb_subkind_up, sink_rate));
+static_assert(!are_opposite(climb_strict_kind_down, sink_rate));
+static_assert(are_opposite(climb_strict_kind_up, climb_strict_kind_down));
+static_assert(!are_opposite(climb_strict_kind_up, sink_rate));
 // a non-negative quantity stays opposite
 static_assert(are_opposite(climb_magnitude, sink_rate));
 
@@ -197,9 +197,9 @@ static_assert(detail::find_common_quantity_spec(climb_component, sink_rate) == i
 static_assert(detail::find_common_quantity_spec(sink_rate, climb_component) == isq::speed);
 static_assert(detail::find_common_quantity_spec(sink_component, climb_rate) == isq::speed);
 static_assert(detail::find_common_quantity_spec(climb_rate, sink_component) == isq::speed);
-// a subkind is separated by the kind boundary, not by the opposite rule
-static_assert(!detail::have_common_quantity_spec(climb_subkind, sink_rate));
-static_assert(!detail::have_common_quantity_spec(climb_subkind, true_airspeed));
+// a strict kind is separated by the kind boundary, not by the opposite rule
+static_assert(!detail::have_common_quantity_spec(climb_strict_kind, sink_rate));
+static_assert(!detail::have_common_quantity_spec(climb_strict_kind, true_airspeed));
 static_assert(!detail::have_common_quantity_spec(height_gained, sink_rate* isq::duration));
 static_assert(!detail::have_common_quantity_spec(height_climbed, polar_sink_rate* isq::duration));
 static_assert(detail::have_common_quantity_spec(height_gain, climb_rate* isq::duration));
@@ -292,8 +292,8 @@ static_assert(invalid_to_opposite<isq::height / isq::duration, vertical_climb(1 
 static_assert(invalid_to_opposite<sink_rate, vertical_climb(1 * m / s)>);
 static_assert(invalid_to_opposite<sink_velocity, climb_velocity(1 * m / s)>);
 static_assert(invalid_to_opposite<sink_rate, climb_velocity_eq(1 * m / s)>);
-static_assert(invalid_to_opposite<sink_rate, climb_subkind(1 * m / s)>);
-static_assert(invalid_to_opposite<climb_subkind, sink_rate(1 * m / s)>);
+static_assert(invalid_to_opposite<sink_rate, climb_strict_kind(1 * m / s)>);
+static_assert(invalid_to_opposite<climb_strict_kind, sink_rate(1 * m / s)>);
 // a non-negative target would get a negative value
 static_assert(invalid_to_opposite<climb_magnitude, sink_rate(1 * m / s)>);
 static_assert(to_opposite<sink_rate>(climb_magnitude(1 * m / s)) == sink_rate(-1 * m / s));

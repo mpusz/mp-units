@@ -61,7 +61,7 @@ namespace mp_units::isq_angle {
 
 // Each quantity below has the recipe, character, and flags of its @ref isq counterpart, but with an
 // angle dimension. Three things differ from @ref isq on purpose.
-// - `angular_measure` and `solid_angular_measure` are not subkinds. In @ref isq the subkind keeps
+// - `angular_measure` and `solid_angular_measure` are not strict kinds. In @ref isq the `strict_kind` flag keeps
 //   them apart from dimensionless quantities, and here their dimension does it.
 // - `rotation` (a number of revolutions) and `rotational_frequency` keep their @ref isq definitions
 //   without an angle, so `rotational_frequency` (1/s) and `angular_velocity` (rad/s) have different
@@ -99,7 +99,7 @@ QUANTITY_SPEC(angular_impulse, angular_momentum, moment_of_force* isq::time);  /
 // electromagnetism
 QUANTITY_SPEC(phase_speed_of_electromagnetic_waves, phase_speed);
 QUANTITY_SPEC(phase_difference, phase_angle);
-QUANTITY_SPEC(loss_angle, angular_measure, subkind);
+QUANTITY_SPEC(loss_angle, angular_measure, strict_kind);
 
 // light and radiation
 QUANTITY_SPEC(radiant_intensity, isq::radiant_flux / solid_angular_measure);
@@ -114,10 +114,10 @@ MP_UNITS_PHOTOMETRIC_QSPEC(luminous_flux, isq::luminous_intensity_of<Condition>*
 MP_UNITS_PHOTOMETRIC_QSPEC(illuminance, luminous_flux_of<Condition> / isq::area);
 MP_UNITS_PHOTOMETRIC_QSPEC(luminous_efficacy, luminous_flux_of<Condition> / isq::power, non_negative);
 MP_UNITS_PHOTOMETRIC_QSPEC(luminous_efficacy_of_radiation, luminous_efficacy_of<Condition>,
-                           luminous_flux_of<Condition> / isq::radiant_flux, subkind);
+                           luminous_flux_of<Condition> / isq::radiant_flux, strict_kind);
 MP_UNITS_PHOTOMETRIC_QSPEC(spectral_luminous_efficacy, luminous_efficacy_of_radiation_of<Condition>);
 MP_UNITS_PHOTOMETRIC_QSPEC(maximum_luminous_efficacy, luminous_efficacy_of_radiation_of<Condition>);
-MP_UNITS_PHOTOMETRIC_QSPEC(luminous_efficacy_of_source, luminous_efficacy_of<Condition>, subkind);
+MP_UNITS_PHOTOMETRIC_QSPEC(luminous_efficacy_of_source, luminous_efficacy_of<Condition>, strict_kind);
 MP_UNITS_PHOTOMETRIC_QSPEC(luminous_efficiency,
                            luminous_efficacy_of_radiation_of<Condition> / luminous_efficacy_of_radiation_of<Condition>);
 MP_UNITS_PHOTOMETRIC_QSPEC(spectral_luminous_efficiency, luminous_efficiency_of<Condition>);

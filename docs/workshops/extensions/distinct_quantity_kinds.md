@@ -16,12 +16,12 @@ Traditional code using raw `double` values allows such mistakes to silently comp
 Remarkably, even units libraries from C++ and also other programming languages cannot
 prevent this error—they only check dimensional compatibility, not physical meaning.
 
-This workshop demonstrates how **mp-units** uses `subkind` to create distinct quantity
-**subkinds within an existing hierarchy**—a capability unique among units libraries worldwide.
-The key insight: `subkind` lets quantities **inherit** properties (dimension, unit) from a
-parent while **isolating** them from each other. Just as the library prevents mixing
-_plane angles_ and _solid angles_ (both subkinds of _dimensionless_), you can create
-custom subkinds like _fluid head_ and _water head_ (both subkinds of _height_) that
+This workshop demonstrates how **mp-units** uses `strict_kind` to create distinct quantity
+**kinds within an existing hierarchy**—a capability unique among units libraries worldwide.
+The key insight: `strict_kind` lets quantities **inherit** properties (dimension, unit) from
+a parent while **isolating** them from each other. Just as the library prevents mixing
+_plane angles_ and _solid angles_ (both strict kinds under _dimensionless_), you can create
+custom strict kinds like _fluid head_ and _water head_ (both under _height_) that
 cannot be accidentally mixed.
 
 
@@ -127,7 +127,7 @@ Here's how different approaches handle (or fail to handle) this scenario:
 The fundamental limitation: **Units libraries check dimensional compatibility
 (_length_ + _length_ = OK), but cannot enforce that quantities with the same dimension
 may represent incompatible physical concepts.** This is where **mp-units** breaks new
-ground with its `subkind` feature.
+ground with its `strict_kind` feature.
 
 **Problems common to all these approaches:**
 
@@ -252,8 +252,8 @@ int main()
     using namespace mp_units;
 
     // 1. Define the distinct kinds (The Safety Layer)
-    inline constexpr struct fluid_head : quantity_spec<isq::height, subkind> {} fluid_head;
-    inline constexpr struct water_head : quantity_spec<isq::height, subkind> {} water_head;
+    inline constexpr struct fluid_head : quantity_spec<isq::height, strict_kind> {} fluid_head;
+    inline constexpr struct water_head : quantity_spec<isq::height, strict_kind> {} water_head;
 
     // 2. Define a type for Specific Gravity (Dimensionless)
     inline constexpr struct specific_gravity : quantity_spec<dimensionless> {} specific_gravity;
@@ -320,7 +320,7 @@ int main()
 
     **How the solution works:**
 
-    By marking `fluid_head` and `water_head` with `subkind`, we create distinct quantity types
+    By marking `fluid_head` and `water_head` with `strict_kind`, we create distinct quantity types
     that cannot be mixed despite sharing the `length` dimension:
 
     - **Compile-time prevention**: Direct addition, comparison, or assignment between fluid head
@@ -344,10 +344,10 @@ int main()
 
 ??? abstract "What you learned?"
 
-    ### `subkind` creates absolute type separation
+    ### `strict_kind` creates absolute type separation
 
     Unlike regular `quantity_spec` inheritance where subtypes can implicitly convert to their
-    parent, `subkind` creates **incompatible types** even when they share the same dimension:
+    parent, `strict_kind` creates **incompatible types** even when they share the same dimension:
 
     ```cpp
     // snippet-template: scoped
@@ -359,9 +359,9 @@ int main()
     quantity b = length_b(10 * m);
     quantity sum = a + b;  // ✅ Compiles! Result: isq::length
 
-    // With subkind - no implicit conversions:
-    inline constexpr struct fluid_head : quantity_spec<isq::height, subkind> {} fluid_head;
-    inline constexpr struct water_head : quantity_spec<isq::height, subkind> {} water_head;
+    // With strict_kind - no implicit conversions:
+    inline constexpr struct fluid_head : quantity_spec<isq::height, strict_kind> {} fluid_head;
+    inline constexpr struct water_head : quantity_spec<isq::height, strict_kind> {} water_head;
 
     quantity h_fluid = fluid_head(2 * m);
     quantity h_water = water_head(10 * m);
@@ -376,8 +376,8 @@ int main()
     _Energy_ conservation with different _density_ normalizations:
 
     ```cpp
-    // snippet-setup: inline constexpr struct fluid_head : quantity_spec<isq::height, subkind> {} fluid_head;
-    // snippet-setup: inline constexpr struct water_head : quantity_spec<isq::height, subkind> {} water_head;
+    // snippet-setup: inline constexpr struct fluid_head : quantity_spec<isq::height, strict_kind> {} fluid_head;
+    // snippet-setup: inline constexpr struct water_head : quantity_spec<isq::height, strict_kind> {} water_head;
     // snippet-setup: inline constexpr struct specific_gravity : quantity_spec<dimensionless> {} specific_gravity;
     // H_water = H_fluid × SG (lighter reference needs larger height for same energy)
     constexpr QuantityOf<water_head> auto to_water_head(QuantityOf<fluid_head> auto h_fluid,
@@ -427,14 +427,14 @@ int main()
 
     ### Comparison with built-in protections
 
-    **mp-units** uses `subkind` internally for dimensionless angle types:
+    **mp-units** uses `strict_kind` internally for dimensionless angle types:
 
     ```cpp
     // snippet-template: isq_excerpt
     // Built-in to mp-units (namespace isq):
-    inline constexpr struct angular_measure : quantity_spec<dimensionless, arc_length / radius, subkind> {} angular_measure;
+    inline constexpr struct angular_measure : quantity_spec<dimensionless, arc_length / radius, strict_kind> {} angular_measure;
     inline constexpr struct solid_angular_measure :
-        quantity_spec<dimensionless, area / pow<2>(radius), subkind, non_negative> {} solid_angular_measure;
+        quantity_spec<dimensionless, area / pow<2>(radius), strict_kind, non_negative> {} solid_angular_measure;
     ```
 
     ```cpp
@@ -450,7 +450,7 @@ int main()
     - _Voltage_ (RMS vs peak)
     - _Power_ (true vs apparent)
 
-    ### When to use `subkind` vs regular `quantity_spec`
+    ### When to use `strict_kind` vs regular `quantity_spec`
 
     **Use regular `quantity_spec` when:**
 
@@ -458,7 +458,7 @@ int main()
     - Addition/comparison makes physical sense
     - Common ancestor captures the relationship
 
-    **Use `subkind` when:**
+    **Use `strict_kind` when:**
 
     - Same dimension but fundamentally different meanings
     - Direct mixing produces physically nonsense results
@@ -473,8 +473,8 @@ int main()
 
 ## Takeaways
 
-- **`subkind` creates incompatible types**: Even when quantities share the same dimension,
-  `subkind` prevents mixing them without explicit conversion
+- **`strict_kind` creates incompatible types**: Even when quantities share the same dimension,
+  `strict_kind` prevents mixing them without explicit conversion
 - **Domain-specific safety**: Hydraulic engineering's distinction between _energy_ measurements
   in different reference frames (_fluid head_ vs _water head_) becomes a compile-time guarantee
 - **Explicit conversions**: Physics-based conversions (through _specific gravity_) are visible

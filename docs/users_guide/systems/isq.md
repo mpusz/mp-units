@@ -209,8 +209,8 @@ messages when incompatible operations are attempted.
 
 ## Using `QuantityOf` Concept
 
-The `QuantityOf` concept allows constraining function parameters to accept quantities
-of a specific kind, leveraging the hierarchy for type safety:
+The [`QuantityOf`][mp_units::QuantityOf] concept allows constraining function parameters
+to accept quantities of a specific kind, leveraging the hierarchy for type safety:
 
 ```cpp
 using namespace mp_units;
@@ -282,17 +282,18 @@ quantity sp_ratio = night / daylight;  // OK: the S/P ratio, 0.25 lm/lm
 Quantities of different conditions can never be added, compared, or converted to each other
 (there is no spectrum-independent conversion factor), while their products and quotients stay
 well-formed. The set of conditions is open: users may derive their own tags (e.g. the
-CIE S 026 α-opic weightings) from `isq::photometric_condition_base`.
+CIE S 026 α-opic weightings) from
+[`isq::photometric_condition_base`][mp_units::isq::photometric_condition_base].
 
 !!! important "A condition argument on a unit does not create a different unit"
 
     SI defines exactly one candela, lumen, and lux, and the standard distinguishes the
-    conditions by the quantity symbols, never by the units. `si::lumen_of<C>` is the SI
-    lumen: it prints as `lm`, its conversion factor to `si::lumen` is exactly one, and its
-    photopic instantiation is `si::lumen` itself. The condition argument only states which
-    quantity kind the unit is associated with. This association is what preserves
-    quantity-kind safety in simple mode, where the unit is the only carrier of the quantity
-    semantics:
+    conditions by the quantity symbols, never by the units.
+    [`si::lumen_of<C>`][mp_units::si::lumen_of] is the SI lumen: it prints as `lm`, its
+    conversion factor to `si::lumen` is exactly one, and its photopic instantiation is
+    `si::lumen` itself. The condition argument only states which quantity kind the unit is
+    associated with. This association is what preserves quantity-kind safety in simple
+    mode, where the unit is the only carrier of the quantity semantics:
 
     ```cpp
     quantity night = 250. * si::lumen_of<isq::scotopic_vision>;  // no quantity spec spelled
@@ -307,7 +308,8 @@ CIE S 026 α-opic weightings) from `isq::photometric_condition_base`.
 The condition safety applies to all quantities with a dimension. The dimensionless luminous
 ratios (_luminous reflectance_, _luminous transmittance_, _luminance factor_) remain distinct
 quantity specs per condition with no implicit conversion between them, but they add and
-compare through `dimensionless` like every other efficiency or factor in the library.
+compare through [`dimensionless`][mp_units::dimensionless] like every other efficiency or
+factor in the library.
 _Absorbance_ (items 7-32.1 and 7-32.2) is a logarithmic quantity and is not provided yet,
 and the colorimetric items 7-26 to 7-28 (tristimulus values, colour-matching functions,
 chromaticity coordinates) are triples of tabulated functions rather than scalar quantities

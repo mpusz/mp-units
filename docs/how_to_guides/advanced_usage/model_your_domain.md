@@ -153,17 +153,17 @@ the bug of Step 1 and lets every correct line compile without a cast:
 | two siblings              | `true_airspeed` and `wind_speed`                      | one used as the other, in either direction, without a `quantity_cast`                                                  |
 | [opposite quantities][oq] | `climb_rate` and `sink_rate`                          | one used as the other, in either direction; `to_opposite`, the only direct conversion, negates the value               |
 | a [quantity equation][qe] | `headwind`, `polar_airspeed`, `effective_sink_rate`   | a value of another named quantity computed other than by the equation; the right expression converts implicitly        |
-| a `subkind`               | `mass_scale`, `headwind_share`, and the other factors | adding or comparing it with a quantity of another kind, its parent included, and a plain number becoming it implicitly |
+| a strict kind                 | `mass_scale`, `headwind_share`, and the other factors | adding or comparing it with a quantity of another kind, its parent included, and a plain number becoming it implicitly |
 
 [qe]: ../../reference/glossary.md#quantity-equation
 [oq]: ../../users_guide/framework_basics/systems_of_quantities.md#opposite-quantities
 
-A child is used as its parent freely, unless it is a `subkind` itself or an equation on the
-way holds one.
+A child is used as its parent freely, unless it is a strict kind itself or an equation on
+the way holds one.
 
 The _sink rate_ the glider flies is the published one scaled by three dimensionless
 factors.
-Each factor is a `subkind`, so the factors can't stand in for one another. From typed
+Each factor is a strict kind, so the factors can't stand in for one another. From typed
 values, the quantity equation of `effective_sink_rate` accepts the published _sink
 rate_ scaled by all three, each once, and rejects a factor left out or applied twice:
 
@@ -305,19 +305,19 @@ decides:
 | From → to                                               | Conversion                                                   |
 |---------------------------------------------------------|--------------------------------------------------------------|
 | a child to its parent                                   | implicit                                                     |
-| a child whose equation holds a `subkind`, to its parent | explicit: `sink_rate(sink)`                                  |
+| a child whose equation holds a strict kind, to its parent   | explicit: `sink_rate(sink)`                                  |
 | a parent to its child                                   | explicit: `polar_sink_rate(sink_rate(sink))`                 |
 | one sibling to another                                  | directly, only with a `quantity_cast`                        |
 | one opposite to another                                 | directly, only with `to_opposite<sink_rate>(rate)`, negated  |
-| a `subkind` to its parent                               | explicit: `dimensionless(scale)`                             |
-| a `subkind` to another kind                             | never directly, not even with a cast                         |
+| a strict kind to its parent                                 | explicit: `dimensionless(scale)`                             |
+| a strict kind to another kind                               | never directly, not even with a cast                         |
 
 An expression converts implicitly to a quantity whose own quantity equation it matches.
 That is why `wind * headwind_share(...)` becomes a `headwind` and `scale * on_polar` a
 `true_airspeed`. The library expands the named quantities on both sides into their
 equations and compares the factors. A factor left out of a value of a named quantity, or
 applied twice, gives an expression of another quantity, and no implicit conversion leads
-from it to the target. A `subkind` is a kind of its own and doesn't simplify away, so the
+from it to the target. A strict kind is a kind of its own and doesn't simplify away, so the
 factors stay in the type until a matching equation converts them. The full rules are in
 [Quantity Specification Conversions](../../users_guide/advanced_topics/quantity_spec_conversions.md).
 
@@ -325,9 +325,9 @@ factors stay in the type until a matching equation converts them. The full rules
 
 <!-- markdownlint-disable MD013 -->
 - [Final Glide Uncertainty](../../examples/final_glide_uncertainty.md) - the example whose quantities every sample uses
-- [Systems of Quantities](../../users_guide/framework_basics/systems_of_quantities.md) - how to define a quantity, its place in a hierarchy, and a [`subkind`](../../users_guide/framework_basics/systems_of_quantities.md#creating-distinct-quantity-kinds-with-subkind)
+- [Systems of Quantities](../../users_guide/framework_basics/systems_of_quantities.md) - how to define a quantity, its place in a hierarchy, and a [`strict_kind`](../../users_guide/framework_basics/systems_of_quantities.md#strict-kinds)
 - [Quantity Specification Conversions](../../users_guide/advanced_topics/quantity_spec_conversions.md) - the complete conversion rules
 - [The Affine Space](../../users_guide/framework_basics/the_affine_space.md) - points, deltas, and point origins
 - [Workshop: Custom Quantity Specifications](../../workshops/extensions/custom_quantity_specifications.md) - the same decisions, practiced on an elevator
-- [Workshop: Preventing Confusion with Distinct Kinds](../../workshops/extensions/distinct_quantity_kinds.md) - `subkind` in hydraulic engineering
+- [Workshop: Preventing Confusion with Distinct Kinds](../../workshops/extensions/distinct_quantity_kinds.md) - `strict_kind` in hydraulic engineering
 <!-- markdownlint-enable MD013 -->

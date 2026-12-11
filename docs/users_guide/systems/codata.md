@@ -18,9 +18,10 @@ std::cout << mu << "\n";  // 1.25664e-06 ± 2e-16 H/m
 
 The SI fixes exactly seven constants, and those live in the
 [SI system](si.md#si-defining-constants) where they belong (every adjustment namespace
-below aliases them, so `codata::planck_constant` is the very same entity as
-`si::si2019::planck_constant`). Everything CODATA publishes beyond them is **measured**:
-each value carries a standard uncertainty and shifts with every adjustment.
+below aliases them, so [`codata::planck_constant`][mp_units::codata::planck_constant] is
+the very same entity as `si::si2019::planck_constant`). Everything CODATA publishes beyond
+them is **measured**: each value carries a standard uncertainty and shifts with every
+adjustment.
 
 Keeping them here rather than in `si` is a deliberate cost decision.
 `<mp-units/systems/si.h>` is the header most translation units reach for, and most of them
@@ -74,10 +75,11 @@ Two more headers hold the constants that do not belong to any single adjustment:
   conventional constants fixed by CGPM/CIPM resolutions rather than measured (the standard
   gravity, the standard atmosphere, the standard-state pressure, and the conventional
   Josephson and von Klitzing values). They are identical in every adjustment, which the
-  generator verifies, so they live directly in `mp_units::codata` as single
-  adjustment-invariant entities. This also makes the header the right dependency for units
-  defined through them: `yard_pound`'s `pound_force` builds on `codata::standard_gravity`
-  and includes only this tiny header rather than a whole adjustment.
+  generator verifies, so they live directly in [`mp_units::codata`][mp_units::codata] as
+  single adjustment-invariant entities. This also makes the header the right dependency
+  for units defined through them: `yard_pound`'s `pound_force` builds on
+  `codata::standard_gravity` and includes only this tiny header rather than a whole
+  adjustment.
 - `<mp-units/systems/codata/math_constants.h>` defines the two solutions of the Wien
   displacement transcendental equations. Like `π`, they are exact mathematical constants,
   and the post-2019 Wien displacement law constants are defined through them instead of
@@ -129,8 +131,8 @@ its value departs from $4\pi \times 10^{-7}$ in the tenth digit.
 
 These constants are ordinary units, so they cost nothing until a conversion actually needs
 their value, and they cancel symbolically when they appear on both sides. To obtain a
-quantity that carries the uncertainty, multiply the constant by `utility::uncertain{1.0}`,
-as described in
+quantity that carries the uncertainty, multiply the constant by
+[`utility::uncertain{1.0}`][mp_units::utility::uncertain], as described in
 [Working with Measurement Uncertainty](../../how_to_guides/advanced_usage/working_with_measurement_uncertainty.md).
 
 CODATA derives most of its measured values in one least-squares adjustment, so they are

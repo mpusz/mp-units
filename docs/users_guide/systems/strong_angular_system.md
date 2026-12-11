@@ -131,14 +131,14 @@ quantity hierarchy.
 ### The `isq_angle` System
 
 This system amends the International System of Quantities (ISQ) by incorporating the
-strong angular definitions from the `angular` system. It redefines angle-based ISQ
-quantities to make their recipes physically correct:
+strong angular definitions from the [`angular`][mp_units::angular] system. It redefines
+angle-based ISQ quantities to make their recipes physically correct:
 
-- Uses `angular::angle` as the base for ISQ angular quantities
+- Uses [`angular::angle`][mp_units::angular::angle] as the base for ISQ angular quantities
 - Provides correct dimensional analysis for quantities like _torque_, _angular velocity_,
   _angular momentum_, _radiant intensity_, and _luminous flux_
-- Keeps the ISQ quantity hierarchy, including the subkinds that tell apart angles such as
-  _phase angle_ and _rotational displacement_
+- Keeps the ISQ quantity hierarchy, including the strict kinds that tell apart angles such
+  as _phase angle_ and _rotational displacement_
 
 Use this system when you need both strong angular dimensions and the full typed ISQ
 quantity system.
@@ -148,9 +148,9 @@ quantity system.
 In the library, an _angular measure_ is a quantity kind of its own, and a quantity of a
 kind never turns into a quantity without that kind implicitly (see
 [Quantity Specification Conversions](../advanced_topics/quantity_spec_conversions.md)).
-Plain `isq` follows ISO 80000 in defining _torque_ and _angular momentum_ without an angle
-while _angular velocity_ carries one, so the rotational formulas lose an angle on the way
-and need an explicit conversion:
+Plain [`isq`][mp_units::isq] follows ISO 80000 in defining _torque_ and
+_angular momentum_ without an angle while _angular velocity_ carries one, so the
+rotational formulas lose an angle on the way and need an explicit conversion:
 
 ```cpp
 // snippet-setup: quantity torque = isq::torque(10.0 * N * m);
@@ -160,8 +160,8 @@ const quantity power = isq::power((torque * omega).in(W));                      
 const quantity energy = isq::kinetic_energy((inertia * pow<2>(magnitude(omega))).in(J));  // E = ½Iω²
 ```
 
-In `isq_angle`, _torque_ and _angular momentum_ carry the angle as the physics requires,
-so both formulas convert implicitly:
+In [`isq_angle`][mp_units::isq_angle], _torque_ and _angular momentum_ carry the angle as
+the physics requires, so both formulas convert implicitly:
 
 ```cpp
 // snippet-template: systems
@@ -204,7 +204,8 @@ Applying a perpendicular force of 500 N to a 20 cm long lever results in 100 m N
 
 !!! note
 
-    `cotes_angle` is a constant which represents an angle with the value of exactly `1 radian`.
+    [`cotes_angle`][mp_units::isq_angle::cotes_angle] is a constant which represents an
+    angle with the value of exactly `1 radian`.
     You can find more information about this constant in [Quincey](../../reference/bibliography.md#Quincey).
 
 [Try it live on Compiler Explorer](https://godbolt.org/z/dEaqY43Ge){ .md-button }

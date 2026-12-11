@@ -189,7 +189,7 @@ static_assert(!is_non_negative(natural::force));
 
 // The sign helpers build a reference as the reference operators do. `Smpl / Hz` is not a unit of
 // `sample_count / sampling_rate`, while `512 * Smpl / sampling_rate(48 kHz)` is a valid quantity.
-QUANTITY_SPEC(sample_count, dimensionless, subkind);
+QUANTITY_SPEC(sample_count, dimensionless, strict_kind);
 QUANTITY_SPEC(sample_duration, isq::period_duration);
 QUANTITY_SPEC(sampling_rate, isq::frequency, sample_count / sample_duration);
 inline constexpr struct sample final : named_unit<"Smpl", one, kind_of<sample_count>> {

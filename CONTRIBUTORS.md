@@ -55,6 +55,7 @@ intended.
 - **[alex-tee](https://github.com/alex-tee)**
 - **[AndreyG](https://github.com/AndreyG)**
 - **[aostrowski](https://github.com/aostrowski)**
+- **[Asimmirzac](https://github.com/Asimmirzac)**
 - **[badbadc0ffee](https://github.com/badbadc0ffee)**
 - **[bhargavikvmpl-2001](https://github.com/bhargavikvmpl-2001)**
 - **[bourumir-wyngs](https://github.com/bourumir-wyngs)**
@@ -69,6 +70,7 @@ intended.
 - **[EALePain](https://github.com/EALePain)**
 - **[fdischner](https://github.com/fdischner)**
 - **[FrancoisCarouge](https://github.com/FrancoisCarouge)**
+- **[Furox-Art](https://github.com/Furox-Art)**
 - **[go2sh](https://github.com/go2sh)**
 - **[HazardyKnusperkeks](https://github.com/HazardyKnusperkeks)**
 - **[hofbi](https://github.com/hofbi)**
@@ -88,6 +90,7 @@ intended.
 - **[NAThompson](https://github.com/NAThompson)**
 - **[nebkat](https://github.com/nebkat)**
 - **[NoahBres](https://github.com/NoahBres)**
+- **[Nzyu-off](https://github.com/Nzyu-off)**
 - **[oschonrock](https://github.com/oschonrock)**
 - **[pauloacmartinez](https://github.com/pauloacmartinez)**
 - **[Radnyx](https://github.com/Radnyx)**
@@ -100,12 +103,13 @@ intended.
 - **[soheilnasr625](https://github.com/soheilnasr625)**
 - **[surfingtheinanimatesenses](https://github.com/surfingtheinanimatesenses)**
 - **[TheCoconutChef](https://github.com/TheCoconutChef)**
+- **[TheNinoDev](https://github.com/TheNinoDev)**
 - **[tobylorenz](https://github.com/tobylorenz)**
 - **[Twon](https://github.com/Twon)**
 - **[uilianries](https://github.com/uilianries)**
 - **[yasamoka](https://github.com/yasamoka)**
 
-_55 people, last updated 2026-12-08._
+_59 people, last updated 2026-12-10._
 
 <!-- CONTRIBUTORS_END -->
 

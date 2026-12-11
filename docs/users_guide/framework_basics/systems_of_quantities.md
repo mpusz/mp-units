@@ -468,7 +468,7 @@ is a kind and an _altitude_ is a _length_. The details are in
 
 !!! info
 
-    Only a root quantity from the hierarchy tree or the one marked with `subkind` specifier
+    Only a root quantity from the hierarchy tree or the one marked with `strict_kind` specifier
     in the `quantity_spec` definition can be put as a template parameter to the `kind_of`
     specifier. For example, `kind_of<isq::width>` will fail to compile. However, we can call
     [`get_kind(q)`][mp_units::get_kind] to obtain a kind of any quantity:
@@ -478,63 +478,50 @@ is a kind and an _altitude_ is a _length_. The details are in
     ```
 
 
-## Creating distinct quantity kinds with `subkind`
+## Strict kinds { #strict-kinds }
 
-While dimension-based type safety prevents many errors, sometimes quantities share the same
-dimension but represent fundamentally incompatible physical concepts. The
-[`subkind`][mp_units::subkind] specifier
-allows creating distinct quantity types that cannot be mixed even though they share the same
-dimension and quantity hierarchy tree.
-
-
-### When to Use `subkind`
-
-Use `subkind` to create **distinct subkinds within an existing quantity hierarchy** when:
-
-1. **Multiple incompatible concepts** need to share the **same parent quantity's properties**
-   (unit or quantity type)
-2. These concepts **cannot be meaningfully added or compared** to each other without explicit
-   conversion
-3. They represent **different reference frames** or measurement contexts, but derive from
-   the same physical basis
-
-The key insight: use `subkind` when quantities need to **inherit** from a parent
-(quantity type, unit) but must be **isolated** from each other.
-
-Common examples of subkinds within existing trees include:
-
-- _Angular measure_ (rad), _solid angular measure_ (sr), _storage capacity_ (bit) —
-  subkind of _dimensionless_
-- _Fluid head_ and _water head_ in hydraulic engineering — subkinds of _height_
-  (dimension of _length_)
+Quantities of different dimensions can't be mixed. Some quantities share the dimension
+and even the parent, and still must not be mixed: a _fluid head_ and a _water head_ are
+both heights in meters, yet adding one to the other gives a wrong pressure. Adding
+[`strict_kind`][mp_units::strict_kind] to the definition of a quantity makes it a
+**strict kind**, a kind of its own that converts to and from its parent and its equation
+only explicitly.
 
 
-### Defining a distinct kind
+### When to use `strict_kind`
 
-!!! important
+Declare a quantity a strict kind when:
 
-    The `subkind` specifier creates **subkinds within an existing quantity hierarchy tree**,
-    not independent trees. This allows the subkind to **inherit properties** from its parent:
+1. It shares the dimension, the unit, or the parent of other quantities, but means
+   something else.
+2. Adding it to or comparing it with them would be a bug.
+3. Converting between them needs a formula from the domain (_specific gravity_ for
+   _fluid head_ and _water head_), or no conversion exists at all.
 
-    - **Unit of measure**: _fluid head_ and _water head_ inherit metre from _height_;
-      _angular measure_ inherits one from _dimensionless_
-    - **Quantity type**: Subkinds inherit their parent's quantity type, which is crucial
-      when they appear in derived quantities involving this quantity (e.g., _sampling rate_,
-      _tempo_ can use Hz because they properly model the dimensionless component divided
-      by _duration_)
+Don't use it when:
 
-    For quantities that should be completely independent (different dimension trees),
-    define separate root quantities instead (e.g., _frequency_ and _activity_ are
-    independent roots, not subkinds).
+- The quantities are naturally part of one hierarchy: a plain child already keeps a
+  _width_ from becoming a _height_ implicitly.
+- Converting between them only changes the unit.
+- Nothing in the physics tells them apart, and a comment is enough.
 
-To create a distinct quantity kind as a subkind, add the `subkind` specifier to the
-`quantity_spec` definition:
+!!! tip
+
+    For a complete practical example demonstrating how `strict_kind` prevents engineering
+    errors in hydraulic systems, see
+    [Workshop: Preventing Confusion with Distinct Kinds](../../workshops/extensions/distinct_quantity_kinds.md).
+
+
+### Defining a strict kind
+
+A strict kind is usually a child of a named quantity. It takes the dimension and the
+units of its parent:
 
 === "C++23"
 
     ```cpp
-    inline constexpr struct fluid_head : quantity_spec<isq::height, subkind> {} fluid_head;
-    inline constexpr struct water_head : quantity_spec<isq::height, subkind> {} water_head;
+    inline constexpr struct fluid_head : quantity_spec<isq::height, strict_kind> {} fluid_head;
+    inline constexpr struct water_head : quantity_spec<isq::height, strict_kind> {} water_head;
     // Both inherit metre as unit and length as dimension from isq::height
     ```
 
@@ -543,105 +530,144 @@ To create a distinct quantity kind as a subkind, add the `subkind` specifier to 
     ```cpp
     // snippet-template: scoped
     // snippet-std: 20
-    inline constexpr struct fluid_head : quantity_spec<fluid_head, isq::height, subkind> {} fluid_head;
-    inline constexpr struct water_head : quantity_spec<water_head, isq::height, subkind> {} water_head;
+    inline constexpr struct fluid_head : quantity_spec<fluid_head, isq::height, strict_kind> {} fluid_head;
+    inline constexpr struct water_head : quantity_spec<water_head, isq::height, strict_kind> {} water_head;
     // Both inherit metre as unit and length as dimension from isq::height
     ```
 
 === "Portable"
 
     ```cpp
-    QUANTITY_SPEC(fluid_head, isq::height, subkind);
-    QUANTITY_SPEC(water_head, isq::height, subkind);
+    QUANTITY_SPEC(fluid_head, isq::height, strict_kind);
+    QUANTITY_SPEC(water_head, isq::height, strict_kind);
     // Both inherit metre as unit and length as dimension from isq::height
     ```
 
-Both `fluid_head` and `water_head` are subkinds of _height_ (inheriting its dimension of
-_length_ and unit of metre), but marking them with `subkind` makes them distinct
-incompatible kinds that require explicit conversion.
+A quantity defined with a parent and an equation may be a strict kind too. An _interest
+ratio_, the interest earned per unit of principal, is a number, yet adding it to an
+efficiency would be a bug. An _interest rate_ is that ratio per unit of time. It needs no
+flag of its own. As a root it is a kind already and doesn't convert to a _frequency_, and
+the strict kind in its equation keeps it from becoming the plain inverse of a duration
+implicitly:
+
+```cpp
+// snippet-continues
+inline constexpr struct dim_currency final : base_dimension<"$"> {} dim_currency;
+inline constexpr struct currency : quantity_spec<dim_currency> {} currency;
+inline constexpr struct principal : quantity_spec<currency> {} principal;
+inline constexpr struct interest : quantity_spec<currency> {} interest;
+inline constexpr struct interest_ratio : quantity_spec<dimensionless, interest / principal, strict_kind> {} interest_ratio;
+inline constexpr struct interest_rate : quantity_spec<interest_ratio / isq::duration> {} interest_rate;
+```
+
+A quantity defined by an equation alone is the root of a tree, so it is a kind already,
+and it converts implicitly to and from its equation. With the flag it is a strict kind as
+well, and converts to and from its equation only explicitly.
+
+For quantities that are unrelated, so that no quantity should be the parent of both,
+define separate roots instead (_frequency_ and _activity_ are independent roots, not
+strict kinds under a common parent).
 
 
-### Behavior of `subkind` quantities
+### Effects of `strict_kind`
 
-Quantities marked with `subkind` behave differently from regular hierarchy members:
+The flag has these effects:
 
-1. **Cannot be implicitly converted to each other**:
+1. **It is a kind of its own.** `get_kind` returns it, and it is a valid argument of
+   `kind_of`. The quantities defined below it, unless they are strict kinds themselves or
+   below another one, are of its kind and convert among themselves as in any other tree.
+   It keeps the units of its parent or of its equation, and a unit defined with
+   `kind_of<fluid_head>` measures only it and the quantities below it. The axes of a
+   [vector decomposition](../../how_to_guides/advanced_usage/decompose_vector_quantity.md)
+   must be distinct kinds, so they are declared with it, and it is not part of the
+   [opposite pair](#opposite-quantities) of its parent.
 
     ```cpp
     // snippet-continues
-    static_assert(!utility::implicitly_convertible(fluid_head, water_head));
-    static_assert(!utility::explicitly_convertible(fluid_head, water_head));
-    static_assert(!utility::castable(fluid_head, water_head));
+    inline constexpr struct static_head : quantity_spec<fluid_head> {} static_head;
+
+    static_assert(get_kind(fluid_head) == kind_of<fluid_head>);
+    static_assert(get_kind(static_head) == kind_of<fluid_head>);
+    static_assert(utility::implicitly_convertible(static_head, fluid_head));
+    static_assert(get_kind(interest_ratio) == kind_of<interest_ratio>);
+    static_assert(get_kind(isq::height) == kind_of<isq::length>);
+    static_assert(get_kind(fluid_head) != get_kind(water_head));
+    static_assert(UnitOf<decltype(si::metre), fluid_head>);
     ```
 
-2. **Cannot be added or compared directly**:
+2. **It converts to and from its parent only explicitly.** The same holds for every
+   ancestor and for the kind of the parent, which is what a bare unit carries. Two strict
+   kinds under one parent don't convert at all, and a strict kind can't be added to or
+   compared with a quantity of the parent's kind:
 
     ```cpp
     // snippet-continues
     quantity h_fluid = fluid_head(2 * m);
     quantity h_water = water_head(10 * m);
+    quantity<isq::height[m]> as_height = isq::height(h_fluid);  // explicit conversion required
+    quantity<fluid_head[m]> from_bare = fluid_head(2 * m);      // explicit conversion required
+    static_assert(!utility::castable(fluid_head, water_head));
 
-    // auto sum = h_fluid + h_water;  // ❌
-    // bool cmp = h_fluid < h_water;  // ❌
+    // quantity<isq::height[m]> bad1 = h_fluid;                 // ❌
+    // quantity<fluid_head[m]> bad2 = 2 * m;                    // ❌
+    // auto sum = h_fluid + h_water;                            // ❌
+    // bool cmp = h_fluid < isq::height(2 * m);                 // ❌
     ```
 
-3. **Require explicit conversion to base quantity**:
-
-    To perform generic operations or conversions between kinds, explicit conversion to the
-    base quantity is required:
+3. **It converts to and from its own equation only explicitly.** A quantity below a
+   strict kind converts to and from its own equation only explicitly as well. A quantity
+   without the flag and with no strict kind above it converts implicitly both ways:
 
     ```cpp
     // snippet-continues
-    // Convert to base quantity explicitly
-    quantity h1 = isq::height(h_fluid);  // explicit conversion required
-    quantity h2 = isq::height(h_water);  // explicit conversion required
+    static_assert(utility::explicitly_convertible(interest / principal, interest_ratio));
+    static_assert(!utility::implicitly_convertible(interest / principal, interest_ratio));
+    static_assert(!utility::implicitly_convertible(interest_ratio, interest / principal));
+    static_assert(utility::implicitly_convertible(inverse(isq::duration), isq::activity));
 
-    // Now generic operations are possible
-    quantity sum = h1 + h2;  // OK: both are isq::height
+    quantity ratio = interest_ratio(5 * percent);
+    // quantity<interest_ratio[percent]> bad = 5 * percent;  // ❌
     ```
 
-    !!! warning
-
-        Implicit conversion from `subkind` quantities to their base is **not allowed**:
-
-        ```cpp
-        // snippet-continues
-        quantity<isq::height[m]> h = h_fluid;  // ❌
-        ```
-
-4. **Require explicit conversion from a quantity of the parent's kind**:
-
-    `2 * m` may be any quantity of the kind _length_, so it becomes a _height_ implicitly.
-    A _fluid head_ is a kind of its own, so `2 * m` converts to it only explicitly. The
-    metre still measures it, and `fluid_head[m]` is a valid reference:
+4. **The kind is carried through quantity equations.** A product or a quotient that
+   holds a strict kind doesn't become the plain quantity implicitly, unless the kind
+   cancels. `rate * duration` converts to an _interest ratio_ implicitly, but to a plain
+   number only when the code says so, and `h_fluid / duration` is not a _speed_:
 
     ```cpp
     // snippet-continues
-    quantity<isq::height[m]> h = 2 * m;                   // OK
-    quantity<fluid_head[m]> h_fluid = fluid_head(2 * m);  // OK
-    // quantity<fluid_head[m]> bad = 2 * m;               // ❌ a fluid head is a kind of its own
+    quantity rate = ratio / isq::duration(1 * si::day);
+    quantity<interest_ratio[percent]> accrued = rate * isq::duration(2 * si::day);
+    quantity<one> factor{accrued};                    // explicit conversion required
+    // quantity<one> bad = accrued;                   // ❌
+    static_assert(!utility::implicitly_convertible(fluid_head / isq::duration, isq::speed));
     ```
 
-5. **Can be used with `kind_of`**:
-
-    Unlike regular hierarchy members, `subkind` quantities can be used with `kind_of`:
+    A named quantity whose equation holds a strict kind carries it as well. Such a named
+    quantity, under a parent, converts to and from that equation implicitly, but to and
+    from its parent only explicitly. A root defined by such an equation starts a tree of
+    its own, so it and the named quantity of the plain equation (`isq::speed` and
+    `isq::frequency` below) don't convert at all:
 
     ```cpp
     // snippet-continues
-    static_assert(get_kind(fluid_head) == kind_of<fluid_head>);
-    static_assert(get_kind(water_head) == kind_of<water_head>);
-    static_assert(get_kind(isq::height) == kind_of<isq::length>);
-    // static_assert(get_kind(isq::height) == kind_of<isq::height>);  // ❌
+    inline constexpr struct growth : quantity_spec<dimensionless, interest_rate * isq::duration> {} growth;
+    inline constexpr struct head_change_rate : quantity_spec<fluid_head / isq::duration> {} head_change_rate;
 
-    // Both are kinds of height, but different kinds
-    static_assert(get_kind(fluid_head) != get_kind(water_head));
-    static_assert(get_kind(fluid_head) != get_kind(isq::height));
+    static_assert(utility::implicitly_convertible(interest_rate * isq::duration, growth));
+    static_assert(!utility::implicitly_convertible(growth, dimensionless));
+    static_assert(utility::explicitly_convertible(growth, dimensionless));
+    static_assert(!utility::castable(head_change_rate, isq::speed));
+    static_assert(!utility::castable(interest_rate, isq::frequency));
     ```
+
+    Convert a strict kind explicitly before passing it to a formula written for its
+    parent, as `isq::height(h_fluid)` does above.
 
 
 ### Implementing physics-based conversions
 
-When quantities are distinct kinds, domain-specific conversion functions should be provided
+When quantities are strict kinds, domain-specific conversion functions should be provided
 to perform the correct physics-based transformations (if applicable):
 
 ```cpp
@@ -670,30 +696,6 @@ This pattern:
 - **Encodes the physics** (specific gravity conversion formula)
 - **Provides type-safe boundaries** via `QuantityOf` constraints
 - **Documents the relationship** between different quantity kinds
-
-
-### Guidelines for using `subkind`
-
-**Use `subkind` when:**
-
-- Quantities share a parent but have **fundamentally different physical meanings**
-- Adding or comparing them **is physically nonsensical** (e.g., _plane angles_ + _solid angles_,
-  _fluid head_ + _water head_)
-- You need **compile-time prevention** of a known category of errors
-- Conversions between kinds either don't exist (_plane_ vs _solid angles_) or require
-  domain-specific formulas (_fluid head_ ↔ _water head_ via _specific gravity_)
-
-**Don't use `subkind` when:**
-
-- Quantities are naturally part of the same hierarchy (use regular `quantity_spec` hierarchy)
-- Conversions are just unit changes (use regular unit conversions)
-- The distinction is purely semantic without different physics (document in comments instead)
-
-!!! tip
-
-    For a complete practical example demonstrating how `subkind` prevents catastrophic
-    engineering errors in hydraulic systems, see
-    [Workshop: Preventing Confusion with Distinct Kinds](../../workshops/extensions/distinct_quantity_kinds.md).
 
 !!! note
 

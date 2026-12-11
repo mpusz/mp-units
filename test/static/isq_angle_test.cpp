@@ -108,14 +108,14 @@ static_assert(verify(isq_angle::density_of_vibrational_states, scalar, s / (rad 
 
 
 // each redefinition has the character and the `non_negative` flag of its ISQ counterpart, and it is
-// a kind of its own (a subkind) exactly when the ISQ one is
+// a kind of its own (a strict kind) exactly when the ISQ one is
 template<QuantitySpec auto A, QuantitySpec auto I>
 inline constexpr bool mirrors = detail::admitted_character(A).order == detail::admitted_character(I).order &&
                                 detail::admitted_character(A).field == detail::admitted_character(I).field &&
                                 is_non_negative(A) == is_non_negative(I) &&
                                 (detail::get_kind_tree_root(A) == A) == (detail::get_kind_tree_root(I) == I);
 
-// isq_angle::angular_measure and isq_angle::solid_angular_measure are not subkinds, as their dimension
+// isq_angle::angular_measure and isq_angle::solid_angular_measure are not strict kinds, as their dimension
 // separates them from dimensionless quantities, and isq_angle::phase_coefficient is a kind of its own
 static_assert(!mirrors<isq_angle::angular_measure, isq::angular_measure>);
 static_assert(!mirrors<isq_angle::solid_angular_measure, isq::solid_angular_measure>);
@@ -169,7 +169,7 @@ static_assert(mirrors<isq_angle::Debye_angular_frequency, isq::Debye_angular_fre
 static_assert(mirrors<isq_angle::density_of_vibrational_states, isq::density_of_vibrational_states>);
 
 
-// the subkinds of ISQ keep the angles of the same dimension apart
+// the strict kinds of ISQ keep the angles of the same dimension apart
 static_assert(!utility::implicitly_convertible(isq_angle::phase_angle, isq_angle::rotational_displacement));
 static_assert(!utility::implicitly_convertible(isq_angle::rotational_displacement, isq_angle::phase_angle));
 static_assert(!utility::implicitly_convertible(isq_angle::loss_angle, isq_angle::phase_angle));

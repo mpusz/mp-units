@@ -22,7 +22,8 @@ the most widely used system of measurement worldwide. As defined by the SI Broch
 
 The SI is explicitly based on the [International System of Quantities (ISQ)](isq.md).
 In **mp-units**, this relationship is expressed through the namespace structure - all SI
-definitions are found within `mp_units::si`, which builds upon the ISQ foundation.
+definitions are found within [`mp_units::si`][mp_units::si], which builds upon the ISQ
+foundation.
 
 
 ## Base Units
@@ -71,9 +72,9 @@ inline constexpr struct candela : named_unit<"cd", kind_of<isq::luminous_intensi
 !!! note
 
     Although `kilogram` is the SI base unit of mass, the library defines both `gram` and
-    `kilogram`, with `kilogram` being a `prefixed_unit` based on `gram`. This is necessary
-    for proper handling of SI prefixes, as prefixes are applied to gram, not kilogram
-    (e.g., milligram, not microkilogram).
+    `kilogram`, with `kilogram` being a [`prefixed_unit`][mp_units::prefixed_unit] based
+    on `gram`. This is necessary for proper handling of SI prefixes, as prefixes are
+    applied to gram, not kilogram (e.g., milligram, not microkilogram).
 
 
 ## Derived Units
@@ -127,8 +128,9 @@ inline constexpr struct katal : named_unit<"kat", mole / second, kind_of<isq::ca
 
 !!! note "Units not restricted to a single quantity kind"
 
-    Some SI named units are deliberately defined **without** a `kind_of<>` constraint
-    because they are legitimately used by multiple unrelated ISQ quantity hierarchies:
+    Some SI named units are deliberately defined **without** a
+    [`kind_of<>`][mp_units::kind_of] constraint because they are legitimately used by
+    multiple unrelated ISQ quantity hierarchies:
 
     | Unit          | ISQ quantity hierarchies that use it                                                                                                       |
     |---------------|--------------------------------------------------------------------------------------------------------------------------------------------|
@@ -226,7 +228,8 @@ quantity time = 3 * µs;    // 3 μs
 
 Table 8 of the SI Brochure lists units outside the SI that remain in wide use and gives
 their values in SI units. **mp-units** provides all of them except the logarithmic neper,
-bel, and decibel in the `non_si` namespace, grouped as the Brochure groups them:
+bel, and decibel in the [`non_si`][mp_units::non_si] namespace, grouped as the Brochure
+groups them:
 
 ```cpp
 // snippet-template: si_excerpt
@@ -338,7 +341,8 @@ The all-in-one header. It pulls in everything the SI system offers:
 - all short-name unit symbols (e.g. `m`, `km`, `Hz`) via `si::unit_symbols`
 - `<chrono>` interoperability (hosted only)
 - SI `math.h` overloads of `<cmath>` functions for quantities (hosted only)
-- `invoke_with_prefixed` and `prefix_range` utilities (hosted only)
+- [`invoke_with_prefixed`][mp_units::si::invoke_with_prefixed] and
+  [`prefix_range`][mp_units::si::prefix_range] utilities (hosted only)
 
 **When to use:** when SI breadth matters more than compile time: a prototype, a short
 example, or a translation unit that really uses most of what is listed above. It is the

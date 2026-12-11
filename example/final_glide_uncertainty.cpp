@@ -76,22 +76,22 @@ QUANTITY_SPEC(climb_rate, isq::speed, climb / isq::duration, possibly_negative, 
 // The glide meets only the share of the wind that blows against the course, so the headwind is
 // the wind speed times that share, and the wind speed alone doesn't become one.
 QUANTITY_SPEC(wind_speed, isq::speed);
-QUANTITY_SPEC(headwind_share, dimensionless, subkind);
+QUANTITY_SPEC(headwind_share, dimensionless, strict_kind);
 QUANTITY_SPEC(headwind, isq::speed, wind_speed* headwind_share);
 // The polar is published for one mass. At another mass every point of it moves along its line
 // through the origin, by the square root of the mass ratio, so the speed read on the published
 // polar is the true airspeed over that scale.
-QUANTITY_SPEC(mass_scale, dimensionless, subkind);
+QUANTITY_SPEC(mass_scale, dimensionless, strict_kind);
 QUANTITY_SPEC(polar_airspeed, isq::speed, true_airspeed / mass_scale);
 // The sink rate of the manufacturer's polar is scaled by three factors, so the one the glider
-// actually flies is a quantity of its own. Each factor is a `subkind`: it can't be added to or
+// actually flies is a quantity of its own. Each factor is a strict kind: it can't be added to or
 // compared with another, a plain number doesn't become one implicitly, and a factor can't be
 // left out or applied twice unnoticed.
 QUANTITY_SPEC(polar_sink_rate, sink_rate);
 // how many times faster this glider sinks than its polar says (1 for factory performance)
-QUANTITY_SPEC(polar_sink_factor, dimensionless, subkind);
+QUANTITY_SPEC(polar_sink_factor, dimensionless, strict_kind);
 // the bug setting of a flight computer: 100 % for a clean wing, less with insects on the leading edge
-QUANTITY_SPEC(wing_cleanliness, dimensionless, subkind);
+QUANTITY_SPEC(wing_cleanliness, dimensionless, strict_kind);
 QUANTITY_SPEC(effective_sink_rate, sink_rate, polar_sink_rate * mass_scale * polar_sink_factor / wing_cleanliness);
 
 // A point of the polar, as the manufacturer publishes it: an airspeed and the sink rate at it

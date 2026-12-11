@@ -17,15 +17,17 @@ of quantities, units, and related types.
 
 ## `dimension`
 
-Base dimensions created with `base_dimension` do not expose public static members.
+Base dimensions created with [`base_dimension`][mp_units::base_dimension] do not expose
+public static members.
 
 
 ## `quantity_spec`
 
-Like other symbolic constants (units, references, point origins), a `quantity_spec` does not
-expose public static data members. Its metadata is obtained through non-member functions:
+Like other symbolic constants (units, references, point origins), a
+[`quantity_spec`][mp_units::quantity_spec] does not expose public static data members. Its
+metadata is obtained through non-member functions:
 
-- `get_dimension(qs)` - extracts the dimension
+- [`get_dimension(qs)`][mp_units::get_dimension] - extracts the dimension
 
 !!! example
 
@@ -55,7 +57,8 @@ A concrete _quantity spec_ has one character, but a
 [quantity kind](../framework_basics/systems_of_quantities.md) admits every character, and
 only the representation can restrict it. A [simple
 quantity](../framework_basics/simple_and_typed_quantities.md) is of a kind too, since its
-spec is the `kind_of<…>` its unit yields. Both quantities below are of the kind of `m / s`:
+spec is the [`kind_of<…>`][mp_units::kind_of] its unit yields. Both quantities below are
+of the kind of `m / s`:
 
 ```cpp
 // snippet-template: utility
@@ -69,32 +72,36 @@ combine.
 
 ## `unit` and `Reference`
 
-Units, including specializations of `named_unit`, `prefixed_unit`, and `derived_unit`,
-are fundamental building blocks in **mp-units**. They satisfy the `Reference` concept,
-which is a key abstraction in the library.
+Units, including specializations of [`named_unit`][mp_units::named_unit],
+[`prefixed_unit`][mp_units::prefixed_unit], and [`derived_unit`][mp_units::derived_unit],
+are fundamental building blocks in **mp-units**. They satisfy the
+[`Reference`][mp_units::Reference] concept, which is a key abstraction in the library.
 
 ### The `Reference` Concept
 
 The `Reference` concept is satisfied by two different types:
 
 1. **Units** - such as `si::metre`, `si::second`, or derived units like `si::metre / si::second`
-2. **`reference` class template** - explicitly combining a quantity specification with a unit,
-   such as `isq::length[si::metre]`
+2. **[`reference`][mp_units::reference] class template** - explicitly combining a quantity
+   specification with a unit, such as `isq::length[si::metre]`
 
 Because the `Reference` concept is satisfied by different types with different internal
 structures, neither units nor explicit references expose public static data members for
 metadata access. Instead, the library provides non-member functions to extract metadata
 from any `Reference`:
 
-- `get_quantity_spec(R)` - extracts the quantity specification
-- `get_unit(R)` - extracts the unit
+- [`get_quantity_spec(R)`][mp_units::get_quantity_spec] - extracts the quantity
+  specification
+- [`get_unit(R)`][mp_units::get_unit] - extracts the unit
 
 !!! info "Where `Reference` is Used?"
 
     The `Reference` concept appears as a template parameter in:
 
-    - `quantity<R, Rep>` - where `R` is a `Reference` (either a unit or explicit reference)
-    - `quantity_point<R, PO, Rep>` - where `R` is a `Reference`
+    - [`quantity<R, Rep>`][mp_units::quantity] - where `R` is a `Reference` (either a unit
+      or explicit reference)
+    - [`quantity_point<R, PO, Rep>`][mp_units::quantity_point] - where `R` is a
+      `Reference`
 
 !!! example
 
@@ -259,7 +266,9 @@ static_assert(are_time_derivatives<isq::dim_length, isq::dim_length / isq::dim_t
 ### Accessing Numerical Values Safely
 
 While metadata queries are always safe, accessing the numerical value requires care.
-The safest approach is to use `.numerical_value_in(unit)` with an explicit unit:
+The safest approach is to use
+[`.numerical_value_in(unit)`][mp_units::quantity::numerical_value_in] with an explicit
+unit:
 
 ```cpp
 quantity<si::metre> distance = 100 * si::metre;

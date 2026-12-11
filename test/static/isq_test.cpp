@@ -643,7 +643,7 @@ static_assert(!utility::castable(isq::irradiance / isq::wavelength, isq::spectra
 // solid angle doesn't drop out, as between `illuminance` and `cd/m²`
 static_assert(!utility::castable(isq::radiance, isq::radiant_flux / isq::area));
 
-// a twin, defined as a quantity of another tree times a dimensionless remainder with a declared kind
+// a twin, defined as a quantity of another tree times a dimensionless remainder with a strict kind
 // (ω = 2π f, modeled as `phase_angle * frequency`), stays apart from that tree unless the other side
 // brings the kind or the twin's own side cancels it
 static_assert(!utility::castable(pow<2>(isq::frequency), pow<2>(isq::angular_frequency)));
@@ -665,7 +665,7 @@ static_assert(!utility::castable(isq::phase_angle * isq::frequency, kind_of<isq:
 static_assert(utility::implicitly_convertible(isq::phase_angle * isq::frequency, isq::angular_frequency));
 static_assert(!utility::castable(kind_of<isq::frequency> * isq::mass, isq::angular_measure / isq::time * isq::mass));
 
-// trading one declared kind for another is not a conversion
+// trading one strict kind for another is not a conversion
 static_assert(!utility::castable(isq::photon_flux / isq::solid_angular_measure, isq::transfer_rate));
 
 // the unit of a product measures the product: `kg m² rad/s` carries one angle, and `angular_velocity *
@@ -766,7 +766,7 @@ static_assert(!utility::implicitly_convertible(isq::magnetic_flux_density, isq::
 // the propagation coefficient is the complex parent of attenuation and phase coefficient (ISO 80000-3 3-26)
 static_assert(utility::implicitly_convertible(isq::attenuation, isq::propagation_coefficient));
 // the phase coefficient's equation carries a phase angle that the propagation coefficient doesn't,
-// so even this upcast is explicit: a declared kind is left explicitly on every path
+// so even this upcast is explicit: a strict kind is left explicitly on every path
 static_assert(!utility::implicitly_convertible(isq::phase_coefficient, isq::propagation_coefficient));
 static_assert(utility::explicitly_convertible(isq::phase_coefficient, isq::propagation_coefficient));
 static_assert(!utility::implicitly_convertible(isq::phase_coefficient * isq::path_length, dimensionless));
@@ -808,7 +808,7 @@ static_assert(utility::implicitly_convertible(isq::rotation, dimensionless));
 static_assert(!utility::implicitly_convertible(isq::angular_measure, dimensionless));
 static_assert(utility::explicitly_convertible(isq::angular_measure, dimensionless));
 
-// a declared kind behaves much like a dimension: it doesn't convert to its inverse
+// a strict kind behaves much like a dimension: it doesn't convert to its inverse
 static_assert(!utility::castable(isq::angular_measure, inverse(isq::angular_measure)));
 
 // the library defines a solid angle (ISO 80000-3 3-8) as an area over the square of a radius, which
@@ -828,7 +828,7 @@ static_assert(!UnitOf<decltype(rad * rad * rad), isq::solid_angular_measure>);
 static_assert(utility::explicitly_convertible(pow<2>(isq::phase_angle), isq::solid_angular_measure));
 static_assert(utility::explicitly_convertible(pow<2>(isq::rotational_displacement), isq::solid_angular_measure));
 
-// one declared kind lost and another gained is `none`, even with a factor common to both sides
+// one strict kind lost and another gained is `none`, even with a factor common to both sides
 static_assert(!utility::castable(isq::angular_measure * isq::length, isq::solid_angular_measure* isq::length));
 
 // the kind boundary nets each side first: an angle in the numerator and one in the denominator
@@ -866,14 +866,14 @@ static_assert(!utility::castable(isq::phase_angle * isq::activity, isq::angular_
 static_assert(!utility::implicitly_convertible(isq::phase_angle / isq::duration, isq::angular_frequency));
 static_assert(utility::explicitly_convertible(isq::phase_angle / isq::duration, isq::angular_frequency));
 
-// a kind that gains a declared kind while the target doesn't reach the tree of a named factor of the
+// a kind that gains a strict kind while the target doesn't reach the tree of a named factor of the
 // kind has no conversion: 50 Hz is not 50 rad/s, while `1/s` becomes `rad/s` explicitly
 static_assert(!utility::castable(kind_of<isq::frequency>, isq::angular_measure / isq::time));
 static_assert(!utility::castable(kind_of<isq::activity>, isq::angular_measure / isq::time));
 static_assert(utility::explicitly_convertible(kind_of<inverse(isq::time)>, isq::angular_measure / isq::time));
 static_assert(utility::implicitly_convertible(kind_of<isq::frequency>, inverse(isq::time)));
 
-// and the other way round, into a kind: a kind that loses a declared kind while it doesn't reach the
+// and the other way round, into a kind: a kind that loses a strict kind while it doesn't reach the
 // tree of a named factor of the target kind has no conversion either, so `rad/s` is no `Hz`
 static_assert(!utility::castable(kind_of<isq::angular_measure / isq::time>, kind_of<isq::frequency>));
 static_assert(utility::explicitly_convertible(kind_of<isq::angular_measure / isq::time>, inverse(isq::time)));
@@ -999,16 +999,16 @@ static_assert(common_quantity_spec_is<pow<1, 2>(isq::electron_density* isq::hole
 static_assert(
   common_quantity_spec_is<isq::arc_length / isq::radius, isq::area / pow<2>(isq::radius), isq::length / isq::radius>);
 
-// The kind boundary lowers every verdict of the tree rule and of the kind rules, so a declared kind
+// The kind boundary lowers every verdict of the tree rule and of the kind rules, so a strict kind
 // carried only by an equation is never dropped or gained implicitly. A child whose equation lacks
 // its parent's angle is reached from the parent, or from a kind of it, and reaches the parent, only
-// explicitly. Two siblings that each carry a declared kind the other lacks don't convert, bare,
+// explicitly. Two siblings that each carry a strict kind the other lacks don't convert, bare,
 // squared or in a product, while a sibling that carries one more kind than the other stays a cast.
-// A declared-kind child on a hierarchy edge gains its own kind and lacks the angle, yet stays
+// A strict-kind child on a hierarchy edge gains its own kind and lacks the angle, yet stays
 // explicit both ways, and from a kind of the parent: the edge is not a trade between unrelated
 // kinds.
 QUANTITY_SPEC(turn_rate, isq::angular_velocity, inverse(isq::duration));
-QUANTITY_SPEC(turn_rate_kind, isq::angular_velocity, inverse(isq::duration), subkind);
+QUANTITY_SPEC(turn_rate_kind, isq::angular_velocity, inverse(isq::duration), strict_kind);
 QUANTITY_SPEC(plain_ratio, dimensionless, isq::length / isq::width);
 QUANTITY_SPEC(angled_ratio, dimensionless, isq::angular_measure* isq::length / isq::width);
 QUANTITY_SPEC(solid_angled_ratio, dimensionless, isq::solid_angular_measure* isq::length / isq::width);
@@ -1028,7 +1028,7 @@ static_assert(utility::castable(plain_ratio, angled_ratio));
 static_assert(!utility::explicitly_convertible(plain_ratio, angled_ratio));
 static_assert(utility::castable(pow<2>(plain_ratio), pow<2>(angled_ratio)));
 // no common quantity specification either: `dimensionless`, their only shared ancestor and kind root,
-// is reached by `plain_ratio` but only explicitly by a sibling that carries a declared kind, and a
+// is reached by `plain_ratio` but only explicitly by a sibling that carries a strict kind, and a
 // candidate one operand converts to only explicitly is never the result (engine note §9 item 12)
 static_assert(no_common_quantity_spec<angled_ratio, solid_angled_ratio>);
 static_assert(no_common_quantity_spec<plain_ratio, angled_ratio>);

@@ -111,13 +111,13 @@ demands a reproduction, and a contributor can go from "I would like to help" to 
 CI-compatible environment in minutes without installing anything.
 
 The gap is neither the infrastructure nor the responsiveness. Questions usually get an
-answer the same day, and small fixes are merged within days. The gap is that there are
-still very few contributors. A one-person project can be welcoming and fast and still not
-have grown the handful of regulars who share the review and mentoring load, and now and
-then a large in-progress change holds the tree long enough that a good pull request has to
-wait for it to land. The machinery makes contributing easy. Turning that ease into a
-steady stream of contributors is the same bus-factor problem the Evaluation post admitted,
-and the next post picks it up.
+answer the same day, and small fixes are merged within days. Small contributions arrive
+regularly, many of them through good first issues. The gap is that few contributors stay.
+A one-person project can be welcoming and fast and still not have grown the handful of
+regulars who share the review and mentoring load, and now and then a large in-progress
+change holds the tree long enough that a good pull request has to wait for it to land. The
+machinery makes contributing easy. Turning that ease into regulars who stay is the same
+bus-factor problem the Evaluation post admitted, and the next post picks it up.
 
 These tips come from my conference talk on why technically excellent C++ libraries fail to
 get adopted, and how to fix it. You can

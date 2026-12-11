@@ -31,9 +31,10 @@ inline constexpr struct metre : named_unit<"m", kind_of<isq::length>> {} metre;
 
 !!! important
 
-    The `kind_of<isq::length>` above states explicitly that this unit has
-    an associated quantity kind. In other words, `si::metre` (and scaled units based
-    on it) can be used to express the amount of any quantity of kind _length_.
+    The [`kind_of<isq::length>`][mp_units::kind_of] above states explicitly that this
+    unit has an associated quantity kind. In other words,
+    [`si::metre`][mp_units::si::metre] (and scaled units based on it) can be used to
+    express the amount of any quantity of kind _length_.
 
 
 ## Units compose
@@ -109,8 +110,9 @@ All of the above quantities are equivalent and mean exactly the same.
 ## Constraining a derived unit to work only with a specific derived quantity
 
 Some derived units are valid only for specific derived quantities. For example,
-[SI](../../reference/glossary.md#si) specifies both `hertz` and `becquerel` derived units
-with the same unit equation `1 / s`. However, it also explicitly states:
+[SI](../../reference/glossary.md#si) specifies both [`hertz`][mp_units::si::hertz] and
+[`becquerel`][mp_units::si::becquerel] derived units with the same unit equation `1 / s`.
+However, it also explicitly states:
 
 !!! quote "SI Brochure"
 
@@ -219,7 +221,8 @@ Implementation of `std::ratio` provided by all major compilers is able to expres
 16 of them. This is why, in the **mp-units**, we had to find an alternative way to represent
 unit magnitude in a more flexible way.
 
-Each prefix is implemented similarly to the following:
+Each prefix is implemented with [`prefixed_unit`][mp_units::prefixed_unit], similarly to
+the following:
 
 ```cpp
 // snippet-template: si_excerpt
@@ -229,9 +232,6 @@ struct quecto_ : prefixed_unit<"q", mag_power<10, -30>, U{}> {};
 template<PrefixableUnit auto U> constexpr quecto_<decltype(U)> quecto;
 ```
 
-The `requires` clause rejects a `const` unit type, because `quecto_<const metre>` would be
-a different type from `quecto_<metre>`.
-
 Then a [PrefixableUnit](../advanced_topics/concepts.md#PrefixableUnit) can be prefixed in
 the following way:
 
@@ -240,9 +240,9 @@ the following way:
 inline constexpr auto qm = quecto<metre>;
 ```
 
-The usage of `mag_power` not only enables providing support for SI prefixes, but it can also
-efficiently represent any rational magnitude. For example, IEC 80000 prefixes used in the
-IT industry can be implemented as:
+The usage of [`mag_power`][mp_units::mag_power] not only enables providing support for SI
+prefixes, but it can also efficiently represent any rational magnitude. For example,
+IEC 80000 prefixes used in the IT industry can be implemented as:
 
 ```cpp
 template<PrefixableUnit U>
@@ -255,8 +255,9 @@ template<PrefixableUnit auto U> constexpr yobi_<decltype(U)> yobi;
 
 When displaying quantities with values that span many orders of magnitude, manually selecting
 the appropriate prefix can be tedious and error-prone. The **mp-units** library provides the
-`invoke_with_prefixed()` utility function that automatically scales a quantity to use
-the most appropriate SI prefix based on the magnitude of its value.
+[`invoke_with_prefixed()`][mp_units::si::invoke_with_prefixed] utility function that
+automatically scales a quantity to use the most appropriate SI prefix based on the
+magnitude of its value.
 
 #### Basic Usage
 
@@ -276,7 +277,8 @@ integral part, making it easier to read.
 
 #### Prefix Selection Modes
 
-The function supports two prefix selection modes via the `prefix_range` parameter:
+The function supports two prefix selection modes via the
+[`prefix_range`][mp_units::si::prefix_range] parameter:
 
 - **`prefix_range::engineering`** (default): Selects only engineering prefixes (powers of
   1000: kilo, mega, milli, micro, etc.), resulting in values in the range [1.0, 1000)
@@ -359,8 +361,9 @@ yard is defined as:
 inline constexpr struct yard : named_unit<"yd", mag_ratio<9'144, 10'000> * si::metre> {} yard;
 ```
 
-For some units, a magnitude might also be irrational. The best example here is a `degree`
-which is defined using a floating-point magnitude having a factor of the number π (Pi):
+For some units, a magnitude might also be irrational. The best example here is
+a [`degree`][mp_units::non_si::degree] which is defined using a floating-point magnitude
+having a factor of the number π (Pi):
 
 ```cpp
 // snippet-template: scoped
@@ -482,9 +485,10 @@ quantity q2 = 1. * rad + 1. * deg; // quantity<common_unit<si::degree, si::radia
 ```
 
 The units of a common unit may measure quantities of different kinds, as long as one of
-them measures the other's quantity too. `one` measures an angle, so the common unit of
-`deg` and `percent` measures an _angular measure_, and two angles in those units add. A
-plain number and a plain angle are still of different kinds and don't:
+them measures the other's quantity too. [`one`][mp_units::one] measures an angle, so the
+common unit of `deg` and [`percent`][mp_units::percent] measures an _angular measure_, and
+two angles in those units add. A plain number and a plain angle are still of different
+kinds and don't:
 
 ```cpp
 quantity angle = isq::angular_measure(1. * deg) + isq::angular_measure(1. * percent);  // OK
@@ -493,8 +497,9 @@ quantity angle = isq::angular_measure(1. * deg) + isq::angular_measure(1. * perc
 
 !!! note
 
-    A user should never explicitly instantiate a `common_unit` class template. The library's
-    framework will do it based on the provided quantity equation.
+    A user should never explicitly instantiate a [`common_unit`][mp_units::common_unit]
+    class template. The library's framework will do it based on the provided quantity
+    equation.
 
 The rules that pick the members of a common unit and their order are in
 [Common Quantities and Units](../advanced_topics/common_quantities_and_units.md).

@@ -87,14 +87,14 @@ QUANTITY_SPEC(sink_rate, mp_units::isq::speed, mp_units::isq::height / mp_units:
               mp_units::possibly_negative, mp_units::opposite_of<rate_of_climb_speed>);
 
 // The glide ratio of the manufacturer's polar is degraded by two independent factors, so the one the glider
-// actually flies is a quantity of its own. Each factor is a `subkind`: it can't be added to or compared with
+// actually flies is a quantity of its own. Each factor is a strict kind: it can't be added to or compared with
 // the other, a plain number doesn't become one implicitly, and a factor can't be applied twice unnoticed.
 QUANTITY_SPEC(glide_ratio, mp_units::dimensionless, mp_units::isq::speed / sink_rate);
 QUANTITY_SPEC(polar_glide_ratio, glide_ratio);
 // how many times faster this glider sinks than its polar says (1 for factory performance)
-QUANTITY_SPEC(polar_sink_factor, mp_units::dimensionless, mp_units::subkind);
+QUANTITY_SPEC(polar_sink_factor, mp_units::dimensionless, mp_units::strict_kind);
 // the bug setting of a flight computer: 100 % for a clean wing, less with insects on the leading edge
-QUANTITY_SPEC(wing_cleanliness, mp_units::dimensionless, mp_units::subkind);
+QUANTITY_SPEC(wing_cleanliness, mp_units::dimensionless, mp_units::strict_kind);
 QUANTITY_SPEC(effective_glide_ratio, glide_ratio, polar_glide_ratio* wing_cleanliness / polar_sink_factor);
 
 // The airspeed moves the glider through the air, the wind moves the air, and the ground speed is what the two
@@ -111,14 +111,14 @@ QUANTITY_SPEC(required_glide_ratio, glide_ratio, mp_units::isq::distance / mp_un
 
 // The wind on a course splits into a component along it (positive from behind) and one across it (positive to the
 // right). Each is the wind times its share, so the whole wind used as one of them doesn't compile.
-QUANTITY_SPEC(tailwind_share, mp_units::dimensionless, mp_units::subkind);
+QUANTITY_SPEC(tailwind_share, mp_units::dimensionless, mp_units::strict_kind);
 QUANTITY_SPEC(tailwind_component, mp_units::isq::speed, wind_speed* tailwind_share);
-QUANTITY_SPEC(crosswind_share, mp_units::dimensionless, mp_units::subkind);
+QUANTITY_SPEC(crosswind_share, mp_units::dimensionless, mp_units::strict_kind);
 QUANTITY_SPEC(crosswind_component, mp_units::isq::speed, wind_speed* crosswind_share);
 
 // At another mass every point of the polar moves along its line through the origin, by the square root of the mass
 // ratio. The published polar is read at the polar airspeed, the true airspeed over that scale.
-QUANTITY_SPEC(mass_scale, mp_units::dimensionless, mp_units::subkind);
+QUANTITY_SPEC(mass_scale, mp_units::dimensionless, mp_units::strict_kind);
 QUANTITY_SPEC(polar_airspeed, mp_units::isq::speed, true_airspeed / mass_scale);
 
 // length
@@ -317,9 +317,9 @@ struct leg_performance {
   mp_units::quantity<ground_glide_ratio[mp_units::one]> ratio;
 };
 
-// The angle the wings are tilted by in a turn. It is a `subkind`, so it can't be mixed up with a course or a
+// The angle the wings are tilted by in a turn. It is a strict kind, so it can't be mixed up with a course or a
 // heading.
-QUANTITY_SPEC(bank_angle, mp_units::isq::angular_measure, mp_units::subkind);
+QUANTITY_SPEC(bank_angle, mp_units::isq::angular_measure, mp_units::strict_kind);
 
 // How a glider circles in a thermal: the bank angle it chooses, the airspeed and the radius that follow from it, and
 // the rate of climb it gets.
