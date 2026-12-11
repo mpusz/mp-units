@@ -66,10 +66,13 @@ using mp_units::utility::tracked;
 using mp_units::utility::uncertain;
 
 QUANTITY_SPEC(true_airspeed, isq::speed);
+// the height a glider gains in a thermal and loses on a glide, opposite to each other
+QUANTITY_SPEC(climb, isq::height, possibly_negative);
+QUANTITY_SPEC(descent, isq::depth);
 // positive downwards, as the manufacturer publishes the polar
-QUANTITY_SPEC(sink_rate, isq::speed, isq::height / isq::duration, possibly_negative);
+QUANTITY_SPEC(sink_rate, isq::speed, descent / isq::duration, possibly_negative);
 // positive upwards, as a variometer shows it in a thermal, and opposite to a sink rate
-QUANTITY_SPEC(climb_rate, isq::speed, isq::height / isq::duration, possibly_negative, opposite_of<sink_rate>);
+QUANTITY_SPEC(climb_rate, isq::speed, climb / isq::duration, possibly_negative, opposite_of<sink_rate>);
 // The glide meets only the share of the wind that blows against the course, so the headwind is
 // the wind speed times that share, and the wind speed alone doesn't become one.
 QUANTITY_SPEC(wind_speed, isq::speed);
@@ -132,8 +135,8 @@ quantity<polar_sink_rate[m / s], Rep> sink_rate_horner(const glide_polar& polar,
   return (polar.quad * airspeed + polar.lin) * airspeed + polar.constant;
 }
 
-// Altitudes above the airfield are points measured from it, and a climb or a loss of height is the
-// difference of two of them.
+// Altitudes above the airfield are points measured from it, and two of them differ by an altitude.
+// A climb and a descent are opposite to each other.
 inline constexpr struct airfield final : absolute_point_origin<isq::altitude> {
 } airfield;
 
@@ -150,7 +153,7 @@ struct final_glide {
   quantity_point<isq::altitude[m], airfield, Rep> altitude;  // above the airfield
   quantity<isq::distance[km], Rep> distance;                 // to the center of the airfield
   quantity<true_airspeed[km / h], Rep> airspeed_error;       // of the indicator the pilot holds the speed on
-  quantity<isq::height[m], Rep> climb;                       // gained in the thermal during the climb time
+  quantity<climb[m], Rep> thermal_climb;                     // gained in the thermal during the climb time
   quantity<isq::speed[km / h], Rep> fastest_circling;        // the highest ground speed in a circle
   quantity<isq::speed[km / h], Rep> slowest_circling;        // the lowest ground speed in a circle
   bearing<Rep> fastest_track;                                // where the glider flies at the highest ground speed
@@ -185,7 +188,7 @@ quantity<headwind[km / h], Rep> headwind_of(const final_glide<Rep>& glide)
 template<typename Rep>
 quantity<climb_rate[m / s], Rep> climb_rate_of(const final_glide<Rep>& glide)
 {
-  return glide.climb / glide.climb_time;
+  return glide.thermal_climb / glide.climb_time;
 }
 
 // At another mass every point of the polar moves along its line through the origin: the speed and
@@ -233,9 +236,9 @@ quantity_point<arrival_altitude[m], airfield, Rep> predict_arrival(const final_g
   // over the ground the glider flies its airspeed less the headwind
   const quantity ground_speed = isq::speed(airspeed) - isq::speed(wind);
   const quantity time_to_goal = (glide.distance - finish_ring_radius) / ground_speed;
-  // The effective sink rate carries the kinds of its factors, so it becomes a plain sink rate only
-  // explicitly. The altitude that remains at the ring is the arrival altitude.
-  return arrival_altitude(glide.altitude - sink_rate(sink) * time_to_goal);
+  // A descent doesn't subtract from an altitude, so `to_opposite` makes the sink rate a climb
+  // rate, which negates it. The altitude that remains at the ring is the arrival altitude.
+  return arrival_altitude(glide.altitude + to_opposite<climb_rate>(sink) * time_to_goal);
 }
 
 // The climb from the altitude now to the altitude of the departure, at the climb rate measured in the
@@ -260,7 +263,7 @@ final_glide<uncertain<double, Model>> measure_inputs(const quantity<L, uncertain
   return {.altitude = airfield + measure<Model>(1200., 15.) * m,
           .distance = measure<Model>(30., 0.01) * km,
           .airspeed_error = measure<Model>(0., 2.) * (km / h),
-          .climb = measure<Model>(600., 15.) * m,
+          .thermal_climb = measure<Model>(600., 15.) * m,
           .fastest_circling = measure<Model>(117.3, 2.) * (km / h),
           .slowest_circling = measure<Model>(82.7, 2.) * (km / h),
           .fastest_track = north_cw + geo_bearing(measure<Model>(240., 5.) * deg),
@@ -381,7 +384,7 @@ int main()
     show("altitude", glide.altitude.delta_from(airfield));
     show("distance", glide.distance);
     show("airspeed", glide.airspeed_error);
-    show("climb", glide.climb);
+    show("climb", glide.thermal_climb);
     show("fastest", glide.fastest_circling);
     show("slowest", glide.slowest_circling);
     show("wind track", glide.fastest_track.delta_from(north_cw));

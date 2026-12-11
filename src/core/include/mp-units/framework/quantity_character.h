@@ -218,6 +218,38 @@ template<typename T>
   return admits(set, quantity_field::complex) ? quantity_field::complex : quantity_field::real;
 }
 
+// The lowest order or field a flag set admits, and the flag set of every order or field from a given
+// one up. A quantity formed with a factor that leaves an axis open admits only the orders or fields at
+// least as high as its other factors (see `common_quantity_character`).
+[[nodiscard]] consteval quantity_tensor_order lowest_order(order_flags set)
+{
+  if (admits(set, quantity_tensor_order::scalar)) return quantity_tensor_order::scalar;
+  if (admits(set, quantity_tensor_order::vector)) return quantity_tensor_order::vector;
+  return quantity_tensor_order::tensor;
+}
+
+[[nodiscard]] consteval quantity_field lowest_field(field_flags set)
+{
+  return admits(set, quantity_field::real) ? quantity_field::real : quantity_field::complex;
+}
+
+[[nodiscard]] consteval order_flags orders_from(quantity_tensor_order order)
+{
+  switch (order) {
+    case quantity_tensor_order::scalar:
+      return any_order;
+    case quantity_tensor_order::vector:
+      return order_flags_detail::vector | order_flags_detail::tensor;
+    default:
+      return order_flags_detail::tensor;
+  }
+}
+
+[[nodiscard]] consteval field_flags fields_from(quantity_field field)
+{
+  return field == quantity_field::real ? any_field : field_flags_detail::complex;
+}
+
 }  // namespace detail
 
 // The pre-2.6.0 flat character enumeration, kept as a user-facing compatibility spelling
