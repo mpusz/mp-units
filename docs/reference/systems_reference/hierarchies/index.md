@@ -76,7 +76,8 @@ This section contains all quantity hierarchy trees across all systems, grouped b
 ## Dimension: L²
 
 - [`hep::area`](area_hep.md) (2 quantities)
-- [`isq::area`](area_isq.md) (1 quantity)
+- [`isq::area`](area_isq.md) (3 quantities)
+- [`isq::direction_distribution_of_cross_section`](direction_distribution_of_cross_section.md) (1 quantity)
 
 ## Dimension: L³
 
@@ -338,6 +339,11 @@ This section contains all quantity hierarchy trees across all systems, grouped b
 
 - [`hep::electric_capacitance`](electric_capacitance.md) (1 quantity)
 
+## Dimension: T²M⁻¹
+
+- [`isq::direction_and_energy_distribution_of_cross_section`](direction_and_energy_distribution_of_cross_section.md) (1 quantity)
+- [`isq::energy_distribution_of_cross_section`](energy_distribution_of_cross_section.md) (1 quantity)
+
 ## Dimension: ET²L⁻²
 
 - [`hep::mass`](mass_hep.md) (5 quantities)
@@ -352,7 +358,7 @@ This section contains all quantity hierarchy trees across all systems, grouped b
 
 ## Dimension: L²MT⁻²
 
-- [`isq::energy`](energy_isq.md) (22 quantities)
+- [`isq::energy`](energy_isq.md) (24 quantities)
 - [`isq::moment_of_force`](moment_of_force_isq.md) (2 quantities)
 
 ## Dimension: L²MT⁻³
@@ -587,4 +593,4 @@ This section contains all quantity hierarchy trees across all systems, grouped b
 
 - [`isq::Lorenz_coefficient`](Lorenz_coefficient.md) (1 quantity)
 
-**Total hierarchies:** 201
+**Total hierarchies:** 204

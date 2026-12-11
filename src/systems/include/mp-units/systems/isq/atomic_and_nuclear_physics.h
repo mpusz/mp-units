@@ -23,6 +23,7 @@
 #pragma once
 
 #include <mp-units/bits/module_macros.h>
+#include <mp-units/systems/isq/mechanics.h>
 
 // IWYU pragma: begin_exports
 #include <mp-units/systems/isq/si_quantities.h>
@@ -34,6 +35,16 @@
 
 MP_UNITS_EXPORT
 namespace mp_units::isq {
+
+// reaction energy and cross sections (ISO 80000-10:2019, items 10-37.1 to 10-41)
+QUANTITY_SPEC(reaction_energy, energy);
+QUANTITY_SPEC(resonance_energy, kinetic_energy);
+QUANTITY_SPEC(cross_section, area, strict_kind);
+QUANTITY_SPEC(total_cross_section, cross_section);
+QUANTITY_SPEC(direction_distribution_of_cross_section, cross_section / solid_angular_measure);
+QUANTITY_SPEC(energy_distribution_of_cross_section, cross_section / energy, non_negative);
+QUANTITY_SPEC(direction_and_energy_distribution_of_cross_section, cross_section / (solid_angular_measure * energy),
+              non_negative);
 
 // ionizing radiation (ISO 80000-10:2019, items 10-81.2 and 10-86.1)
 // TODO ISO 80000-10 defines specific energy imparted as `energy_imparted / mass`, and the recipe
