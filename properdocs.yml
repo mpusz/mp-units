@@ -535,6 +535,8 @@ nav:
               - second_polar_moment_of_area: reference/systems_reference/hierarchies/second_polar_moment_of_area.md
               - section_modulus: reference/systems_reference/hierarchies/section_modulus.md
               - solid_angle: reference/systems_reference/hierarchies/solid_angle.md
+              - sound_exposure: reference/systems_reference/hierarchies/sound_exposure.md
+              - sound_intensity: reference/systems_reference/hierarchies/sound_intensity.md
               - specific_energy: reference/systems_reference/hierarchies/specific_energy.md
               - specific_entropy: reference/systems_reference/hierarchies/specific_entropy.md
               - specific_gas_constant: reference/systems_reference/hierarchies/specific_gas_constant.md

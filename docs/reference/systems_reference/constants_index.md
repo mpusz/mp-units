@@ -440,8 +440,6 @@ Alphabetical list of all constants.
 - [`natural_unit_of_time` (codata::codata2014)](systems/codata.md#codata2014-natural_unit_of_time)
 - [`natural_unit_of_time` (codata::codata2018)](systems/codata.md#codata2018-natural_unit_of_time)
 - [`natural_unit_of_time` (codata::codata2022)](systems/codata.md#codata2022-natural_unit_of_time)
-- [`natural_unit_of_velocity` (codata::codata2014)](systems/codata.md#codata2014-natural_unit_of_velocity)
-- [`natural_unit_of_velocity` (codata::codata2018)](systems/codata.md#codata2018-natural_unit_of_velocity)
 - [`natural_unit_of_velocity` (codata::codata2022)](systems/codata.md#codata2022-natural_unit_of_velocity)
 - [`neutron_compton_wavelength` (codata::codata2014)](systems/codata.md#codata2014-neutron_compton_wavelength)
 - [`neutron_compton_wavelength` (codata::codata2018)](systems/codata.md#codata2018-neutron_compton_wavelength)
@@ -748,4 +746,4 @@ Alphabetical list of all constants.
 - [`wien_x_wavelength` (codata)](systems/codata.md#wien_x_wavelength)
 - [`π` (mp_units)](systems/core.md#π)
 
-**Total constants:** 742
+**Total constants:** 740

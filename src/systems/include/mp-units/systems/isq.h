@@ -23,6 +23,7 @@
 #pragma once
 
 // IWYU pragma: begin_exports
+#include <mp-units/systems/isq/acoustics.h>
 #include <mp-units/systems/isq/atomic_and_nuclear_physics.h>
 #include <mp-units/systems/isq/base_quantities.h>
 #include <mp-units/systems/isq/condensed_matter_physics.h>

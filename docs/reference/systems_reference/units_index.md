@@ -156,6 +156,8 @@ Alphabetical list of all units.
 - [`minute` (non_si)](systems/si.md#minute)
 - [`mole` (hep)](systems/hep.md#mole)
 - [`mole` (si)](systems/si.md#mole)
+- [`natural_unit_of_velocity` (codata)](systems/codata.md#natural_unit_of_velocity)
+- [`natural_unit_of_velocity` (codata)](systems/codata.md#natural_unit_of_velocity)
 - [`nautical_mile` (non_si)](systems/si.md#nautical_mile)
 - [`nautical_mile` (yard_pound)](systems/yard_pound.md#nautical_mile)
 - [`newton` (hep)](systems/hep.md#newton)
@@ -258,4 +260,4 @@ Alphabetical list of all units.
 - [`weber` (si)](systems/si.md#weber)
 - [`yard` (yard_pound)](systems/yard_pound.md#yard)
 
-**Total units:** 252
+**Total units:** 254
