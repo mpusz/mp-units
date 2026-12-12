@@ -51,15 +51,6 @@ QUANTITY_SPEC(energy_density, mass / (length * pow<2>(time)));
 QUANTITY_SPEC(mass_density, mass / volume);  // 4-2
 inline constexpr auto density = mass_density;
 
-// ISO 80000-4 items 4-28.2 to 4-28.4; part 5 uses `work`, part 10 parents `resonance_energy` on
-// `kinetic_energy`
-QUANTITY_SPEC(mechanical_work, energy, force* displacement, quantity_tensor_order::scalar);  // 4-28.4
-inline constexpr auto work = mechanical_work;
-QUANTITY_SPEC(mechanical_energy, mechanical_work,
-              mass* pow<2>(length) / pow<2>(time));  // 4-28.3  // differs from ISO 80000
-QUANTITY_SPEC(kinetic_energy, mechanical_energy, mass* pow<2>(speed),
-              non_negative);  // 4-28.2  // differs from ISO 80000
-
 // ISO 80000-6 item 6-35.2; part 7 needs it for the refractive index (item 7-1.2)
 QUANTITY_SPEC(speed_of_light_in_vacuum, speed);
 inline constexpr auto light_speed_in_vacuum = speed_of_light_in_vacuum;
