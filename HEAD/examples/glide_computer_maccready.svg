@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="glide-figure" viewBox="0 0 640 420" width="640" height="420" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="14">
+<title>MacCready: the speed to fly from the expected climb</title>
+<style>
+  .glide-figure .ink { fill: #333333; stroke: none; }
+  .glide-figure .line { stroke: #333333; stroke-width: 1.4; fill: none; }
+  .glide-figure .guide { stroke: #333333; stroke-width: 1; stroke-dasharray: 3 4; fill: none; }
+  .glide-figure .ground { stroke: #6d8a3a; stroke-width: 3; fill: none; }
+  .glide-figure .path { stroke: #1e88e5; stroke-width: 2.2; stroke-dasharray: 8 6; fill: none; }
+  .glide-figure .air { stroke: #1e88e5; stroke-width: 2.6; fill: none; }
+  .glide-figure .air-ink { fill: #1e88e5; stroke: none; }
+  .glide-figure .over-ground { stroke: #2e7d32; stroke-width: 2.6; fill: none; }
+  .glide-figure .over-ground-ink { fill: #2e7d32; stroke: none; }
+  .glide-figure .thermal { fill: #ffb74d; fill-opacity: 0.25; stroke: none; }
+  .glide-figure .circling { stroke: #e65100; stroke-width: 1.2; fill: none; stroke-opacity: 0.8; }
+  .glide-figure .glider { fill: #333333; stroke: none; }
+  .glide-figure .gap { stroke: #ffffff; stroke-width: 1.2; }
+  .glide-figure .canopy { fill: #ffffff; stroke: none; }
+  .glide-figure .margin { stroke: #c62828; stroke-width: 1.6; stroke-dasharray: 4 4; fill: none; }
+  .glide-figure .margin-ink { fill: #c62828; stroke: none; }
+  .glide-figure .cloud { fill: #90a4ae; fill-opacity: 0.35; stroke: none; }
+  .glide-figure .wind { stroke: #546e7a; stroke-width: 2.4; fill: none; }
+  .glide-figure .wind-head { fill: #546e7a; stroke: none; }
+  .glide-figure .field { fill: #6d8a3a; stroke: none; }
+  .glide-figure .axis { stroke: #333333; stroke-width: 1.2; fill: none; }
+  .glide-figure .grid { stroke: #999999; stroke-width: 0.5; stroke-dasharray: 2 3; fill: none; }
+  .glide-figure .mark { stroke: #777777; stroke-width: 1.2; stroke-dasharray: 5 4; fill: none; }
+  .glide-figure .series-0 { stroke: #1e88e5; stroke-width: 2.4; fill: none; }
+  .glide-figure .dot-0 { fill: #1e88e5; }
+  .glide-figure .series-1 { stroke: #e65100; stroke-width: 2.4; fill: none; }
+  .glide-figure .dot-1 { fill: #e65100; }
+  .glide-figure .series-2 { stroke: #2e7d32; stroke-width: 2.4; fill: none; }
+  .glide-figure .dot-2 { fill: #2e7d32; }
+  .glide-figure .series-3 { stroke: #8e24aa; stroke-width: 2.4; fill: none; }
+  .glide-figure .dot-3 { fill: #8e24aa; }
+  @media (prefers-color-scheme: dark) {
+    .glide-figure .axis { stroke: #dddddd; }
+    .glide-figure .grid { stroke: #777777; }
+    .glide-figure .mark { stroke: #aaaaaa; }
+    .glide-figure .series-0 { stroke: #64b5f6; }
+    .glide-figure .dot-0 { fill: #64b5f6; }
+    .glide-figure .series-1 { stroke: #ffa726; }
+    .glide-figure .dot-1 { fill: #ffa726; }
+    .glide-figure .series-2 { stroke: #81c784; }
+    .glide-figure .dot-2 { fill: #81c784; }
+    .glide-figure .series-3 { stroke: #ce93d8; }
+    .glide-figure .dot-3 { fill: #ce93d8; }
+    .glide-figure .ink, .glide-figure .glider { fill: #dddddd; }
+    .glide-figure .gap { stroke: #1e2129; }
+    .glide-figure .canopy { fill: #1e2129; }
+    .glide-figure .line, .glide-figure .guide { stroke: #dddddd; }
+    .glide-figure .ground { stroke: #9ccc65; }
+    .glide-figure .field { fill: #9ccc65; }
+    .glide-figure .path, .glide-figure .air { stroke: #64b5f6; }
+    .glide-figure .air-ink { fill: #64b5f6; }
+    .glide-figure .over-ground { stroke: #81c784; }
+    .glide-figure .over-ground-ink { fill: #81c784; }
+    .glide-figure .thermal { fill: #ffa726; }
+    .glide-figure .circling { stroke: #ffa726; }
+    .glide-figure .margin { stroke: #ef5350; }
+    .glide-figure .margin-ink { fill: #ef5350; }
+    .glide-figure .cloud { fill: #b0bec5; }
+    .glide-figure .wind { stroke: #b0bec5; }
+    .glide-figure .wind-head { fill: #b0bec5; }
+  }
+</style>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="wind-head"/></marker><marker id="arrow-air" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="air-ink"/></marker><marker id="arrow-ground" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="over-ground-ink"/></marker><marker id="dim" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="glider"/></marker></defs>
+<line class="grid" x1="70.0" y1="24.0" x2="70.0" y2="374.0"/>
+<text class="ink" x="70.0" y="392.0" text-anchor="middle">0</text>
+<line class="grid" x1="138.2" y1="24.0" x2="138.2" y2="374.0"/>
+<text class="ink" x="138.2" y="392.0" text-anchor="middle">25</text>
+<line class="grid" x1="206.5" y1="24.0" x2="206.5" y2="374.0"/>
+<text class="ink" x="206.5" y="392.0" text-anchor="middle">50</text>
+<line class="grid" x1="274.8" y1="24.0" x2="274.8" y2="374.0"/>
+<text class="ink" x="274.8" y="392.0" text-anchor="middle">75</text>
+<line class="grid" x1="343.0" y1="24.0" x2="343.0" y2="374.0"/>
+<text class="ink" x="343.0" y="392.0" text-anchor="middle">100</text>
+<line class="grid" x1="411.2" y1="24.0" x2="411.2" y2="374.0"/>
+<text class="ink" x="411.2" y="392.0" text-anchor="middle">125</text>
+<line class="grid" x1="479.5" y1="24.0" x2="479.5" y2="374.0"/>
+<text class="ink" x="479.5" y="392.0" text-anchor="middle">150</text>
+<line class="grid" x1="547.8" y1="24.0" x2="547.8" y2="374.0"/>
+<text class="ink" x="547.8" y="392.0" text-anchor="middle">175</text>
+<line class="grid" x1="616.0" y1="24.0" x2="616.0" y2="374.0"/>
+<text class="ink" x="616.0" y="392.0" text-anchor="middle">200</text>
+<line class="grid" x1="70.0" y1="55.8" x2="616.0" y2="55.8"/>
+<text class="ink" x="62.0" y="59.8" text-anchor="end">2</text>
+<line class="grid" x1="70.0" y1="119.5" x2="616.0" y2="119.5"/>
+<text class="ink" x="62.0" y="123.5" text-anchor="end">1</text>
+<line class="grid" x1="70.0" y1="183.1" x2="616.0" y2="183.1"/>
+<text class="ink" x="62.0" y="187.1" text-anchor="end">0</text>
+<line class="grid" x1="70.0" y1="246.7" x2="616.0" y2="246.7"/>
+<text class="ink" x="62.0" y="250.7" text-anchor="end">-1</text>
+<line class="grid" x1="70.0" y1="310.4" x2="616.0" y2="310.4"/>
+<text class="ink" x="62.0" y="314.4" text-anchor="end">-2</text>
+<line class="grid" x1="70.0" y1="374.0" x2="616.0" y2="374.0"/>
+<text class="ink" x="62.0" y="378.0" text-anchor="end">-3</text>
+<path class="axis" d="M70.0,24.0 L70.0,374.0 M70.0,183.1 L616.0,183.1"/>
+<text class="ink" x="343.0" y="412.0" text-anchor="middle">airspeed (km/h)</text>
+<text class="ink" x="20" y="199.0" text-anchor="middle" transform="rotate(-90 20 199.0)">vertical speed (m/s), up is positive</text>
+<path class="series-3" d="M233.8,223.9 L239.3,223.1 L244.7,222.4 L250.2,221.8 L255.6,221.2 L261.1,220.7 L266.6,220.3 L272.0,220.1 L277.5,219.9 L282.9,219.7 L288.4,219.7 L293.9,219.8 L299.3,219.9 L304.8,220.1 L310.2,220.5 L315.7,220.9 L321.2,221.4 L326.6,221.9 L332.1,222.6 L337.5,223.4 L343.0,224.2 L348.5,225.2 L353.9,226.2 L359.4,227.3 L364.8,228.5 L370.3,229.8 L375.8,231.1 L381.2,232.6 L386.7,234.1 L392.1,235.8 L397.6,237.5 L403.1,239.3 L408.5,241.2 L414.0,243.2 L419.4,245.2 L424.9,247.4 L430.4,249.6 L435.8,252.0 L441.3,254.4 L446.7,256.9 L452.2,259.5 L457.7,262.2 L463.1,265.0 L468.6,267.8 L474.0,270.8 L479.5,273.8 L485.0,276.9 L490.4,280.1 L495.9,283.4 L501.3,286.8 L506.8,290.3 L512.3,293.8 L517.7,297.5 L523.2,301.2 L528.6,305.0 L534.1,308.9 L539.6,312.9 L545.0,317.0 L550.5,321.2 L555.9,325.4 L561.4,329.8 L566.9,334.2 L572.3,338.7 L577.8,343.3 L583.2,348.0 L588.7,352.8 L594.2,357.7 L599.6,362.7 L605.1,367.7 L610.5,372.8 L616.0,378.0"/>
+<path class="mark" d="M70.0,183.1 L616.0,265.3"/>
+<circle class="dot-3" cx="338.8" cy="223.6" r="4.5"/>
+<line class="guide" x1="338.8" y1="223.6" x2="338.8" y2="183.1"/>
+<text class="ink" x="344.8" y="177.1" text-anchor="start">98 km/h</text>
+<text class="ink" x="330.8" y="245.6" text-anchor="end">MacCready 0: the best glide ratio</text>
+<path class="mark" d="M70.0,55.8 L616.0,346.2"/>
+<circle class="dot-3" cx="468.7" cy="267.9" r="4.5"/>
+<line class="guide" x1="468.7" y1="267.9" x2="468.7" y2="183.1"/>
+<text class="ink" x="474.7" y="177.1" text-anchor="start">146 km/h</text>
+<text class="ink" x="460.7" y="289.9" text-anchor="end">MacCready 2 m/s</text>
+<circle class="dot-1" cx="70.0" cy="55.8" r="4.5"/>
+<text class="ink" x="80.0" y="47.8" text-anchor="start">the climb expected in the next thermal</text>
+<circle class="dot-1" cx="309.3" cy="183.1" r="4"/>
+<text class="ink" x="303.3" y="161.1" text-anchor="end">average speed 88 km/h</text>
+<text class="ink" x="97.3" y="332.6" text-anchor="start">dashed: the tangent from the climb point to the polar</text>
+<text class="ink" x="97.3" y="351.7" text-anchor="start">Diana 2, sinking 1.05 times the polar, wings 90 % clean</text>
+</svg>
