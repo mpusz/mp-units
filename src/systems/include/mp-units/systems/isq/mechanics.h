@@ -96,14 +96,10 @@ QUANTITY_SPEC(dynamic_viscosity, shear_stress* length / velocity, quantity_tenso
 QUANTITY_SPEC(kinematic_viscosity, dynamic_viscosity / mass_density);                              // 4-25
 QUANTITY_SPEC(surface_tension, force / length,
               quantity_tensor_order::scalar);  // 4-26  // TODO what is a correct equation here?
-QUANTITY_SPEC(mechanical_power, power, force* velocity, quantity_tensor_order::scalar);      // 4-27
-QUANTITY_SPEC(mechanical_work, energy, force* displacement, quantity_tensor_order::scalar);  // 4-28.4
-inline constexpr auto work = mechanical_work;
-QUANTITY_SPEC(mechanical_energy, mechanical_work,
-              mass* pow<2>(length) / pow<2>(time));  // 4-28.3  // differs from ISO 80000
+QUANTITY_SPEC(mechanical_power, power, force* velocity, quantity_tensor_order::scalar);  // 4-27
+// `mechanical_work` (`work`), `mechanical_energy`, and `kinetic_energy` (items 4-28.2 to 4-28.4)
+// live in `shared_quantities.h`
 QUANTITY_SPEC(potential_energy, mechanical_energy);  // 4-28.1  // differs from ISO 80000
-QUANTITY_SPEC(kinetic_energy, mechanical_energy, mass* pow<2>(speed),
-              non_negative);  // 4-28.2  // differs from ISO 80000
 QUANTITY_SPEC(mechanical_efficiency, mechanical_power / mechanical_power, non_negative);  // 4-29
 QUANTITY_SPEC(mass_flow, mass_density* velocity);                                         // 4-30.1  // vector
 QUANTITY_SPEC(mass_flow_rate, mass_flow* area, quantity_tensor_order::scalar);            // 4-30.2

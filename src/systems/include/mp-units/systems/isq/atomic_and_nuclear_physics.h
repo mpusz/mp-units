@@ -23,7 +23,7 @@
 #pragma once
 
 #include <mp-units/bits/module_macros.h>
-#include <mp-units/systems/isq/mechanics.h>
+#include <mp-units/systems/isq/shared_quantities.h>
 
 // IWYU pragma: begin_exports
 #include <mp-units/systems/isq/si_quantities.h>
