@@ -413,6 +413,8 @@ nav:
               - density_of_vibrational_states (isq): reference/systems_reference/hierarchies/density_of_vibrational_states_isq.md
               - density_of_vibrational_states (isq_angle): reference/systems_reference/hierarchies/density_of_vibrational_states_isq_angle.md
               - dimensionless: reference/systems_reference/hierarchies/dimensionless.md
+              - direction_and_energy_distribution_of_cross_section: reference/systems_reference/hierarchies/direction_and_energy_distribution_of_cross_section.md
+              - direction_distribution_of_cross_section: reference/systems_reference/hierarchies/direction_distribution_of_cross_section.md
               - dose_equivalent: reference/systems_reference/hierarchies/dose_equivalent.md
               - duration (hep): reference/systems_reference/hierarchies/duration_hep.md
               - duration (isq): reference/systems_reference/hierarchies/duration_isq.md
@@ -436,6 +438,7 @@ nav:
               - energy (natural): reference/systems_reference/hierarchies/energy_natural.md
               - energy_density: reference/systems_reference/hierarchies/energy_density.md
               - energy_density_of_states: reference/systems_reference/hierarchies/energy_density_of_states.md
+              - energy_distribution_of_cross_section: reference/systems_reference/hierarchies/energy_distribution_of_cross_section.md
               - energy_squared: reference/systems_reference/hierarchies/energy_squared.md
               - entropy: reference/systems_reference/hierarchies/entropy.md
               - force (hep): reference/systems_reference/hierarchies/force_hep.md
