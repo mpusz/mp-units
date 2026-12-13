@@ -618,6 +618,7 @@ static_assert(get_kind(isq::kerma_rate) == get_kind(isq::absorbed_dose_rate));
 static_assert(get_kind(isq::kerma_rate) != get_kind(isq::dose_equivalent_rate));
 static_assert(isq::kerma_rate(1. * Gy / s) == isq::absorbed_dose_rate(1. * Gy / s));
 static_assert(requires { isq::kerma_rate(1. * Gy / s) + isq::absorbed_dose_rate(1. * Gy / s); });
+static_assert(utility::implicitly_convertible(isq::kerma_rate, isq::absorbed_dose_rate));
 template<template<auto, typename> typename Q>
 concept kerma_rate_adds_to_dose_equivalent_rate = requires {
   Q<isq::kerma_rate[Gy / s], double>(1. * Gy / s) + Q<isq::dose_equivalent_rate[Sv / s], double>(1. * Sv / s);
