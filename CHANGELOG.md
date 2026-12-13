@@ -26,8 +26,10 @@ This page documents the version history and changes for the **mp-units** library
       alias, but `struct usc::troy_once` no longer compiles
 - (!) fix: the dry gallon, quart, pint, and barrel print `dry gal`, `dry qt`, `dry pt`,
       and `dry bbl`; `unit_symbols::t` is deprecated in favour of `tn`
-- fix: `non_negative()` of a quantity requires a real scalar value, as it already did of a
-      number, so a complex or vector value is no longer marked non-negative
+- fix: `non_negative()` requires a real scalar: a complex or vector value, or a quantity
+      specification such as `isq::velocity`, doesn't compile
+- fix: `isq::velocity * kind_of<isq::time>` can no longer be a scalar: a product or
+      quotient with a quantity kind is never below its other factors in order or field
 - build: `scripts/clang_tidy_changed.py` runs clang-tidy on the translation units a change
       touches, also as the manual pre-commit hook `clang-tidy-changed`
 - (!) fix: the bounds of an origin whose chain ends at the natural origin of a quantity kind,
