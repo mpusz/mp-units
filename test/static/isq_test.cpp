@@ -434,6 +434,16 @@ static_assert(verify(isq::ionizing_radiation_quality_factor, scalar, non_negativ
 static_assert(verify(isq::dose_equivalent, scalar, non_negative, Sv, J / kg, m2 / s2));
 static_assert(verify(isq::specific_energy_imparted, scalar, non_negative, Gy, J / kg, m2 / s2));
 static_assert(verify(isq::kerma, scalar, non_negative, Gy, J / kg, m2 / s2));
+static_assert(verify(isq::rest_mass, scalar, non_negative, kg));
+static_assert(verify(isq::rest_energy, scalar, non_negative, J, eV, kg* m2 / s2));
+static_assert(verify(isq::Bohr_radius, scalar, non_negative, m));
+static_assert(verify(isq::Rydberg_constant, scalar, non_negative, one / m));
+static_assert(verify(isq::Hartree_energy, scalar, non_negative, J, eV, kg* m2 / s2));
+static_assert(verify(isq::nuclear_radius, scalar, non_negative, m));
+static_assert(verify(isq::electron_radius, scalar, non_negative, m));
+static_assert(verify(isq::Compton_wavelength, scalar, non_negative, m));
+static_assert(verify(isq::mass_excess, scalar, kg));
+static_assert(verify(isq::mass_defect, scalar, non_negative, kg));
 
 // information science and technology
 static_assert(verify(isq::traffic_intensity, scalar, non_negative, E));
@@ -567,6 +577,12 @@ template<template<auto, typename> typename Q>
 concept kerma_adds_to_dose_equivalent =
   requires { Q<isq::kerma[Gy], double>(1. * Gy) + Q<isq::dose_equivalent[Sv], double>(1. * Sv); };
 static_assert(!kerma_adds_to_dose_equivalent<quantity>);
+
+static_assert(utility::implicitly_convertible(pow<2>(isq::elementary_charge) /
+                                                (isq::electric_constant * isq::Bohr_radius),
+                                              isq::Hartree_energy));
+static_assert(get_kind(isq::mass_excess) == get_kind(isq::mass));
+static_assert(utility::implicitly_convertible(isq::mass_excess, isq::mass));
 
 // a photon number counts photons, so it does not mix with plain ratios (as `isq::storage_capacity`)
 static_assert(get_kind(isq::photon_number) != get_kind(isq::absorptance));
