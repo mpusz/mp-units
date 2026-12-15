@@ -629,6 +629,18 @@ The flag has these effects:
     // quantity<interest_ratio[percent]> bad = 5 * percent;  // ❌
     ```
 
+    The same holds when the equation is used the other way round: a principal times an
+    _interest ratio_ is an _interest_ only explicitly, as a radius times an angular
+    measure is an arc length:
+
+    ```cpp
+    // snippet-continues
+    static_assert(utility::explicitly_convertible(principal * interest_ratio, interest));
+    static_assert(!utility::implicitly_convertible(principal * interest_ratio, interest));
+    static_assert(utility::explicitly_convertible(isq::radius * isq::angular_measure, isq::arc_length));
+    static_assert(!utility::implicitly_convertible(isq::radius * isq::angular_measure, isq::arc_length));
+    ```
+
 4. **The kind is carried through quantity equations.** A product or a quotient that
    holds a strict kind doesn't become the plain quantity implicitly, unless the kind
    cancels. `rate * duration` converts to an _interest ratio_ implicitly, but to a plain
