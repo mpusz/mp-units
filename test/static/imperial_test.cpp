@@ -72,6 +72,27 @@ static_assert(1 * isq::mass[qr] == 2 * isq::mass[st]);
 static_assert(1 * isq::mass[cwt] == 112 * isq::mass[lb]);
 static_assert(1 * isq::mass[t] == 20 * isq::mass[cwt]);
 
+// Weights and Measures Act 1985, Schedule 1
+// (https://www.legislation.gov.uk/ukpga/1985/72/schedule/1).
+// Each unit against the definition the Act gives, not against its neighbors in this file.
+
+// Part VI
+static_assert(1 * isq::length[ch] == 22 * isq::length[yd]);
+static_assert(1 * isq::length[fur] == 220 * isq::length[yd]);
+static_assert(1 * isq::area[rood] == 1'210 * isq::area[square(yd)]);
+static_assert(1 * isq::area[acre] == 4'840 * isq::area[square(yd)]);
+static_assert(100'000LL * isq::volume[gal] == 454'609LL * isq::volume[cubic(si::deci<si::metre>)]);
+static_assert(4 * isq::volume[qt] == 1 * isq::volume[gal]);
+static_assert(4 * isq::volume[gi] == 1 * isq::volume[pt]);
+static_assert(20 * isq::volume[fl_oz] == 1 * isq::volume[pt]);
+static_assert(1 * isq::mass[st] == 14 * isq::mass[lb]);
+static_assert(1 * isq::mass[qr] == 28 * isq::mass[lb]);
+static_assert(1 * isq::mass[cwt] == 112 * isq::mass[lb]);
+static_assert(1 * isq::mass[t] == 2'240 * isq::mass[lb]);
+
+// Part IV
+static_assert(100'000'000LL * isq::volume[pt] == 56'826'125LL * isq::volume[cubic(si::deci<si::metre>)]);
+
 // the long ton prints its name, not the symbol of the tonne
 static_assert(unit_symbol(ton) == "ton");
 

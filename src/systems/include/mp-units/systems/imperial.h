@@ -56,6 +56,8 @@ namespace mp_units::imperial {
 inline constexpr struct hand final : named_unit<"hh", mag_ratio<1, 3> * yard_pound::foot> {} hand;
 inline constexpr struct barleycorn final : named_unit<"Bc", mag_ratio<1, 3> * yard_pound::inch> {} barleycorn;
 inline constexpr struct thou final : named_unit<"th", mag_ratio<1, 12'000> * yard_pound::foot> {} thou;
+// Weights and Measures Act 1985, Schedule 1, Part VI
+// https://www.legislation.gov.uk/ukpga/1985/72/schedule/1
 inline constexpr struct chain final : named_unit<"ch", mag<22> * yard_pound::yard> {} chain;
 inline constexpr struct furlong final : named_unit<"fur", mag<10> * chain> {} furlong;
 
@@ -68,10 +70,13 @@ inline constexpr struct rod final : named_unit<"rd", mag<25> * link> {} rod;
 
 // https://en.wikipedia.org/wiki/Imperial_units#Area
 inline constexpr struct perch final : named_unit<"perch", square(rod)> {} perch;
+// Weights and Measures Act 1985, Schedule 1, Part VI
+// https://www.legislation.gov.uk/ukpga/1985/72/schedule/1
 inline constexpr struct rood final : named_unit<"rood", mag<40> * perch> {} rood;
 inline constexpr struct acre final : named_unit<"acre", mag<4> * rood> {} acre;
 
-// https://en.wikipedia.org/wiki/Imperial_units#Volume
+// Weights and Measures Act 1985, Schedule 1, Part VI, except the pint, which is in Part IV
+// https://www.legislation.gov.uk/ukpga/1985/72/schedule/1
 inline constexpr struct gallon final : named_unit<"gal", mag_ratio<454'609, 100'000> * si::litre> {} gallon;
 inline constexpr struct quart final : named_unit<"qt", mag_ratio<1, 4> * gallon> {} quart;
 inline constexpr struct pint final : named_unit<"pt", mag_ratio<1, 2> * quart> {} pint;
@@ -80,6 +85,8 @@ inline constexpr struct fluid_ounce final : named_unit<"fl oz", mag_ratio<1, 5> 
 
 // https://en.wikipedia.org/wiki/Avoirdupois_system#Post-Elizabethan_units
 inline constexpr auto drachm = yard_pound::dram;
+// Weights and Measures Act 1985, Schedule 1, Part VI
+// https://www.legislation.gov.uk/ukpga/1985/72/schedule/1
 inline constexpr struct stone final : named_unit<"st", mag<14> * yard_pound::pound> {} stone;
 inline constexpr struct quarter final : named_unit<"qr", mag<2> * stone> {} quarter;
 inline constexpr struct long_hundredweight final : named_unit<"cwt", mag<8> * stone> {} long_hundredweight;
