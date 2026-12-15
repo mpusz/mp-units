@@ -127,8 +127,8 @@ QUANTITY_SPEC(pressure, energy / pow<3>(length), possibly_negative);
 
 // specialized mass and momentum quantities
 QUANTITY_SPEC(mass, energy* pow<2>(duration) / pow<2>(length));         // general mass
-QUANTITY_SPEC(rest_mass, mass);                                         // invariant mass of particle at rest
-QUANTITY_SPEC(invariant_mass, mass);                                    // mass calculated from 4-momentum
+QUANTITY_SPEC(rest_mass, mass);                                         // mass of a single particle
+QUANTITY_SPEC(invariant_mass, mass);                                    // mass of a system from its total 4-momentum
 QUANTITY_SPEC(effective_mass, mass, possibly_negative);                 // quasi-particle mass in medium
 QUANTITY_SPEC(reduced_mass, mass);                                      // effective mass in two-body problem
 QUANTITY_SPEC(momentum, energy* duration / length, possibly_negative);  // linear momentum
