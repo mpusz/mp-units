@@ -74,7 +74,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  BENCH_REF: 8b018e3401f80a9575901cd01bdea0afec4ad21e # mp-units-benchmarks, exact commit - never a branch
+  BENCH_REF: 3dc7a79b0117c66a56557fa4ab5eeb0bfe6b2305 # mp-units-benchmarks, exact commit - never a branch
   CLANG_VERSION: 23
   SLACK: 3 # per-workflow growth that blocks a change
   MEDIAN_ALARM: 2 # framework-wide median growth that blocks
