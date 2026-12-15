@@ -70,9 +70,9 @@ QUANTITY_SPEC(direction_and_energy_distribution_of_cross_section, cross_section 
 QUANTITY_SPEC(energy_imparted, energy);                                                        // 10-80.1
 QUANTITY_SPEC(mean_energy_imparted, energy_imparted);                                          // 10-80.2
 QUANTITY_SPEC(specific_energy_imparted, absorbed_dose, energy_imparted / mass, non_negative);  // 10-81.2
-QUANTITY_SPEC(kerma, absorbed_dose);                                                           // 10-86.1
 QUANTITY_SPEC(dose_equivalent_rate, dose_equivalent / time);                                   // 10-83.2
 QUANTITY_SPEC(absorbed_dose_rate, absorbed_dose / time);                                       // 10-84
+QUANTITY_SPEC(kerma, absorbed_dose);                                                           // 10-86.1
 QUANTITY_SPEC(kerma_rate, absorbed_dose_rate, kerma / time);                                   // 10-86.2
 QUANTITY_SPEC(ionizing_radiation_exposure, electric_charge / mass, non_negative);              // 10-88
 QUANTITY_SPEC(ionizing_radiation_exposure_rate, ionizing_radiation_exposure / time);           // 10-89
