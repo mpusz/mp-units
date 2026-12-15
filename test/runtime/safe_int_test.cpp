@@ -21,6 +21,7 @@
 // SOFTWARE.
 
 #include <catch2/catch_test_macros.hpp>
+#include <mp-units/ext/format.h>
 #include <mp-units/math.h>
 #include <mp-units/systems/isq/space_and_time.h>
 #include <mp-units/systems/si.h>
@@ -32,6 +33,7 @@ import std;
 #else
 #include <cstdint>
 #include <limits>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 #endif
@@ -408,5 +410,61 @@ TEST_CASE("safe_int * constrained operations", "[safe_int][cross-wrapper][throw]
   {
     REQUIRE_THROWS_AS(C{10} % S{0}, std::overflow_error);
     REQUIRE_THROWS_AS(S{10} % C{0}, std::overflow_error);
+  }
+}
+
+TEST_CASE("safe_int text output", "[safe_int][fmt][ostream]")
+{
+  auto os = std::ostringstream{};
+
+  SECTION("int8 representation")
+  {
+    auto value = safe_int<std::int8_t>{65};
+    os << value;
+
+    CHECK(os.str() == "65");
+    CHECK(MP_UNITS_STD_FMT::format("{}", value) == os.str());
+  }
+
+  SECTION("uint representation")
+  {
+    auto value = safe_int<std::uint8_t>{200};
+    os << value;
+
+    CHECK(os.str() == "200");
+    CHECK(MP_UNITS_STD_FMT::format("{}", value) == os.str());
+  }
+
+  SECTION("int representation")
+  {
+    auto value = safe_int<int>{-7};
+    os << value;
+
+    CHECK(os.str() == "-7");
+    CHECK(MP_UNITS_STD_FMT::format("{}", value) == os.str());
+  }
+
+  SECTION("int64_t representation")
+  {
+    auto value = safe_int<std::int64_t>{-1234567890123456789LL};
+    os << value;
+
+    CHECK(os.str() == "-1234567890123456789");
+    CHECK(MP_UNITS_STD_FMT::format("{}", value) == os.str());
+  }
+
+  SECTION("quantity representation")
+  {
+    auto distance = quantity<isq::length[m], safe_int<int>>{safe_int<int>{42} * m};
+    os << distance;
+
+    CHECK(os.str() == "42 m");
+    CHECK(MP_UNITS_STD_FMT::format("{}", distance) == os.str());
+  }
+
+  SECTION("integer format specifiers")
+  {
+    CHECK(MP_UNITS_STD_FMT::format("{:>5}", safe_int<int>{42}) == "   42");
+    CHECK(MP_UNITS_STD_FMT::format("{:x}", safe_int<int>{255}) == "ff");
   }
 }
