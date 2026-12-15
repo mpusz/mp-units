@@ -444,6 +444,14 @@ static_assert(verify(isq::electron_radius, scalar, non_negative, m));
 static_assert(verify(isq::Compton_wavelength, scalar, non_negative, m));
 static_assert(verify(isq::mass_excess, scalar, kg));
 static_assert(verify(isq::mass_defect, scalar, non_negative, kg));
+static_assert(verify(isq::reaction_energy, scalar, J, kg* m2 / s2));
+static_assert(verify(isq::resonance_energy, scalar, non_negative, J, kg* m2 / s2));
+static_assert(verify(isq::cross_section, scalar, non_negative, m2));
+static_assert(verify(isq::total_cross_section, scalar, non_negative, m2));
+static_assert(verify(isq::direction_distribution_of_cross_section, scalar, non_negative, m2 / sr));
+static_assert(verify(isq::energy_distribution_of_cross_section, scalar, non_negative, m2 / J, s2 / kg));
+static_assert(verify(isq::direction_and_energy_distribution_of_cross_section, scalar, non_negative, m2 / (sr * J),
+                     s2 / (sr * kg)));
 
 // information science and technology
 static_assert(verify(isq::traffic_intensity, scalar, non_negative, E));
@@ -583,6 +591,21 @@ static_assert(utility::implicitly_convertible(pow<2>(isq::elementary_charge) /
                                               isq::Hartree_energy));
 static_assert(get_kind(isq::mass_excess) == get_kind(isq::mass));
 static_assert(utility::implicitly_convertible(isq::mass_excess, isq::mass));
+
+// a cross section has the dimension of an area, but it is an effective target area for a nuclear
+// reaction (ISO 80000-10, item 10-38.1), so it is a strict kind and does not mix with plain area;
+// a total cross section sums partial cross sections and stays in the same kind
+static_assert(get_kind(isq::cross_section) != get_kind(isq::area));
+static_assert(!utility::implicitly_convertible(isq::cross_section, isq::area));
+static_assert(!utility::implicitly_convertible(isq::area, isq::cross_section));
+static_assert(utility::explicitly_convertible(isq::cross_section, isq::area));
+template<template<auto, typename> typename Q>
+concept cross_section_adds_to_area =
+  requires(Q<isq::cross_section[m2], double> lhs, Q<isq::area[m2], double> rhs) { lhs + rhs; };
+static_assert(!cross_section_adds_to_area<quantity>);
+static_assert(get_kind(isq::total_cross_section) == get_kind(isq::cross_section));
+static_assert(utility::implicitly_convertible(isq::total_cross_section, isq::cross_section));
+static_assert(requires { isq::total_cross_section(1. * m2) + isq::cross_section(1. * m2); });
 
 // a photon number counts photons, so it does not mix with plain ratios (as `isq::storage_capacity`)
 static_assert(get_kind(isq::photon_number) != get_kind(isq::absorptance));

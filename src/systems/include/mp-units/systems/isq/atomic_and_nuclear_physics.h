@@ -24,6 +24,7 @@
 
 #include <mp-units/bits/module_macros.h>
 #include <mp-units/systems/isq/electromagnetism.h>
+#include <mp-units/systems/isq/mechanics.h>
 #include <mp-units/systems/isq/shared_quantities.h>
 #include <mp-units/systems/isq/space_and_time.h>
 
@@ -52,6 +53,16 @@ QUANTITY_SPEC(electron_radius, radius, pow<2>(elementary_charge) / (electric_con
 QUANTITY_SPEC(Compton_wavelength, wavelength);        // 10-20
 QUANTITY_SPEC(mass_excess, mass, possibly_negative);  // 10-21.1
 QUANTITY_SPEC(mass_defect, mass);                     // 10-21.2
+
+// reaction energy and cross sections (ISO 80000-10:2019, items 10-37.1 to 10-41)
+QUANTITY_SPEC(reaction_energy, energy);                                                         // 10-37.1
+QUANTITY_SPEC(resonance_energy, kinetic_energy);                                                // 10-37.2
+QUANTITY_SPEC(cross_section, area, strict_kind);                                                // 10-38.1
+QUANTITY_SPEC(total_cross_section, cross_section);                                              // 10-38.2
+QUANTITY_SPEC(direction_distribution_of_cross_section, cross_section / solid_angular_measure);  // 10-39
+QUANTITY_SPEC(energy_distribution_of_cross_section, cross_section / energy, non_negative);      // 10-40
+QUANTITY_SPEC(direction_and_energy_distribution_of_cross_section, cross_section / (solid_angular_measure * energy),
+              non_negative);  // 10-41
 
 // ionizing radiation (ISO 80000-10:2019, items 10-81.2 and 10-86.1)
 // TODO ISO 80000-10 defines specific energy imparted as `energy_imparted / mass`, and the recipe
