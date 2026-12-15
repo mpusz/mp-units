@@ -82,6 +82,7 @@ if(NOT MP_UNITS_API_FREESTANDING)
     target_sources(
         unit_tests_static
         PRIVATE
+            diagnostic_annotations_test.cpp
             fractional_exponent_quantity.cpp
             math_test.cpp
             quantity_character_test.cpp
