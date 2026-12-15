@@ -27,6 +27,7 @@
 #include <mp-units/systems/yard_pound.h>
 #include <mp-units/utility/constrained.h>
 #include <mp-units/utility/safe_int.h>
+#include <mp-units/ext/format.h>
 #ifdef MP_UNITS_IMPORT_STD
 import std;
 #else
@@ -418,7 +419,7 @@ TEST_CASE("safe_int text output", "[safe_int][fmt][ostream]")
 
   SECTION("int8 representation")
   {
-    auto value = safe_int<int8_t>{65};
+    auto value = safe_int<std::int8_t>{65};
     os << value;
 
     CHECK(os.str() == "65");
@@ -427,7 +428,7 @@ TEST_CASE("safe_int text output", "[safe_int][fmt][ostream]")
 
   SECTION("uint representation")
   {
-    auto value = safe_int<uint8_t>{200};
+    auto value = safe_int<std::uint8_t>{200};
     os << value;
 
     CHECK(os.str() == "200");
@@ -445,7 +446,7 @@ TEST_CASE("safe_int text output", "[safe_int][fmt][ostream]")
 
   SECTION("int64_t representation")
   {
-    auto value = safe_int<int64_t>{-1234567890123456789LL};
+    auto value = safe_int<std::int64_t>{-1234567890123456789LL};
     os << value;
 
     CHECK(os.str() == "-1234567890123456789");
