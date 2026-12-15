@@ -90,14 +90,12 @@ endif()
 # project API settings
 option(MP_UNITS_API_STD_FORMAT "Enable `std::format` support" ${MP_UNITS_LIB_FORMAT_SUPPORTED})
 option(MP_UNITS_API_NO_CRTP "Enable class definitions without CRTP idiom" ${MP_UNITS_EXPLICIT_THIS_PARAMETER_SUPPORTED})
-option(MP_UNITS_API_THROWING_CONSTRAINTS "Enable throwing constraints" OFF)
 option(MP_UNITS_API_FREESTANDING "Builds only freestanding part of the library" OFF)
 set(MP_UNITS_API_CONTRACTS GSL-LITE CACHE STRING "Enable contract checking")
 check_cache_var_values(MP_UNITS_API_CONTRACTS NONE STD GSL-LITE MS-GSL)
 
 message(STATUS "MP_UNITS_API_STD_FORMAT: ${MP_UNITS_API_STD_FORMAT}")
 message(STATUS "MP_UNITS_API_NO_CRTP: ${MP_UNITS_API_NO_CRTP}")
-message(STATUS "MP_UNITS_API_THROWING_CONSTRAINTS: ${MP_UNITS_API_THROWING_CONSTRAINTS}")
 message(STATUS "MP_UNITS_API_FREESTANDING: ${MP_UNITS_API_FREESTANDING}")
 message(STATUS "MP_UNITS_API_CONTRACTS: ${MP_UNITS_API_CONTRACTS}")
 
@@ -111,15 +109,6 @@ endif()
 
 if(NOT MP_UNITS_API_FREESTANDING AND MP_UNITS_API_STD_FORMAT AND NOT MP_UNITS_LIB_FORMAT_SUPPORTED)
     message(FATAL_ERROR "`std::format` enabled but not supported")
-endif()
-
-# throwing constraints format their message at compile time, which the library does only through {fmt}
-if(MP_UNITS_API_THROWING_CONSTRAINTS AND (MP_UNITS_API_FREESTANDING OR MP_UNITS_API_STD_FORMAT))
-    message(
-        FATAL_ERROR
-        "'MP_UNITS_API_THROWING_CONSTRAINTS' needs a hosted build with {fmt} "
-        "('MP_UNITS_API_STD_FORMAT' set to OFF)"
-    )
 endif()
 
 if(MP_UNITS_API_NO_CRTP AND NOT MP_UNITS_EXPLICIT_THIS_PARAMETER_SUPPORTED)

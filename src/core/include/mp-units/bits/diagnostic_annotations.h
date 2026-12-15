@@ -26,29 +26,35 @@
 #include <mp-units/compat_macros.h>
 #include <mp-units/ext/fixed_string.h>
 
-// A class spelled in diagnostics as code names it, by the text of a function template that takes
-// the class type:
+// A concept that carries a message explaining why it is not satisfied:
 //
-//   template<typename T>
-//   consteval std::string unit_pretty_name() { return ...; }
+//   template<auto From, auto To>
+//   consteval std::string convertible_units_message() { return ...; }
 //
-//   struct MP_UNITS_DISPLAY_AS_INHERITED(unit_pretty_name) unit_interface { ... };
+//   template<auto From, auto To>
+//   concept ConvertibleUnits MP_UNITS_EXPLAIN(convertible_units_message) = ...;
 //
-// A compiler that supports diagnostic annotations (an experimental extension of GCC and Clang)
-// calls the function only when a diagnostic names the class. On every other compiler the macros
-// expand to nothing. The texts are formatted at compile time with a `constexpr` `std::format`, or
-// with {fmt} when the library is configured to use it, so a freestanding build has none.
+// The message function takes the template parameters of the concept. A compiler that supports
+// diagnostic annotations (an experimental extension of GCC and Clang) calls it only when it
+// reports the concept as unsatisfied, so it isn't evaluated elsewhere. On every other compiler the
+// macro expands to nothing, and the concept means the same everywhere. A compiler that calls a
+// message function that fails reports an error. As it calls one only for an unsatisfied concept,
+// the static tests call each function with sample arguments.
+// The messages are formatted at compile time with a `constexpr` `std::format`, or with {fmt} when
+// the library is configured to use it, so a freestanding build has no messages.
 #if MP_UNITS_HOSTED && defined(__cpp_diagnostic_annotations) && \
   ((defined(__cpp_lib_constexpr_format) && __cpp_lib_constexpr_format >= 202511L) || MP_UNITS_USE_FMTLIB)
 #define MP_UNITS_DIAGNOSTIC_ANNOTATIONS 1
 // Spelled through a second macro, as `[[=` makes clang-format take the header for Objective-C.
 #define MP_UNITS_ATTRIBUTE_IMPL(...) [[__VA_ARGS__]]
+#define MP_UNITS_EXPLAIN(...) MP_UNITS_ATTRIBUTE_IMPL(= std::meta::explain{^^__VA_ARGS__})
 // A class spelled in diagnostics by the text that the function template gives for the class type
 #define MP_UNITS_DISPLAY_AS(...) MP_UNITS_ATTRIBUTE_IMPL(= std::meta::display_as{^^__VA_ARGS__})
 // The same for every class derived from the annotated one, unless the function gives an empty text
 #define MP_UNITS_DISPLAY_AS_INHERITED(...) MP_UNITS_ATTRIBUTE_IMPL(= std::meta::display_as{^^__VA_ARGS__, true})
 #else
 #define MP_UNITS_DIAGNOSTIC_ANNOTATIONS 0
+#define MP_UNITS_EXPLAIN(...)
 #define MP_UNITS_DISPLAY_AS(...)
 #define MP_UNITS_DISPLAY_AS_INHERITED(...)
 #endif
@@ -245,6 +251,47 @@ template<template<typename...> typename List, typename... Ns, typename... Ds, ty
     text = text.empty() ? "inverse(" + den + ")" : text + " / " + den;
   }
   return text;
+}
+
+// Formats the message of an `MP_UNITS_EXPLAIN` function.
+template<mp_units::basic_fixed_string Fmt, typename... Args>
+[[nodiscard]] consteval std::string explain_text(Args&&... args)
+{
+  return strip_library_namespace(constexpr_format<Fmt>(std::forward<Args>(args)...));
+}
+
+// A message with nothing to format. It is not a template: a call that names no template parameter
+// would instantiate one where the message function is defined, in every translation unit.
+[[nodiscard]] consteval std::string explain_text(std::string_view text) { return std::string(text); }
+
+#else
+
+// Never called where `MP_UNITS_EXPLAIN` expands to nothing; it only keeps the message functions
+// well-formed there.
+template<mp_units::basic_fixed_string Fmt, typename... Args>
+[[nodiscard]] consteval const char* explain_text(Args&&...)
+{
+  return Fmt.c_str();
+}
+
+[[nodiscard]] consteval const char* explain_text(const char* text) { return text; }
+
+template<typename T>
+[[nodiscard]] consteval const char* pretty_name(T)
+{
+  return "";
+}
+
+template<typename T>
+[[nodiscard]] consteval const char* type_pretty_name()
+{
+  return "";
+}
+
+template<typename Q>
+[[nodiscard]] consteval const char* quantity_pretty_name()
+{
+  return "";
 }
 
 #endif

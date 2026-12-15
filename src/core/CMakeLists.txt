@@ -57,7 +57,6 @@ add_mp_units_module(
         include/mp-units/bits/unit_conversion_impl.h
         include/mp-units/bits/unit_magnitude.h
         include/mp-units/bits/unit_magnitude_text.h
-        include/mp-units/bits/unsatisfied.h
         include/mp-units/ext/algorithm.h
         include/mp-units/ext/contracts.h
         include/mp-units/ext/fixed_string.h
@@ -223,7 +222,6 @@ target_compile_definitions(
     mp-units-core
     ${MP_UNITS_TARGET_SCOPE}
     MP_UNITS_HOSTED=$<NOT:$<BOOL:${MP_UNITS_API_FREESTANDING}>>
-    MP_UNITS_API_THROWING_CONSTRAINTS=$<BOOL:${MP_UNITS_API_THROWING_CONSTRAINTS}>
 )
 
 if(MP_UNITS_API_FREESTANDING)

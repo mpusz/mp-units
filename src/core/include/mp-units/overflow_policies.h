@@ -23,8 +23,8 @@
 #pragma once
 
 #include <mp-units/bits/config.h>
+#include <mp-units/bits/diagnostic_annotations.h>
 #include <mp-units/bits/module_macros.h>
-#include <mp-units/bits/unsatisfied.h>
 #include <mp-units/ext/contracts.h>
 #include <mp-units/ext/type_traits.h>
 #include <mp-units/framework/customization_points.h>
@@ -343,6 +343,37 @@ template<Quantity V>
   return !(v - v == v - v);
 }
 
+// The guides that name a bound that a policy can't exclude are never viable. They exist only to
+// report why, through these concepts.
+template<typename Lo, typename Hi>
+consteval auto clamp_bounds_included_message()
+{
+  return explain_text("clamp_to_range cannot clamp to an excluded bound");
+}
+
+template<typename Lo, typename Hi>
+concept ClampBoundsIncluded MP_UNITS_EXPLAIN(clamp_bounds_included_message) = !is_exclusive_bound<Lo> &&
+                                                                              !is_exclusive_bound<Hi>;
+
+template<typename Lo>
+consteval auto wrap_min_included_message()
+{
+  return explain_text("wrap_to_range cannot exclude its min, which a wrapped value can take");
+}
+
+template<typename Lo>
+concept WrapMinIncluded MP_UNITS_EXPLAIN(wrap_min_included_message) = !is_exclusive_bound<Lo>;
+
+template<typename Lo, typename Hi>
+consteval auto reflect_bounds_included_message()
+{
+  return explain_text("reflect_in_range cannot reflect at an excluded bound");
+}
+
+template<typename Lo, typename Hi>
+concept ReflectBoundsIncluded MP_UNITS_EXPLAIN(reflect_bounds_included_message) = !is_exclusive_bound<Lo> &&
+                                                                                  !is_exclusive_bound<Hi>;
+
 }  // namespace detail
 
 // ============================================================================
@@ -451,8 +482,7 @@ template<Quantity Q>
 clamp_to_range(Q, Q) -> clamp_to_range<Q>;
 
 template<detail::RangeBound Lo, detail::RangeBound Hi>
-  requires(detail::is_exclusive_bound<Lo> || detail::is_exclusive_bound<Hi>) &&
-          (detail::unsatisfied<"clamp_to_range cannot clamp to an excluded bound">())
+  requires(detail::is_exclusive_bound<Lo> || detail::is_exclusive_bound<Hi>) && detail::ClampBoundsIncluded<Lo, Hi>
 clamp_to_range(Lo, Hi) -> clamp_to_range<detail::bound_value_t<Lo>>;
 
 /**
@@ -509,8 +539,7 @@ struct wrap_to_range {
 };
 
 template<detail::RangeBound Lo, detail::RangeBound Hi>
-  requires detail::is_exclusive_bound<Lo> &&
-           (detail::unsatisfied<"wrap_to_range cannot exclude its min, which a wrapped value can take">())
+  requires detail::is_exclusive_bound<Lo> && detail::WrapMinIncluded<Lo>
 wrap_to_range(Lo, Hi) -> wrap_to_range<detail::bound_value_t<Lo>>;
 
 /**
@@ -571,8 +600,7 @@ template<Quantity Q>
 reflect_in_range(Q, Q) -> reflect_in_range<Q>;
 
 template<detail::RangeBound Lo, detail::RangeBound Hi>
-  requires(detail::is_exclusive_bound<Lo> || detail::is_exclusive_bound<Hi>) &&
-          (detail::unsatisfied<"reflect_in_range cannot reflect at an excluded bound">())
+  requires(detail::is_exclusive_bound<Lo> || detail::is_exclusive_bound<Hi>) && detail::ReflectBoundsIncluded<Lo, Hi>
 reflect_in_range(Lo, Hi) -> reflect_in_range<detail::bound_value_t<Lo>>;
 
 namespace detail {

@@ -23,9 +23,10 @@
 #pragma once
 
 // IWYU pragma: private, include <mp-units/framework.h>
+#include <mp-units/bits/diagnostic_annotations.h>
+#include <mp-units/bits/hacks.h>
 #include <mp-units/bits/module_macros.h>
 #include <mp-units/bits/quantity_spec_hierarchy_conversion.h>
-#include <mp-units/bits/unsatisfied.h>
 #include <mp-units/compat_macros.h>
 #include <mp-units/framework/quantity_concepts.h>
 #include <mp-units/framework/quantity_point_concepts.h>
@@ -40,6 +41,47 @@ import std;
 #include <type_traits>
 #endif
 #endif
+
+namespace mp_units::detail {
+
+template<auto FromQS, auto ToQS>
+consteval auto castable_quantity_specs_message()
+{
+  return explain_text<"'{}' cannot be cast to '{}'">(pretty_name(FromQS), pretty_name(ToQS));
+}
+
+template<auto FromQS, auto ToQS>
+concept CastableQuantitySpecs MP_UNITS_EXPLAIN(castable_quantity_specs_message) = mp_units::utility::castable(FromQS,
+                                                                                                              ToQS);
+
+template<auto FromQS, auto ToQS>
+consteval auto opposite_quantity_specs_message()
+{
+  return explain_text<"'{}' is not opposite to '{}'">(pretty_name(FromQS), pretty_name(ToQS));
+}
+
+template<auto FromQS, auto ToQS>
+concept OppositeQuantitySpecs MP_UNITS_EXPLAIN(opposite_quantity_specs_message) =
+  NamedQuantitySpec<MP_UNITS_NTTP_HACK(decltype(ToQS))> &&
+  NamedQuantitySpec<std::remove_const_t<decltype(strip_sign(FromQS))>> &&
+  convertible_to_opposite<std::remove_const_t<decltype(strip_sign(FromQS))>, MP_UNITS_NTTP_HACK(decltype(ToQS))>;
+
+template<typename Rep>
+consteval auto negatable_rep_message()
+{
+  return explain_text<"'{}' has no negative values">(type_pretty_name<Rep>());
+}
+
+// `-value` is well-formed for an unsigned integer too, so an integer type, built in or wrapped, is
+// also asked whether it is signed
+template<typename Rep>
+concept NegatableRep MP_UNITS_EXPLAIN(negatable_rep_message) =
+  requires(const Rep value) {
+    { -value } -> std::common_with<Rep>;
+  } && (!std::numeric_limits<Rep>::is_specialized || !std::numeric_limits<Rep>::is_integer ||
+        std::numeric_limits<Rep>::is_signed);
+
+}  // namespace mp_units::detail
 
 MP_UNITS_EXPORT
 namespace mp_units {
@@ -75,10 +117,8 @@ namespace mp_units {
  * the rules
  */
 template<QuantitySpec auto ToQS, typename FwdQ, Quantity Q = std::remove_cvref_t<FwdQ>>
-  requires(mp_units::utility::castable(Q::quantity_spec, ToQS) ||
-           detail::unsatisfied<"'{}' cannot be cast to '{}'">(detail::type_name(Q::quantity_spec),
-                                                              detail::type_name(ToQS))) &&
-          requires { typename quantity<make_reference(ToQS, Q::unit), typename Q::rep>; }
+  requires detail::CastableQuantitySpecs<Q::quantity_spec, ToQS> &&
+           requires { typename quantity<make_reference(ToQS, Q::unit), typename Q::rep>; }
 [[nodiscard]] constexpr Quantity auto quantity_cast(FwdQ&& q)
 {
   return quantity{std::forward<FwdQ>(q).numerical_value_is_an_implementation_detail_, make_reference(ToQS, Q::unit)};
@@ -101,10 +141,8 @@ template<QuantitySpec auto ToQS, typename FwdQ, Quantity Q = std::remove_cvref_t
  * @see @ref utility::castable for testing whether the quantity specifications allow the cast
  */
 template<QuantitySpec auto ToQS, typename FwdQP, QuantityPoint QP = std::remove_cvref_t<FwdQP>>
-  requires(mp_units::utility::castable(QP::quantity_spec, ToQS) ||
-           detail::unsatisfied<"'{}' cannot be cast to '{}'">(detail::type_name(QP::quantity_spec),
-                                                              detail::type_name(ToQS))) &&
-          requires { typename quantity_point<make_reference(ToQS, QP::unit), QP::point_origin, typename QP::rep>; }
+  requires detail::CastableQuantitySpecs<QP::quantity_spec, ToQS> &&
+           requires { typename quantity_point<make_reference(ToQS, QP::unit), QP::point_origin, typename QP::rep>; }
 [[nodiscard]] constexpr QuantityPoint auto quantity_cast(FwdQP&& qp)
 {
   return quantity_point{quantity_cast<ToQS>(std::forward<FwdQP>(qp).quantity_from_origin_is_an_implementation_detail_),
@@ -142,21 +180,8 @@ template<QuantitySpec auto ToQS, typename FwdQP, QuantityPoint QP = std::remove_
  * in the User's Guide
  */
 template<QuantitySpec auto ToQS, typename FwdQ, Quantity Q = std::remove_cvref_t<FwdQ>>
-  requires((detail::NamedQuantitySpec<MP_UNITS_NONCONST_TYPE(ToQS)> &&
-            detail::NamedQuantitySpec<std::remove_const_t<decltype(detail::strip_sign(Q::quantity_spec))>> &&
-            detail::convertible_to_opposite<std::remove_const_t<decltype(detail::strip_sign(Q::quantity_spec))>,
-                                            MP_UNITS_NONCONST_TYPE(ToQS)>) ||
-           detail::unsatisfied<"'{}' is not opposite to '{}'">(detail::type_name(Q::quantity_spec),
-                                                               detail::type_name(ToQS))) &&
-          // `-value` is well-formed for an unsigned integer too, so an integer type, built in or wrapped,
-          // is also asked whether it is signed
-          ((requires(const typename Q::rep value) {
-             { -value } -> std::common_with<typename Q::rep>;
-           } &&
-            (!std::numeric_limits<typename Q::rep>::is_specialized ||
-             !std::numeric_limits<typename Q::rep>::is_integer || std::numeric_limits<typename Q::rep>::is_signed)) ||
-           detail::unsatisfied<"'{}' has no negative values">(detail::type_name<typename Q::rep>())) &&
-          requires { typename quantity<make_reference(ToQS, Q::unit), typename Q::rep>; }
+  requires detail::OppositeQuantitySpecs<Q::quantity_spec, ToQS> && detail::NegatableRep<typename Q::rep> &&
+           requires { typename quantity<make_reference(ToQS, Q::unit), typename Q::rep>; }
 [[nodiscard]] constexpr Quantity auto to_opposite(FwdQ&& qty)
 {
   return quantity{-std::forward<FwdQ>(qty).numerical_value_is_an_implementation_detail_, make_reference(ToQS, Q::unit)};

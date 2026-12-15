@@ -23,9 +23,9 @@
 #pragma once
 
 // IWYU pragma: private, include <mp-units/framework.h>
+#include <mp-units/bits/diagnostic_annotations.h>
 #include <mp-units/bits/hacks.h>
 #include <mp-units/bits/module_macros.h>
-#include <mp-units/bits/unsatisfied.h>
 #include <mp-units/compat_macros.h>
 #include <mp-units/ext/type_name.h>
 #include <mp-units/framework/point_origin_concepts.h>
@@ -47,10 +47,16 @@ constexpr bool is_specialization_of_prefixed_unit = false;
 // otherwise fails as an incomplete type. Only a mistake names `named_unit` with arguments that fail
 // this, so the sentence is not gated.
 template<auto V>
-concept QuantitySpecIsAKind =
-  !QuantitySpec<MP_UNITS_NTTP_HACK(decltype(V))> || QuantityKindSpec<MP_UNITS_NTTP_HACK(decltype(V))> ||
-  unsatisfied<"A unit is defined for a quantity kind, so it takes 'kind_of<{}>' rather than the quantity itself">(
-    type_name(V));
+consteval auto quantity_spec_is_a_kind_message()
+{
+  return explain_text<
+    "a unit is defined for a quantity kind, so it takes 'kind_of<{}>' rather than the quantity "
+    "itself">(pretty_name(V));
+}
+
+template<auto V>
+concept QuantitySpecIsAKind MP_UNITS_EXPLAIN(quantity_spec_is_a_kind_message) =
+  !QuantitySpec<MP_UNITS_NTTP_HACK(decltype(V))> || QuantityKindSpec<MP_UNITS_NTTP_HACK(decltype(V))>;
 
 }  // namespace detail
 
@@ -88,12 +94,17 @@ concept NamedUnitProperty =
   PointOrigin<T> || std::is_same_v<std::remove_const_t<T>, struct mp_units::no_space_before_unit_symbol>;
 
 template<auto V>
-concept NamedUnitArgument =
+consteval auto named_unit_argument_message()
+{
+  return explain_text<"'{}' is neither a unit, a quantity kind, a point origin nor 'no_space_before_unit_symbol'">(
+    pretty_name(V));
+}
+
+template<auto V>
+concept NamedUnitArgument MP_UNITS_EXPLAIN(named_unit_argument_message) =
   std::is_base_of_v<unit_interface, MP_UNITS_NTTP_HACK(decltype(V))> ||
   (QuantitySpec<MP_UNITS_NTTP_HACK(decltype(V))> && QuantitySpecIsAKind<V>) ||
-  NamedUnitProperty<MP_UNITS_NTTP_HACK(decltype(V))> ||
-  unsatisfied<"'{}' is neither a unit, a quantity kind, a point origin nor 'no_space_before_unit_symbol'">(
-    type_name(V));
+  NamedUnitProperty<MP_UNITS_NTTP_HACK(decltype(V))>;
 
 // Reached through a typed parameter: in C++26, Clang 24 rejects a fold that passes a pack of `auto` parameters to a
 // concept taking `auto` ("a non-type template parameter cannot have type 'auto'", llvm/llvm-project#249779).
@@ -101,15 +112,26 @@ template<typename T, T V>
 concept NamedUnitArgumentOf = NamedUnitArgument<V>;
 
 template<auto... Args>
-concept AtMostOnePointOrigin =
-  (std::size_t{0} + ... + std::size_t{PointOrigin<MP_UNITS_NTTP_HACK(decltype(Args))>}) <= 1 ||
-  unsatisfied<"A unit takes at most one point origin">();
+consteval auto at_most_one_point_origin_message()
+{
+  return explain_text("a unit takes at most one point origin");
+}
 
 template<auto... Args>
-concept AtMostOneNoSpaceTag = (std::size_t{0} + ... +
-                               std::size_t{std::is_same_v<std::remove_const_t<MP_UNITS_NTTP_HACK(decltype(Args))>,
-                                                          struct mp_units::no_space_before_unit_symbol>}) <= 1 ||
-                              unsatisfied<"'no_space_before_unit_symbol' is given more than once">();
+concept AtMostOnePointOrigin MP_UNITS_EXPLAIN(at_most_one_point_origin_message) =
+  (std::size_t{0} + ... + std::size_t{PointOrigin<MP_UNITS_NTTP_HACK(decltype(Args))>}) <= 1;
+
+template<auto... Args>
+consteval auto at_most_one_no_space_tag_message()
+{
+  return explain_text("'no_space_before_unit_symbol' is given more than once");
+}
+
+template<auto... Args>
+concept AtMostOneNoSpaceTag MP_UNITS_EXPLAIN(at_most_one_no_space_tag_message) =
+  (std::size_t{0} + ... +
+   std::size_t{std::is_same_v<std::remove_const_t<MP_UNITS_NTTP_HACK(decltype(Args))>,
+                              struct mp_units::no_space_before_unit_symbol>}) <= 1;
 
 template<auto... Args>
 [[nodiscard]] consteval bool properties_come_last()
@@ -122,11 +144,16 @@ template<auto... Args>
   return in_order;
 }
 
+template<auto... Args>
+consteval auto properties_come_last_message()
+{
+  return explain_text("a point origin and 'no_space_before_unit_symbol' come after the unit and the quantity kind");
+}
+
 // Most units take no property, and the fold spares them the function instantiation.
 template<auto... Args>
-concept PropertiesComeLast =
-  !(... || NamedUnitProperty<MP_UNITS_NTTP_HACK(decltype(Args))>) || properties_come_last<Args...>() ||
-  unsatisfied<"A point origin and 'no_space_before_unit_symbol' come after the unit and the quantity kind">();
+concept PropertiesComeLast MP_UNITS_EXPLAIN(properties_come_last_message) =
+  !(... || NamedUnitProperty<MP_UNITS_NTTP_HACK(decltype(Args))>) || properties_come_last<Args...>();
 
 // Counted with a fold, not `sizeof...`: Clang 22 and later take a constraint in a concept that reads a non-type pack
 // only through `sizeof...` as satisfied (llvm/llvm-project#246501).
@@ -237,6 +264,22 @@ concept Unit = detail::is_unit<T>;
 MP_UNITS_EXPORT template<typename T>
 concept PrefixableUnit = Unit<T> && is_derived_from_specialization_of_v<T, named_unit>;
 
+namespace detail {
+
+template<typename U, auto QS>
+consteval auto unit_kind_convertible_message()
+{
+  return explain_text<
+    "unit '{}' is associated with quantity of kind '{}' which is not convertible to the '{}' "
+    "quantity">(pretty_name(U{}), pretty_name(get_quantity_spec(U{})._quantity_spec_), pretty_name(QS));
+}
+
+template<typename U, auto QS>
+concept UnitKindConvertible MP_UNITS_EXPLAIN(unit_kind_convertible_message) =
+  unit_kind_convertible(get_quantity_spec(U{}), QS);
+
+}  // namespace detail
+
 /**
  * A concept matching the units of a given quantity
  *
@@ -282,11 +325,7 @@ concept PrefixableUnit = Unit<T> && is_derived_from_specialization_of_v<T, named
  * @see [Concepts](docs:users_guide/advanced_topics/concepts#UnitOf) in the User's Guide
  */
 MP_UNITS_EXPORT template<typename U, auto QS>
-concept UnitOf =
-  Unit<U> && QuantitySpec<MP_UNITS_NTTP_HACK(decltype(QS))> &&
-  (mp_units::detail::unit_kind_convertible(get_quantity_spec(U{}), QS) ||
-   (unsatisfied<"Unit '{}' is associated with quantity of kind '{}' which is not convertible to the '{}' quantity">(
-     U{}, type_name(get_quantity_spec(U{})._quantity_spec_), type_name(QS))));
+concept UnitOf = Unit<U> && QuantitySpec<MP_UNITS_NTTP_HACK(decltype(QS))> && detail::UnitKindConvertible<U, QS>;
 
 namespace detail {
 
@@ -294,20 +333,31 @@ MP_UNITS_EXPORT [[nodiscard]] consteval auto get_canonical_unit(Unit auto u);
 
 // compatible in either direction, because the common unit of two units must not depend on their order
 template<auto U1, auto U2>
-concept UnitsOfCompatibleQuantities =
-  mp_units::utility::explicitly_convertible(get_quantity_spec(U1), get_quantity_spec(U2)) ||
-  mp_units::utility::explicitly_convertible(get_quantity_spec(U2), get_quantity_spec(U1)) ||
-  unsatisfied<"'{}' and '{}' units are of quantities of incompatible kinds ('{}' and '{}')">(
-    U1, U2, type_name(get_quantity_spec(U1)._quantity_spec_), type_name(get_quantity_spec(U2)._quantity_spec_));
+consteval auto units_of_compatible_quantities_message()
+{
+  return explain_text<"'{}' and '{}' units are of quantities of incompatible kinds ('{}' and '{}')">(
+    pretty_name(U1), pretty_name(U2), pretty_name(get_quantity_spec(U1)._quantity_spec_),
+    pretty_name(get_quantity_spec(U2)._quantity_spec_));
+}
 
 template<auto U1, auto U2>
-concept ConvertibleUnits =
-  (mp_units::detail::get_canonical_unit(U1).reference_unit ==
-   mp_units::detail::get_canonical_unit(U2).reference_unit) ||
-  unsatisfied<
-    "Units '{}' and '{}' are not convertible because they are defined in terms of "
-    "different reference units ('{}' and '{}')">(U1, U2, mp_units::detail::get_canonical_unit(U1).reference_unit,
-                                                 mp_units::detail::get_canonical_unit(U2).reference_unit);
+concept UnitsOfCompatibleQuantities MP_UNITS_EXPLAIN(units_of_compatible_quantities_message) =
+  mp_units::utility::explicitly_convertible(get_quantity_spec(U1), get_quantity_spec(U2)) ||
+  mp_units::utility::explicitly_convertible(get_quantity_spec(U2), get_quantity_spec(U1));
+
+template<auto U1, auto U2>
+consteval auto convertible_units_message()
+{
+  return explain_text<
+    "units '{}' and '{}' are not convertible because they are defined in terms of different "
+    "reference units ('{}' and '{}')">(pretty_name(U1), pretty_name(U2),
+                                       pretty_name(mp_units::detail::get_canonical_unit(U1).reference_unit),
+                                       pretty_name(mp_units::detail::get_canonical_unit(U2).reference_unit));
+}
+
+template<auto U1, auto U2>
+concept ConvertibleUnits MP_UNITS_EXPLAIN(convertible_units_message) =
+  mp_units::detail::get_canonical_unit(U1).reference_unit == mp_units::detail::get_canonical_unit(U2).reference_unit;
 
 template<typename U1, auto U2>
 concept UnitConvertibleTo =

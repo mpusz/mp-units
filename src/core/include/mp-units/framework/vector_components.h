@@ -24,10 +24,10 @@
 
 // IWYU pragma: private, include <mp-units/framework.h>
 #include <mp-units/bits/config.h>
+#include <mp-units/bits/diagnostic_annotations.h>
 #include <mp-units/bits/diagnostics.h>
 #include <mp-units/bits/hacks.h>
 #include <mp-units/bits/module_macros.h>
-#include <mp-units/bits/unsatisfied.h>
 #include <mp-units/framework/customization_points.h>
 #include <mp-units/framework/quantity_character.h>
 #include <mp-units/framework/quantity_spec.h>
@@ -116,16 +116,60 @@ template<std::size_t Idx, auto V0, auto... Vs>
 // are pairwise-distinct kinds.
 // TODO Once point and delta quantity specs are introduced, exclude those as component axes too.
 template<auto... Axes>
-concept ValidVectorAxes =
-  ((sizeof...(Axes) >= 2) || unsatisfied<"a vector decomposition needs at least two component axes">()) &&
-  ((... && admits_only(Axes._character_.order, quantity_tensor_order::vector)) ||
-   unsatisfied<"every component axis must be a vector quantity">()) &&
-  ((... && !QuantityKindSpec<MP_UNITS_NTTP_HACK(decltype(Axes))>) ||
-   unsatisfied<"a component axis cannot be a kind_of<> quantity kind">()) &&
-  ((... && (count_equal<get_hierarchy_root(Axes), get_hierarchy_root(Axes)...>() == sizeof...(Axes))) ||
-   unsatisfied<"all component axes must share a common hierarchy root (be the same kind of quantity)">()) &&
-  ((... && (count_equal<get_kind_tree_root(Axes), get_kind_tree_root(Axes)...>() == 1)) ||
-   unsatisfied<"component axes must be distinct kinds (declare each with strict_kind)">());
+consteval auto at_least_two_axes_message()
+{
+  return explain_text("a vector decomposition needs at least two component axes");
+}
+
+// Counted with a fold, not `sizeof...`: Clang 22 and later take a constraint in a concept that reads a non-type pack
+// only through `sizeof...` as satisfied (llvm/llvm-project#246501).
+template<auto... Axes>
+concept AtLeastTwoAxes MP_UNITS_EXPLAIN(at_least_two_axes_message) = (std::size_t{0} + ... +
+                                                                      ((void)Axes, std::size_t{1})) >= 2;
+
+template<auto... Axes>
+consteval auto vector_axes_message()
+{
+  return explain_text("every component axis must be a vector quantity");
+}
+
+template<auto... Axes>
+concept VectorAxes MP_UNITS_EXPLAIN(vector_axes_message) = (... && admits_only(Axes._character_.order,
+                                                                               quantity_tensor_order::vector));
+
+template<auto... Axes>
+consteval auto no_quantity_kind_axes_message()
+{
+  return explain_text("a component axis cannot be a kind_of<> quantity kind");
+}
+
+template<auto... Axes>
+concept NoQuantityKindAxes MP_UNITS_EXPLAIN(no_quantity_kind_axes_message) =
+  (... && !QuantityKindSpec<MP_UNITS_NTTP_HACK(decltype(Axes))>);
+
+template<auto... Axes>
+consteval auto axes_share_hierarchy_root_message()
+{
+  return explain_text("all component axes must share a common hierarchy root (be the same kind of quantity)");
+}
+
+template<auto... Axes>
+concept AxesShareHierarchyRoot MP_UNITS_EXPLAIN(axes_share_hierarchy_root_message) =
+  (... && (count_equal<get_hierarchy_root(Axes), get_hierarchy_root(Axes)...>() == sizeof...(Axes)));
+
+template<auto... Axes>
+consteval auto axes_of_distinct_kinds_message()
+{
+  return explain_text("component axes must be distinct kinds (declare each with strict_kind)");
+}
+
+template<auto... Axes>
+concept AxesOfDistinctKinds MP_UNITS_EXPLAIN(axes_of_distinct_kinds_message) =
+  (... && (count_equal<get_kind_tree_root(Axes), get_kind_tree_root(Axes)...>() == 1));
+
+template<auto... Axes>
+concept ValidVectorAxes = AtLeastTwoAxes<Axes...> && VectorAxes<Axes...> && NoQuantityKindAxes<Axes...> &&
+                          AxesShareHierarchyRoot<Axes...> && AxesOfDistinctKinds<Axes...>;
 
 }  // namespace detail
 
@@ -235,21 +279,69 @@ concept HasVectorAxes = QuantitySpec<MP_UNITS_NTTP_HACK(decltype(QS))> && requir
 // spec is needed (never the unit), so it is taken directly rather than the full reference. `QS` is
 // an unconstrained `auto` because a constrained `auto` is not allowed on a concept's own template
 // parameter.
+template<auto QS>
+consteval auto declared_as_vector_axes_message()
+{
+  return explain_text("component_vectors must inherit from a vector_axes specialization");
+}
+
+template<auto QS>
+concept DeclaredAsVectorAxes MP_UNITS_EXPLAIN(declared_as_vector_axes_message) =
+  is_derived_from_specialization_of_v<declared_axes<QS>, vector_axes>;
+
+template<typename Rep>
+consteval auto element_accessible_message()
+{
+  return explain_text("the representation type is not element-accessible (needs get<I> or operator[])");
+}
+
+template<typename Rep>
+concept ElementAccessible MP_UNITS_EXPLAIN(element_accessible_message) = requires(const Rep& r) {
+  component_access<0>(r);
+};
+
+template<auto QS>
+consteval auto axes_share_whole_root_message()
+{
+  return explain_text("every component axis must share the whole's hierarchy root");
+}
+
+template<auto QS>
+concept AxesShareWholeRoot MP_UNITS_EXPLAIN(axes_share_whole_root_message) =
+  axes_share_hierarchy_root<QS>(declared_axes<QS>{});
+
+template<auto QS>
+consteval auto axes_distinct_from_whole_kind_message()
+{
+  return explain_text("every component axis must be a different kind than the whole (declare it with strict_kind)");
+}
+
+template<auto QS>
+concept AxesDistinctFromWholeKind MP_UNITS_EXPLAIN(axes_distinct_from_whole_kind_message) =
+  axes_distinct_from_whole_kind<QS>(declared_axes<QS>{});
+
+template<typename Rep>
+consteval auto static_extent_message()
+{
+  return explain_text("the representation must state its length at compile time through std::tuple_size");
+}
+
+template<typename Rep>
+concept StaticExtent MP_UNITS_EXPLAIN(static_extent_message) = extent<Rep>() != dynamic_extent;
+
+template<auto QS, typename Rep>
+consteval auto axes_match_extent_message()
+{
+  return explain_text("the number of declared axes must equal the length of the representation");
+}
+
+template<auto QS, typename Rep>
+concept AxesMatchExtent MP_UNITS_EXPLAIN(axes_match_extent_message) = declared_axes<QS>::size == extent<Rep>();
+
 template<auto QS, typename Rep>
 concept NamedDecomposable =
-  HasVectorAxes<QS> &&
-  (is_derived_from_specialization_of_v<declared_axes<QS>, vector_axes> ||
-   unsatisfied<"component_vectors must inherit from a vector_axes specialization">()) &&
-  (requires(const Rep& r) { component_access<0>(r); } ||
-   unsatisfied<"the representation type is not element-accessible (needs get<I> or operator[])">()) &&
-  (axes_share_hierarchy_root<QS>(declared_axes<QS>{}) ||
-   unsatisfied<"every component axis must share the whole's hierarchy root">()) &&
-  (axes_distinct_from_whole_kind<QS>(declared_axes<QS>{}) ||
-   unsatisfied<"every component axis must be a different kind than the whole (declare it with strict_kind)">()) &&
-  (extent<Rep>() != dynamic_extent ||
-   unsatisfied<"the representation must state its length at compile time through std::tuple_size">()) &&
-  (declared_axes<QS>::size == extent<Rep>() ||
-   unsatisfied<"the number of declared axes must equal the length of the representation">());
+  HasVectorAxes<QS> && DeclaredAsVectorAxes<QS> && ElementAccessible<Rep> && AxesShareWholeRoot<QS> &&
+  AxesDistinctFromWholeKind<QS> && StaticExtent<Rep> && AxesMatchExtent<QS, Rep>;
 
 // A representation that can supply the components of an undeclared decomposition: an order-1
 // container that is element-accessible and states its length at compile time. The length has to come

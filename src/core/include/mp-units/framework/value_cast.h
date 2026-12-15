@@ -23,10 +23,10 @@
 #pragma once
 
 // IWYU pragma: private, include <mp-units/framework.h>
+#include <mp-units/bits/diagnostic_annotations.h>
 #include <mp-units/bits/hacks.h>
 #include <mp-units/bits/module_macros.h>
 #include <mp-units/bits/sudo_cast.h>
-#include <mp-units/bits/unsatisfied.h>
 #include <mp-units/compat_macros.h>
 #include <mp-units/framework/customization_points.h>
 #include <mp-units/framework/quantity_concepts.h>
@@ -83,16 +83,34 @@ template<typename Rep, Unit UFrom, Unit UTo>
 }
 
 template<auto FromU, auto ToU, typename Rep>
-concept ExplicitlyCastable =
-  UnitConvertibleTo<MP_UNITS_NTTP_HACK(decltype(FromU)), ToU> &&
-  (!scaling_overflows_non_zero_values<Rep>(FromU, ToU) ||
-   unsatisfied<"The result of scaling '{}' to '{}' overflows the '{}' representation type; use a "
-               "representation type with a wider range">(FromU, ToU, type_name<Rep>())) &&
-  (std::convertible_to<Rep, value_type_t<Rep>> || FromU == ToU || !integer_wrapper_without_element<Rep, Rep> ||
-   is_rational(mp_units::detail::get_canonical_unit(FromU).mag / mp_units::detail::get_canonical_unit(ToU).mag) ||
-   unsatisfied<"Scaling '{}' to '{}' takes an irrational factor, which an integral '{}' that does not convert to its "
-               "element type cannot be scaled by; use a floating-point element type instead">(FromU, ToU,
-                                                                                              type_name<Rep>()));
+consteval auto scaling_does_not_overflow_message()
+{
+  return explain_text<
+    "the result of scaling '{}' to '{}' overflows the '{}' representation type; use a "
+    "representation type with a wider range">(pretty_name(FromU), pretty_name(ToU), type_pretty_name<Rep>());
+}
+
+template<auto FromU, auto ToU, typename Rep>
+concept ScalingDoesNotOverflow MP_UNITS_EXPLAIN(scaling_does_not_overflow_message) =
+  !scaling_overflows_non_zero_values<Rep>(FromU, ToU);
+
+template<auto FromU, auto ToU, typename Rep>
+consteval auto scaling_factor_applicable_message()
+{
+  return explain_text<
+    "scaling '{}' to '{}' takes an irrational factor, which an integral '{}' that does not "
+    "convert to its element type cannot be scaled by; use a floating-point element type "
+    "instead">(pretty_name(FromU), pretty_name(ToU), type_pretty_name<Rep>());
+}
+
+template<auto FromU, auto ToU, typename Rep>
+concept ScalingFactorApplicable MP_UNITS_EXPLAIN(scaling_factor_applicable_message) =
+  std::convertible_to<Rep, value_type_t<Rep>> || FromU == ToU || !integer_wrapper_without_element<Rep, Rep> ||
+  is_rational(mp_units::detail::get_canonical_unit(FromU).mag / mp_units::detail::get_canonical_unit(ToU).mag);
+
+template<auto FromU, auto ToU, typename Rep>
+concept ExplicitlyCastable = UnitConvertibleTo<MP_UNITS_NTTP_HACK(decltype(FromU)), ToU> &&
+                             ScalingDoesNotOverflow<FromU, ToU, Rep> && ScalingFactorApplicable<FromU, ToU, Rep>;
 
 // A change of unit that keeps the quantity specification. The caller checks that `ToU` measures that
 // quantity (`UnitOf`), so only the scaling between the two units is asked here, not whether their
@@ -100,16 +118,8 @@ concept ExplicitlyCastable =
 // hertz times a duration is a number of samples. A conversion that changes the quantity
 // specification asks the kinds as well (`ExplicitlyCastable`).
 template<auto FromU, auto ToU, typename Rep>
-concept UnitChangeCastable =
-  (FromU == ToU || ConvertibleUnits<FromU, ToU>) &&
-  (!scaling_overflows_non_zero_values<Rep>(FromU, ToU) ||
-   unsatisfied<"The result of scaling '{}' to '{}' overflows the '{}' representation type; use a "
-               "representation type with a wider range">(FromU, ToU, type_name<Rep>())) &&
-  (std::convertible_to<Rep, value_type_t<Rep>> || FromU == ToU || !integer_wrapper_without_element<Rep, Rep> ||
-   is_rational(mp_units::detail::get_canonical_unit(FromU).mag / mp_units::detail::get_canonical_unit(ToU).mag) ||
-   unsatisfied<"Scaling '{}' to '{}' takes an irrational factor, which an integral '{}' that does not convert to its "
-               "element type cannot be scaled by; use a floating-point element type instead">(FromU, ToU,
-                                                                                              type_name<Rep>()));
+concept UnitChangeCastable = (FromU == ToU || ConvertibleUnits<FromU, ToU>) &&
+                             ScalingDoesNotOverflow<FromU, ToU, Rep> && ScalingFactorApplicable<FromU, ToU, Rep>;
 
 // The `truncated` policy is the exact replacement for the pre-2.6.0 forcing conversions, so it keeps
 // supporting every representation type they did.
@@ -122,10 +132,8 @@ concept UnitChangeCastable =
 // destination stores the exact result to within half ULP, which leaves an adjusting policy nothing to
 // adjust. It rejects one instead of ignoring it because the caller who passes it expects a rounded result.
 //
-// Each requirement is stated as a plain predicate naming the case that violates it, so that the
-// library can ask whether a policy applies without emitting a diagnostic: `unsatisfied` throws where
-// the implementation supports it, which would turn a query inside an `if constexpr` into a hard error
-// instead of `false`.
+// Each requirement is stated as a plain predicate naming the case that violates it, and
+// `ValidRoundingPolicyFor` explains each one in a concept of its own.
 
 // An adjusting policy is one that may move the result to a neighboring representable value, which is
 // every policy but `truncated`.
@@ -155,25 +163,70 @@ constexpr bool rounding_policy_applies =
    (!UsesUnitMagnitudeAwareScaling<FromRep> && !UsesUnitMagnitudeAwareScaling<ToRep>));
 
 template<typename Policy, typename FromRep, typename ToRep>
+consteval auto rounding_has_real_scalars_message()
+{
+  return explain_text<
+    "rounding policies other than 'truncated' need to compare against a rounding boundary, "
+    "which requires real scalar representation types (here: '{}' to '{}')">(type_pretty_name<FromRep>(),
+                                                                            type_pretty_name<ToRep>());
+}
+
+template<typename Policy, typename FromRep, typename ToRep>
+concept RoundingHasRealScalars MP_UNITS_EXPLAIN(rounding_has_real_scalars_message) =
+  !rounding_lacks_real_scalars<Policy, FromRep, ToRep>;
+
+template<typename Policy, typename FromRep, typename ToRep>
+consteval auto rounding_has_standard_floating_point_message()
+{
+  return explain_text<
+    "rounding a floating-point '{}' to an integral '{}' requires a standard floating-point "
+    "source type">(type_pretty_name<FromRep>(), type_pretty_name<ToRep>());
+}
+
+template<typename Policy, typename FromRep, typename ToRep>
+concept RoundingHasStandardFloatingPoint MP_UNITS_EXPLAIN(rounding_has_standard_floating_point_message) =
+  !rounding_lacks_standard_floating_point<Policy, FromRep, ToRep>;
+
+template<typename Policy, typename ToRep>
+consteval auto rounding_has_integral_destination_message()
+{
+  return explain_text<
+    "a floating-point '{}' destination keeps the fractional part, so only the 'truncated' policy "
+    "applies to it; use 'floor', 'ceil', or 'round' to round to a whole number of a unit">(type_pretty_name<ToRep>());
+}
+
+template<typename Policy, typename ToRep>
+concept RoundingHasIntegralDestination MP_UNITS_EXPLAIN(rounding_has_integral_destination_message) =
+  !rounding_lacks_integral_destination<Policy, ToRep>;
+
+template<typename Policy, typename Rep>
+consteval auto rounding_mode_reaches_rep_message()
+{
+  return explain_text<
+    "'{}' scales itself through 'operator*(T, UnitMagnitude)', which is given no rounding mode, so "
+    "only the 'truncated' policy applies to it">(type_pretty_name<Rep>());
+}
+
+template<typename Policy, typename Rep>
+concept RoundingModeReachesRep MP_UNITS_EXPLAIN(rounding_mode_reaches_rep_message) =
+  std::is_same_v<Policy, truncated_t> || !UsesUnitMagnitudeAwareScaling<Rep>;
+
+template<typename Policy, typename FromRep, typename ToRep>
 concept ValidRoundingPolicyFor =
-  RoundingPolicy<Policy> &&
-  (!rounding_lacks_real_scalars<Policy, FromRep, ToRep> ||
-   unsatisfied<"Rounding policies other than 'truncated' need to compare against a rounding boundary, "
-               "which requires real scalar representation types (here: '{}' to '{}')">(type_name<FromRep>(),
-                                                                                       type_name<ToRep>())) &&
-  (!rounding_lacks_standard_floating_point<Policy, FromRep, ToRep> ||
-   unsatisfied<"Rounding a floating-point '{}' to an integral '{}' requires a standard floating-point "
-               "source type">(type_name<FromRep>(), type_name<ToRep>())) &&
-  (!rounding_lacks_integral_destination<Policy, ToRep> ||
-   unsatisfied<"A floating-point '{}' destination keeps the fractional part, so only the 'truncated' policy "
-               "applies to it; use 'floor', 'ceil', or 'round' to round to a whole number of a unit">(
-     type_name<ToRep>())) &&
-  (std::is_same_v<Policy, truncated_t> || !UsesUnitMagnitudeAwareScaling<FromRep> ||
-   unsatisfied<"'{}' scales itself through 'operator*(T, UnitMagnitude)', which is given no rounding mode, so only "
-               "the 'truncated' policy applies to it">(type_name<FromRep>())) &&
-  (std::is_same_v<Policy, truncated_t> || !UsesUnitMagnitudeAwareScaling<ToRep> ||
-   unsatisfied<"'{}' scales itself through 'operator*(T, UnitMagnitude)', which is given no rounding mode, so only "
-               "the 'truncated' policy applies to it">(type_name<ToRep>()));
+  RoundingPolicy<Policy> && RoundingHasRealScalars<Policy, FromRep, ToRep> &&
+  RoundingHasStandardFloatingPoint<Policy, FromRep, ToRep> && RoundingHasIntegralDestination<Policy, ToRep> &&
+  RoundingModeReachesRep<Policy, FromRep> && RoundingModeReachesRep<Policy, ToRep>;
+
+template<auto FromQS, auto ToQS>
+consteval auto value_cast_keeps_quantity_spec_message()
+{
+  return explain_text<
+    "'value_cast' changes only the unit and the representation type, not the quantity type ('{}' to '{}')">(
+    pretty_name(FromQS), pretty_name(ToQS));
+}
+
+template<auto FromQS, auto ToQS>
+concept ValueCastKeepsQuantitySpec MP_UNITS_EXPLAIN(value_cast_keeps_quantity_spec_message) = FromQS == ToQS;
 
 }  // namespace detail
 
@@ -417,14 +470,11 @@ template<typename ToRep, Unit auto ToU, typename FwdQ, detail::RoundingPolicy Po
  */
 template<Quantity ToQ, typename FwdQ, detail::RoundingPolicy Policy = truncated_t,
          Quantity Q = std::remove_cvref_t<FwdQ>>
-  requires(ToQ::quantity_spec == Q::quantity_spec ||
-           detail::unsatisfied<
-             "'value_cast' changes only the unit and the representation type, not the quantity type ('{}' to '{}')">(
-             detail::type_name(Q::quantity_spec), detail::type_name(ToQ::quantity_spec))) &&
-          UnitOf<decltype(ToQ::unit), Q::quantity_spec> &&
-          std::constructible_from<typename ToQ::rep, typename Q::rep> &&
-          detail::UnitChangeCastable<Q::unit, ToQ::unit, typename ToQ::rep> &&
-          detail::ValidRoundingPolicyFor<Policy, typename Q::rep, typename ToQ::rep>
+  requires detail::ValueCastKeepsQuantitySpec<Q::quantity_spec, ToQ::quantity_spec> &&
+           UnitOf<decltype(ToQ::unit), Q::quantity_spec> &&
+           std::constructible_from<typename ToQ::rep, typename Q::rep> &&
+           detail::UnitChangeCastable<Q::unit, ToQ::unit, typename ToQ::rep> &&
+           detail::ValidRoundingPolicyFor<Policy, typename Q::rep, typename ToQ::rep>
 [[nodiscard]] constexpr Quantity auto value_cast(FwdQ&& q, Policy = Policy{})
 {
   return detail::sudo_cast<ToQ, detail::rounding_mode_of<Policy>>(std::forward<FwdQ>(q));
@@ -586,14 +636,11 @@ template<typename ToRep, Unit auto ToU, typename FwdQP, detail::RoundingPolicy P
  */
 template<Quantity ToQ, typename FwdQP, detail::RoundingPolicy Policy = truncated_t,
          QuantityPoint QP = std::remove_cvref_t<FwdQP>>
-  requires(ToQ::quantity_spec == QP::quantity_spec ||
-           detail::unsatisfied<
-             "'value_cast' changes only the unit and the representation type, not the quantity type ('{}' to '{}')">(
-             detail::type_name(QP::quantity_spec), detail::type_name(ToQ::quantity_spec))) &&
-          UnitOf<decltype(ToQ::unit), QP::quantity_spec> &&
-          std::constructible_from<typename ToQ::rep, typename QP::rep> &&
-          detail::UnitChangeCastable<QP::unit, ToQ::unit, typename ToQ::rep> &&
-          detail::ValidRoundingPolicyFor<Policy, typename QP::rep, typename ToQ::rep>
+  requires detail::ValueCastKeepsQuantitySpec<QP::quantity_spec, ToQ::quantity_spec> &&
+           UnitOf<decltype(ToQ::unit), QP::quantity_spec> &&
+           std::constructible_from<typename ToQ::rep, typename QP::rep> &&
+           detail::UnitChangeCastable<QP::unit, ToQ::unit, typename ToQ::rep> &&
+           detail::ValidRoundingPolicyFor<Policy, typename QP::rep, typename ToQ::rep>
 [[nodiscard]] constexpr QuantityPoint auto value_cast(FwdQP&& qp, Policy policy = Policy{})
 {
   return quantity_point{

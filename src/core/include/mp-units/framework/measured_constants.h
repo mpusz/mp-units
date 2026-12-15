@@ -25,6 +25,7 @@
 
 // IWYU pragma: private, include <mp-units/framework/unit.h>
 #include <mp-units/bits/config.h>
+#include <mp-units/bits/diagnostic_annotations.h>
 #include <mp-units/bits/measured_constant_identity.h>
 #include <mp-units/bits/module_macros.h>
 #include <mp-units/bits/unit_magnitude.h>
@@ -397,12 +398,21 @@ template<MeasuredConstant auto C>
 constexpr auto expanded_measured_constant_factors_of =
   measured_constant_factor_access::expand_checked(measured_constant_factors<C>);
 
+template<auto C>
+consteval auto valid_measured_constant_factors_message()
+{
+  return explain_text<
+    "`measured_constant_factors<{}>` must name distinct sources with weights in [-1, 1] and of a "
+    "unit Euclidean norm, at most {} once expanded">(pretty_name(C), max_measured_constant_sources);
+}
+
+template<auto C>
+concept ValidMeasuredConstantFactors MP_UNITS_EXPLAIN(valid_measured_constant_factors_message) =
+  expanded_measured_constant_factors_of<C>.valid;
+
 // the sources of a measured constant and their weights, checked and expanded once per constant
 template<MeasuredConstant auto C>
-  requires(expanded_measured_constant_factors_of<C>.valid ||
-           mp_units::detail::unsatisfied<"`measured_constant_factors<{}>` must name distinct sources with weights in "
-                                         "[-1, 1] and of a unit Euclidean norm, at most {} once expanded">(
-             mp_units::detail::type_name(C), max_measured_constant_sources))
+  requires ValidMeasuredConstantFactors<C>
 constexpr auto checked_measured_constant_factors = [] {
   constexpr auto& expanded = expanded_measured_constant_factors_of<C>;
   std::array<measured_source_weight, expanded.weights.size()> weights{};
