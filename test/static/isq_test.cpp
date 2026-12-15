@@ -453,6 +453,14 @@ static_assert(verify(isq::energy_distribution_of_cross_section, scalar, non_nega
 static_assert(verify(isq::direction_and_energy_distribution_of_cross_section, scalar, non_negative, m2 / (sr * J),
                      s2 / (sr * kg)));
 
+static_assert(verify(isq::energy_imparted, scalar, J, kg* m2 / s2));
+static_assert(verify(isq::mean_energy_imparted, scalar, J, kg* m2 / s2));
+static_assert(verify(isq::dose_equivalent_rate, scalar, non_negative, Sv / s, J / (kg * s), m2 / s3));
+static_assert(verify(isq::absorbed_dose_rate, scalar, non_negative, Gy / s, J / (kg * s), m2 / s3));
+static_assert(verify(isq::kerma_rate, scalar, non_negative, Gy / s, J / (kg * s), m2 / s3));
+static_assert(verify(isq::ionizing_radiation_exposure, scalar, non_negative, C / kg, A* s / kg));
+static_assert(verify(isq::ionizing_radiation_exposure_rate, scalar, non_negative, C / (kg * s), A / kg));
+
 // information science and technology
 static_assert(verify(isq::traffic_intensity, scalar, non_negative, E));
 static_assert(verify(isq::traffic_offered_intensity, scalar, non_negative, E));
@@ -606,6 +614,16 @@ static_assert(!cross_section_adds_to_area<quantity>);
 static_assert(get_kind(isq::total_cross_section) == get_kind(isq::cross_section));
 static_assert(utility::implicitly_convertible(isq::total_cross_section, isq::cross_section));
 static_assert(requires { isq::total_cross_section(1. * m2) + isq::cross_section(1. * m2); });
+static_assert(get_kind(isq::kerma_rate) == get_kind(isq::absorbed_dose_rate));
+static_assert(get_kind(isq::kerma_rate) != get_kind(isq::dose_equivalent_rate));
+static_assert(isq::kerma_rate(1. * Gy / s) == isq::absorbed_dose_rate(1. * Gy / s));
+static_assert(requires { isq::kerma_rate(1. * Gy / s) + isq::absorbed_dose_rate(1. * Gy / s); });
+static_assert(utility::implicitly_convertible(isq::kerma_rate, isq::absorbed_dose_rate));
+template<template<auto, typename> typename Q>
+concept kerma_rate_adds_to_dose_equivalent_rate = requires {
+  Q<isq::kerma_rate[Gy / s], double>(1. * Gy / s) + Q<isq::dose_equivalent_rate[Sv / s], double>(1. * Sv / s);
+};
+static_assert(!kerma_rate_adds_to_dose_equivalent_rate<quantity>);
 
 // a photon number counts photons, so it does not mix with plain ratios (as `isq::storage_capacity`)
 static_assert(get_kind(isq::photon_number) != get_kind(isq::absorptance));
