@@ -21,13 +21,13 @@
 // SOFTWARE.
 
 #include <catch2/catch_test_macros.hpp>
+#include <mp-units/ext/format.h>
 #include <mp-units/math.h>
 #include <mp-units/systems/isq/space_and_time.h>
 #include <mp-units/systems/si.h>
 #include <mp-units/systems/yard_pound.h>
 #include <mp-units/utility/constrained.h>
 #include <mp-units/utility/safe_int.h>
-#include <mp-units/ext/format.h>
 #ifdef MP_UNITS_IMPORT_STD
 import std;
 #else
