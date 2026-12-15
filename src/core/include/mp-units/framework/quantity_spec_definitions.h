@@ -1040,9 +1040,18 @@ struct outermost_opposite<Parent, Opposite> {
 // A quantity that declares an opposite. The checks that need the parent live here. They see only
 // the chains of the two quantities, so two quantities on the side of a pair that doesn't declare
 // it, such as two children of `sink_rate`, can still be declared opposite to each other.
-template<typename Parent, typename Opposite, bool NewKind>
+template<typename Parent, typename Opposite, bool NewKind, std::size_t Count, character_mask Character,
+         bool NonNegative>
 struct declared_opposite_base : outermost_opposite<Parent, Opposite> {
   static constexpr Opposite _opposite_{};
+
+  // The checks on the declaring quantity live here too, so that a quantity that declares no
+  // opposite doesn't evaluate them
+  static_assert(Count <= 1, "a quantity can declare only one opposite");
+  static_assert(detail::is_real_scalar(Character), "only real scalar quantities can have an opposite");
+  static_assert(!NonNegative,
+                "a non-negative quantity can't declare an opposite or be declared one, because the opposite "
+                "would be non-positive; use `possibly_negative`");
 
   static_assert(detail::is_real_scalar(Opposite::_character_), "only real scalar quantities can have an opposite");
   static_assert(!Opposite::_is_non_negative_,
@@ -1111,13 +1120,19 @@ struct opposite_base_selector<1> {
 template<>
 struct opposite_base_selector<2> {
   template<auto QS, auto CharacterSource, auto... Args>
-  using type = declared_opposite_base<MP_UNITS_NONCONST_TYPE(QS), decltype(detail::declared_opposite<Args...>()),
-                                      mp_units::contains<struct mp_units::strict_kind, Args...>()>;
+  using type = declared_opposite_base<
+    MP_UNITS_NONCONST_TYPE(QS), decltype(detail::declared_opposite<Args...>()),
+    mp_units::contains<struct mp_units::strict_kind, Args...>(), detail::opposite_of_count<Args...>(),
+    detail::quantity_character_init<Args...>(CharacterSource._character_),
+    mp_units::contains<struct mp_units::non_negative, Args...>() ||
+      (!mp_units::contains<struct mp_units::possibly_negative, Args...>() &&
+       detail::is_real_scalar(detail::quantity_character_init<Args...>(CharacterSource._character_)) &&
+       QS._is_non_negative_ && CharacterSource._is_non_negative_)>;
 };
 
 template<auto QS, auto CharacterSource, auto... Args>
 using opposite_base =
-  opposite_base_selector<(detail::opposite_of_count<Args...>() > 0)
+  opposite_base_selector<(... || is_opposite_of_tag<MP_UNITS_NONCONST_TYPE(Args)>)
                            ? 2
                            : (HasOpposite<MP_UNITS_NONCONST_TYPE(QS)> ? 1 : 0)>::template type<QS, CharacterSource,
                                                                                                Args...>;
@@ -1175,7 +1190,7 @@ struct quantity_spec<Self, Dim, Args...> : detail::quantity_spec_interface<Self>
                   mp_units::contains<struct possibly_negative, Args...>()),
                 "non_negative and possibly_negative are mutually exclusive");
   static constexpr bool _is_non_negative_ = mp_units::contains<struct non_negative, Args...>();
-  static_assert(detail::opposite_of_count<Args...>() == 0,
+  static_assert(!(... || detail::is_opposite_of_tag<MP_UNITS_NONCONST_TYPE(Args)>),
                 "the root of a quantity tree has no quantity of its kind that isn't its descendant, so it can't "
                 "have an opposite");
 
@@ -1239,7 +1254,7 @@ struct quantity_spec<Self, Eq, Args...> : detail::quantity_spec_interface<Self> 
   static constexpr bool _is_non_negative_ =
     mp_units::contains<struct non_negative, Args...>() || (!mp_units::contains<struct possibly_negative, Args...>() &&
                                                            detail::is_real_scalar(_character_) && Eq._is_non_negative_);
-  static_assert(detail::opposite_of_count<Args...>() == 0,
+  static_assert(!(... || detail::is_opposite_of_tag<MP_UNITS_NONCONST_TYPE(Args)>),
                 "the root of a quantity tree has no quantity of its kind that isn't its descendant, so it can't "
                 "have an opposite");
 
@@ -1328,11 +1343,14 @@ struct propagate_equation<Q, true> {
   static constexpr decltype(Q._equation_) _equation_ = Q._equation_;
 };
 
+#if !MP_UNITS_API_NO_CRTP
 // One base for a quantity defined by its parent alone, a class template so that quantities with
 // the same parent and arguments share one instantiation: in CRTP mode each quantity instantiates its
 // own `quantity_spec` base, and an alias would make each of them choose the opposite base again.
+// Without CRTP the `quantity_spec` specialization is itself shared, so it names both bases directly.
 template<auto QS, auto... Args>
 struct child_quantity_spec_base : propagate_equation<QS>, opposite_base<QS, QS, Args...> {};
+#endif
 
 }  // namespace detail
 
@@ -1368,7 +1386,10 @@ struct child_quantity_spec_base : propagate_equation<QS>, opposite_base<QS, QS, 
  */
 #if MP_UNITS_API_NO_CRTP
 template<detail::NamedQuantitySpec auto QS, detail::QSProperty auto... Args>
-struct quantity_spec<QS, Args...> : detail::child_quantity_spec_base<QS, Args...>, detail::quantity_spec_interface {
+struct quantity_spec<QS, Args...> :
+    detail::propagate_equation<QS>,
+    detail::opposite_base<QS, QS, Args...>,
+    detail::quantity_spec_interface {
 #else
 template<typename Self, detail::NamedQuantitySpec auto QS, detail::QSProperty auto... Args>
 struct quantity_spec<Self, QS, Args...> :
@@ -1386,13 +1407,6 @@ struct quantity_spec<Self, QS, Args...> :
   static constexpr bool _is_non_negative_ =
     mp_units::contains<struct non_negative, Args...>() || (!mp_units::contains<struct possibly_negative, Args...>() &&
                                                            detail::is_real_scalar(_character_) && QS._is_non_negative_);
-  static_assert(detail::opposite_of_count<Args...>() <= 1, "a quantity can declare only one opposite");
-  static_assert(detail::opposite_of_count<Args...>() == 0 || detail::is_real_scalar(_character_),
-                "only real scalar quantities can have an opposite");
-  static_assert(detail::opposite_of_count<Args...>() == 0 || !_is_non_negative_,
-                "a non-negative quantity can't declare an opposite or be declared one, because the opposite "
-                "would be non-positive; use "
-                "`possibly_negative`");
 
   [[deprecated("2.6.0: use `get_dimension(qs)` instead")]] static constexpr Dimension auto dimension =
     detail::dimension_of<MP_UNITS_NONCONST_TYPE(QS)>;
@@ -1460,13 +1474,6 @@ struct quantity_spec<Self, QS, Eq, Args...> :
     mp_units::contains<struct non_negative, Args...>() ||
     (!mp_units::contains<struct possibly_negative, Args...>() && detail::is_real_scalar(_character_) &&
      (QS._is_non_negative_ && Eq._is_non_negative_));
-  static_assert(detail::opposite_of_count<Args...>() <= 1, "a quantity can declare only one opposite");
-  static_assert(detail::opposite_of_count<Args...>() == 0 || detail::is_real_scalar(_character_),
-                "only real scalar quantities can have an opposite");
-  static_assert(detail::opposite_of_count<Args...>() == 0 || !_is_non_negative_,
-                "a non-negative quantity can't declare an opposite or be declared one, because the opposite "
-                "would be non-positive; use "
-                "`possibly_negative`");
 
   [[deprecated("2.6.0: use `get_dimension(qs)` instead")]] static constexpr Dimension auto dimension =
     detail::dimension_of<MP_UNITS_NONCONST_TYPE(QS)>;

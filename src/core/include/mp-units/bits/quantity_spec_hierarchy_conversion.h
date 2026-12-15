@@ -174,6 +174,12 @@ template<typename From, typename To>
 constexpr bool convertible_to_opposite = are_opposite<From, To> && detail::within_nearest_opposite_of<From, To>() &&
                                          detail::within_nearest_opposite_of<To, From>() && !To::_is_non_negative_;
 
+// The tree rule asks it of every pair it gets, so a pair where neither side has an opposite or is
+// an open factor doesn't instantiate `open_base`
+template<typename From, typename To>
+concept OppositeTreePair = (HasOpposite<From> || HasOpposite<To> || OpenFactor<From> || OpenFactor<To>) &&
+                           OppositePair<open_base<From>, open_base<To>>;
+
 // The tree rule: two named quantity specifications relate through their positions in the tree
 // alone. Equations are never consulted here.
 
@@ -188,7 +194,7 @@ template<typename From, typename To, kind_source SourceIsKind = not_a_kind>
     return implicit;
   else if constexpr (!std::is_same_v<hierarchy_root<From>, hierarchy_root<To>>)
     return none;
-  else if constexpr (detail::OppositePair<open_base<From>, open_base<To>>)
+  else if constexpr (detail::OppositeTreePair<From, To>)
     // the value would keep its sign while its meaning flips; `to_opposite` negates it
     return none;
   else if constexpr (detail::is_ancestor_or_self<To, From>())
