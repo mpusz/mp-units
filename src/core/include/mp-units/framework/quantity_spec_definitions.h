@@ -366,7 +366,9 @@ constexpr auto dimension_of<derived_quantity_spec<Expr...>> =
   detail::expr_map<to_dimension, derived_dimension, struct dimension_one>(
     expr_fractions<struct dimensionless, Expr...>{});
 
-struct quantity_spec_interface_base {
+// Every quantity specification is spelled in diagnostics as code names it, like the ones inside a
+// quantity: `isq::speed`, `isq::length / isq::duration`
+struct MP_UNITS_DISPLAY_AS_INHERITED(quantity_spec_pretty_name) quantity_spec_interface_base {
   /**
    * Returns the dimension of a quantity specification
    *
@@ -1779,5 +1781,40 @@ template<QuantitySpec Q>
 }
 
 }  // namespace detail
+
+#if MP_UNITS_DIAGNOSTIC_ANNOTATIONS
+
+// The pretty name of a quantity specification, as a user writes it in code: `isq::speed`,
+// `isq::length / isq::duration`, or `kind_of<isq::length>`. Empty for a class that only helps to
+// define quantity specifications.
+template<typename T>
+consteval std::string detail::quantity_spec_pretty_name()
+{
+  if constexpr (!QuantitySpec<T>)
+    return {};
+  else if constexpr (is_specialization_of<T, derived_quantity_spec>) {
+    std::string text = fraction_pretty_name(typename T::_base_::_num_{}, typename T::_base_::_den_{},
+                                            []<typename F>() { return quantity_spec_pretty_name<F>(); });
+    if constexpr (is_sign_tagged<T>)
+      text = (T::_is_non_negative_ ? "non_negative(" : "possibly_negative(") + text + ")";
+    return text;
+  } else if constexpr (is_specialization_of<T, kind_of_>)
+    return "kind_of<" + quantity_spec_pretty_name<MP_UNITS_NONCONST_TYPE(T::_quantity_spec_)>() + ">";
+  else if constexpr (std::meta::has_template_arguments(^^T)) {
+    // A specialization of a class template `luminous_flux_` is named in code by the variable
+    // `luminous_flux` or through the variable template `luminous_flux_of`.
+    const specialization_name code = specialization_code_name(^^T);
+    if (code.complete) return code.name;
+    if (code.name.empty()) return type_pretty_name<T>();
+    std::string args;
+    for (std::meta::info arg : std::meta::template_arguments_of(^^T))
+      args += (args.empty() ? "" : ", ") +
+              type_pretty_name(std::meta::is_type(arg) ? arg : std::meta::remove_cv(std::meta::type_of(arg)));
+    return code.name + "<" + args + ">";
+  } else
+    return type_pretty_name<T>();
+}
+
+#endif
 
 }  // namespace mp_units

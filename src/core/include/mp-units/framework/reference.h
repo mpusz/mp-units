@@ -24,6 +24,7 @@
 
 // IWYU pragma: private, include <mp-units/framework.h>
 #include <mp-units/bits/config.h>
+#include <mp-units/bits/diagnostic_annotations.h>
 #include <mp-units/bits/hacks.h>
 #include <mp-units/bits/module_macros.h>
 #include <mp-units/bits/ratio.h>
@@ -75,7 +76,7 @@ MP_UNITS_EXPORT_BEGIN
  */
 template<QuantitySpec Q, Unit U>
   requires detail::SymbolicArg<Q> && detail::SymbolicArg<U>
-struct reference : detail::reference_operators {
+struct MP_UNITS_DISPLAY_AS(detail::reference_pretty_name) reference : detail::reference_operators {
   /**
    * Returns the quantity specification of a reference
    *
@@ -400,5 +401,27 @@ constexpr Reference auto pow_reference =
   with_sign<value_pow_sign<Num, Den>(sign_of<MP_UNITS_NONCONST_TYPE(get_quantity_spec(R))>())>(pow<Num, Den>(R));
 
 }  // namespace detail
+
+#if MP_UNITS_DIAGNOSTIC_ANNOTATIONS
+
+// The pretty name of a reference, as a user writes it in code: `isq::speed[si::metre / si::second]`,
+// `(isq::length / isq::duration)[si::metre / si::second]`, or `si::metre / si::second` for a
+// reference that is a unit
+template<typename T>
+consteval std::string detail::reference_pretty_name()
+{
+  if constexpr (!Reference<T>)
+    return {};
+  else if constexpr (Unit<T>)
+    return unit_pretty_name<T>();
+  else {
+    using Q = MP_UNITS_NONCONST_TYPE(get_quantity_spec(T{}));
+    std::string spec = quantity_spec_pretty_name<Q>();
+    if constexpr (is_specialization_of<Q, derived_quantity_spec>) spec = "(" + spec + ")";
+    return spec + "[" + unit_pretty_name<MP_UNITS_NONCONST_TYPE(get_unit(T{}))>() + "]";
+  }
+}
+
+#endif
 
 }  // namespace mp_units

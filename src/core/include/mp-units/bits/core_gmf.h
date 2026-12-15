@@ -55,7 +55,7 @@
 #include <type_traits>
 #include <utility>
 #include <version>
-#if defined(__cpp_impl_reflection)
+#if defined(__cpp_impl_reflection) || defined(__cpp_diagnostic_annotations)
 #include <meta>
 #endif
 #if MP_UNITS_HAS_EXPECTED

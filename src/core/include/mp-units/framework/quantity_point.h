@@ -1726,6 +1726,39 @@ using delta_from_origin_t = delta_from_origin_type<PO, QP>::type;
 
 }  // namespace detail
 
+#if MP_UNITS_DIAGNOSTIC_ANNOTATIONS
+
+namespace detail {
+
+template<PointOrigin PO>
+consteval std::string point_origin_pretty_name(PO)
+{
+  return type_pretty_name<PO>();
+}
+
+template<QuantitySpec auto QS>
+consteval std::string point_origin_pretty_name(natural_point_origin_<QS>)
+{
+  return "natural_point_origin<" + pretty_name(QS) + ">";
+}
+
+// `mp_units::quantity_point<isq::altitude[m], mean_sea_level>`; the origin is left out when it is the default
+// one and the representation type is the default `double`
+template<typename QP>
+consteval std::string quantity_point_pretty_name()
+{
+  std::string text = "mp_units::quantity_point<" + pretty_name(QP::reference);
+  if constexpr (!std::is_same_v<MP_UNITS_NONCONST_TYPE(QP::point_origin),
+                                MP_UNITS_NONCONST_TYPE(default_point_origin(QP::reference))> ||
+                !std::is_same_v<typename QP::rep, double>)
+    text += ", " + point_origin_pretty_name(QP::point_origin);
+  return text + rep_argument_pretty_name<typename QP::rep>() + ">";
+}
+
+}  // namespace detail
+
+#endif
+
 MP_UNITS_EXPORT_BEGIN
 
 #if MP_UNITS_HAS_EXPECTED
@@ -1795,7 +1828,7 @@ struct bounds_violation {
  */
 template<Reference auto R, PointOriginFor<get_quantity_spec(R)> auto PO = default_point_origin(R),
          RepresentationOf<get_quantity_spec(R)> Rep = double>
-class quantity_point : public detail::quantity_point_iface {
+class MP_UNITS_DISPLAY_AS(detail::quantity_point_pretty_name) quantity_point : public detail::quantity_point_iface {
 public:
   // member types and values
   static constexpr Reference auto reference = R;

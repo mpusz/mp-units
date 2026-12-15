@@ -392,7 +392,8 @@ struct std::hash<mp_units::fixed_wstring<N>> : std::hash<std::basic_string_view<
 template<typename CharT, std::size_t N>
 struct MP_UNITS_STD_FMT::formatter<mp_units::basic_fixed_string<CharT, N>> : formatter<std::basic_string_view<CharT>> {
   template<typename FormatContext>
-  auto format(const mp_units::basic_fixed_string<CharT, N>& str, FormatContext& ctx) const -> decltype(ctx.out())
+  constexpr auto format(const mp_units::basic_fixed_string<CharT, N>& str, FormatContext& ctx) const
+    -> decltype(ctx.out())
   {
     return formatter<std::basic_string_view<CharT>>::format(std::basic_string_view<CharT>(str), ctx);
   }

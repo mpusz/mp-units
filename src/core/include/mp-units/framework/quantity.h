@@ -812,6 +812,38 @@ template<auto R, typename Rep, typename T, std::size_t... Idxs>
 
 }  // namespace detail
 
+#if MP_UNITS_DIAGNOSTIC_ANNOTATIONS
+
+// The pretty names of `quantity` and `quantity_point`, like `mp_units::quantity<isq::speed[si::metre /
+// si::second]>` for `mp_units::quantity<mp_units::reference<mp_units::isq::speed,
+// mp_units::derived_unit<mp_units::si::metre, mp_units::per<mp_units::si::second>>>{}, double>`.
+// Only they print the namespace of the library, once, on themselves. A unit and a quantity
+// specification never print it: each is spelled by a call of its own, which can't tell whether the
+// compiler prints it alone or as an argument of a concept, where the namespace would be noise. The
+// namespace of a user's entity is always kept. Defaulted template arguments are left out, as they are
+// in the declaration of a variable.
+namespace detail {
+
+// The representation type as the last template argument, or nothing for the default `double`
+template<typename Rep>
+consteval std::string rep_argument_pretty_name()
+{
+  if constexpr (std::is_same_v<Rep, double>)
+    return "";
+  else
+    return ", " + type_pretty_name<Rep>();
+}
+
+template<typename Q>
+consteval std::string quantity_pretty_name()
+{
+  return "mp_units::quantity<" + pretty_name(Q::reference) + rep_argument_pretty_name<typename Q::rep>() + ">";
+}
+
+}  // namespace detail
+
+#endif
+
 MP_UNITS_EXPORT_BEGIN
 
 /**
@@ -824,7 +856,7 @@ MP_UNITS_EXPORT_BEGIN
  * @tparam Rep a type to be used to represent values of a quantity
  */
 template<Reference auto R, RepresentationOf<get_quantity_spec(R)> Rep = double>
-class quantity : public detail::quantity_iface {
+class MP_UNITS_DISPLAY_AS(detail::quantity_pretty_name) quantity : public detail::quantity_iface {
 public:
   Rep numerical_value_is_an_implementation_detail_;  ///< needs to be public for a structural type
 

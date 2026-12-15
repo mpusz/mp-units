@@ -198,6 +198,8 @@ This page documents the version history and changes for the **mp-units** library
 - (!) refactor: character types are not representation types
 - (!) refactor: `real`, `imag`, and `modulus` CPOs constrain their return types
 - (!) refactor: throwing constraints off unless `MP_UNITS_API_THROWING_CONSTRAINTS` enabled
+- feat: a compiler with diagnostic annotations prints the library's types as code names
+  them, like `quantity<isq::speed[si::metre / si::second], int>`
 - (!) refactor: ISQ part headers no longer include neighboring parts
 - (!) refactor: `isq::time` is now an alias of `isq::duration`
 - (!) refactor: `Celsius_temperature` removed from ISQ

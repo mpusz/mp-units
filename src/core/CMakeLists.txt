@@ -35,6 +35,7 @@ add_mp_units_module(
         include/mp-units/bits/config.h
         include/mp-units/bits/constexpr_math.h
         include/mp-units/bits/core_gmf.h
+        include/mp-units/bits/diagnostic_annotations.h
         include/mp-units/bits/diagnostics.h
         include/mp-units/bits/double_width_int.h
         include/mp-units/bits/fixed_point.h

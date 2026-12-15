@@ -24,6 +24,7 @@
 
 // IWYU pragma: private, include <mp-units/framework.h>
 #include <mp-units/bits/config.h>
+#include <mp-units/bits/diagnostic_annotations.h>
 #include <mp-units/bits/diagnostics.h>
 #include <mp-units/bits/hacks.h>
 #include <mp-units/bits/module_macros.h>
@@ -72,7 +73,24 @@ template<typename CharT, typename Traits, Dimension D>
 std::basic_ostream<CharT, Traits>& dimension_to_stream(std::basic_ostream<CharT, Traits>& os, D d);
 #endif
 
-struct dimension_interface {
+#if MP_UNITS_DIAGNOSTIC_ANNOTATIONS
+// The pretty name of a dimension, empty for a helper base that is not one
+template<typename T>
+consteval std::string dimension_pretty_name()
+{
+  if constexpr (!Dimension<T>)
+    return {};
+  else if constexpr (is_specialization_of<T, derived_dimension>)
+    return fraction_pretty_name(typename T::_num_{}, typename T::_den_{},
+                                []<typename F>() { return dimension_pretty_name<F>(); });
+  else
+    return type_pretty_name<T>();
+}
+#endif
+
+// Every dimension is spelled in diagnostics as code names it: `isq::dim_length`,
+// `isq::dim_length / pow<2>(isq::dim_time)`
+struct MP_UNITS_DISPLAY_AS_INHERITED(dimension_pretty_name) dimension_interface {
 #if MP_UNITS_HOSTED
   template<typename CharT, typename Traits, Dimension D>
   friend std::basic_ostream<CharT, Traits>& operator<<(std::basic_ostream<CharT, Traits>& os, D d)
