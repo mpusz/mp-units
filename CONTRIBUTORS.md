@@ -53,6 +53,7 @@ intended.
 - **[alejandro-alvarez-sonarsource](https://github.com/alejandro-alvarez-sonarsource)**
 - **[alex-700](https://github.com/alex-700)**
 - **[alex-tee](https://github.com/alex-tee)**
+- **[alexprabhat99](https://github.com/alexprabhat99)**
 - **[AndreyG](https://github.com/AndreyG)**
 - **[aostrowski](https://github.com/aostrowski)**
 - **[Asimmirzac](https://github.com/Asimmirzac)**
@@ -83,10 +84,12 @@ intended.
 - **[kammce](https://github.com/kammce)**
 - **[KangarooKoala](https://github.com/KangarooKoala)**
 - **[komputerwiz](https://github.com/komputerwiz)**
+- **[kontrybutor](https://github.com/kontrybutor)**
 - **[KovioTools](https://github.com/KovioTools)**
 - **[kwikius](https://github.com/kwikius)**
 - **[mikeford3](https://github.com/mikeford3)**
 - **[mkrupcale](https://github.com/mkrupcale)**
+- **[muralikrishnagunti](https://github.com/muralikrishnagunti)**
 - **[NAThompson](https://github.com/NAThompson)**
 - **[nebkat](https://github.com/nebkat)**
 - **[NoahBres](https://github.com/NoahBres)**
@@ -103,13 +106,13 @@ intended.
 - **[soheilnasr625](https://github.com/soheilnasr625)**
 - **[surfingtheinanimatesenses](https://github.com/surfingtheinanimatesenses)**
 - **[TheCoconutChef](https://github.com/TheCoconutChef)**
-- **[TheNinoDev](https://github.com/TheNinoDev)**
 - **[tobylorenz](https://github.com/tobylorenz)**
 - **[Twon](https://github.com/Twon)**
 - **[uilianries](https://github.com/uilianries)**
 - **[yasamoka](https://github.com/yasamoka)**
+- **[yucoder14](https://github.com/yucoder14)**
 
-_59 people, last updated 2026-12-10._
+_62 people, last updated 2026-12-16._
 
 <!-- CONTRIBUTORS_END -->
 
