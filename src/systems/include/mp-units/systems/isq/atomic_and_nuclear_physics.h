@@ -40,11 +40,12 @@ MP_UNITS_EXPORT
 namespace mp_units::isq {
 
 // rest mass and atomic and nuclear scales (ISO 80000-10:2019, items 10-2 to 10-21.2)
-QUANTITY_SPEC(rest_mass, mass);  // 10-2
-inline constexpr auto proper_mass = rest_mass;
-QUANTITY_SPEC(rest_energy, energy, rest_mass* pow<2>(speed_of_light_in_vacuum), non_negative);  // 10-3
-QUANTITY_SPEC(Bohr_radius, radius);                                                             // 10-6
-QUANTITY_SPEC(Rydberg_constant, repetency);                                                     // 10-7
+// ISO 80000-4 has no relativistic mass, so the mass of a particle at rest is its mass
+inline constexpr auto rest_mass = mass;  // 10-2
+inline constexpr auto proper_mass = mass;
+QUANTITY_SPEC(rest_energy, energy, mass* pow<2>(speed_of_light_in_vacuum), non_negative);  // 10-3
+QUANTITY_SPEC(Bohr_radius, radius);                                                        // 10-6
+QUANTITY_SPEC(Rydberg_constant, repetency);                                                // 10-7
 QUANTITY_SPEC(Hartree_energy, energy, pow<2>(elementary_charge) / (electric_constant * Bohr_radius),
               non_negative);            // 10-8
 QUANTITY_SPEC(nuclear_radius, radius);  // 10-19.1
