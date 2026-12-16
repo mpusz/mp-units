@@ -131,20 +131,35 @@ jobs:
       build_failed: ${{ steps.build.outcome == 'failure' }}
       version: ${{ steps.gcc.outputs.version }}
     steps:
-      - name: Install the GCC snapshot
+      - name: Install GCC trunk from Compiler Explorer
         id: gcc
         shell: bash
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends gcc-snapshot cmake ninja-build git ca-certificates \
+          apt-get install -y --no-install-recommends cmake ninja-build git ca-certificates curl xz-utils libc6-dev \
             python3 python3-venv
-          gxx=/usr/lib/gcc-snapshot/bin/g++
+          bucket=https://compiler-explorer.s3.amazonaws.com
+          # newest listed, not today's: no tarball on days GCC master didn't change
+          key=$(curl -fsSL "$bucket/?list-type=2&prefix=opt/gcc-trunk-" |
+            { grep -o 'opt/gcc-trunk-[0-9]\{8\}\.tar\.xz' || true; } | sort | tail -n 1)
+          if [[ -z "$key" ]]; then
+            echo "::error::Compiler Explorer lists no GCC trunk tarball"
+            exit 1
+          fi
+          date=${key#opt/gcc-trunk-}
+          date=${date%.tar.xz}
+          echo "GCC trunk tarball: $key"
+          # its own directory: the tarball's `./` entry would give root the runner's temp directory
+          mkdir -p "$RUNNER_TEMP/gcc-trunk"
+          curl -fsSL "$bucket/$key" | tar -xJ -C "$RUNNER_TEMP/gcc-trunk"
+          gcc_dir=$RUNNER_TEMP/gcc-trunk/gcc-trunk-$date
+          gxx=$gcc_dir/bin/g++
           "$gxx" --version
           gcc_version=$("$gxx" -dumpfullversion)
-          printf 'CC=%s\nCXX=%s\nGCC_MAJOR=%s\n' \
-            /usr/lib/gcc-snapshot/bin/gcc "$gxx" "${gcc_version%%.*}" >> "$GITHUB_ENV"
-          snapshot=$(dpkg-query --showformat='${Version}' --show gcc-snapshot)
-          printf 'version=%s (gcc-snapshot %s)\n' "$gcc_version" "$snapshot" >> "$GITHUB_OUTPUT"
+          # its binaries have no RUNPATH and would load the container's older libstdc++
+          printf 'CC=%s\nCXX=%s\nGCC_MAJOR=%s\nLD_LIBRARY_PATH=%s\n' \
+            "$gcc_dir/bin/gcc" "$gxx" "${gcc_version%%.*}" "$gcc_dir/lib64" >> "$GITHUB_ENV"
+          printf 'version=%s (Compiler Explorer gcc-trunk-%s)\n' "$gcc_version" "$date" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@v5
 
