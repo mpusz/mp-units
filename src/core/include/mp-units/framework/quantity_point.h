@@ -24,9 +24,9 @@
 
 // IWYU pragma: private, include <mp-units/framework.h>
 #include <mp-units/bits/config.h>
+#include <mp-units/bits/diagnostic_annotations.h>
 #include <mp-units/bits/hacks.h>
 #include <mp-units/bits/module_macros.h>
-#include <mp-units/bits/unsatisfied.h>
 #include <mp-units/compat_macros.h>
 #include <mp-units/framework/customization_points.h>
 #include <mp-units/framework/quantity.h>
@@ -447,6 +447,18 @@ template<PointOrigin PO1, PointOrigin PO2>
   }
 }
 
+template<PointOrigin PO1, PointOrigin PO2>
+consteval auto origin_offset_representable_message()
+{
+  return explain_text<"the offset of origin '{}' from '{}' overflows the '{}' representation type">(
+    pretty_name(PO1{}), pretty_name(PO2{}),
+    type_pretty_name<typename decltype(detail::raw_origin_offset<PO1, PO2>())::rep>());
+}
+
+template<typename PO1, typename PO2>
+concept OriginOffsetRepresentable MP_UNITS_EXPLAIN(origin_offset_representable_message) =
+  origin_offset_representable<PO1, PO2>();
+
 // Not constexpr, so that reaching it in the computation of an origin offset is a compile-time error naming
 // the reason
 inline void origin_offset_does_not_fit() {}
@@ -559,10 +571,7 @@ struct point_origin_interface {
     requires(PointOriginFor<PO2, get_quantity_spec(PO1{})> || PointOriginFor<PO1, get_quantity_spec(PO2{})>) &&
             (is_derived_from_specialization_of_v<PO1, relative_point_origin> ||
              is_derived_from_specialization_of_v<PO2, relative_point_origin>) &&
-            (detail::origin_offset_representable<PO1, PO2>() ||
-             detail::unsatisfied<"The offset of origin '{}' from '{}' overflows the '{}' representation type">(
-               type_name(PO1{}), type_name(PO2{}),
-               type_name<typename decltype(detail::raw_origin_offset<PO1, PO2>())::rep>()))
+            detail::OriginOffsetRepresentable<PO1, PO2>
   [[nodiscard]] friend constexpr Quantity auto operator-(PO1, PO2)
   {
     return detail::origin_offset<PO1, PO2>();
@@ -1387,21 +1396,38 @@ template<Quantity Q>
 // ask it, with an argument the `PointOrigin` constraint before it has already admitted, so the
 // sentence is not gated.
 template<typename PO, auto PointPO>
-concept OriginRelatedTo =
-  detail::PointOrigin<PO> && (same_absolute_point_origins(PO{}, PointPO) ||
-                              unsatisfied<"A point measured from '{}' has no quantity from the unrelated origin '{}'">(
-                                type_name(PointPO), type_name(PO{})));
+consteval auto origin_related_to_message()
+{
+  return explain_text<"a point measured from '{}' has no quantity from the unrelated origin '{}'">(pretty_name(PointPO),
+                                                                                                   pretty_name(PO{}));
+}
+
+template<typename PO, auto PointPO>
+concept SameAbsoluteOriginAsPoint MP_UNITS_EXPLAIN(origin_related_to_message) = same_absolute_point_origins(PO{},
+                                                                                                            PointPO);
+
+template<typename PO, auto PointPO>
+concept OriginRelatedTo = detail::PointOrigin<PO> && SameAbsoluteOriginAsPoint<PO, PointPO>;
 
 // The offset between the origins `From` and `To` can be added to a quantity of type `Q`, and the type of the
 // sum holds it. The offset is converted to the unit of the sum at run time, so an offset that doesn't fit
 // there would be wrong for every value of `Q`, while an overflow of the value itself stays the caller's.
 template<typename Q, auto From, auto To>
+consteval auto offset_fits_message()
+{
+  return explain_text<
+    "the offset of origin '{}' from '{}', expressed in '{}', overflows the '{}' representation "
+    "type">(pretty_name(From), pretty_name(To), pretty_name(decltype(std::declval<const Q&>() + (From - To))::unit),
+            type_pretty_name<typename decltype(std::declval<const Q&>() + (From - To))::rep>());
+}
+
+template<typename Q, auto From, auto To>
+concept OffsetFits MP_UNITS_EXPLAIN(offset_fits_message) =
+  offset_fits_in<decltype(std::declval<const Q&>() + (From - To)), From - To>();
+
+template<typename Q, auto From, auto To>
 concept OriginOffsetAddableTo =
-  requires { From - To; } && requires(const Q& q) { q + (From - To); } &&
-  (offset_fits_in<decltype(std::declval<const Q&>() + (From - To)), From - To>() ||
-   unsatisfied<"The offset of origin '{}' from '{}', expressed in '{}', overflows the '{}' representation type">(
-     type_name(From), type_name(To), decltype(std::declval<const Q&>() + (From - To))::unit,
-     type_name<typename decltype(std::declval<const Q&>() + (From - To))::rep>()));
+  requires { From - To; } && requires(const Q& q) { q + (From - To); } && OffsetFits<Q, From, To>;
 
 // The origin that `qp - po` subtracts the point origin of `qp` from: `po` itself, or the absolute origin of
 // `qp` when `po` is an absolute origin
@@ -1418,11 +1444,20 @@ template<auto PO1, PointOrigin PO2>
 // and their comparison need. `QuantityPoint<QP2>` leads because `qp - origin` makes the
 // point-minus-point overload a candidate with the origin as `QP2`, and that is valid code.
 template<typename QP, typename Other>
+consteval auto points_share_absolute_origin_message()
+{
+  return explain_text<
+    "points measured from '{}' and from '{}' are unrelated, as the origins have no common absolute "
+    "origin">(pretty_name(Other::point_origin), pretty_name(QP::point_origin));
+}
+
+template<typename QP, typename Other>
+concept PointsShareAbsoluteOrigin MP_UNITS_EXPLAIN(points_share_absolute_origin_message) =
+  same_absolute_point_origins(QP::absolute_point_origin, Other::absolute_point_origin);
+
+template<typename QP, typename Other>
 concept PointsOfTheSameAbsoluteOrigin =
-  QuantityPoint<QP> && QuantityPoint<Other> &&
-  (same_absolute_point_origins(QP::absolute_point_origin, Other::absolute_point_origin) ||
-   unsatisfied<"Points measured from '{}' and from '{}' are unrelated, as the origins have no common absolute origin">(
-     type_name(Other::point_origin), type_name(QP::point_origin)));
+  QuantityPoint<QP> && QuantityPoint<Other> && PointsShareAbsoluteOrigin<QP, Other>;
 
 // A quantity that can be added to or subtracted from a point, one whose reference is of the origin's
 // quantity.
@@ -1430,10 +1465,26 @@ concept PointsOfTheSameAbsoluteOrigin =
 // heads below, because GCC 12 leaves the dependent `PO1` unsubstituted in such a placeholder's
 // constraint (its note reads `[with R = si::second; PO = PO1]`) and so rejects a valid `qp + q`.
 template<auto R, auto PO>
-concept ReferenceOfOrigin =
-  ReferenceOf<MP_UNITS_NTTP_HACK(decltype(R)), get_quantity_spec(PO)> ||
-  unsatisfied<"A quantity of '{}' cannot be added to or subtracted from a point of '{}'">(
-    type_name(remove_kind(get_quantity_spec(R))), type_name(remove_kind(get_quantity_spec(PO))));
+consteval auto reference_of_origin_message()
+{
+  return explain_text<"a quantity of '{}' cannot be added to or subtracted from a point of '{}'">(
+    pretty_name(remove_kind(get_quantity_spec(R))), pretty_name(remove_kind(get_quantity_spec(PO))));
+}
+
+template<auto R, auto PO>
+concept ReferenceOfOrigin MP_UNITS_EXPLAIN(reference_of_origin_message) =
+  ReferenceOf<MP_UNITS_NTTP_HACK(decltype(R)), get_quantity_spec(PO)>;
+
+template<auto R, auto PO>
+consteval auto measured_from_natural_origin_message()
+{
+  return explain_text<"'delta_from_zero()' needs a point measured from the natural origin, not from '{}'">(
+    pretty_name(PO));
+}
+
+template<auto R, auto PO>
+concept MeasuredFromNaturalOrigin MP_UNITS_EXPLAIN(measured_from_natural_origin_message) = PO ==
+                                                                                           default_point_origin(R);
 
 // Hidden-friend interface for `quantity_point`. Provides heterogeneous binary and comparison
 // operators between any two `quantity_point<R1, PO1, Rep1>` and `quantity_point<R2, PO2, Rep2>`
@@ -1726,6 +1777,39 @@ using delta_from_origin_t = delta_from_origin_type<PO, QP>::type;
 
 }  // namespace detail
 
+#if MP_UNITS_DIAGNOSTIC_ANNOTATIONS
+
+namespace detail {
+
+template<PointOrigin PO>
+consteval std::string point_origin_pretty_name(PO)
+{
+  return type_pretty_name<PO>();
+}
+
+template<QuantitySpec auto QS>
+consteval std::string point_origin_pretty_name(natural_point_origin_<QS>)
+{
+  return "natural_point_origin<" + pretty_name(QS) + ">";
+}
+
+// `mp_units::quantity_point<isq::altitude[m], mean_sea_level>`; the origin is left out when it is the default
+// one and the representation type is the default `double`
+template<typename QP>
+consteval std::string quantity_point_pretty_name()
+{
+  std::string text = "mp_units::quantity_point<" + pretty_name(QP::reference);
+  if constexpr (!std::is_same_v<MP_UNITS_NONCONST_TYPE(QP::point_origin),
+                                MP_UNITS_NONCONST_TYPE(default_point_origin(QP::reference))> ||
+                !std::is_same_v<typename QP::rep, double>)
+    text += ", " + point_origin_pretty_name(QP::point_origin);
+  return text + rep_argument_pretty_name<typename QP::rep>() + ">";
+}
+
+}  // namespace detail
+
+#endif
+
 MP_UNITS_EXPORT_BEGIN
 
 #if MP_UNITS_HAS_EXPECTED
@@ -1795,7 +1879,7 @@ struct bounds_violation {
  */
 template<Reference auto R, PointOriginFor<get_quantity_spec(R)> auto PO = default_point_origin(R),
          RepresentationOf<get_quantity_spec(R)> Rep = double>
-class quantity_point : public detail::quantity_point_iface {
+class MP_UNITS_DISPLAY_AS(detail::quantity_point_pretty_name) quantity_point : public detail::quantity_point_iface {
 public:
   // member types and values
   static constexpr Reference auto reference = R;
@@ -2186,9 +2270,7 @@ public:
   }
 
   [[nodiscard]] constexpr const quantity_type& delta_from_zero() const noexcept
-    requires(PO == default_point_origin(R) ||
-             detail::unsatisfied<"'delta_from_zero()' needs a point measured from the natural origin, not from '{}'">(
-               detail::type_name(PO)))
+    requires detail::MeasuredFromNaturalOrigin<R, PO>
   {
     return quantity_ref_from(PO);
   }

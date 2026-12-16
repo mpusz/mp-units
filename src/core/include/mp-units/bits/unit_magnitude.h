@@ -24,10 +24,10 @@
 
 #include <mp-units/bits/config.h>
 #include <mp-units/bits/constexpr_math.h>
+#include <mp-units/bits/diagnostic_annotations.h>
 #include <mp-units/bits/hacks.h>
 #include <mp-units/bits/module_macros.h>
 #include <mp-units/bits/ratio.h>
-#include <mp-units/bits/unsatisfied.h>
 #include <mp-units/compat_macros.h>
 #include <mp-units/ext/prime.h>
 #include <mp-units/ext/type_traits.h>
@@ -901,6 +901,51 @@ template<std::size_t N>
 
 /////////////// THE INTERFACE ///////////////
 
+template<merge_mode Mode, typename Lhs, typename Rhs>
+consteval auto mergeable_magnitudes_message()
+{
+  if constexpr (merge_plan<Mode, Lhs, Rhs>::value.valid)
+    return explain_text("an exponent of the magnitude does not fit `int`");
+  else
+    return explain_text("two different magnitude constants share a value and a symbol");
+}
+
+template<merge_mode Mode, typename Lhs, typename Rhs>
+concept MergeableMagnitudes MP_UNITS_EXPLAIN(mergeable_magnitudes_message) = merge_plan<Mode, Lhs, Rhs>::value.ok();
+
+template<merge_mode Mode, typename Lhs, typename Rhs>
+consteval auto distinct_magnitude_constants_message()
+{
+  return explain_text("two different magnitude constants share a value and a symbol");
+}
+
+template<merge_mode Mode, typename Lhs, typename Rhs>
+concept DistinctMagnitudeConstants MP_UNITS_EXPLAIN(distinct_magnitude_constants_message) =
+  merge_plan<Mode, Lhs, Rhs>::value.valid;
+
+template<std::intmax_t Num, std::intmax_t Den, typename M>
+consteval auto magnitude_power_defined_message()
+{
+  if constexpr (pow_check_of<Num, Den, M> == pow_check::even_root_of_negative)
+    return explain_text("an even root of a negative magnitude is not a real number");
+  else
+    return explain_text("an exponent of the magnitude does not fit `int`");
+}
+
+template<std::intmax_t Num, std::intmax_t Den, typename M>
+concept MagnitudePowerDefined MP_UNITS_EXPLAIN(magnitude_power_defined_message) =
+  pow_check_of<Num, Den, M> == pow_check::ok;
+
+template<typename T, typename M>
+consteval auto magnitude_representable_in_message()
+{
+  return explain_text("the magnitude is not representable in the requested type");
+}
+
+template<typename T, typename M>
+concept MagnitudeRepresentableIn MP_UNITS_EXPLAIN(magnitude_representable_in_message) =
+  magnitude_value_representable<T, M>;
+
 // The identity of a magnitude type, which equality compares.
 struct magnitude_identity {
   const void* token;
@@ -914,10 +959,7 @@ struct magnitude_base {
    */
   template<auto... Lhs, auto... Rhs>
     requires(sizeof...(Lhs) * sizeof...(Rhs) == 0 ||
-             merge_plan<merge_mode::product, unit_magnitude<Lhs...>, unit_magnitude<Rhs...>>::value.ok() ||
-             (merge_plan<merge_mode::product, unit_magnitude<Lhs...>, unit_magnitude<Rhs...>>::value.valid
-                ? detail::unsatisfied<"An exponent of the magnitude does not fit `int`">()
-                : detail::unsatisfied<"Two different magnitude constants share a value and a symbol">()))
+             MergeableMagnitudes<merge_mode::product, unit_magnitude<Lhs...>, unit_magnitude<Rhs...>>)
   [[nodiscard]] friend consteval auto operator*(unit_magnitude<Lhs...> lhs, unit_magnitude<Rhs...> rhs)
   {
     if constexpr (sizeof...(Lhs) == 0)
@@ -934,10 +976,7 @@ struct magnitude_base {
    */
   template<auto... Lhs, auto... Rhs>
     requires(sizeof...(Rhs) == 0 ||
-             merge_plan<merge_mode::quotient, unit_magnitude<Lhs...>, unit_magnitude<Rhs...>>::value.ok() ||
-             (merge_plan<merge_mode::quotient, unit_magnitude<Lhs...>, unit_magnitude<Rhs...>>::value.valid
-                ? detail::unsatisfied<"An exponent of the magnitude does not fit `int`">()
-                : detail::unsatisfied<"Two different magnitude constants share a value and a symbol">()))
+             MergeableMagnitudes<merge_mode::quotient, unit_magnitude<Lhs...>, unit_magnitude<Rhs...>>)
   [[nodiscard]] friend consteval auto operator/(unit_magnitude<Lhs...> lhs, unit_magnitude<Rhs...> rhs)
   {
     if constexpr (sizeof...(Rhs) == 0)
@@ -977,10 +1016,7 @@ struct magnitude_base {
    * constraint.
    */
   template<std::intmax_t Num, std::intmax_t Den = 1, auto... Elems>
-    requires(pow_check_of<Num, Den, unit_magnitude<Elems...>> == pow_check::ok ||
-             (pow_check_of<Num, Den, unit_magnitude<Elems...>> == pow_check::even_root_of_negative
-                ? detail::unsatisfied<"An even root of a negative magnitude is not a real number">()
-                : detail::unsatisfied<"An exponent of the magnitude does not fit `int`">()))
+    requires MagnitudePowerDefined<Num, Den, unit_magnitude<Elems...>>
   [[nodiscard]] friend consteval auto pow(unit_magnitude<Elems...> self)
   {
     constexpr ratio power{Num, Den};
@@ -1005,8 +1041,7 @@ struct magnitude_base {
    * unchecked.
    */
   template<typename T, auto... Elems>
-    requires(magnitude_value_representable<T, unit_magnitude<Elems...>> ||
-             detail::unsatisfied<"The magnitude is not representable in the requested type">())
+    requires MagnitudeRepresentableIn<T, unit_magnitude<Elems...>>
   [[nodiscard]] friend constexpr T get_value(unit_magnitude<Elems...>)
   {
     if constexpr (std::numeric_limits<T>::is_integer)
@@ -1098,8 +1133,7 @@ struct magnitude_base {
    * rational magnitudes, this is their greatest common divisor.
    */
   template<auto... Lhs, auto... Rhs>
-    requires(merge_plan<merge_mode::common, unit_magnitude<Lhs...>, unit_magnitude<Rhs...>>::value.valid ||
-             detail::unsatisfied<"Two different magnitude constants share a value and a symbol">())
+    requires DistinctMagnitudeConstants<merge_mode::common, unit_magnitude<Lhs...>, unit_magnitude<Rhs...>>
   [[nodiscard]] friend consteval auto common_magnitude(unit_magnitude<Lhs...> lhs, unit_magnitude<Rhs...> rhs)
   {
     return detail::materialize<merge_plan<merge_mode::common, unit_magnitude<Lhs...>, unit_magnitude<Rhs...>>>(lhs,

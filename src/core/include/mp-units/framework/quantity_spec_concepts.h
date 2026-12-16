@@ -24,9 +24,9 @@
 
 // IWYU pragma: private, include <mp-units/framework.h>
 #include <mp-units/bits/config.h>
+#include <mp-units/bits/diagnostic_annotations.h>
 #include <mp-units/bits/hacks.h>
 #include <mp-units/bits/module_macros.h>
-#include <mp-units/bits/unsatisfied.h>
 #include <mp-units/ext/type_traits.h>
 #include <mp-units/framework/quantity_character.h>
 #include <mp-units/framework/symbolic_expression.h>
@@ -41,11 +41,16 @@ struct quantity_spec_interface_base;
 // argument that is not a quantity specification can repeat, so the pairwise check runs only when
 // two of them are given; the fold reuses the `is_base_of_v` that `QuantitySpec` instantiates anyway.
 template<auto... Args>
-concept QuantitySpecArguments =
+consteval auto quantity_spec_arguments_message()
+{
+  return explain_text("a quantity specification takes at most one value of each property type");
+}
+
+template<auto... Args>
+concept QuantitySpecArguments MP_UNITS_EXPLAIN(quantity_spec_arguments_message) =
   (std::size_t{0} + ... +
    std::size_t{!std::is_base_of_v<quantity_spec_interface_base, MP_UNITS_NTTP_HACK(decltype(Args))>}) < 2 ||
-  mp_units::has_unique_types<Args...>() ||
-  unsatisfied<"A quantity specification takes at most one value of each property type">();
+  mp_units::has_unique_types<Args...>();
 
 }  // namespace detail
 

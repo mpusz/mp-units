@@ -24,11 +24,11 @@
 
 // IWYU pragma: private, include <mp-units/framework.h>
 #include <mp-units/bits/config.h>
+#include <mp-units/bits/diagnostic_annotations.h>
 #include <mp-units/bits/diagnostics.h>
 #include <mp-units/bits/hacks.h>
 #include <mp-units/bits/module_macros.h>
 #include <mp-units/bits/sudo_cast.h>
-#include <mp-units/bits/unsatisfied.h>
 #include <mp-units/compat_macros.h>
 #include <mp-units/framework/customization_points.h>
 #include <mp-units/framework/dimension_concepts.h>
@@ -91,45 +91,74 @@ namespace detail {
 
 
 template<typename T, typename Arg>
-concept RepConstructibleFrom =
-  std::constructible_from<T, Arg> &&
-  (treat_as_floating_point<T> || !treat_as_floating_point<std::remove_cvref_t<Arg>> ||
-   unsatisfied<"Conversion from floating-point '{}' to non-floating-point '{}' is truncating; use a rounding "
-               "policy such as 'truncated'">(type_name<std::remove_cvref_t<Arg>>(), type_name<T>()));
+consteval auto non_truncating_rep_construction_message()
+{
+  return explain_text<
+    "conversion from floating-point '{}' to non-floating-point '{}' is truncating; use a rounding "
+    "policy such as 'truncated'">(type_pretty_name<std::remove_cvref_t<Arg>>(), type_pretty_name<T>());
+}
 
 template<typename T, typename Arg>
-concept RepAssignableFrom =
-  std::assignable_from<T&, Arg> &&
-  (treat_as_floating_point<T> || !treat_as_floating_point<std::remove_cvref_t<Arg>> ||
-   unsatisfied<"Assignment from floating-point '{}' to non-floating-point '{}' is truncating; use a "
-               "floating-point representation type">(type_name<std::remove_cvref_t<Arg>>(), type_name<T>()));
+concept NonTruncatingRepConstruction MP_UNITS_EXPLAIN(non_truncating_rep_construction_message) =
+  treat_as_floating_point<T> || !treat_as_floating_point<std::remove_cvref_t<Arg>>;
+
+template<typename T, typename Arg>
+concept RepConstructibleFrom = std::constructible_from<T, Arg> && NonTruncatingRepConstruction<T, Arg>;
+
+template<typename T, typename Arg>
+consteval auto non_truncating_rep_assignment_message()
+{
+  return explain_text<
+    "assignment from floating-point '{}' to non-floating-point '{}' is truncating; use a "
+    "floating-point representation type">(type_pretty_name<std::remove_cvref_t<Arg>>(), type_pretty_name<T>());
+}
+
+template<typename T, typename Arg>
+concept NonTruncatingRepAssignment MP_UNITS_EXPLAIN(non_truncating_rep_assignment_message) =
+  treat_as_floating_point<T> || !treat_as_floating_point<std::remove_cvref_t<Arg>>;
+
+template<typename T, typename Arg>
+concept RepAssignableFrom = std::assignable_from<T&, Arg> && NonTruncatingRepAssignment<T, Arg>;
 
 template<auto FromUnit, auto ToUnit, typename Rep>
-concept ImplicitScaling =
-  UnitChangeCastable<FromUnit, ToUnit, Rep> &&
-  (mp_units::implicitly_scalable<FromUnit, Rep, ToUnit, Rep> ||
-   unsatisfied<"Scaling from '{}' to '{}' is truncating for '{}' representation type; use a rounding policy "
-               "such as 'truncated' or a floating-point representation type">(unit_symbol(FromUnit),
-                                                                              unit_symbol(ToUnit), type_name<Rep>()));
+consteval auto non_truncating_scaling_message()
+{
+  return explain_text<
+    "scaling from '{}' to '{}' is truncating for '{}' representation type; use a rounding policy "
+    "such as 'truncated' or a floating-point representation type">(pretty_name(FromUnit), pretty_name(ToUnit),
+                                                                   type_pretty_name<Rep>());
+}
+
+template<auto FromUnit, auto ToUnit, typename Rep>
+concept NonTruncatingScaling MP_UNITS_EXPLAIN(non_truncating_scaling_message) =
+  mp_units::implicitly_scalable<FromUnit, Rep, ToUnit, Rep>;
+
+template<auto FromUnit, auto ToUnit, typename Rep>
+concept ImplicitScaling = UnitChangeCastable<FromUnit, ToUnit, Rep> && NonTruncatingScaling<FromUnit, ToUnit, Rep>;
+
+template<auto FromUnit, typename FromRep, auto ToUnit, typename ToRep>
+consteval auto non_truncating_conversion_message()
+{
+  return explain_text<
+    "conversion from '{}' as '{}' to '{}' as '{}' is truncating; use a rounding policy such as "
+    "'truncated' or a floating-point representation type">(pretty_name(FromUnit), type_pretty_name<FromRep>(),
+                                                           pretty_name(ToUnit), type_pretty_name<ToRep>());
+}
+
+template<auto FromUnit, typename FromRep, auto ToUnit, typename ToRep>
+concept NonTruncatingConversion MP_UNITS_EXPLAIN(non_truncating_conversion_message) =
+  mp_units::implicitly_scalable<FromUnit, FromRep, ToUnit, ToRep>;
 
 // A change of unit and representation that keeps the quantity specification.
 template<auto FromUnit, typename FromRep, auto ToUnit, typename ToRep>
-concept ImplicitUnitChange = UnitChangeCastable<FromUnit, ToUnit, ToRep> &&
-                             (mp_units::implicitly_scalable<FromUnit, FromRep, ToUnit, ToRep> ||
-                              unsatisfied<"Conversion from '{}' as '{}' to '{}' as '{}' is truncating; use a "
-                                          "rounding policy such as 'truncated' or a floating-point "
-                                          "representation type">(unit_symbol(FromUnit), type_name<FromRep>(),
-                                                                 unit_symbol(ToUnit), type_name<ToRep>()));
+concept ImplicitUnitChange =
+  UnitChangeCastable<FromUnit, ToUnit, ToRep> && NonTruncatingConversion<FromUnit, FromRep, ToUnit, ToRep>;
 
 // A conversion that may change the quantity specification as well: the units' kinds have to relate
 // on their own, so that `rad/s` doesn't become `Hz` with the number kept.
 template<auto FromUnit, typename FromRep, auto ToUnit, typename ToRep>
-concept ImplicitConversion = ExplicitlyCastable<FromUnit, ToUnit, ToRep> &&
-                             (mp_units::implicitly_scalable<FromUnit, FromRep, ToUnit, ToRep> ||
-                              unsatisfied<"Conversion from '{}' as '{}' to '{}' as '{}' is truncating; use a "
-                                          "rounding policy such as 'truncated' or a floating-point "
-                                          "representation type">(unit_symbol(FromUnit), type_name<FromRep>(),
-                                                                 unit_symbol(ToUnit), type_name<ToRep>()));
+concept ImplicitConversion =
+  ExplicitlyCastable<FromUnit, ToUnit, ToRep> && NonTruncatingConversion<FromUnit, FromRep, ToUnit, ToRep>;
 
 template<typename QTo, typename QFrom>
 concept QuantityConstructibleFrom =
@@ -139,11 +168,19 @@ concept QuantityConstructibleFrom =
   ImplicitConversion<QFrom::unit, typename QFrom::rep, QTo::unit, typename QTo::rep>;
 
 template<typename T, typename Rep>
-concept ScalarRepConvertible =
-  !Quantity<T> && Scalar<T> &&
-  (treat_as_floating_point<Rep> || !treat_as_floating_point<T> ||
-   unsatisfied<"Scaling a non-floating-point '{}' quantity by a floating-point '{}' scalar is truncating; use a "
-               "floating-point representation type">(type_name<Rep>(), type_name<T>()));
+consteval auto non_truncating_scalar_scaling_message()
+{
+  return explain_text<
+    "scaling a non-floating-point '{}' quantity by a floating-point '{}' scalar is truncating; use a "
+    "floating-point representation type">(type_pretty_name<Rep>(), type_pretty_name<T>());
+}
+
+template<typename T, typename Rep>
+concept NonTruncatingScalarScaling MP_UNITS_EXPLAIN(non_truncating_scalar_scaling_message) =
+  treat_as_floating_point<Rep> || !treat_as_floating_point<T>;
+
+template<typename T, typename Rep>
+concept ScalarRepConvertible = !Quantity<T> && Scalar<T> && NonTruncatingScalarScaling<T, Rep>;
 
 template<auto R>
 concept UnitOne =
@@ -165,10 +202,14 @@ concept ImplicitFromNumberQuantity = Quantity<Q> && ImplicitFromNumber<Q::refere
 // concepts such as `std::equality_comparable_with<quantity, int>` probe them with valid code, so a
 // sentence there would be a wrong diagnosis.
 template<auto R>
-concept ImplicitFromNumberOperand =
-  ImplicitFromNumber<R> ||
-  unsatisfied<"'{}' is not a dimensionless quantity in unit 'one', which a raw number operand requires">(
-    type_name(remove_kind(get_quantity_spec(R))));
+consteval auto implicit_from_number_operand_message()
+{
+  return explain_text<"'{}' is not a dimensionless quantity in unit 'one', which a raw number operand requires">(
+    pretty_name(remove_kind(get_quantity_spec(R))));
+}
+
+template<auto R>
+concept ImplicitFromNumberOperand MP_UNITS_EXPLAIN(implicit_from_number_operand_message) = ImplicitFromNumber<R>;
 
 // The invocation result is canonicalized (see `representation_canonical_type`) so that
 // expression-template results (e.g. Eigen, Blaze) are checked and stored as their evaluated
@@ -226,10 +267,15 @@ template<Reference auto R, typename Res>
 // `fmod`, `remainder` and `hypot` evaluate it, and only with operands that are the mistake, so the
 // sentence is not gated.
 template<auto QS1, auto QS2>
-concept QuantitySpecsOfTheSameKind =
-  have_common_quantity_spec(QS1, QS2) ||
-  unsatisfied<"'{}' and '{}' are quantities of different kinds and have no common quantity">(
-    type_name(remove_kind(QS1)), type_name(remove_kind(QS2)));
+consteval auto quantity_specs_of_the_same_kind_message()
+{
+  return explain_text<"'{}' and '{}' are quantities of different kinds and have no common quantity">(
+    pretty_name(remove_kind(QS1)), pretty_name(remove_kind(QS2)));
+}
+
+template<auto QS1, auto QS2>
+concept QuantitySpecsOfTheSameKind MP_UNITS_EXPLAIN(quantity_specs_of_the_same_kind_message) =
+  have_common_quantity_spec(QS1, QS2);
 
 template<typename Q1, typename Q2>
 concept QuantitiesOfTheSameKind =
@@ -745,12 +791,21 @@ template<typename Rep, std::size_t... Idxs>
 // representation type and argument count, whereas the decomposition checks are decided once per
 // quantity type.
 template<auto R, typename Rep, typename... Qs>
+consteval auto axis_quantities_convertible_message()
+{
+  return explain_text<"not every argument converts to the component quantity of its position in '{}'">(
+    quantity_pretty_name<quantity<R, Rep>>());
+}
+
+template<auto R, typename Rep, typename... Qs>
+concept AxisQuantitiesConvertible MP_UNITS_EXPLAIN(axis_quantities_convertible_message) =
+  axis_quantities_convertible<R, Rep, Qs...>(std::index_sequence_for<Qs...>{});
+
+template<auto R, typename Rep, typename... Qs>
 concept ComposableFrom =
   (sizeof...(Qs) >= 2) && rep_constructible_from_elements<Rep>(std::index_sequence_for<Qs...>{}) &&
   Decomposable<get_quantity_spec(R), Rep> && (sizeof...(Qs) == decomposition_size<get_quantity_spec(R), Rep>()) &&
-  (axis_quantities_convertible<R, Rep, Qs...>(std::index_sequence_for<Qs...>{}) ||
-   unsatisfied<"Not every argument converts to the component quantity of its position in '{}'">(
-     type_name<quantity<R, Rep>>()));
+  AxisQuantitiesConvertible<R, Rep, Qs...>;
 
 // Materializes the representation from the component quantities. Each argument is converted to its
 // position's component quantity type first, which is where the unit conversion and the axis check
@@ -793,8 +848,7 @@ template<auto R, typename Rep, typename T, std::size_t... Idxs>
 // The deleted catch-all that rejects a truncating number for a quantity of unit `one` would otherwise
 // accept a tuple-like value too, so it is constrained on the negation of this concept. It is
 // message-free: the only valid one-argument construction it does not exclude up front is a
-// representation reached explicitly, and a throwing diagnostic here would turn a tuple-like one into
-// a hard error, as it would for that negated use.
+// representation reached explicitly.
 template<auto R, typename Rep, typename T>
 concept ComposableFromTupleLike =
   (!Quantity<T>) && (!QuantityPoint<T>) && (!std::convertible_to<T, Rep>) && (extent<T>() != dynamic_extent) &&
@@ -812,6 +866,38 @@ template<auto R, typename Rep, typename T, std::size_t... Idxs>
 
 }  // namespace detail
 
+#if MP_UNITS_DIAGNOSTIC_ANNOTATIONS
+
+// The pretty names of `quantity` and `quantity_point`, like `mp_units::quantity<isq::speed[si::metre /
+// si::second]>` for `mp_units::quantity<mp_units::reference<mp_units::isq::speed,
+// mp_units::derived_unit<mp_units::si::metre, mp_units::per<mp_units::si::second>>>{}, double>`.
+// Only they print the namespace of the library, once, on themselves. A unit and a quantity
+// specification never print it: each is spelled by a call of its own, which can't tell whether the
+// compiler prints it alone or as an argument of a concept, where the namespace would be noise. The
+// namespace of a user's entity is always kept. Defaulted template arguments are left out, as they are
+// in the declaration of a variable.
+namespace detail {
+
+// The representation type as the last template argument, or nothing for the default `double`
+template<typename Rep>
+consteval std::string rep_argument_pretty_name()
+{
+  if constexpr (std::is_same_v<Rep, double>)
+    return "";
+  else
+    return ", " + type_pretty_name<Rep>();
+}
+
+template<typename Q>
+consteval std::string quantity_pretty_name()
+{
+  return "mp_units::quantity<" + pretty_name(Q::reference) + rep_argument_pretty_name<typename Q::rep>() + ">";
+}
+
+}  // namespace detail
+
+#endif
+
 MP_UNITS_EXPORT_BEGIN
 
 /**
@@ -824,7 +910,7 @@ MP_UNITS_EXPORT_BEGIN
  * @tparam Rep a type to be used to represent values of a quantity
  */
 template<Reference auto R, RepresentationOf<get_quantity_spec(R)> Rep = double>
-class quantity : public detail::quantity_iface {
+class MP_UNITS_DISPLAY_AS(detail::quantity_pretty_name) quantity : public detail::quantity_iface {
 public:
   Rep numerical_value_is_an_implementation_detail_;  ///< needs to be public for a structural type
 

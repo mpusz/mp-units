@@ -25,10 +25,12 @@
 
 // IWYU pragma: private, include <mp-units/framework/unit.h>
 #include <mp-units/bits/config.h>
+#include <mp-units/bits/diagnostic_annotations.h>
 #include <mp-units/bits/get_associated_quantity.h>
 #include <mp-units/bits/hacks.h>
 #include <mp-units/bits/module_macros.h>
 #include <mp-units/bits/unit_magnitude.h>
+#include <mp-units/bits/unit_magnitude_text.h>
 #include <mp-units/compat_macros.h>
 #include <mp-units/ext/type_traits.h>
 #include <mp-units/framework/quantity_point_concepts.h>
@@ -266,7 +268,8 @@ template<typename CharT, typename Traits, Unit U>
 std::basic_ostream<CharT, Traits>& unit_to_stream(std::basic_ostream<CharT, Traits>& os, U u);
 #endif
 
-struct unit_interface : reference_operators {
+// Every unit is spelled in diagnostics as code names it: `si::metre`, `si::kilo<si::metre>`
+struct MP_UNITS_DISPLAY_AS_INHERITED(unit_pretty_name) unit_interface : reference_operators {
 #if MP_UNITS_HOSTED
   template<typename CharT, typename Traits, Unit U>
   friend std::basic_ostream<CharT, Traits>& operator<<(std::basic_ostream<CharT, Traits>& os, U u)
@@ -1178,5 +1181,62 @@ struct derived_unit final : detail::derived_unit_impl<Expr...> {};
 // clang-format off
 MP_UNITS_EXPORT inline constexpr struct one final : detail::derived_unit_impl<> {} one;
 // clang-format on
+
+#if MP_UNITS_DIAGNOSTIC_ANNOTATIONS
+
+namespace detail {
+
+template<symbol_text Symbol, auto M, auto U>
+void prefixed_unit_base(const prefixed_unit<Symbol, M, U>&);
+
+template<typename... Us>
+consteval std::string common_unit_pretty_name(common_unit<Us...>)
+{
+  std::string text;
+  ((text += (text.empty() ? "" : ", ") + unit_pretty_name<Us>()), ...);
+  return "common_unit<" + text + ">";
+}
+
+}  // namespace detail
+
+// The pretty name of a unit, as a user writes it in code: `si::metre`,
+// `si::kilo<si::metre>` (the variable template rather than the class template `kilo_` it names), or
+// `si::metre / pow<2>(si::second)`. The symbol alone would not say which system a unit comes from,
+// and a diagnostic doesn't show which symbols the code brought into scope. Empty for a class that
+// only helps to define units, such as `named_unit<"m", kind_of<isq::length>>`, which keeps the name
+// it is declared with.
+template<typename T>
+consteval std::string detail::unit_pretty_name()
+{
+  if constexpr (!Unit<T>)
+    return {};
+  else {
+    constexpr std::meta::info type = ^^T;
+    constexpr bool is_template = std::meta::has_template_arguments(type);
+    if constexpr (is_template && std::meta::template_of(type) == ^^derived_unit)
+      return fraction_pretty_name(typename T::_num_{}, typename T::_den_{},
+                                  []<typename U>() { return unit_pretty_name<U>(); });
+    else if constexpr (is_template && std::meta::template_of(type) == ^^scaled_unit) {
+      std::string text = "(";
+      (void)magnitude_symbol<char>(std::back_inserter(text), T::_mag_, unit_symbol_formatting{});
+      return text + " " + unit_pretty_name<MP_UNITS_NONCONST_TYPE(T::_reference_unit_)>() + ")";
+    } else if constexpr (is_template && std::meta::template_of(type) == ^^common_unit)
+      return common_unit_pretty_name(T{});
+    else if constexpr (is_template && requires { prefixed_unit_base(T{}); }) {
+      // A prefix class template `kilo_` is named in code through the variable template `kilo`;
+      // without one, the class template is spelled instead.
+      const specialization_name code = specialization_code_name(type);
+      if (code.complete) return code.name;
+      constexpr std::meta::info tmpl = std::meta::template_of(type);
+      const std::string prefix =
+        code.name.empty() ? strip_library_namespace(scope_prefix(tmpl)) + std::string(std::meta::identifier_of(tmpl))
+                          : code.name;
+      return prefix + "<" + unit_pretty_name<MP_UNITS_NONCONST_TYPE(T::_reference_unit_)>() + ">";
+    } else
+      return type_pretty_name<T>();
+  }
+}
+
+#endif
 
 }  // namespace mp_units

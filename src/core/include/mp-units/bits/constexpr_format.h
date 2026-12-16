@@ -22,27 +22,33 @@
 
 #pragma once
 
+#include <mp-units/ext/fixed_string.h>
 
 #ifndef MP_UNITS_IN_MODULE_INTERFACE
 #include <mp-units/ext/format.h>
 #ifdef MP_UNITS_IMPORT_STD
 import std;
 #else
+#include <iterator>
 #include <string>
+#include <utility>
 #endif
 #endif
 
 namespace mp_units::detail {
 
-[[nodiscard]] consteval std::string constexpr_format([[maybe_unused]] auto fmt, [[maybe_unused]] auto&&... args)
+// Formats text at compile time: with `std::format`, which is `constexpr` since C++26 (P3391),
+// or with {fmt} when the library is configured to use it.
+template<basic_fixed_string Fmt, typename... Args>
+[[nodiscard]] consteval std::string constexpr_format(Args&&... args)
 {
-  std::string text;
-#if MP_UNITS_USE_FMTLIB
-  fmt::format_to(std::back_inserter(text), fmt, std::forward<decltype(args)>(args)...);
+#if !MP_UNITS_USE_FMTLIB
+  return std::format(Fmt.c_str(), std::forward<Args>(args)...);
 #else
-  static_assert(false, "`std::format` is not `constexpr` yet");
-#endif
+  std::string text;
+  fmt::format_to(std::back_inserter(text), FMT_COMPILE(Fmt.c_str()), std::forward<Args>(args)...);
   return text;
-};
+#endif
+}
 
 }  // namespace mp_units::detail

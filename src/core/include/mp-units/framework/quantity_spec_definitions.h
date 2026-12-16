@@ -25,11 +25,11 @@
 
 // IWYU pragma: private, include <mp-units/framework/quantity_spec.h>
 #include <mp-units/bits/config.h>
+#include <mp-units/bits/diagnostic_annotations.h>
 #include <mp-units/bits/diagnostics.h>
 #include <mp-units/bits/hacks.h>
 #include <mp-units/bits/module_macros.h>
 #include <mp-units/bits/quantity_spec_hierarchy.h>
-#include <mp-units/bits/unsatisfied.h>
 #include <mp-units/compat_macros.h>
 #include <mp-units/ext/algorithm.h>
 #include <mp-units/ext/type_name.h>
@@ -366,7 +366,9 @@ constexpr auto dimension_of<derived_quantity_spec<Expr...>> =
   detail::expr_map<to_dimension, derived_dimension, struct dimension_one>(
     expr_fractions<struct dimensionless, Expr...>{});
 
-struct quantity_spec_interface_base {
+// Every quantity specification is spelled in diagnostics as code names it, like the ones inside a
+// quantity: `isq::speed`, `isq::length / isq::duration`
+struct MP_UNITS_DISPLAY_AS_INHERITED(quantity_spec_pretty_name) quantity_spec_interface_base {
   /**
    * Returns the dimension of a quantity specification
    *
@@ -619,6 +621,36 @@ struct quantity_spec_interface_base {
 template<QuantitySpec auto QS, typename FwdValue>
 [[nodiscard]] constexpr Quantity auto make_quantity_of_one(FwdValue&& val);
 
+template<auto FromQS, auto ToQS>
+consteval auto quantity_spec_explicitly_convertible_message()
+{
+  return explain_text<"a quantity of '{}' is not convertible to '{}'">(pretty_name(FromQS), pretty_name(ToQS));
+}
+
+template<auto FromQS, auto ToQS>
+concept QuantitySpecExplicitlyConvertible MP_UNITS_EXPLAIN(quantity_spec_explicitly_convertible_message) =
+  mp_units::utility::explicitly_convertible(FromQS, ToQS);
+
+template<auto QS>
+consteval auto convertible_from_number_message()
+{
+  return explain_text<"'{}' is not dimensionless, so it cannot be made from a raw number">(pretty_name(QS));
+}
+
+template<auto QS>
+concept ConvertibleFromNumber MP_UNITS_EXPLAIN(convertible_from_number_message) =
+  explicitly_convertible_to_dimensionless(QS);
+
+template<auto QS>
+consteval auto real_scalar_quantity_spec_message()
+{
+  return explain_text<"'{}' is not a real scalar quantity, so it has no sign to mark">(pretty_name(QS));
+}
+
+template<auto QS>
+concept RealScalarQuantitySpec MP_UNITS_EXPLAIN(real_scalar_quantity_spec_message) = QuantitySpecOf<
+  MP_UNITS_NTTP_HACK(decltype(QS)), quantity_character{quantity_tensor_order::scalar, quantity_field::real}>;
+
 #if !MP_UNITS_API_NO_CRTP
 template<typename Self>
 #endif
@@ -632,10 +664,8 @@ struct quantity_spec_interface : quantity_spec_interface_base {
   }
 
   template<typename Self, typename FwdQ, Quantity Q = std::remove_cvref_t<FwdQ>>
-    requires(mp_units::utility::explicitly_convertible(Q::quantity_spec, Self{}) ||
-             detail::unsatisfied<"A quantity of '{}' is not convertible to '{}'">(detail::type_name(Q::quantity_spec),
-                                                                                  detail::type_name(Self{}))) &&
-            requires { typename quantity<make_reference(Self{}, Q::unit), typename Q::rep>; }
+    requires detail::QuantitySpecExplicitlyConvertible<Q::quantity_spec, Self{}> &&
+             requires { typename quantity<make_reference(Self{}, Q::unit), typename Q::rep>; }
   [[nodiscard]] constexpr Quantity auto operator()(this Self, FwdQ && q)
   {
     return quantity{std::forward<FwdQ>(q).numerical_value_is_an_implementation_detail_,
@@ -643,10 +673,8 @@ struct quantity_spec_interface : quantity_spec_interface_base {
   }
 
   template<typename Self, typename FwdQP, QuantityPoint QP = std::remove_cvref_t<FwdQP>>
-    requires(mp_units::utility::explicitly_convertible(QP::quantity_spec, Self{}) ||
-             detail::unsatisfied<"A quantity of '{}' is not convertible to '{}'">(detail::type_name(QP::quantity_spec),
-                                                                                  detail::type_name(Self{}))) &&
-            requires { typename quantity_point<make_reference(Self{}, QP::unit), QP::point_origin, typename QP::rep>; }
+    requires detail::QuantitySpecExplicitlyConvertible<QP::quantity_spec, Self{}> &&
+             requires { typename quantity_point<make_reference(Self{}, QP::unit), QP::point_origin, typename QP::rep>; }
   [[nodiscard]] constexpr QuantityPoint auto operator()(this Self self, FwdQP && qp)
   {
     return quantity_point{self(std::forward<FwdQP>(qp).quantity_from_origin_is_an_implementation_detail_),
@@ -655,9 +683,7 @@ struct quantity_spec_interface : quantity_spec_interface_base {
   }
 
   template<typename Self, typename FwdValue, RepresentationOf<Self{}> Value = std::remove_cvref_t<FwdValue>>
-    requires(detail::explicitly_convertible_to_dimensionless(Self{}) ||
-             detail::unsatisfied<"'{}' is not dimensionless, so it cannot be made from a raw number">(
-               detail::type_name(Self{})))
+    requires detail::ConvertibleFromNumber<Self{}>
   [[nodiscard]] constexpr Quantity auto operator()(this Self, FwdValue && val)
   {
     return make_quantity_of_one<Self{}>(std::forward<FwdValue>(val));
@@ -670,10 +696,8 @@ struct quantity_spec_interface : quantity_spec_interface_base {
   }
 
   template<typename FwdQ, Quantity Q = std::remove_cvref_t<FwdQ>, typename Self_ = Self>
-    requires(mp_units::utility::explicitly_convertible(Q::quantity_spec, Self_{}) ||
-             detail::unsatisfied<"A quantity of '{}' is not convertible to '{}'">(detail::type_name(Q::quantity_spec),
-                                                                                  detail::type_name(Self_{}))) &&
-            requires { typename quantity<make_reference(Self{}, Q::unit), typename Q::rep>; }
+    requires detail::QuantitySpecExplicitlyConvertible<Q::quantity_spec, Self_{}> &&
+             requires { typename quantity<make_reference(Self{}, Q::unit), typename Q::rep>; }
   [[nodiscard]] constexpr Quantity auto operator()(FwdQ && q) const
   {
     return quantity{std::forward<FwdQ>(q).numerical_value_is_an_implementation_detail_,
@@ -681,10 +705,8 @@ struct quantity_spec_interface : quantity_spec_interface_base {
   }
 
   template<typename FwdQP, QuantityPoint QP = std::remove_cvref_t<FwdQP>, typename Self_ = Self>
-    requires(mp_units::utility::explicitly_convertible(QP::quantity_spec, Self_{}) ||
-             detail::unsatisfied<"A quantity of '{}' is not convertible to '{}'">(detail::type_name(QP::quantity_spec),
-                                                                                  detail::type_name(Self_{}))) &&
-            requires { typename quantity_point<make_reference(Self{}, QP::unit), QP::point_origin, typename QP::rep>; }
+    requires detail::QuantitySpecExplicitlyConvertible<QP::quantity_spec, Self_{}> &&
+             requires { typename quantity_point<make_reference(Self{}, QP::unit), QP::point_origin, typename QP::rep>; }
   [[nodiscard]] constexpr QuantityPoint auto operator()(FwdQP && qp) const
   {
     return quantity_point{Self{}(std::forward<FwdQP>(qp).quantity_from_origin_is_an_implementation_detail_),
@@ -692,9 +714,7 @@ struct quantity_spec_interface : quantity_spec_interface_base {
   }
 
   template<typename FwdValue, typename Self_ = Self, RepresentationOf<Self_{}> Value = std::remove_cvref_t<FwdValue>>
-    requires(detail::explicitly_convertible_to_dimensionless(Self_{}) ||
-             detail::unsatisfied<"'{}' is not dimensionless, so it cannot be made from a raw number">(
-               detail::type_name(Self_{})))
+    requires detail::ConvertibleFromNumber<Self_{}>
   [[nodiscard]] constexpr Quantity auto operator()(FwdValue && val) const
   {
     return make_quantity_of_one<Self{}>(std::forward<FwdValue>(val));
@@ -779,9 +799,7 @@ inline constexpr struct non_negative {
   // quantity kind admits a real scalar, so it is marked here, though a definition with this mark
   // must be a real scalar.
   template<QuantitySpec T>
-    requires(
-      QuantitySpecOf<T, quantity_character{quantity_tensor_order::scalar, quantity_field::real}> ||
-      detail::unsatisfied<"'{}' is not a real scalar quantity, so it has no sign to mark">(detail::type_name(T{})))
+    requires detail::RealScalarQuantitySpec<T{}>
   [[nodiscard]] consteval QuantitySpec auto operator()(T) const
   {
     return detail::make_non_negative_spec(T{});
@@ -793,10 +811,7 @@ inline constexpr struct non_negative {
   template<Quantity Q>
     requires RepresentationOf<typename Q::rep,
                               quantity_character{quantity_tensor_order::scalar, quantity_field::real}> &&
-             (QuantitySpecOf<MP_UNITS_NONCONST_TYPE(Q::quantity_spec),
-                             quantity_character{quantity_tensor_order::scalar, quantity_field::real}> ||
-              detail::unsatisfied<"'{}' is not a real scalar quantity, so it has no sign to mark">(
-                detail::type_name(Q::quantity_spec)))
+             detail::RealScalarQuantitySpec<Q::quantity_spec>
   [[nodiscard]] constexpr Quantity auto operator()(const Q & q) const
     MP_UNITS_PRE_DEFERRED(detail::value_is_non_negative(q))
   {
@@ -1779,5 +1794,40 @@ template<QuantitySpec Q>
 }
 
 }  // namespace detail
+
+#if MP_UNITS_DIAGNOSTIC_ANNOTATIONS
+
+// The pretty name of a quantity specification, as a user writes it in code: `isq::speed`,
+// `isq::length / isq::duration`, or `kind_of<isq::length>`. Empty for a class that only helps to
+// define quantity specifications.
+template<typename T>
+consteval std::string detail::quantity_spec_pretty_name()
+{
+  if constexpr (!QuantitySpec<T>)
+    return {};
+  else if constexpr (is_specialization_of<T, derived_quantity_spec>) {
+    std::string text = fraction_pretty_name(typename T::_base_::_num_{}, typename T::_base_::_den_{},
+                                            []<typename F>() { return quantity_spec_pretty_name<F>(); });
+    if constexpr (is_sign_tagged<T>)
+      text = (T::_is_non_negative_ ? "non_negative(" : "possibly_negative(") + text + ")";
+    return text;
+  } else if constexpr (is_specialization_of<T, kind_of_>)
+    return "kind_of<" + quantity_spec_pretty_name<MP_UNITS_NONCONST_TYPE(T::_quantity_spec_)>() + ">";
+  else if constexpr (std::meta::has_template_arguments(^^T)) {
+    // A specialization of a class template `luminous_flux_` is named in code by the variable
+    // `luminous_flux` or through the variable template `luminous_flux_of`.
+    const specialization_name code = specialization_code_name(^^T);
+    if (code.complete) return code.name;
+    if (code.name.empty()) return type_pretty_name<T>();
+    std::string args;
+    for (std::meta::info arg : std::meta::template_arguments_of(^^T))
+      args += (args.empty() ? "" : ", ") +
+              type_pretty_name(std::meta::is_type(arg) ? arg : std::meta::remove_cv(std::meta::type_of(arg)));
+    return code.name + "<" + args + ">";
+  } else
+    return type_pretty_name<T>();
+}
+
+#endif
 
 }  // namespace mp_units
