@@ -424,6 +424,19 @@ static_assert(verify(isq::mass_attenuation_coefficient, scalar, non_negative, m2
 static_assert(verify(isq::mass_absorption_coefficient, scalar, non_negative, m2 / kg));
 static_assert(verify(isq::molar_absorption_coefficient, scalar, non_negative, m2 / mol));
 
+// acoustics
+static_assert(verify(isq::static_pressure, scalar, Pa, N / m2, kg / m / s2));
+static_assert(verify(isq::sound_pressure, scalar, Pa, N / m2, kg / m / s2));
+static_assert(verify(isq::sound_particle_displacement, vector, m));
+static_assert(verify(isq::sound_particle_velocity, vector, m / s));
+static_assert(verify(isq::sound_particle_acceleration, vector, m / s2));
+static_assert(verify(isq::volume_velocity, scalar, m3 / s));
+static_assert(verify(isq::sound_energy_density, scalar, non_negative, J / m3, kg / m / s2));
+static_assert(verify(isq::sound_energy, scalar, non_negative, J, kg* m2 / s2));
+static_assert(verify(isq::sound_intensity, vector, W / m2, kg / s3));
+static_assert(verify(isq::sound_exposure, scalar, non_negative, square(Pa) * s, square(kg) / m2 / s3));
+static_assert(verify(isq::reverberation_time, scalar, non_negative, s));
+
 // physical chemistry
 static_assert(verify(isq::catalytic_activity, scalar, non_negative, kat, mol / s));
 
@@ -578,6 +591,16 @@ static_assert(get_kind(isq::absorptance) == get_kind(isq::reflectance));
 static_assert(get_kind(isq::reflectance) == get_kind(isq::transmittance));
 static_assert(requires { isq::absorptance(0.3 * one) + isq::reflectance(0.2 * one); });
 
+// acoustics hierarchy relations
+static_assert(utility::implicitly_convertible(isq::static_pressure, isq::pressure));
+static_assert(utility::implicitly_convertible(isq::sound_pressure, isq::pressure));
+static_assert(get_kind(isq::sound_pressure) == get_kind(isq::static_pressure));
+
+template<typename First, typename Second>
+concept can_add_quantities = requires(First first, Second second) { first + second; };
+
+static_assert(can_add_quantities<decltype(isq::static_pressure(1. * Pa)), decltype(isq::sound_pressure(1. * Pa))>);
+
 // ISO 80000-1 calls mutually comparable quantities quantities of the same kind. ISO 80000-10 equates
 // the mean specific energy imparted in a small domain with the absorbed dose (item 10-81.1), and a
 // kerma is compared with the absorbed dose it produces, so both are of the kind of absorbed dose. A
@@ -646,6 +669,11 @@ static_assert(utility::explicitly_convertible(isq::photon_number, isq::number_of
 static_assert(utility::implicitly_convertible(isq::radiant_energy_density, isq::energy_density));
 static_assert(utility::implicitly_convertible(isq::electromagnetic_energy_density, isq::energy_density));
 static_assert(detail::find_common_quantity_spec(isq::radiant_energy_density, isq::electromagnetic_energy_density) ==
+              isq::energy_density);
+static_assert(utility::implicitly_convertible(isq::sound_energy_density, isq::energy_density));
+static_assert(detail::find_common_quantity_spec(isq::radiant_energy_density, isq::sound_energy_density) ==
+              isq::energy_density);
+static_assert(detail::find_common_quantity_spec(isq::electromagnetic_energy_density, isq::sound_energy_density) ==
               isq::energy_density);
 
 // condensed matter physics hierarchy relations
