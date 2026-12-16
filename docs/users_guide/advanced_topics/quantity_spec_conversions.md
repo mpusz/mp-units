@@ -462,7 +462,7 @@ flowchart TD
     left -- no --> twin{a twin whose kind<br>the other side lacks?}
     twin -- yes --> r_no
     twin -- no --> pair[pair the factors of every<br>tree found on both sides,<br>except siblings still waiting<br>and quantities whose kind<br>roots define their equations<br>and would pair as none;<br>if that loses rank, also try<br>expanding a factor whose<br>equation has a factor<br>of its own tree, or one reaching a<br>tree on the other side if<br>some of it paired with nothing]
-    pair --> apart{a pair ranking none, or<br>different roots of one<br>dimension left unpaired,<br>neither equation mentioning<br>the other's tree?}
+    pair --> apart{a pair ranking none, or<br>different roots of one<br>dimension left unpaired,<br>neither equation mentioning<br>the other's tree, and no<br>defining kind of dimension<br>one beside them?}
     apart -- yes --> r_no([none])
     apart -- no --> paired{anything paired?}
     paired -- no --> cancel{the other side empty,<br>and self-cancel possible?}
@@ -585,6 +585,21 @@ The rules say which operation applies when more than one could:
     tree. An equation that does mention the other tree still resolves:
     `isq::radiant_intensity * isq::solid_angular_measure` to `isq::radiant_flux` is
     `implicit`.
+
+    A quantity left over beside the two may be what relates them. The work of a torque is
+    W = τ·θ, and no equation in the ISQ says so. So when a strict kind of dimension one
+    that defines its own equation, such as _angular measure_, is left over as well, the
+    equations decide, and the conversion is at most `explicit`:
+    `isq::torque * isq::angular_measure` to `isq::energy` is `explicit`, as
+    `isq::torque * isq::angular_velocity` to `isq::power` is. `isq::torque` to
+    `isq::energy` stays `none`, and so does `isq::torque * isq::storage_capacity`, as
+    _storage capacity_ has no equation.
+
+    ```cpp
+    static_assert(utility::explicitly_convertible(isq::torque * isq::angular_measure, isq::energy));
+    static_assert(!utility::castable(isq::torque, isq::energy));
+    static_assert(!utility::castable(isq::torque * isq::storage_capacity, isq::energy));
+    ```
 
     Twins are an exception to this: their equation mentions the other tree, and still the
     equations don't always decide. A twin is a quantity defined as a quantity of another

@@ -1137,6 +1137,23 @@ template<typename To, typename... Fs>
   return (... || detail::blocks_any<Fs>(To{}));
 }
 
+// Whether `Q` is of dimension one and of a strict kind that defines its own equation
+// (`angular_measure`, so also `phase_angle`, or `solid_angular_measure`).
+template<typename Q>
+[[nodiscard]] consteval bool is_defining_kind_of_dimension_one()
+{
+  if constexpr (std::is_same_v<MP_UNITS_NONCONST_TYPE(dimension_of<Q>), struct dimension_one>)
+    return StrictKind<kind_root<Q>> && detail::defines_equation<kind_root<Q>>();
+  else
+    return false;
+}
+
+template<typename... Ts>
+[[nodiscard]] consteval bool any_defining_kind_of_dimension_one(type_list<Ts...>)
+{
+  return (... || detail::is_defining_kind_of_dimension_one<expr_type<Ts>>());
+}
+
 // self-cancel
 
 template<bool Found, typename Num, typename Den>
@@ -1326,7 +1343,7 @@ template<typename FromNum, typename FromDen, typename ToNum, typename ToDen, boo
 }
 
 template<conversion_rank Rank, typename FromNum, typename FromDen, typename ToNum, typename ToDen,
-         kind_source SourceIsKind>
+         kind_source SourceIsKind, bool Unblocked = false>
 [[nodiscard]] consteval conversion_rank reduce();
 
 // Expands the From factor at `I` of the numerator (`InNum`) or the denominator, always `implicit`.
@@ -1557,7 +1574,7 @@ template<conversion_rank Rank, typename FromNum, typename FromDen, typename ToNu
 // self-cancel against an empty counterpart, reduce the deepest. Every step removes a factor or
 // replaces one by factors of strictly smaller depth, so it terminates.
 template<conversion_rank Rank, typename FromNum, typename FromDen, typename ToNum, typename ToDen,
-         kind_source SourceIsKind>
+         kind_source SourceIsKind, bool Unblocked>
 [[nodiscard]] consteval conversion_rank reduce()
 {
   using enum conversion_rank;
@@ -1577,10 +1594,18 @@ template<conversion_rank Rank, typename FromNum, typename FromDen, typename ToNu
     using den = sides::den;
     constexpr bool deferred = SourceIsKind != not_a_kind && (num_alone::has_deferrable || den_alone::has_deferrable);
     // same-tree factors pair first (the best pairing), so only what they leave can pair across trees
-    if constexpr (detail::any_blocking_pair<typename num::to_rest>(typename num::from_rest{}) ||
-                  detail::any_blocking_pair<typename den::to_rest>(typename den::from_rest{}))
-      return none;
-    else if constexpr (num::paired || den::paired) {
+    if constexpr (!Unblocked && (detail::any_blocking_pair<typename num::to_rest>(typename num::from_rest{}) ||
+                                 detail::any_blocking_pair<typename den::to_rest>(typename den::from_rest{}))) {
+      // a strict kind of dimension one defining its own equation, left over as well, may be what
+      // relates the two (`torque * angular_measure -> energy`); the equations decide, at most explicitly
+      if constexpr (detail::any_defining_kind_of_dimension_one(
+                      type_list_join<typename num::from_rest, typename den::from_rest, typename num::to_rest,
+                                     typename den::to_rest>{}))
+        return detail::weaker(explicit_only,
+                              detail::reduce<Rank, FromNum, FromDen, ToNum, ToDen, SourceIsKind, true>());
+      else
+        return none;
+    } else if constexpr (num::paired || den::paired) {
       constexpr conversion_rank rank = detail::weaker(Rank, detail::weaker(num::rank, den::rank));
       constexpr conversion_rank paired = [] {
         if constexpr (rank == none)

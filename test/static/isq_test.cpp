@@ -849,6 +849,33 @@ static_assert(
 static_assert(!utility::implicitly_convertible(isq::torque * isq::angular_velocity, isq::power));
 static_assert(utility::explicitly_convertible(isq::torque * isq::angular_velocity, isq::power));
 
+// so does the work of a torque, W = τ·θ. Torque and energy are of one dimension and of different
+// trees, but the angle left beside them relates them, so the conversion isn't refused. Without the
+// angle the two stay apart.
+static_assert(!utility::implicitly_convertible(isq::torque * isq::angular_measure, isq::energy));
+static_assert(utility::explicitly_convertible(isq::torque * isq::angular_measure, isq::energy));
+static_assert(utility::explicitly_convertible(isq::torque * isq::angular_measure, isq::mechanical_work));
+static_assert(utility::explicitly_convertible(isq::torque * isq::rotational_displacement, isq::mechanical_work));
+static_assert(utility::explicitly_convertible(isq::energy, isq::torque* isq::angular_measure));
+static_assert(utility::explicitly_convertible(isq::torque * isq::angular_measure / isq::duration,
+                                              isq::energy / isq::duration));
+static_assert(utility::explicitly_convertible(isq::torque * isq::angular_measure / isq::duration, isq::power));
+static_assert(utility::explicitly_convertible(isq::force * isq::radius * isq::angular_measure, isq::energy));
+static_assert(utility::explicitly_convertible(isq::energy / isq::angular_measure, isq::torque));
+static_assert(!utility::castable(isq::torque, isq::energy));
+static_assert(!utility::castable(isq::torque * dimensionless, isq::energy));
+static_assert(!utility::castable(isq::torque * isq::storage_capacity, isq::energy));
+static_assert(quantity<isq::mechanical_work[J]>(isq::torque(3. * N * m) * isq::angular_measure(2. * rad))
+                .numerical_value_in(J) == 6.);
+
+// a domain quantity defined as the work of a torque; the angle in its equation makes it a quantity
+// that reaches its parent only explicitly
+QUANTITY_SPEC(rotational_work, isq::mechanical_work, isq::torque* isq::angular_measure);
+static_assert(utility::implicitly_convertible(isq::torque * isq::angular_measure, rotational_work));
+static_assert(!utility::implicitly_convertible(rotational_work, isq::mechanical_work));
+static_assert(utility::explicitly_convertible(rotational_work, isq::mechanical_work));
+static_assert(rotational_work(isq::torque(3. * N * m) * isq::angular_measure(2. * rad)).numerical_value_in(J) == 6.);
+
 // a factor common to both sides doesn't change how they relate
 static_assert(!utility::implicitly_convertible(isq::phase_coefficient * isq::mass,
                                                isq::propagation_coefficient* isq::mass));
