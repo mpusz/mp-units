@@ -74,10 +74,17 @@ The repository's own conventions for `src/`. None can be guessed from nearby cod
   Put such a sentence only where a false result is exactly the user's mistake: never on a
   constructor, a conversion operator, or a public `...Of` concept, which library code and
   tests probe. Keep its literal on one line; judge diagnostics on the newest compilers.
+- **Name a concept after what it checks, not how.** The compiler prints the chain of
+  concepts through which a constraint failed, so `NonTruncatingScaling` tells the user
+  what is wrong, and a name that describes the implementation only repeats the check under
+  it. When you see a concept that misses this, rename it in the same change, or report it
+  if it is public.
 - **Constrain precisely.** `Reference` and `PointOrigin`, not a rough `SymbolicArg`. A
   type-category concept strips cv only, never references, as `std::integral<int&>` is
   false. Strip from a type only what can be there: `MP_UNITS_NONCONST_TYPE(x)` for a
-  `constexpr` object, `std::remove_cvref_t` only for a forwarding reference.
+  `constexpr` object, `std::remove_cvref_t` only for a forwarding reference. A concept's
+  own non-type parameter `V` is the exception: write `MP_UNITS_NTTP_HACK(decltype(V))`,
+  because Clang 23 and 24 give `const T&` there, which only a C++20 build shows (#1017).
 - **A checked type has no unchecked state.** A bounded `quantity_point` that could be
   default-initialized held an indeterminate value its policy never saw.
 - **A forcing cast is a diagnosis, not a fix.** When `value_cast`, `quantity_cast`, or an
