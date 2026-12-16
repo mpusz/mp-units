@@ -268,6 +268,23 @@ template<typename CharT, typename Traits, Unit U>
 std::basic_ostream<CharT, Traits>& unit_to_stream(std::basic_ostream<CharT, Traits>& os, U u);
 #endif
 
+template<typename Lhs, typename Rhs>
+[[nodiscard]] consteval bool can_multiply_units()
+{
+  if constexpr (std::is_same_v<Lhs, Rhs> || !expr_is_atom<Lhs, derived_unit, one> ||
+                !expr_is_atom<Rhs, derived_unit, one>)
+    return true;
+  else {
+    constexpr auto& lhs_key = expr_order<type_list_name_less>::key<Lhs>;
+    constexpr auto& rhs_key = expr_order<type_list_name_less>::key<Rhs>;
+    return detail::expr_key_less(lhs_key, rhs_key) || detail::expr_key_less(rhs_key, lhs_key);
+  }
+}
+
+// Name the constraint so the diagnostic identifies a collision even without throwing constraints.
+template<typename Lhs, typename Rhs>
+concept NoUnitFactorTypeNameCollision = detail::can_multiply_units<Lhs, Rhs>();
+
 // Every unit is spelled in diagnostics as code names it: `si::metre`, `si::kilo<si::metre>`
 struct MP_UNITS_DISPLAY_AS_INHERITED(unit_pretty_name) unit_interface : reference_operators {
 #if MP_UNITS_HOSTED
@@ -353,6 +370,7 @@ struct MP_UNITS_DISPLAY_AS_INHERITED(unit_pretty_name) unit_interface : referenc
    * @tparam Rhs the type of the second unit
    */
   template<Unit Lhs, Unit Rhs>
+    requires detail::NoUnitFactorTypeNameCollision<Lhs, Rhs>
   [[nodiscard]] friend MP_UNITS_CONSTEVAL_HACK Unit auto operator*(Lhs lhs, Rhs rhs)
   {
     return expr_multiply<derived_unit, one>(lhs, rhs);
