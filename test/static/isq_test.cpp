@@ -448,6 +448,7 @@ static_assert(verify(isq::dose_equivalent, scalar, non_negative, Sv, J / kg, m2 
 static_assert(verify(isq::specific_energy_imparted, scalar, non_negative, Gy, J / kg, m2 / s2));
 static_assert(verify(isq::kerma, scalar, non_negative, Gy, J / kg, m2 / s2));
 static_assert(verify(isq::rest_mass, scalar, non_negative, kg));
+static_assert(verify(isq::proper_mass, scalar, non_negative, kg));
 static_assert(verify(isq::rest_energy, scalar, non_negative, J, eV, kg* m2 / s2));
 static_assert(verify(isq::Bohr_radius, scalar, non_negative, m));
 static_assert(verify(isq::Rydberg_constant, scalar, non_negative, one / m));
@@ -617,6 +618,8 @@ concept kerma_adds_to_dose_equivalent =
   requires { Q<isq::kerma[Gy], double>(1. * Gy) + Q<isq::dose_equivalent[Sv], double>(1. * Sv); };
 static_assert(!kerma_adds_to_dose_equivalent<quantity>);
 
+static_assert(utility::implicitly_convertible(isq::mass, isq::rest_mass));
+static_assert(utility::implicitly_convertible(isq::mass * pow<2>(isq::speed_of_light_in_vacuum), isq::rest_energy));
 static_assert(utility::implicitly_convertible(pow<2>(isq::elementary_charge) /
                                                 (isq::electric_constant * isq::Bohr_radius),
                                               isq::Hartree_energy));
