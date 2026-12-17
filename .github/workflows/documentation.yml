@@ -156,21 +156,24 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: 3.x
-      - name: Install GCC 15
+      - name: Install GCC 16
         timeout-minutes: 15
         # Pinned, because the checker parses the compiler's diagnostics: the line it blames for
         # a marked line, and the wording of the message. The checker refuses any other one
-        # (`REQUIRED_GCC` in the script). It is the same PPA the Conan workflow uses.
+        # (`REQUIRED_GCC` in the script). From Homebrew, as in the Conan workflow: the toolchain
+        # PPA carries only GCC 16 snapshots. The check compiles with `-fsyntax-only`, so it needs
+        # no newer binutils.
         run: |
-          echo 'Acquire::Retries "10";' | sudo tee /etc/apt/apt.conf.d/80-retries  # the toolchain PPA returns 503s at times
-          sudo add-apt-repository -y ppa:ubuntu-toolchain-r/test
-          sudo apt update
-          sudo apt install -y g++-15
+          BREW=/home/linuxbrew/.linuxbrew/bin/brew
+          FORMULA=gcc@16
+          $BREW info --formula $FORMULA &>/dev/null || FORMULA=gcc  # the newest GCC is unversioned
+          $BREW install $FORMULA
+          /home/linuxbrew/.linuxbrew/bin/g++-16 --version  # fails if Homebrew's newest GCC is no longer 16
       - name: Compile every C++ sample in the documentation
         # On failure the script appends each failing sample, its diagnostic and a local repro
         # command to the job summary.
         run: |
-          python3 scripts/check_doc_snippets.py --cxx g++-15 --jobs "$(nproc)" --summary "$GITHUB_STEP_SUMMARY"
+          python3 scripts/check_doc_snippets.py --cxx /home/linuxbrew/.linuxbrew/bin/g++-16 --jobs "$(nproc)" --summary "$GITHUB_STEP_SUMMARY"
 
   # Runs every example that has a page under docs/examples/ and checks the output shown on the
   # page against what it prints (scripts/check_example_output.py). It runs in one configuration

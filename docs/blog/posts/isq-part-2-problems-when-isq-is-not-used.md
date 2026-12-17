@@ -140,6 +140,7 @@ quantity of _speed_ has a dimension of $L^1T^{-1}$. So, to be physically
 correct, the above code should be rewritten as:
 
 ```cpp
+// snippet-template: none (compiler bug: GCC 16.1 and 16.2 crash on it, fixed on the gcc-16 branch)
 QuantityOf<dim_length / dim_time> auto avg_speed(QuantityOf<dim_length> auto distance,
                                                  QuantityOf<dim_time> auto time)
 {
