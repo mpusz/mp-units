@@ -157,7 +157,8 @@ MP_UNITS_EXPORT_BEGIN
  * same in both:
  *
  * @code{.cpp}
- * // snippet-template: none (needs reflection: `^^glider`)
+ * // snippet-template: scoped
+ * // snippet-std: 26
  * namespace glider {
  *
  * QUANTITY_SPEC(sink_rate, isq::speed, possibly_negative);

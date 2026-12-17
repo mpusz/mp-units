@@ -961,7 +961,9 @@ checks the declarations in the namespaces of a system of quantities, those of th
 it builds on included:
 
 ```cpp
-// snippet-template: none (needs reflection: `^^glider` and `^^mp_units::isq`)
+// snippet-template: utility
+// snippet-std: 26
+// snippet-setup: namespace glider {}
 static_assert(mp_units::utility::opposites_consistent(^^glider, ^^mp_units::isq));
 ```
 
