@@ -281,7 +281,6 @@ template<typename Lhs, typename Rhs>
   }
 }
 
-// Name the constraint so the diagnostic identifies a collision even without throwing constraints.
 template<typename Lhs, typename Rhs>
 concept NoUnitFactorTypeNameCollision = detail::can_multiply_units<Lhs, Rhs>();
 

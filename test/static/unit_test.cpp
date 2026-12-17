@@ -419,7 +419,7 @@ consteval bool check_local_unit_product(Lhs lhs, Rhs rhs)
   return std::is_same_v<decltype(lhs * lhs / lhs), Lhs>;
 }
 
-// Some compilers omit the enclosing function or lambda from a local type's name.
+// some compilers omit the enclosing function or lambda from a local type's name.
 static_assert([] {
   constexpr auto length_unit = [] {
     struct local_unit final : named_unit<"local_unit", metre> {};
