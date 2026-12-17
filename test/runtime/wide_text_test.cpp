@@ -142,6 +142,14 @@ TEST_CASE("wide formatting", "[wchar_t][fmt]")
 
 #if MP_UNITS_USE_FMTLIB
   SECTION("nested replacement field") { CHECK(wide_vformat(L"{0::N[.{1}f]}", 3.14159 * m, 2) == L"3.14 m"); }
+
+  // {fmt} 12.2 gives no access to the arguments of a `wchar_t` context, so the buffer the width path
+  // formats into has none (`rebind_format_context`); the `char` counterpart is in `fmt_test.cpp`
+  SECTION("nested replacement field together with a quantity width")
+  {
+    CHECK_THROWS_MATCHES(wide_vformat(L"{1:>14:N[.{0}f]}", 2, 3.14159 * isq::length[m]), MP_UNITS_STD_FMT::format_error,
+                         Catch::Matchers::Message("argument not found"));
+  }
 #endif
 
   SECTION("quantity with a fill and a width")

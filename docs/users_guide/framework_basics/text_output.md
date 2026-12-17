@@ -438,7 +438,9 @@ fine-grained control over what and how it is being printed in the text output.
     `<mp-units/format.h>` header file.
 
 Dimensions, units, and quantities can also be formatted with a `wchar_t` format string,
-such as `std::format(L"{}", q)`, and printed to a `std::wostream`.
+such as `std::format(L"{}", q)`, and printed to a `std::wostream`. With {fmt}, a `wchar_t`
+format string needs `<fmt/xchar.h>`, and a nested replacement field in a `default-spec`
+can't be combined with a quantity width, as in `fmt::format(L"{1:>14:N[.{0}f]}", 2, q)`.
 
 ### Controlling width, fill, and alignment
 

@@ -149,10 +149,10 @@ template<typename CharT, typename InIt, typename Sent, std::output_iterator<Char
 }
 
 // The character types written by transcoding the UTF-8 text. The standard offers no query for the wide literal
-// encoding, so `wchar_t` is taken to be UTF-16 or UTF-32 depending on its size.
+// encoding, so a 16-bit `wchar_t` is taken to be UTF-16 and a 32-bit one UTF-32; any other gets the basic text.
 template<typename CharT>
-constexpr bool is_transcoded_char =
-  std::is_same_v<CharT, char16_t> || std::is_same_v<CharT, char32_t> || std::is_same_v<CharT, wchar_t>;
+constexpr bool is_transcoded_char = std::is_same_v<CharT, char16_t> || std::is_same_v<CharT, char32_t> ||
+                                    (std::is_same_v<CharT, wchar_t> && (sizeof(wchar_t) == 2 || sizeof(wchar_t) == 4));
 
 // The character types other than `char` that the basic text is written to one character at a time
 template<typename CharT>
@@ -180,6 +180,8 @@ template<typename CharT, std::size_t N, std::size_t M, std::output_iterator<Char
       return out;
     } else if constexpr (is_transcoded_char<CharT>)
       return transcode_utf8<CharT>(txt.utf8().begin(), txt.utf8().end(), out);
+    else if constexpr (is_widened_char<CharT>)
+      return ::mp_units::detail::copy<CharT>(txt, character_set::basic, out);
     else
       MP_UNITS_THROW(std::invalid_argument("UTF-8 text can't be copied to CharT output"));
   } else {

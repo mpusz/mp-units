@@ -85,7 +85,9 @@ template<typename CharT, std::output_iterator<CharT> Out>
       const char8_t* end = utf8;
       while (*end != u8'\0') ++end;
       return detail::transcode_utf8<CharT>(utf8, end, out);
-    } else
+    } else if constexpr (is_widened_char<CharT>)
+      return ::mp_units::detail::copy_symbol_texts<CharT>(utf8, basic, character_set::basic, out);
+    else
       MP_UNITS_THROW(std::invalid_argument("UTF-8 text can't be copied to CharT output"));
   } else {
     if constexpr (std::is_same_v<CharT, char>) {
