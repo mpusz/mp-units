@@ -1087,6 +1087,25 @@ static_assert(safe_int<int>{-7} % -1 == 0);
 
 using namespace mp_units::si::unit_symbols;
 
+// Quantities with a narrow safe_int compare with plain ones, also in different units. The
+// comparison widens the numbers, which used to fail to compile for a safe_int narrower than 32
+// bits, and is refused, as for a plain integer, when the unit ratio doesn't fit the type.
+template<typename Q1, typename Q2>
+concept quantities_ordered = requires(Q1 lhs, Q2 rhs) { lhs < rhs; };
+static_assert(safe_int<std::int8_t>{5} * m == std::int8_t{5} * m);
+static_assert(safe_int<std::int16_t>{33} * km > safe_int<std::int16_t>{32000} * m);
+static_assert(safe_int<std::int16_t>{32} * km == std::int16_t{32000} * m);
+static_assert(
+  !quantities_ordered<quantity<si::kilo<si::metre>, safe_int<std::int8_t>>, quantity<si::metre, std::int8_t>>);
+static_assert(!quantities_ordered<quantity<si::kilo<si::metre>, std::int8_t>, quantity<si::metre, std::int8_t>>);
+
+inline constexpr struct percent_scale final :
+    absolute_point_origin<isq::length, check_in_range{std::int8_t{0} * m, std::int8_t{100} * m}> {
+} percent_scale;
+static_assert(quantity_point<si::metre, percent_scale, safe_int<std::int8_t>>{safe_int<std::int8_t>{5} * m,
+                                                                              percent_scale}
+                .delta_from(percent_scale) == std::int8_t{5} * m);
+
 // Basic quantity construction and operations
 static_assert([] {
   quantity<isq::length[m], safe_int<int>> dist = safe_int{100} * m;

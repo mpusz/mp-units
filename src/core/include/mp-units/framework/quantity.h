@@ -326,16 +326,18 @@ concept CommonlyInvocableQuantities =
                                                                                                      Q2::unit);
 
 // Returns true if the unit ratio between Q1 and Q2, when scaled to the common unit, fits within
-// the double-width integer type for ct_rep.  For floating-point or already-widest integer
-// representations no check is needed (float is always fine; int128 falls back to the direct
-// narrowing path which conservative-assumes no overflow for that type).
+// ct_rep, so that any value of ct_rep scaled by it fits within the double-width integer type the
+// comparison uses.  For a plain integer the common type exists only then; a checked wrapper such
+// as `safe_int` has a common type for any ratio, so the check matters for it.  For floating-point
+// or already-widest integer representations no check is needed (float is always fine; int128
+// falls back to the direct narrowing path which conservative-assumes no overflow for that type).
 template<typename Q1, typename Q2>
 [[nodiscard]] consteval bool comparable_in_wide_type()
 {
   using ct = std::common_type_t<Q1, Q2>;
   using ct_rep = value_type_t<typename ct::rep>;
   if constexpr (!treat_as_floating_point<ct_rep> && sizeof(ct_rep) < sizeof(int128_t))
-    return !overflows_non_zero_common_values<double_width_int_for_t<ct_rep>>(Q1::unit, Q2::unit);
+    return !overflows_non_zero_common_values<ct_rep>(Q1::unit, Q2::unit);
   else
     return true;
 }
@@ -408,8 +410,16 @@ template<typename Q1, typename Q2, typename Cmp>
         mp_units::detail::get_canonical_unit(Q1::unit).mag / mp_units::detail::get_canonical_unit(ct::unit).mag;
       constexpr UnitMagnitude auto rhs_m =
         mp_units::detail::get_canonical_unit(Q2::unit).mag / mp_units::detail::get_canonical_unit(ct::unit).mag;
-      return cmp(scale_by_magnitude<wide_t>(lhs_m, lhs.numerical_value_is_an_implementation_detail_),
-                 scale_by_magnitude<wide_t>(rhs_m, rhs.numerical_value_is_an_implementation_detail_));
+      // A wrapper such as `safe_int` is unwrapped first: it scales in its own `safe_int` type, which
+      // doesn't convert to `wide_t` unless the two have the same width.
+      auto unwrapped = [](const auto& value) -> decltype(auto) {
+        if constexpr (requires { static_cast<ct_rep>(static_cast<typename ct::rep>(value)); })
+          return static_cast<ct_rep>(static_cast<typename ct::rep>(value));
+        else
+          return value;
+      };
+      return cmp(scale_by_magnitude<wide_t>(lhs_m, unwrapped(lhs.numerical_value_is_an_implementation_detail_)),
+                 scale_by_magnitude<wide_t>(rhs_m, unwrapped(rhs.numerical_value_is_an_implementation_detail_)));
     } else {
       return fallback_cmp();
     }
