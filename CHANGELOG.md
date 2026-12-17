@@ -14,6 +14,8 @@ This page documents the version history and changes for the **mp-units** library
   defined as `price * count`, `price` is `currency / count`, and `count` is a strict kind
 - feat: `opposite_of` declares a quantity measured in the opposite direction, such as a climb
   rate against a sink rate, and `to_opposite` converts between them by negating the value
+- feat: `utility::opposites_consistent` uses C++26 reflection to check that the `opposite_of`
+  declarations in the given namespaces agree with each other
 - (!) fix: comparisons, `abs()`, rounding, limits, `non_negative()`, and point bounds use
       the value of a quantity in a unit with a negative magnitude
 - (!) fix: an even root of a unit with a negative magnitude, or of a quantity in it,

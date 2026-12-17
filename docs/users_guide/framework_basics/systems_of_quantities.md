@@ -954,6 +954,17 @@ The library's ISQ defines `isq::depth` as the opposite of `isq::altitude`. The o
 surface in [Frame projections between independent origins](the_affine_space.md#frame-proj)
 is an origin of depths, which count downwards from it.
 
+Only one quantity of a pair names the other, so a definition can't see every mistake: two
+children of `sink_rate` declared opposite to each other compile, and `to_opposite` then
+negates the value although both are sink rates. With C++26 reflection, `utility::opposites_consistent`
+checks the declarations in the namespaces of a system of quantities, those of the systems
+it builds on included:
+
+```cpp
+// snippet-template: none (needs reflection: `^^glider` and `^^mp_units::isq`)
+static_assert(mp_units::utility::opposites_consistent(^^glider, ^^mp_units::isq));
+```
+
 !!! info
 
     Quantities built from a pair, such as `climb_rate * isq::duration` and

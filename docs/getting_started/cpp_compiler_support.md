@@ -21,6 +21,7 @@ a specific C++ feature:
 | **`import std;`**             |     23      | 15+  |        20+        |      None      | 19.5+ |
 | **Explicit `this` parameter** |     23      | 14+  |        18+        |      17+       | 19.5+ |
 | **Contracts**                 |     26      | 16+  |       None        |      None      | None  |
+| **Reflection**                |     26      | 16+  |       None        |      None      | None  |
 
 ??? note "Clang-19 unfixable bug"
 
@@ -129,5 +130,15 @@ a specific C++ feature:
 - Related build options:
     - Conan: [contracts](installation_and_usage.md#contracts)
     - CMake: [MP_UNITS_API_CONTRACTS](installation_and_usage.md#MP_UNITS_API_CONTRACTS)
+
+## Reflection
+
+- Enables `utility::opposites_consistent` and gives measured constants an identity that is
+  the same with every compiler supporting it, so don't mix translation units built with and
+  without it.
+- Tested with the `__cpp_impl_reflection`
+  [feature test macro](https://en.cppreference.com/w/cpp/feature_test).
+- gcc 16 enables it with `-freflection`
+- There is no build option for now.
 
 *[CRTP]: Curiously Recurring Template Parameter

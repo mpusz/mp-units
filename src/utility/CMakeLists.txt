@@ -41,6 +41,7 @@ if(NOT MP_UNITS_API_FREESTANDING)
                     include/mp-units/random.h
                     include/mp-units/utility/cartesian_tensor.h
                     include/mp-units/utility/cartesian_vector.h
+                    include/mp-units/utility/opposites_consistent.h
                     include/mp-units/utility/polar_vector.h
                     include/mp-units/utility/random.h
                     include/mp-units/utility/spherical_vector.h
