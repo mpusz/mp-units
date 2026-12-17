@@ -540,7 +540,7 @@ struct wrap_to_range {
       // length of the range fits in it.
       return V{vmin + detail::offset_modulo(v, vmin, V{vmax - vmin})};
     } else {
-      auto wrap = [](V val, V lo, V hi) {
+      auto wrap = [](V val, const V& lo, const V& hi) {
         const V range = hi - lo;
         if (val >= hi)
           val = lo + detail::reduce_modulo(V{val - lo}, range);
@@ -603,7 +603,7 @@ struct reflect_in_range {
       if (offset > range) offset = period - offset;
       return V{vmin + offset};
     } else {
-      auto reflect = [](V val, V lo, V hi) {
+      auto reflect = [](V val, const V& lo, const V& hi) {
         const V range = hi - lo;
         const V period{2 * range};
         // Position within one period [0, 2 range), then folded back onto [0, range].
