@@ -60,6 +60,12 @@ in headers follow the same sections. These are the traps agents fall into:
   the five listed categories, with the reason on the marker line. Context from another
   sample comes only through `snippet-continues` or `snippet-after`; `snippet-setup` is
   for what the page leaves to the reader. `❌` marks only code that must not compile.
+- **A Compiler Explorer link the docs hook can't make is a button with the hook's layout.**
+  `scripts/examples_godbolt.py` builds the example pages' links; a blog post, an
+  experimental compiler, or a before/after pair needs a short link made by hand. Show it
+  as `[...](...){ .md-button }`, never as a link in the prose, with the editor on the
+  left and each compiler above its own wrapped Output pane, side by side. Post the full
+  layout to `/api/shortener` as `config`: a `sessions` client state drops the Output panes.
 - **Rewrap by hand only the paragraphs you changed**, to 90 columns, never a whole file
   and never by a script: the diff stays reviewable, and markdownlint checks the width.
 - **Align trailing comments of a block to one column** (hook `comment-alignment`).
