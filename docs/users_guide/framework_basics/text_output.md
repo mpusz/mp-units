@@ -437,6 +437,9 @@ fine-grained control over what and how it is being printed in the text output.
     The text formatting facility support is opt-in and can be enabled by including the
     `<mp-units/format.h>` header file.
 
+Dimensions, units, and quantities can also be formatted with a `wchar_t` format string,
+such as `std::format(L"{}", q)`, and printed to a `std::wostream`.
+
 ### Controlling width, fill, and alignment
 
 Formatting grammar for all the entities provides control over width, fill, and alignment.

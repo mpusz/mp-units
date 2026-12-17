@@ -20,6 +20,8 @@ This page documents the version history and changes for the **mp-units** library
       doesn't compile, and an even root of its even power is the principal one
 - fix: a signed integer converts by a negative factor, which was rejected as an overflow
 - feat: unit and dimension symbols can be generated for `char8_t`, `char16_t`, and `char32_t`
+- feat: quantities, units, and dimensions print to `std::wostream` and format with
+  `std::format(L"...")` (#557)
 - fix: the sign checks in the contracts of `sqrt()`, `pow()`, `abs()`, `hypot()`, and
       `non_negative()` passed an infinity of either sign
 - fix: `non_negative()` requires a real scalar: a complex or vector value, or a quantity
