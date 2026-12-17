@@ -205,29 +205,15 @@ static_assert(to_chrono_time_point(quantity_point{sys_days{sys_days::duration{1}
 
 }  // namespace
 
-// A scalar type customized for `std::chrono` keeps the zero of its `duration_values`
-// specialization in `representation_values`, even where that zero isn't `Rep(0)`.
-namespace {
+template<typename T>
+concept has_representation_zero = requires { mp_units::representation_values<T>::zero(); };
+template<typename T>
+concept has_representation_min = requires { mp_units::representation_values<T>::min(); };
+template<typename T>
+concept has_representation_max = requires { mp_units::representation_values<T>::max(); };
 
-struct biased_ticks {
-  long count = 0;
-  constexpr biased_ticks() = default;
-  constexpr explicit biased_ticks(long ticks) : count(ticks) {}
-  friend constexpr bool operator==(biased_ticks, biased_ticks) = default;
-};
-
-}  // namespace
-
-template<>
-struct std::chrono::duration_values<biased_ticks> {
-  static constexpr biased_ticks zero() noexcept { return biased_ticks{100}; }
-  static constexpr biased_ticks min() noexcept { return biased_ticks{-1000}; }
-  static constexpr biased_ticks max() noexcept { return biased_ticks{1000}; }
-};
-
-static_assert(mp_units::representation_values<biased_ticks>::zero() == biased_ticks{100});
-
-// ... and so does a scalar type that can't be constructed from an `int`
+// `representation_values` doesn't consult a `duration_values` specialization: a type customized
+// for `std::chrono` gets the defaults of `representation_values` unless it specializes that too.
 namespace {
 
 struct tagged_ticks {
@@ -235,7 +221,6 @@ struct tagged_ticks {
   long count = 0;
   constexpr tagged_ticks() = default;
   constexpr tagged_ticks(from_count_t, long ticks) : count(ticks) {}
-  friend constexpr bool operator==(tagged_ticks, tagged_ticks) = default;
 };
 
 }  // namespace
@@ -243,8 +228,26 @@ struct tagged_ticks {
 template<>
 struct std::chrono::duration_values<tagged_ticks> {
   static constexpr tagged_ticks zero() noexcept { return {}; }
+  static constexpr tagged_ticks min() noexcept { return {tagged_ticks::from_count_t{}, -1000}; }
+  static constexpr tagged_ticks max() noexcept { return {tagged_ticks::from_count_t{}, 1000}; }
 };
 
 static_assert(!std::constructible_from<tagged_ticks, int>);
-static_assert(mp_units::representation_values<tagged_ticks>::zero() == tagged_ticks{});
-static_assert(mp_units::representation_values<biased_ticks>::min() == biased_ticks{-1000});
+static_assert(!has_representation_zero<tagged_ticks>);
+static_assert(!has_representation_min<tagged_ticks>);
+static_assert(!has_representation_max<tagged_ticks>);
+
+// A type without `std::numeric_limits` has no `min()` and `max()`, in a hosted build too, rather
+// than a value-initialized one.
+namespace {
+
+struct plain_ticks {
+  long count = 0;
+  constexpr plain_ticks() = default;
+  constexpr explicit plain_ticks(long ticks) : count(ticks) {}
+};
+
+}  // namespace
+
+static_assert(!has_representation_min<plain_ticks>);
+static_assert(!has_representation_max<plain_ticks>);

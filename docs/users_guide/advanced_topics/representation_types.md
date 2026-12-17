@@ -673,9 +673,7 @@ struct mp_units::representation_values {
 
 **Default behavior:** For a scalar constructible from `int`, `zero()` returns `Rep(0)` and
 `one()` returns `Rep(1)`. `min()` and `max()` return `std::numeric_limits<Rep>::lowest()`
-and `std::numeric_limits<Rep>::max()` if available. The API reference of
-[`representation_values`][mp_units::representation_values] says how a hosted build uses
-`std::chrono::duration_values<Rep>`.
+and `std::numeric_limits<Rep>::max()` if available.
 
 **When to specialize:** If your type needs custom special values. A vector or a tensor
 type gets no default `zero()`, because `Rep(0)` doesn't build a zero vector for every

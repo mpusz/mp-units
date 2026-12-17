@@ -8,6 +8,8 @@ This page documents the version history and changes for the **mp-units** library
 
 ### 2.6.0 <small>TBD</small> { id="2.6.0" }
 
+- (!) fix: `representation_values` doesn't derive from `std::chrono::duration_values`,
+  and its `min()` and `max()` need `std::numeric_limits` as in a freestanding build
 - fix: a strict kind defined as a quantity of another tree times a number, like
   `price * count`, converts from that equation explicitly instead of not at all
 - (!) fix: `price / length` doesn't convert to `value / width` if `value` is a `currency`

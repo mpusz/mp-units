@@ -706,17 +706,14 @@ concept scalar_values = std::constructible_from<Rep, int> && scalar_order<Rep>;
  * `int`. A vector or a tensor type specializes it to provide `zero()`, which is what a quantity
  * of it, and @ref zero, compare against.
  *
- * `min()` and `max()` return `std::numeric_limits<Rep>::lowest()` and `std::numeric_limits<Rep>::max()`.
- * In a hosted build they come from `std::chrono::duration_values<Rep>`, which the primary template
- * derives from and which returns the same values. A specialization of that class template then sets
- * `min()`, `max()`, and the `zero()` of a scalar type.
+ * `min()` and `max()` return `std::numeric_limits<Rep>::lowest()` and `std::numeric_limits<Rep>::max()`,
+ * and are provided only when `std::numeric_limits<Rep>` is specialized and those return a `Rep`.
+ * They don't come from `std::chrono::duration_values<Rep>`, so a type that specializes that
+ * class template for `std::chrono` specializes this one too for its values to apply here.
  *
  * @tparam Rep a representation type for which a type trait is defined
  */
 template<typename Rep>
-#if MP_UNITS_HOSTED
-struct representation_values : std::chrono::duration_values<Rep> {
-#else
 struct representation_values {
   static constexpr Rep min()
     requires std::numeric_limits<Rep>::is_specialized && requires {
@@ -733,23 +730,11 @@ struct representation_values {
   {
     return std::numeric_limits<Rep>::max();
   }
-#endif
 
-  // Hides the unconstrained `zero()` of `std::chrono::duration_values` in a hosted build for a
-  // vector or a tensor, but returns its value for any scalar, so a scalar type customized for
-  // `std::chrono` keeps its zero.
   static constexpr Rep zero()
-#if MP_UNITS_HOSTED
-    requires detail::scalar_order<Rep>
-#else
     requires detail::scalar_values<Rep>
-#endif
   {
-#if MP_UNITS_HOSTED
-    return std::chrono::duration_values<Rep>::zero();
-#else
     return Rep(0);
-#endif
   }
 
   static constexpr Rep one()
