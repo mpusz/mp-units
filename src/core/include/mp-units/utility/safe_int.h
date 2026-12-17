@@ -198,6 +198,11 @@ template<integral T>
   return static_cast<T>(lhs % rhs);
 }
 
+// The integers a `safe_int` wraps and takes as the other operand. Like `std::cmp_equal`, it rejects
+// `bool` and the character types, whose values aren't numbers.
+template<typename T>
+concept integer = integral<T> && !is_bool_or_character<T>;
+
 // Returns true if -lhs overflows (only INT_MIN for signed).
 template<integral T>
 [[nodiscard]] constexpr bool neg_overflows(T v) noexcept
@@ -307,7 +312,7 @@ template<integral To, typename EP, typename From>
 
 }  // namespace detail
 
-MP_UNITS_EXPORT template<detail::integral T, OverflowPolicy EP>
+MP_UNITS_EXPORT template<detail::integer T, OverflowPolicy EP>
 class safe_int;
 
 namespace detail {
@@ -339,23 +344,21 @@ inline constexpr bool same_sign_v = is_signed_v<A> == is_signed_v<B>;
 // non-template hidden friends inside safe_int itself — in overload resolution
 // a non-template beats a template, so there is no ambiguity.
 //
-// std::cmp_* is used throughout; it is correct for both same-sign and
-// cross-sign integer comparisons.
+// The sign-aware `cmp_*` helpers are used throughout; unlike `std::cmp_*`, they also take the
+// 128-bit integers in strict mode.
 // ============================================================================
 
 struct safe_int_binary_ops {
   template<typename T, typename EP1, typename U, typename EP2>
   [[nodiscard]] friend constexpr bool operator==(safe_int<T, EP1> lhs, safe_int<U, EP2> rhs) noexcept
   {
-    return std::cmp_equal(lhs.value_, rhs.value_);
+    return detail::cmp_equal(lhs.value_, rhs.value_);
   }
 
   template<typename T, typename EP1, typename U, typename EP2>
   [[nodiscard]] friend constexpr std::strong_ordering operator<=>(safe_int<T, EP1> lhs, safe_int<U, EP2> rhs) noexcept
   {
-    if (std::cmp_less(lhs.value_, rhs.value_)) return std::strong_ordering::less;
-    if (std::cmp_greater(lhs.value_, rhs.value_)) return std::strong_ordering::greater;
-    return std::strong_ordering::equal;
+    return detail::cmp_three_way(lhs.value_, rhs.value_);
   }
 
   // Heterogeneous arithmetic: safe_int<T,EP> op safe_int<U,EP>, T != U, matching sign.
@@ -461,16 +464,21 @@ struct safe_int_binary_ops {
  *   checked. `%` isn't provided for it.
  *
  * A comparison never overflows, so two `safe_int` compare whatever their policies and signedness,
- * and a `safe_int` compares with any floating-point value and any integer other than `bool`, `char`,
- * `wchar_t`, `char8_t`, `char16_t`, and `char32_t`. Integers of opposite
+ * and a `safe_int` compares with any floating-point value and any integer. Integers of opposite
  * signedness are compared by value, as `std::cmp_less` does, so `safe_int{-1} < 2u` is `true`,
  * where `-1 < 2u` is `false`.
+ *
+ * `bool`, `char`, `wchar_t`, `char8_t`, `char16_t`, and `char32_t` hold a truth value or a
+ * character rather than a number, so, as in `std::cmp_less`, none of them counts as an integer
+ * here: a `safe_int` doesn't wrap one, isn't constructed from one, and doesn't take one as the
+ * other operand of an arithmetic operator or a comparison. `signed char` and `unsigned char` are
+ * integers, as in `std::cmp_less`.
  *
  * @tparam T            the underlying integral type (e.g. int, long, uint32_t)
  * @tparam ErrorPolicy  how to react to overflow — default: safe_int_throw_policy on hosted with
  *                      exceptions enabled, safe_int_terminate_policy otherwise
  */
-MP_UNITS_EXPORT template<detail::integral T,
+MP_UNITS_EXPORT template<detail::integer T,
 #if MP_UNITS_HAS_EXCEPTIONS
                          OverflowPolicy ErrorPolicy = safe_int_throw_policy>
 #else
@@ -488,7 +496,9 @@ public:
   [[nodiscard]] safe_int() = default;
 
   template<typename U>
-    requires(!treat_as_floating_point<std::remove_cvref_t<U>>) && std::is_constructible_v<T, U>
+    requires(!treat_as_floating_point<std::remove_cvref_t<U>>) &&
+            (!detail::is_bool_or_character<detail::value_type_t<std::remove_cvref_t<U>>>) &&
+            std::is_constructible_v<T, U>
   [[nodiscard]] constexpr explicit(!detail::is_value_preserving_v<std::remove_cvref_t<U>, T> ||
                                    !std::convertible_to<U, T>) safe_int(const U& v) :
       value_(detail::checked_int_cast<T, ErrorPolicy>(v))
@@ -669,7 +679,7 @@ public:
   // ========================================================================
 
   template<typename U>
-    requires(detail::integral<U> && detail::same_sign_v<T, U>)
+    requires(detail::integer<U> && detail::same_sign_v<T, U>)
   [[nodiscard]] friend constexpr auto operator+(safe_int lhs, U rhs)
     -> safe_int<detail::integral_op_result_t<T, U>, ErrorPolicy>
   {
@@ -680,7 +690,7 @@ public:
   }
 
   template<typename U>
-    requires(detail::integral<U> && detail::same_sign_v<U, T>)
+    requires(detail::integer<U> && detail::same_sign_v<U, T>)
   [[nodiscard]] friend constexpr auto operator+(U lhs, safe_int rhs)
     -> safe_int<detail::integral_op_result_t<U, T>, ErrorPolicy>
   {
@@ -691,7 +701,7 @@ public:
   }
 
   template<typename U>
-    requires(detail::integral<U> && detail::same_sign_v<T, U>)
+    requires(detail::integer<U> && detail::same_sign_v<T, U>)
   [[nodiscard]] friend constexpr auto operator-(safe_int lhs, U rhs)
     -> safe_int<detail::integral_op_result_t<T, U>, ErrorPolicy>
   {
@@ -702,7 +712,7 @@ public:
   }
 
   template<typename U>
-    requires(detail::integral<U> && detail::same_sign_v<U, T>)
+    requires(detail::integer<U> && detail::same_sign_v<U, T>)
   [[nodiscard]] friend constexpr auto operator-(U lhs, safe_int rhs)
     -> safe_int<detail::integral_op_result_t<U, T>, ErrorPolicy>
   {
@@ -713,7 +723,7 @@ public:
   }
 
   template<typename U>
-    requires(detail::integral<U> && detail::same_sign_v<T, U>)
+    requires(detail::integer<U> && detail::same_sign_v<T, U>)
   [[nodiscard]] friend constexpr auto operator*(safe_int lhs, U rhs)
     -> safe_int<detail::integral_op_result_t<T, U>, ErrorPolicy>
   {
@@ -724,7 +734,7 @@ public:
   }
 
   template<typename U>
-    requires(detail::integral<U> && detail::same_sign_v<U, T>)
+    requires(detail::integer<U> && detail::same_sign_v<U, T>)
   [[nodiscard]] friend constexpr auto operator*(U lhs, safe_int rhs)
     -> safe_int<detail::integral_op_result_t<U, T>, ErrorPolicy>
   {
@@ -735,7 +745,7 @@ public:
   }
 
   template<typename U>
-    requires(detail::integral<U> && detail::same_sign_v<T, U>)
+    requires(detail::integer<U> && detail::same_sign_v<T, U>)
   [[nodiscard]] friend constexpr auto operator/(safe_int lhs, U rhs)
     -> safe_int<detail::integral_op_result_t<T, U>, ErrorPolicy>
   {
@@ -746,7 +756,7 @@ public:
   }
 
   template<typename U>
-    requires(detail::integral<U> && detail::same_sign_v<U, T>)
+    requires(detail::integer<U> && detail::same_sign_v<U, T>)
   [[nodiscard]] friend constexpr auto operator/(U lhs, safe_int rhs)
     -> safe_int<detail::integral_op_result_t<U, T>, ErrorPolicy>
   {
@@ -757,7 +767,7 @@ public:
   }
 
   template<typename U>
-    requires(detail::integral<U> && detail::same_sign_v<T, U>)
+    requires(detail::integer<U> && detail::same_sign_v<T, U>)
   [[nodiscard]] friend constexpr auto operator%(safe_int lhs, U rhs)
     -> safe_int<detail::integral_op_result_t<T, U>, ErrorPolicy>
   {
@@ -767,7 +777,7 @@ public:
   }
 
   template<typename U>
-    requires(detail::integral<U> && detail::same_sign_v<U, T>)
+    requires(detail::integer<U> && detail::same_sign_v<U, T>)
   [[nodiscard]] friend constexpr auto operator%(U lhs, safe_int rhs)
     -> safe_int<detail::integral_op_result_t<U, T>, ErrorPolicy>
   {
@@ -777,19 +787,17 @@ public:
   }
 
   template<typename U>
-    requires detail::integral<U>
+    requires detail::integer<U>
   [[nodiscard]] friend constexpr bool operator==(safe_int lhs, U rhs)
   {
-    return std::cmp_equal(lhs.value_, rhs);
+    return detail::cmp_equal(lhs.value_, rhs);
   }
 
   template<typename U>
-    requires detail::integral<U>
+    requires detail::integer<U>
   [[nodiscard]] friend constexpr std::strong_ordering operator<=>(safe_int lhs, U rhs)
   {
-    if (std::cmp_less(lhs.value_, rhs)) return std::strong_ordering::less;
-    if (std::cmp_greater(lhs.value_, rhs)) return std::strong_ordering::greater;
-    return std::strong_ordering::equal;
+    return detail::cmp_three_way(lhs.value_, rhs);
   }
 
   // ========================================================================
@@ -895,7 +903,7 @@ public:
   // ========================================================================
 
   template<typename U, typename CP>
-    requires detail::integral<U>
+    requires(detail::integer<U> && requires(U lhs_value, safe_int rhs_value) { lhs_value + rhs_value; })
   [[nodiscard]] friend constexpr auto operator+(constrained<U, CP> lhs, safe_int rhs)
     -> safe_int<detail::integral_op_result_t<U, T>, ErrorPolicy>
   {
@@ -903,7 +911,7 @@ public:
   }
 
   template<typename U, typename CP>
-    requires detail::integral<U>
+    requires(detail::integer<U> && requires(safe_int lhs_value, U rhs_value) { lhs_value + rhs_value; })
   [[nodiscard]] friend constexpr auto operator+(safe_int lhs, constrained<U, CP> rhs)
     -> safe_int<detail::integral_op_result_t<T, U>, ErrorPolicy>
   {
@@ -911,7 +919,7 @@ public:
   }
 
   template<typename U, typename CP>
-    requires detail::integral<U>
+    requires(detail::integer<U> && requires(U lhs_value, safe_int rhs_value) { lhs_value - rhs_value; })
   [[nodiscard]] friend constexpr auto operator-(constrained<U, CP> lhs, safe_int rhs)
     -> safe_int<detail::integral_op_result_t<U, T>, ErrorPolicy>
   {
@@ -919,7 +927,7 @@ public:
   }
 
   template<typename U, typename CP>
-    requires detail::integral<U>
+    requires(detail::integer<U> && requires(safe_int lhs_value, U rhs_value) { lhs_value - rhs_value; })
   [[nodiscard]] friend constexpr auto operator-(safe_int lhs, constrained<U, CP> rhs)
     -> safe_int<detail::integral_op_result_t<T, U>, ErrorPolicy>
   {
@@ -927,7 +935,7 @@ public:
   }
 
   template<typename U, typename CP>
-    requires detail::integral<U>
+    requires(detail::integer<U> && requires(U lhs_value, safe_int rhs_value) { lhs_value * rhs_value; })
   [[nodiscard]] friend constexpr auto operator*(constrained<U, CP> lhs, safe_int rhs)
     -> safe_int<detail::integral_op_result_t<U, T>, ErrorPolicy>
   {
@@ -935,7 +943,7 @@ public:
   }
 
   template<typename U, typename CP>
-    requires detail::integral<U>
+    requires(detail::integer<U> && requires(safe_int lhs_value, U rhs_value) { lhs_value * rhs_value; })
   [[nodiscard]] friend constexpr auto operator*(safe_int lhs, constrained<U, CP> rhs)
     -> safe_int<detail::integral_op_result_t<T, U>, ErrorPolicy>
   {
@@ -943,7 +951,7 @@ public:
   }
 
   template<typename U, typename CP>
-    requires detail::integral<U>
+    requires(detail::integer<U> && requires(U lhs_value, safe_int rhs_value) { lhs_value / rhs_value; })
   [[nodiscard]] friend constexpr auto operator/(constrained<U, CP> lhs, safe_int rhs)
     -> safe_int<detail::integral_op_result_t<U, T>, ErrorPolicy>
   {
@@ -951,7 +959,7 @@ public:
   }
 
   template<typename U, typename CP>
-    requires detail::integral<U>
+    requires(detail::integer<U> && requires(safe_int lhs_value, U rhs_value) { lhs_value / rhs_value; })
   [[nodiscard]] friend constexpr auto operator/(safe_int lhs, constrained<U, CP> rhs)
     -> safe_int<detail::integral_op_result_t<T, U>, ErrorPolicy>
   {
@@ -959,7 +967,7 @@ public:
   }
 
   template<typename U, typename CP>
-    requires detail::integral<U>
+    requires(detail::integer<U> && requires(U lhs_value, safe_int rhs_value) { lhs_value % rhs_value; })
   [[nodiscard]] friend constexpr auto operator%(constrained<U, CP> lhs, safe_int rhs)
     -> safe_int<detail::integral_op_result_t<U, T>, ErrorPolicy>
   {
@@ -967,7 +975,7 @@ public:
   }
 
   template<typename U, typename CP>
-    requires detail::integral<U>
+    requires(detail::integer<U> && requires(safe_int lhs_value, U rhs_value) { lhs_value % rhs_value; })
   [[nodiscard]] friend constexpr auto operator%(safe_int lhs, constrained<U, CP> rhs)
     -> safe_int<detail::integral_op_result_t<T, U>, ErrorPolicy>
   {
@@ -1043,15 +1051,17 @@ public:
   }
 
   template<typename U, typename CP>
+    requires requires(safe_int lhs_value, U rhs_value) { lhs_value == rhs_value; }
   [[nodiscard]] friend constexpr bool operator==(safe_int lhs, const constrained<U, CP>& rhs)
   {
-    return lhs.value_ == rhs.value();
+    return lhs == rhs.value();
   }
 
   template<typename U, typename CP>
+    requires requires(safe_int lhs_value, U rhs_value) { lhs_value <=> rhs_value; }
   [[nodiscard]] friend constexpr auto operator<=>(safe_int lhs, const constrained<U, CP>& rhs)
   {
-    return lhs.value_ <=> rhs.value();
+    return lhs <=> rhs.value();
   }
 
 #if MP_UNITS_HOSTED
