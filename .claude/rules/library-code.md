@@ -126,6 +126,10 @@ The repository's own conventions for `src/`. None can be guessed from nearby cod
   header defines macros, and no macro is ever documented as API.
 - **No bare `throw` in core**: use `MP_UNITS_THROW`, which aborts in freestanding builds.
   Check that every standard facility you add is freestanding-friendly.
+- **A header that uses reflection starts with `// clang-format Language: Cpp`** below the
+  license. clang-format 21 reads `^^` in a `.h` file as an Objective-C block and formats
+  the file in another style, silently. It also mangles a braced list after `^^name,`, so
+  name the reflection in a local first (`opposites_consistent.h`).
 - **Comments explain why.** Never delete a comment you don't understand, and never write
   a performance claim you haven't measured.
 - **A public API spelled the cheaper way carries a one-line comment saying why**, with the
