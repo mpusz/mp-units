@@ -66,7 +66,10 @@ namespace mp_units {
 /**
  * Computes the absolute value of a quantity
  *
- * The result has the reference and the representation type of the argument.
+ * The result has the unit and the representation type of the argument. Its quantity
+ * specification is marked non-negative, unless it is a kind, which carries no sign. In a unit
+ * with a negative magnitude, such as `mag<-1> * m`, a non-negative value has a non-positive
+ * number, so an unsigned integer representation isn't accepted there.
  *
  * @code{.cpp}
  * quantity nominal = 230 * V;
@@ -78,10 +81,13 @@ namespace mp_units {
  * @return The absolute value of `q`
  */
 template<auto R, typename Rep>
-  requires requires(Rep v) { abs(v); }
+  requires(
+            requires(Rep v) { abs(v); }
 #if MP_UNITS_HOSTED || __cpp_lib_freestanding_cstdlib >= 202306L
-           || requires(Rep v) { std::abs(v); }
+            || requires(Rep v) { std::abs(v); }
 #endif
+            ) &&
+          detail::holds_non_negative_value_in<get_unit(R), Rep>
 [[nodiscard]] constexpr quantity<detail::non_negative_reference<R>, Rep> abs(const quantity<R, Rep>& q)
   MP_UNITS_POST(r : detail::quantity_is_non_negative(r))
 {

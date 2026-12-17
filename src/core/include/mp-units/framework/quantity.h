@@ -89,6 +89,12 @@ namespace mp_units {
 
 namespace detail {
 
+// True iff Rep holds the number of a non-negative value in unit U. In a unit with a negative
+// magnitude that number is non-positive, which an unsigned integer holds only as 0, so `abs()` and
+// `magnitude()` aren't offered there.
+template<Unit auto U, typename Rep>
+constexpr bool holds_non_negative_value_in =
+  is_positive_canonical_unit_mag<U> || !(integral<value_type_t<Rep>> && !is_signed_v<value_type_t<Rep>>);
 
 template<typename T, typename Arg>
 consteval auto non_truncating_rep_construction_message()
@@ -1148,7 +1154,8 @@ public:
    * The function exists when the quantity may be a vector or a tensor and its representation type
    * can produce a norm. A simple quantity may be a vector even when it is stored in a `double`, so
    * `(5. * m).magnitude()` compiles. A quantity of a scalar quantity specification, such as
-   * `isq::speed`, has no `magnitude()`.
+   * `isq::speed`, has no `magnitude()`. Neither has a quantity in a unit with a negative magnitude
+   * when its norm is an unsigned integer, which can't hold the negative number of the result.
    *
    * @code{.cpp}
    * // snippet-template: utility
@@ -1168,9 +1175,14 @@ public:
     // qualifies), and its representation has to be able to produce one.
     requires(QuantityOf<quantity, quantity_tensor_order::vector> ||
              QuantityOf<quantity, quantity_tensor_order::tensor>) &&
-            detail::HasMagnitude<rep>
+            detail::HasMagnitude<rep> &&
+            detail::holds_non_negative_value_in<unit, decltype(::mp_units::magnitude(std::declval<const rep&>()))>
   {
-    return ::mp_units::magnitude(numerical_value_is_an_implementation_detail_) * unit;
+    // In a unit with a negative magnitude, a non-negative value has a non-positive number, as in `abs`.
+    if constexpr (detail::is_positive_canonical_unit_mag<unit>)
+      return ::mp_units::magnitude(numerical_value_is_an_implementation_detail_) * unit;
+    else
+      return -::mp_units::magnitude(numerical_value_is_an_implementation_detail_) * unit;
   }
 
   // data access
