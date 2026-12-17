@@ -1008,6 +1008,28 @@ static_assert(point<K>(300.).in(deg_C).delta_from_zero() == point<K>(300.).delta
 static_assert(is_of_type<quantity_point<deg_C, my_celsius_point>{}.in(deg_F), quantity_point<deg_F, my_celsius_point>>);
 static_assert(is_of_type<quantity_point<deg_C, my_celsius_point>{}.in(K), quantity_point<K, my_celsius_point>>);
 
+// in(unit) to a unit without a named origin: switches to the natural origin of the quantity
+inline constexpr struct minus_ten_volts final : relative_point_origin<point<si::volt>(-10)> {
+} minus_ten_volts;
+inline constexpr struct offset_volt final : named_unit<"oV", si::volt, minus_ten_volts> {
+} offset_volt;
+
+static_assert(
+  is_of_type<point<offset_volt>(4).in(si::volt), quantity_point<si::volt, default_point_origin(si::volt), int>>);
+static_assert(point<offset_volt>(4).in(si::volt).delta_from_zero() == -6 * si::volt);
+static_assert(point<offset_volt>(4).in(si::milli<si::volt>).delta_from_zero() == -6000 * si::milli<si::volt>);
+static_assert(point<offset_volt>(4).numerical_value_in(si::volt) == -6);
+static_assert(is_of_type<point<si::volt>(-6).in(offset_volt), quantity_point<offset_volt, minus_ten_volts, int>>);
+static_assert(point<si::volt>(-6).in(offset_volt).delta_from_zero() == delta<offset_volt>(4));
+
+// in(unit) keeps an origin from which the new unit's default origin can't be reached
+inline constexpr struct ground_potential final : absolute_point_origin<isq::voltage> {
+} ground_potential;
+inline constexpr struct ground_volt final : named_unit<"gV", si::volt, ground_potential> {
+} ground_volt;
+
+static_assert(is_of_type<point<ground_volt>(4).in(si::volt), quantity_point<si::volt, ground_potential, int>>);
+
 template<template<auto, auto, typename> typename QP>
 concept invalid_unit_conversion = requires {
   requires !requires { QP<isq::height[m], mean_sea_level, int>(2000 * m).in(km); };  // truncating conversion

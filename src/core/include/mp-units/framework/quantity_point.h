@@ -2349,8 +2349,13 @@ private:
   template<UnitOf<quantity_spec> ToU, std::invocable<quantity_type> ConvertFn>
   [[nodiscard]] constexpr QuantityPointOf<quantity_spec> auto in_impl(ToU, ConvertFn convert) const
   {
-    if constexpr (requires { ToU{}._point_origin_; } && (PO == default_point_origin(R))) {
-      constexpr auto new_po = ToU{}._point_origin_;
+    // A point measured from the default origin of its unit moves to the default origin of the
+    // new unit, whether that unit names an origin (`deg_C`) or has the natural one (`si::volt`).
+    // A point measured from any other origin keeps it, and so does a point whose absolute
+    // origin the new unit's origin doesn't share.
+    constexpr auto new_po = default_point_origin(detail::make_reference(quantity_spec, ToU{}));
+    if constexpr ((PO == default_point_origin(R)) && (new_po != PO) &&
+                  detail::same_absolute_point_origins(new_po, PO)) {
       return ::mp_units::quantity_point{convert(delta_from(new_po)), new_po};
     } else {
       return ::mp_units::quantity_point{convert(quantity_ref_from(point_origin)), point_origin};
