@@ -144,6 +144,12 @@ A concept, trait, or operator in the core is paid for in every user translation 
   mode. State any constraint loosened for speed in the pull request.
 - A definition-time check must depend on the argument types alone; one taking the parent
   is instantiated for every ISQ definition (about 460).
+- Keep a definition's requires-clause cheap: a concept or trait on its arguments, never a
+  conversion check or an expression simplification. The clause runs once per definition in
+  every translation unit that includes the header, whether the TU uses the entity or not.
+  `explicitly_convertible(Eq, QS)` on `quantity_spec` costs about 1 s in each TU that
+  includes `isq.h` (3.55 → 2.30 s on Clang 23, 2.77 → 1.95 s on GCC 16 without it); it
+  stays until a cheaper engine replaces it and is no precedent.
 - Order conjunctions cheapest-first. Parentheses don't make one atom; a `constexpr bool`
   variable template behind the concept does.
 - Hidden friends live in a non-template base (`quantity_point_iface`), so each is declared
