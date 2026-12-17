@@ -345,43 +345,6 @@ concept CommonlyComparableQuantities =
   QuantitiesOfTheSameKind<Q1, Q2> && HaveCommonReference<Q1::reference, Q2::reference> &&
   requires { typename std::common_type_t<Q1, Q2>; } && comparable_in_wide_type<Q1, Q2>();
 
-// Sign-aware integer comparisons with `std::cmp_less`/`std::cmp_equal` semantics.  Written by
-// hand rather than reusing the standard ones so they also work with the extended 128-bit
-// integer types, which `std::cmp_*` reject in strict `-std=c++20` mode (`std::is_signed` is not
-// specialized for `__int128` there).  Only ever used for two integers of *different* signedness
-// (same-signedness comparisons stay on the ordinary path), where comparing through the common
-// unsigned type would silently convert a negative value into a large positive one — the trap
-// behind both `-1 < 1u` (wrongly ordered) and `-1 == 4294967295u` (wrongly equal).  See GH #703.
-template<typename L, typename R>
-[[nodiscard]] constexpr bool cmp_less(L lhs, R rhs)
-{
-  if constexpr (is_signed_v<L> == is_signed_v<R>)
-    return lhs < rhs;
-  else if constexpr (is_signed_v<L>)
-    return lhs < 0 || static_cast<min_width_uint_t<integer_rep_width_v<L>>>(lhs) < rhs;
-  else
-    return rhs >= 0 && lhs < static_cast<min_width_uint_t<integer_rep_width_v<R>>>(rhs);
-}
-
-template<typename L, typename R>
-[[nodiscard]] constexpr bool cmp_equal(L lhs, R rhs)
-{
-  if constexpr (is_signed_v<L> == is_signed_v<R>)
-    return lhs == rhs;
-  else if constexpr (is_signed_v<L>)
-    return lhs >= 0 && static_cast<min_width_uint_t<integer_rep_width_v<L>>>(lhs) == rhs;
-  else
-    return rhs >= 0 && lhs == static_cast<min_width_uint_t<integer_rep_width_v<R>>>(rhs);
-}
-
-template<typename L, typename R>
-[[nodiscard]] constexpr std::strong_ordering cmp_three_way(L lhs, R rhs)
-{
-  if (detail::cmp_less(lhs, rhs)) return std::strong_ordering::less;
-  if (detail::cmp_less(rhs, lhs)) return std::strong_ordering::greater;
-  return std::strong_ordering::equal;
-}
-
 template<typename Q1, typename Q2>
 concept DifferentlySignedIntegers =
   Quantity<Q1> && Quantity<Q2> && integral<typename Q1::rep> && integral<typename Q2::rep> &&
