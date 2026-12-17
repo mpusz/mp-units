@@ -84,7 +84,7 @@ MARKER = re.compile(
 # The reasons a sample may give for not compiling at all
 # (docs/getting_started/contributing/documentation.md lists them).
 OPT_OUT_REASON = re.compile(
-    r"\(?(?:historical|not this library|third-party|pseudo-code|exercise skeleton):"
+    r"\(?(?:historical|not this library|third-party|pseudo-code|exercise skeleton|compiler bug):"
 )
 STD = re.compile(r"^[ \t]*//[ \t]*snippet-std:[ \t]*(\d+)[ \t]*$", re.M)
 # A declaration the check needs and the page leaves to the reader: compiled, never shown
