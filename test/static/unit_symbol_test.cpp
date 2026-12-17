@@ -327,5 +327,10 @@ static_assert(unit_symbol<usf{.char_set = basic}, char32_t>(square(metre)) == U"
 static_assert(unit_symbol<usf{}, char16_t>(mag<10> * metre) == u"(10 m)");
 static_assert(unit_symbol<usf{}, char32_t>(mag<10> * metre) == U"(10 m)");
 static_assert(unit_symbol<usf{.char_set = basic}, char8_t>(mag<10> * metre) == u8"(10 m)");
+static_assert(unit_symbol<usf{}, wchar_t>(ohm) == L"Ω");
+static_assert(unit_symbol<usf{.char_set = basic}, wchar_t>(ohm) == L"ohm");
+static_assert(unit_symbol<usf{}, wchar_t>(micro<metre>) == L"µm");
+static_assert(unit_symbol<usf{}, wchar_t>(square(metre)) == L"m²");
+static_assert(unit_symbol<usf{}, wchar_t>(mag<10> * metre) == L"(10 m)");
 
 }  // namespace

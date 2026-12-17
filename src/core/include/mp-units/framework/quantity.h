@@ -1615,13 +1615,14 @@ template<template<typename...> class GenericContext, typename FormatContext, typ
 template<typename FormatContext, typename Char>
 [[nodiscard]] auto rebind_format_context(FormatContext& ctx, fmt::basic_memory_buffer<Char>& buffer)
 {
-  if constexpr (std::is_same_v<decltype(ctx.out()), fmt::basic_appender<Char>>)
+  constexpr bool has_args = requires { ctx.args(); };
+  if constexpr (has_args && std::is_same_v<decltype(ctx.out()), fmt::basic_appender<Char>>)
     return FormatContext(fmt::basic_appender<Char>(buffer), ctx.args(), ctx.locale());
-  else if constexpr (requires { make_generic_context<fmt::generic_context>(ctx, buffer); })
+  else if constexpr (has_args && requires { make_generic_context<fmt::generic_context>(ctx, buffer); })
     return make_generic_context<fmt::generic_context>(ctx, buffer);
   else
-    // {fmt} 12.2 and older (`FMT_COMPILE` to a non-appender output) cannot type the arguments of
-    // `ctx` for another output, so the buffer gets none.
+    // {fmt} 12.2 and older cannot type the arguments of `ctx` for another output (`FMT_COMPILE` to a
+    // non-appender output), and give no access to those of a `wchar_t` context, so the buffer gets none.
     return fmt::buffered_context<Char>(fmt::basic_appender<Char>(buffer), {}, ctx.locale());
 }
 
@@ -1671,6 +1672,30 @@ constexpr void check_quantity_specs_start(Char first)
   MP_UNITS_THROW(MP_UNITS_STD_FMT::format_error("`quantity-specs` should start with a `conversion-spec` ('%')"));
 }
 
+// A part of a format string quoted in an error message, which is always a `char` string: a character
+// of a wider type that isn't ASCII becomes '?'.
+template<std::forward_iterator It>
+[[nodiscard]] constexpr std::string quoted_format_text(It begin, It end)
+{
+  if constexpr (std::is_same_v<std::iter_value_t<It>, char>)
+    return std::string(begin, end);
+  else {
+    std::string text;
+    using unsigned_char_type = std::make_unsigned_t<std::iter_value_t<It>>;
+    for (; begin != end; ++begin)
+      text += static_cast<unsigned_char_type>(*begin) < 0x80 ? static_cast<char>(*begin) : '?';
+    return text;
+  }
+}
+
+#if !MP_UNITS_USE_FMTLIB
+
+// The context of the arguments of `std::vformat_to` with a `Char` format string
+template<typename Char>
+using std_format_context = conditional<std::is_same_v<Char, wchar_t>, std::wformat_context, std::format_context>;
+
+#endif
+
 }  // namespace mp_units::detail
 
 
@@ -1714,9 +1739,9 @@ class MP_UNITS_STD_FMT::formatter<mp_units::quantity<Reference, Rep>, Char> {
   std::basic_string_view<Char> unit_spec_;
   std::basic_string_view<Char> dimension_spec_;
 
-  MP_UNITS_STD_FMT::formatter<Rep> rep_formatter_;
-  MP_UNITS_STD_FMT::formatter<unit_t> unit_formatter_;
-  MP_UNITS_STD_FMT::formatter<dimension_t> dimension_formatter_;
+  MP_UNITS_STD_FMT::formatter<Rep, Char> rep_formatter_;
+  MP_UNITS_STD_FMT::formatter<unit_t, Char> unit_formatter_;
+  MP_UNITS_STD_FMT::formatter<dimension_t, Char> dimension_formatter_;
 
   struct format_checker {
     constexpr void on_number() const {}
@@ -1819,6 +1844,8 @@ class MP_UNITS_STD_FMT::formatter<mp_units::quantity<Reference, Rep>, Char> {
     const quantity_t& q;
     std::locale locale;
 
+    using context = mp_units::detail::std_format_context<Char>;
+
     // `{}` for an empty spec, so that nothing is built in the common case, otherwise `{:<spec>}`
     // built in `storage`.
     static std::basic_string_view<Char> format_str(std::basic_string_view<Char> spec, std::basic_string<Char>& storage)
@@ -1837,7 +1864,7 @@ class MP_UNITS_STD_FMT::formatter<mp_units::quantity<Reference, Rep>, Char> {
     {
       std::basic_string<Char> storage;
       out = MP_UNITS_STD_FMT::vformat_to(out, locale, format_str(f.rep_spec_, storage),
-                                         MP_UNITS_STD_FMT::make_format_args(q.numerical_value_ref_in(q.unit)));
+                                         MP_UNITS_STD_FMT::make_format_args<context>(q.numerical_value_ref_in(q.unit)));
     }
     void on_maybe_space()
     {
@@ -1847,13 +1874,13 @@ class MP_UNITS_STD_FMT::formatter<mp_units::quantity<Reference, Rep>, Char> {
     {
       std::basic_string<Char> storage;
       out = MP_UNITS_STD_FMT::vformat_to(out, locale, format_str(f.unit_spec_, storage),
-                                         MP_UNITS_STD_FMT::make_format_args(q.unit));
+                                         MP_UNITS_STD_FMT::make_format_args<context>(q.unit));
     }
     void on_dimension()
     {
       std::basic_string<Char> storage;
       out = MP_UNITS_STD_FMT::vformat_to(out, locale, format_str(f.dimension_spec_, storage),
-                                         MP_UNITS_STD_FMT::make_format_args(q.dimension));
+                                         MP_UNITS_STD_FMT::make_format_args<context>(q.dimension));
     }
     void on_text(const Char* begin, const Char* end) { out = mp_units::detail::copy(begin, end, out); }
   };
@@ -1919,7 +1946,8 @@ class MP_UNITS_STD_FMT::formatter<mp_units::quantity<Reference, Rep>, Char> {
           handler.on_text(ptr - 1, ptr);
           break;
         default:
-          MP_UNITS_THROW(MP_UNITS_STD_FMT::format_error(std::string("unknown `placement-type` token '") + ch + "'"));
+          MP_UNITS_THROW(MP_UNITS_STD_FMT::format_error("unknown `placement-type` token '" +
+                                                        mp_units::detail::quoted_format_text(ptr - 1, ptr) + "'"));
       }
       begin = ptr;
     }
@@ -1958,7 +1986,8 @@ class MP_UNITS_STD_FMT::formatter<mp_units::quantity<Reference, Rep>, Char> {
       ptr = f.parse(sub_ctx);
     }
     if (ptr != it)
-      MP_UNITS_THROW(MP_UNITS_STD_FMT::format_error("invalid subentity format '" + std::string(begin, it) + "'"));
+      MP_UNITS_THROW(MP_UNITS_STD_FMT::format_error("invalid subentity format '" +
+                                                    mp_units::detail::quoted_format_text(begin, it) + "'"));
     return ++it;  // skip `]`
   }
 
@@ -1984,7 +2013,8 @@ class MP_UNITS_STD_FMT::formatter<mp_units::quantity<Reference, Rep>, Char> {
       const unsigned bit = ch == 'N' ? 1U : ch == 'U' ? 2U : ch == 'D' ? 4U : 0U;
       if (bit == 0 || (seen & bit) != 0)
         MP_UNITS_THROW(MP_UNITS_STD_FMT::format_error(std::string(bit == 0 ? "unknown" : "repeated") +
-                                                      " `subentity-id` token '" + ch + "'"));
+                                                      " `subentity-id` token '" +
+                                                      mp_units::detail::quoted_format_text(begin - 1, begin) + "'"));
       seen |= bit;
       if (ch == 'N')
         begin = parse_default_spec(ctx, begin, end, rep_formatter_, rep_spec_);

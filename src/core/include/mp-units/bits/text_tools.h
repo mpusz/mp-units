@@ -100,9 +100,9 @@ template<std::intmax_t Value>
     return regular<Value / 10>() + regular<Value % 10>();
 }
 
-// Writes UTF-8 code units as UTF-16 or UTF-32, the conversion of P2728's `views::to_utf16` and
-// `views::to_utf32`. A `u8` literal can hold invalid UTF-8 through a numeric escape (`u8"\xFF"`),
-// so an invalid sequence throws: in a `consteval` symbol that is a compile-time error.
+// Writes UTF-8 code units as UTF-16 (a 16-bit `CharT`) or UTF-32 (a 32-bit one), the conversion of
+// P2728's `views::to_utf16` and `views::to_utf32`. A `u8` literal can hold invalid UTF-8 through a numeric escape
+// (`u8"\xFF"`), so an invalid sequence throws: in a `consteval` symbol that is a compile-time error.
 template<typename CharT, typename InIt, typename Sent, std::output_iterator<CharT> Out>
 [[nodiscard]] constexpr Out transcode_utf8(InIt first, Sent last, Out out)
 {
@@ -133,20 +133,31 @@ template<typename CharT, typename InIt, typename Sent, std::output_iterator<Char
     // reject overlong forms, surrogates, and values beyond U+10FFFF
     if (cp < min_of_length[length] || (0xD800 <= cp && cp <= 0xDFFF) || cp > 0x10FFFF)
       MP_UNITS_THROW(std::invalid_argument("Invalid UTF-8 code point"));
-    if constexpr (std::is_same_v<CharT, char16_t>) {
+    if constexpr (sizeof(CharT) == 2) {
       if (cp < 0x10000)
-        *out++ = static_cast<char16_t>(cp);
+        *out++ = static_cast<CharT>(cp);
       else {
         // a surrogate pair for a character outside the Basic Multilingual Plane
         cp -= 0x10000;
-        *out++ = static_cast<char16_t>(0xD800 + (cp >> 10));
-        *out++ = static_cast<char16_t>(0xDC00 + (cp & 0x3FF));
+        *out++ = static_cast<CharT>(0xD800 + (cp >> 10));
+        *out++ = static_cast<CharT>(0xDC00 + (cp & 0x3FF));
       }
     } else
-      *out++ = static_cast<char32_t>(cp);
+      *out++ = static_cast<CharT>(cp);
   }
   return out;
 }
+
+// The character types written by transcoding the UTF-8 text. The standard offers no query for the wide literal
+// encoding, so a 16-bit `wchar_t` is taken to be UTF-16 and a 32-bit one UTF-32; any other gets the basic text.
+template<typename CharT>
+constexpr bool is_transcoded_char = std::is_same_v<CharT, char16_t> || std::is_same_v<CharT, char32_t> ||
+                                    (std::is_same_v<CharT, wchar_t> && (sizeof(wchar_t) == 2 || sizeof(wchar_t) == 4));
+
+// The character types other than `char` that the basic text is written to one character at a time
+template<typename CharT>
+constexpr bool is_widened_char = std::is_same_v<CharT, char8_t> || std::is_same_v<CharT, char16_t> ||
+                                 std::is_same_v<CharT, char32_t> || std::is_same_v<CharT, wchar_t>;
 
 template<typename CharT, std::size_t N, std::size_t M, std::output_iterator<CharT> Out>
 [[nodiscard]] constexpr Out copy(const symbol_text<N, M>& txt, character_set char_set, Out out)
@@ -167,15 +178,16 @@ template<typename CharT, std::size_t N, std::size_t M, std::output_iterator<Char
       for (const char8_t ch : txt.utf8()) *out++ = static_cast<char>(ch);
       MP_UNITS_DIAGNOSTIC_POP
       return out;
-    } else if constexpr (std::is_same_v<CharT, char16_t> || std::is_same_v<CharT, char32_t>)
+    } else if constexpr (is_transcoded_char<CharT>)
       return transcode_utf8<CharT>(txt.utf8().begin(), txt.utf8().end(), out);
+    else if constexpr (is_widened_char<CharT>)
+      return ::mp_units::detail::copy<CharT>(txt, character_set::basic, out);
     else
       MP_UNITS_THROW(std::invalid_argument("UTF-8 text can't be copied to CharT output"));
   } else {
     if constexpr (std::is_same_v<CharT, char>)
       return ::mp_units::detail::copy(txt.basic().begin(), txt.basic().end(), out);
-    else if constexpr (std::is_same_v<CharT, char8_t> || std::is_same_v<CharT, char16_t> ||
-                       std::is_same_v<CharT, char32_t>) {
+    else if constexpr (is_widened_char<CharT>) {
       // the basic character set is ASCII in the literal encoding, so each character maps to its value
       for (const char code_unit : txt.basic()) *out++ = static_cast<CharT>(code_unit);
       return out;

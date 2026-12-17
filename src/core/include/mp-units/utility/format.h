@@ -484,17 +484,21 @@ MP_UNITS_EXPORT template<std::forward_iterator It, typename Char = std::iter_val
 namespace detail {
 
 template<std::input_iterator It>
-constexpr int code_point_length(It begin)
+constexpr int code_point_length([[maybe_unused]] It begin)
 {
-  if constexpr (sizeof(std::iter_value_t<It>) != 1) return 1;
-  constexpr std::array lengths = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-                                  0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 3, 3, 4, 0};
-  const int len = lengths[static_cast<unsigned char>(*begin) >> 3];
+  // an explicit `else`, or MSVC Debug reports the code after the `return` unreachable for a wide `Char` (C4702)
+  if constexpr (sizeof(std::iter_value_t<It>) != 1)
+    return 1;
+  else {
+    constexpr std::array lengths = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+                                    0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 3, 3, 4, 0};
+    const int len = lengths[static_cast<unsigned char>(*begin) >> 3];
 
-  // Compute the pointer to the next character early so that the next
-  // iteration can start working on the next character. Neither Clang
-  // nor GCC figure out this reordering on their own.
-  return len + !len;
+    // Compute the pointer to the next character early so that the next
+    // iteration can start working on the next character. Neither Clang
+    // nor GCC figure out this reordering on their own.
+    return len + !len;
+  }
 }
 
 }  // namespace detail

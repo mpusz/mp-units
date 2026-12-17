@@ -522,7 +522,7 @@ template<typename CharT, typename Traits, Dimension D>
 std::basic_ostream<CharT, Traits>& detail::dimension_to_stream(std::basic_ostream<CharT, Traits>& os, D d)
 {
   return detail::to_stream(os, [&](std::basic_ostream<CharT, Traits>& oss) {
-    mp_units::dimension_symbol_to<CharT>(std::ostream_iterator<CharT>(oss), d);
+    mp_units::dimension_symbol_to<CharT>(std::ostream_iterator<CharT, CharT, Traits>(oss), d);
   });
 }
 
@@ -555,7 +555,8 @@ class MP_UNITS_STD_FMT::formatter<D, Char> {
 
     constexpr auto valid_modifiers = std::string_view{"UP"};
     for (; it != end && *it != '}'; ++it) {
-      if (valid_modifiers.find(*it) == std::string_view::npos)
+      // not `valid_modifiers.find(*it)`, which would narrow a wide character to a valid modifier
+      if (mp_units::detail::find_first_of(it, it + 1, valid_modifiers.begin(), valid_modifiers.end()) != it)
         MP_UNITS_THROW(MP_UNITS_STD_FMT::format_error("invalid dimension modifier specified"));
     }
     end = it;
