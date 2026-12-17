@@ -45,7 +45,7 @@ Every arithmetic operation on `safe_int<T>` is checked before it executes:
 | `a - b`   | symmetric to addition                                                    |
 | `a * b`   | widened multiplication; result outside `[min, max]`                      |
 | `a / b`   | divide-by-zero; signed: `INT_MIN / -1`                                   |
-| `-a`      | signed: `INT_MIN`; unsigned: any non-zero                                |
+| `-a`      | signed: `INT_MIN`; unsigned not promoted to `int`: any non-zero          |
 
 The multiplication check uses widened intermediate arithmetic (e.g., `int32_t` promotes to
 `int64_t` for the product), so there is no dependency on undefined behavior.
