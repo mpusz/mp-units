@@ -396,9 +396,9 @@ TEST_CASE("unit formatting error handling", "[unit][fmt][exception]")
 
   SECTION("half_high_dot separator requested for basic encoding should throw")
   {
-    REQUIRE_THROWS_MATCHES(MP_UNITS_STD_FMT::vformat("{:dPa}", MP_UNITS_STD_FMT::make_format_args(m)),
-                           MP_UNITS_STD_FMT::format_error,
-                           Catch::Matchers::Message("half_high_dot unit separator allowed only for UTF-8 encoding"));
+    REQUIRE_THROWS_MATCHES(
+      MP_UNITS_STD_FMT::vformat("{:dPa}", MP_UNITS_STD_FMT::make_format_args(m)), MP_UNITS_STD_FMT::format_error,
+      Catch::Matchers::Message("half_high_dot unit separator allowed only with the Unicode character set"));
   }
 }
 
