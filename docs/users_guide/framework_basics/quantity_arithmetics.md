@@ -78,8 +78,7 @@ static_assert(isq::height(2 * m) - isq::height(1 * m) == isq::height(1 * m));
 
 The above uses the same types for LHS, RHS, and the result, but in general, we can add, subtract,
 or compare the values of any quantity type as long as both
-[quantities are of the same kind](systems_of_quantities.md#quantities-of-the-same-kind).
-The result of such an operation will be the common type of the arguments:
+[quantities are of the same kind](systems_of_quantities.md#quantities-of-the-same-kind):
 
 ```cpp
 static_assert(1 * km + 1.5 * m == 1001.5 * m);
@@ -229,13 +228,13 @@ const quantity b = 120 * min;
 const quantity q = a / b;
 const quantity r = a - q * b;
 
-std::cout << "reminder: " << r << "\n";
+std::cout << "remainder: " << r << "\n";
 ```
 
 The above code outputs:
 
 ```text
-reminder: 5 h
+remainder: 5 h
 ```
 
 And now, a tough question needs an answer. Do we really want modulo operation on physical
@@ -384,18 +383,23 @@ _mp-units/math.h_ header file. Among others, we can find there the following:
 
 - [`pow()`][mp_units::pow], [`sqrt()`][mp_units::sqrt], [`cbrt()`][mp_units::cbrt],
 - [`abs()`][mp_units::abs],
-- `epsilon()`,
 - [`fma()`][mp_units::fma], [`fmod()`][mp_units::fmod],
   [`remainder()`][mp_units::remainder],
 - [`isfinite()`][mp_units::isfinite], [`isinf()`][mp_units::isinf],
   [`isnan()`][mp_units::isnan],
 - [`floor()`][mp_units::floor], [`ceil()`][mp_units::ceil], [`round()`][mp_units::round],
 - [`inverse()`][mp_units::inverse],
-- [`hypot()`][mp_units::hypot],
+- [`hypot()`][mp_units::hypot].
+
+The trigonometric functions take or return an angle, so a system of units that defines
+angles provides them. _mp-units/systems/si/math.h_ has
+
 - [`sin()`][mp_units::si::sin], [`cos()`][mp_units::si::cos],
   [`tan()`][mp_units::si::tan],
 - [`asin()`][mp_units::si::asin], [`acos()`][mp_units::si::acos],
-  [`atan()`][mp_units::si::atan], [`atan2()`][mp_units::si::atan2].
+  [`atan()`][mp_units::si::atan], [`atan2()`][mp_units::si::atan2],
+
+and _mp-units/systems/angular/math.h_ provides the same functions for the `angular` system.
 
 `floor()`, `ceil()`, and `round()` take a target unit as a template argument and round a
 quantity or a quantity point to a whole number of that unit, for floating-point

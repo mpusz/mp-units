@@ -6,8 +6,8 @@ a quantity specification that both a _width_ and a _height_ are. The comparison 
 `std::common_type`, [`fma`][mp_units::fma], [`hypot`][mp_units::hypot],
 [`lerp`][mp_units::lerp], [`midpoint`][mp_units::midpoint], and the difference of two
 quantity points all ask the same two questions. This page states the answers as rules, so
-that the type of `a + b` can be predicted from the types of `a` and `b` without running
-the compiler, and so that `b + a` has the same type.
+that the reference of `a + b` can be predicted from the types of `a` and `b` without
+running the compiler, and so that `b + a` has the same reference.
 
 Two properties hold everywhere below. The result depends on how a quantity or a unit is
 defined, and on its name in C++ only to order two units with the same symbol and the same

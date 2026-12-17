@@ -329,12 +329,12 @@ std::basic_ostream<CharT, Traits>& detail::unit_to_stream(std::basic_ostream<Cha
 // Grammar
 //
 // unit-format-spec      = [fill-and-align], [width], [unit-spec];
-// unit-spec             = [character-set], [unit-symbol-solidus], [unit-symbol-separator], [L]
-//                       | [character-set], [unit-symbol-separator], [unit-symbol-solidus], [L]
-//                       | [unit-symbol-solidus], [character-set], [unit-symbol-separator], [L]
-//                       | [unit-symbol-solidus], [unit-symbol-separator], [character-set], [L]
-//                       | [unit-symbol-separator], [character-set], [unit-symbol-solidus], [L]
-//                       | [unit-symbol-separator], [unit-symbol-solidus], [character-set], [L];
+// unit-spec             = [character-set], [unit-symbol-solidus], [unit-symbol-separator]
+//                       | [character-set], [unit-symbol-separator], [unit-symbol-solidus]
+//                       | [unit-symbol-solidus], [character-set], [unit-symbol-separator]
+//                       | [unit-symbol-solidus], [unit-symbol-separator], [character-set]
+//                       | [unit-symbol-separator], [character-set], [unit-symbol-solidus]
+//                       | [unit-symbol-separator], [unit-symbol-solidus], [character-set];
 // unit-symbol-solidus   = '1' | 'a' | 'n';
 // unit-symbol-separator = 's' | 'd';
 //

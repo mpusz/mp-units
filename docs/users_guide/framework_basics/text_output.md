@@ -503,12 +503,12 @@ std::println("{:P}", get_dimension(isq::power));               // L^2MT^-3
 
 ```ebnf
 unit-format-spec      = [fill-and-align], [width], [unit-spec];
-unit-spec             = [character-set], [unit-symbol-solidus], [unit-symbol-separator], [L]
-                      | [character-set], [unit-symbol-separator], [unit-symbol-solidus], [L]
-                      | [unit-symbol-solidus], [character-set], [unit-symbol-separator], [L]
-                      | [unit-symbol-solidus], [unit-symbol-separator], [character-set], [L]
-                      | [unit-symbol-separator], [character-set], [unit-symbol-solidus], [L]
-                      | [unit-symbol-separator], [unit-symbol-solidus], [character-set], [L];
+unit-spec             = [character-set], [unit-symbol-solidus], [unit-symbol-separator]
+                      | [character-set], [unit-symbol-separator], [unit-symbol-solidus]
+                      | [unit-symbol-solidus], [character-set], [unit-symbol-separator]
+                      | [unit-symbol-solidus], [unit-symbol-separator], [character-set]
+                      | [unit-symbol-separator], [character-set], [unit-symbol-solidus]
+                      | [unit-symbol-separator], [unit-symbol-solidus], [character-set];
 unit-symbol-solidus   = '1' | 'a' | 'n';
 unit-symbol-separator = 's' | 'd';
 ```
@@ -525,10 +525,10 @@ In the above grammar:
       (e.g., `m s⁻¹`, `kg m⁻¹ s⁻¹`)
 - `unit-symbol-separator` token specifies how multiplied unit symbols should be separated:
     - 's' (default) uses **space** as a separator (e.g., `kg m²/s²`)
-    - 'd' uses half-high **dot** (`⋅`) as a separator (e.g., `kg⋅m²/s²`) (requires the
-      UTF-8 encoding)
-- 'L' is reserved for possible future localization use in case the C++ standard library
-  gets access to the ICU-like database.
+    - 'd' uses half-high **dot** (`⋅`) as a separator (e.g., `kg⋅m²/s²`) (an error with
+      the basic character set, 'P')
+- 'L' isn't accepted. It is reserved for possible future localization use in case the
+  C++ standard library gets access to the ICU-like database.
 
 !!! note
 
@@ -581,7 +581,7 @@ std::println("{:d}", kg * m2 / s2);  // kg⋅m²/s²
 
 !!! note
 
-    'd' requires the UTF-8 encoding to be set.
+    'd' can't be combined with 'P': the half-high dot isn't in the basic character set.
 
 
 ### Quantity formatting
