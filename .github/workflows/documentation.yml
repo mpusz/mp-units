@@ -173,7 +173,24 @@ jobs:
         # On failure the script appends each failing sample, its diagnostic and a local repro
         # command to the job summary.
         run: |
-          python3 scripts/check_doc_snippets.py --cxx /home/linuxbrew/.linuxbrew/bin/g++-16 --jobs "$(nproc)" --summary "$GITHUB_STEP_SUMMARY"
+          python3 scripts/check_doc_snippets.py --cxx /home/linuxbrew/.linuxbrew/bin/g++-16 --jobs "$(nproc)" --summary "$GITHUB_STEP_SUMMARY" --workdir /tmp/wd
+      - name: DEBUG (temporary) recompile every variant of the failing sample
+        if: failure()
+        run: |
+          cd /tmp/wd
+          for f in $(grep -l avg_speed s*_*.cpp); do
+            echo "=== $f"; cat "$f"
+            for pch in yes no; do
+              [ $pch = no ] && mkdir -p /tmp/nopch && cp pre_*.h "$f" /tmp/nopch/ && cd /tmp/nopch
+              echo "--- pch=$pch"
+              /home/linuxbrew/.linuxbrew/bin/g++-16 -std=c++23 -fsyntax-only -Winvalid-pch \
+                -I"$GITHUB_WORKSPACE"/src/core/include -I"$GITHUB_WORKSPACE"/src/systems/include \
+                -I"$GITHUB_WORKSPACE"/src/utility/include -I"$GITHUB_WORKSPACE"/src/integrations/include \
+                -I"$GITHUB_WORKSPACE"/example/include -I"$GITHUB_WORKSPACE"/example/kalman_filter \
+                -I"$GITHUB_WORKSPACE"/scripts/snippet_templates -I. "$f" 2>&1 | head -20; echo "rc=${PIPESTATUS[0]}"
+              cd /tmp/wd
+            done
+          done
 
   # Runs every example that has a page under docs/examples/ and checks the output shown on the
   # page against what it prints (scripts/check_example_output.py). It runs in one configuration
