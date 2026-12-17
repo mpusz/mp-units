@@ -376,7 +376,8 @@ class MP_UNITS_STD_FMT::formatter<U, Char> {
     }
     if (it = mp_units::utility::at_most_one_of(begin, end, "sd"); it != end) {
       if (*it == 'd' && specs_.char_set == mp_units::character_set::basic)
-        MP_UNITS_THROW(MP_UNITS_STD_FMT::format_error("half_high_dot unit separator allowed only for UTF-8 encoding"));
+        MP_UNITS_THROW(
+          MP_UNITS_STD_FMT::format_error("half_high_dot unit separator allowed only with the Unicode character set"));
       specs_.separator =
         (*it == 's') ? mp_units::unit_symbol_separator::space : mp_units::unit_symbol_separator::half_high_dot;
     }

@@ -132,6 +132,24 @@ static_assert(abs(2. * neg_m) == 4. * m);
 static_assert(abs(2 * neg_m) == 4 * m);
 static_assert(abs(-2 * neg_m) == 4 * m);
 static_assert(abs(2. * neg_m) > zero);
+
+// the magnitude of a vector quantity is non-negative too
+static_assert((2. * isq::displacement[neg_m]).magnitude() == 4. * m);
+static_assert((-2. * isq::displacement[neg_m]).magnitude() == 4. * m);
+#endif
+
+// A non-negative value in `neg_m` has a non-positive number, which an unsigned integer holds only
+// as 0, so neither `abs()` nor `magnitude()` is offered for one there
+template<typename Q>
+concept has_abs = requires(Q value) { abs(value); };
+template<typename Q>
+concept has_magnitude = requires(Q value) { value.magnitude(); };
+
+static_assert(!has_abs<quantity<neg_m, unsigned>>);
+static_assert(!has_magnitude<quantity<neg_m, unsigned>>);
+#if MP_UNITS_HOSTED
+static_assert(has_magnitude<quantity<m, unsigned>>);
+static_assert(has_magnitude<quantity<neg_m, int>>);
 #endif
 
 // ============================================================================

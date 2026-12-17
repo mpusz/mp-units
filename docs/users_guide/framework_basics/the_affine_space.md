@@ -801,7 +801,9 @@ quantity_point low = average_height_origin - 1500.0 * m;
 ```
 
 When a `relative_point_origin` defines its **own bounds**, they have to fit within the
-bounds of the nearest bounded origin above it, which the library checks at compile time.
+bounds of every bounded origin above it. The library checks it at compile time, when a
+point type of the origin is completed or its bounds are first used, so defining the origin
+alone doesn't run the check.
 If you model origin `B` as relative to origin `A`, and `A` has operational constraints,
 then `B` is subject to them as well: a room's temperature range shouldn't exceed the
 capability of the building's HVAC system, and a drone's altitude above its launch point

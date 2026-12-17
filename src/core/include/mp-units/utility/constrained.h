@@ -83,6 +83,7 @@ MP_UNITS_EXPORT struct throw_policy {
 #endif  // MP_UNITS_HAS_EXCEPTIONS
 
 MP_UNITS_EXPORT template<typename T, ConstraintPolicy ErrorPolicy>
+  requires(!disable_representation<T>)
 class constrained;
 
 // ============================================================================
@@ -201,7 +202,8 @@ struct constrained_binary_ops {
  * library that domain constraint violations should be reported via the ErrorPolicy
  * rather than through precondition checks.
  *
- * All arithmetic operations are forwarded to the underlying type T.
+ * All arithmetic operations are forwarded to the underlying type T. A type that
+ * @ref disable_representation bars, such as `bool` or `char`, isn't wrapped.
  *
  * @tparam T            the underlying representation type
  * @tparam ErrorPolicy  policy type satisfying ConstraintPolicy (provides static
@@ -213,6 +215,7 @@ MP_UNITS_EXPORT template<typename T,
 #else
                          ConstraintPolicy ErrorPolicy = terminate_policy>
 #endif
+  requires(!disable_representation<T>)
 class constrained : detail::constrained_binary_ops {
 public:
   // public members required to satisfy structural type requirements :-(

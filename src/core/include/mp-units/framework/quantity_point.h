@@ -767,10 +767,12 @@ struct absolute_point_origin : detail::point_origin_interface {
  * from an origin 0.5 m above its bounded ancestor, or an `int` kilometre point 1500 m above it, is
  * rejected. If the representation type is floating-point, the offset may round.
  *
- * The bounds of an origin that states its own have to fit within those of the nearest bounded
- * origin above it, translated into its frame. This is checked at compile time:
+ * The bounds of an origin that states its own have to fit within those of every bounded origin
+ * above it, translated into the frame of that origin by the offset that converts a point. This is
+ * checked at compile time:
  *
- * - If that ancestor has a lower or an upper bound, the origin has to declare that bound too.
+ * - If the nearest bounded origin above it has a lower or an upper bound, the origin has to
+ *   declare that bound too.
  * - The bounds are compared by value and by exclusivity. Where the ancestor excludes an end and
  *   the origin includes it, the end of the origin has to lie strictly inside the range of the
  *   ancestor. An origin whose nearest bounded ancestor uses @ref wrap_to_range ends strictly below
@@ -778,14 +780,15 @@ struct absolute_point_origin : detail::point_origin_interface {
  * - A user-defined checking policy is compared by its `min` and `max` as well, and its predicate
  *   is not consulted.
  *
- * A value inside the bounds of an origin lies between the `min` and `max` of every bounded
- * origin above it, up to rounding. Each floating-point offset in the chain rounds, so a
- * value at the edge of the range can end up outside the range of an ancestor by the rounding of
- * the offsets, which can exceed one ulp of the bound of that ancestor. Defining the origin or
- * naming a point type in a declaration doesn't run the check. It runs when the point type is
- * completed (by a variable of it, `sizeof`, or a trait such as `std::is_trivially_copyable`) or
- * when the bounds of the origin are first used, for example when a point is constructed from a
- * quantity, in arithmetic, in `quantity_point::is_within_bounds`, or in `quantity_point::min()`.
+ * The check adds the offset to each bound as converting a point does, so a point of the quantity
+ * type of a bound, at that bound, converted to a point of a bounded origin above it, is accepted by
+ * the bounds of that origin. A point with another representation type or unit rounds differently, so at the
+ * edge of the range it can still end up outside the range of an ancestor by the rounding of the
+ * offsets. Defining the origin or naming a point type in a declaration doesn't run the check. It
+ * runs when the point type is completed (by a variable of it, `sizeof`, or a trait such as
+ * `std::is_trivially_copyable`) or when the bounds of the origin are first used, for example when
+ * a point is constructed from a quantity, in arithmetic, in `quantity_point::is_within_bounds`, or
+ * in `quantity_point::min()`.
  *
  * @tparam QP the point that the origin lies at
  * @tparam Args an optional bounds policy
@@ -955,24 +958,15 @@ template<detail::PointOrigin PO>
 }
 
 // True iff PO carries a bounds policy of its own (a _bounds_ member that is not unspecified).
-// Unlike has_quantity_bounds_v, it runs no nesting check.
+// Unlike has_quantity_bounds_v, it runs no nesting check. The character of the quantity isn't
+// consulted: bounds need an ordered quantity type, which bounds_orderable requires of the point.
 template<detail::PointOrigin PO>
 [[nodiscard]] consteval bool has_own_bounds(PO)
 {
-  // Clang 16 rejects (and Clang 17 crashes on) the nested consteval calls inside the `if constexpr`
-  // condition. A `constexpr` local avoids both.
-  constexpr detail::character_mask mask = get_quantity_spec(PO{})._character_;
-  // A quantity kind admits every character, so asking for a real scalar only would drop the bounds of
-  // its origin.
-  if constexpr (detail::admits(mask.order, quantity_tensor_order::scalar) &&
-                detail::admits(mask.field, quantity_field::real)) {
-    if constexpr (requires { PO::_bounds_; })
-      return utility::specified<decltype(PO::_bounds_)>;
-    else
-      return false;
-  } else {
+  if constexpr (requires { PO::_bounds_; })
+    return utility::specified<decltype(PO::_bounds_)>;
+  else
     return false;
-  }
 }
 
 // True iff an origin above PO (PO itself excluded) carries bounds of its own.
@@ -997,19 +991,6 @@ template<detail::PointOrigin PO>
     return parent_po;
   else
     return nearest_bounded_ancestor(parent_po);
-}
-
-// The cumulative offset from PO's frame to the frame of nearest_bounded_ancestor(PO).
-// Only valid when has_bounded_ancestor(PO) is true.
-template<detail::PointOrigin PO>
-[[nodiscard]] consteval auto offset_to_bounded_ancestor(PO)
-{
-  constexpr auto parent_po = PO::_quantity_point_.point_origin;
-  constexpr auto off = offset_from_parent(PO{});
-  if constexpr (has_own_bounds(parent_po))
-    return off;
-  else
-    return off + offset_to_bounded_ancestor(parent_po);
 }
 
 // True iff the bounds policy excludes its min (max) from the range, i.e. stores it as an
@@ -1044,15 +1025,64 @@ template<Quantity Offset, typename B>
     return Offset::quantity_spec(bound_value(bound));
 }
 
+// True iff the lower (upper) bound of PO, translated into the frame of its bounded ancestor A by the
+// offset that converts a point of PO into a point of A, lies within the bounds of A. Bounds are
+// compared with their exclusivity: an excluded bound of A needs an included bound of PO strictly
+// inside it. True when A or PO has no such bound.
+template<detail::PointOrigin PO, detail::PointOrigin A>
+[[nodiscard]] consteval bool lower_bound_nests_in(PO, A)
+{
+  if constexpr (requires { A::_bounds_.min; } && requires { PO::_bounds_.min; }) {
+    constexpr auto offset = PO{} - A{};
+    const auto translated = bound_value_for<decltype(offset)>(PO::_bounds_.min) + offset;
+    const auto bound = bound_value_for<decltype(offset)>(A::_bounds_.min);
+    if constexpr (excludes_min(A::_bounds_) && !excludes_min(PO::_bounds_))
+      return translated > bound;
+    else
+      return translated >= bound;
+  } else
+    return true;
+}
+
+template<detail::PointOrigin PO, detail::PointOrigin A>
+[[nodiscard]] consteval bool upper_bound_nests_in(PO, A)
+{
+  if constexpr (requires { A::_bounds_.max; } && requires { PO::_bounds_.max; }) {
+    constexpr auto offset = PO{} - A{};
+    const auto translated = bound_value_for<decltype(offset)>(PO::_bounds_.max) + offset;
+    const auto bound = bound_value_for<decltype(offset)>(A::_bounds_.max);
+    if constexpr (excludes_max(A::_bounds_) && !excludes_max(PO::_bounds_))
+      return translated < bound;
+    else
+      return translated <= bound;
+  } else
+    return true;
+}
+
+// Checks the bounds of PO against those of its bounded ancestor A and of every bounded origin above A
+template<detail::PointOrigin PO, detail::PointOrigin A>
+[[nodiscard]] consteval bool bounds_nest_in(PO, A)
+{
+  static_assert(lower_bound_nests_in(PO{}, A{}),
+                "relative origin lower bound violates the bounds of an origin above it");
+  static_assert(upper_bound_nests_in(PO{}, A{}),
+                "relative origin upper bound violates the bounds of an origin above it");
+  if constexpr (has_bounded_ancestor(A{}))
+    return bounds_nest_in(PO{}, nearest_bounded_ancestor(A{}));
+  else
+    return true;
+}
+
 // Cached boolean with the value of has_own_bounds(PO{}), whose instantiation also runs the nesting
 // check. When PO is a relative_point_origin with a bounded ancestor, the lambda validates at compile
-// time that PO's range nests within the range of its nearest bounded ancestor. A value inside PO's
-// bounds then lies between the min and max of every origin above it, up to rounding of
-// floating-point offsets. A side bounded in the
-// ancestor must be bounded in PO as well. Bounds are compared with their exclusivity: an excluded
-// ancestor bound needs an included bound of PO strictly inside it. The variable is instantiated when
-// PO's bounds are first used, and the compiler caches it, so the static_asserts fire once per origin
-// rather than at each enforce_bounds call.
+// time that PO's range nests within the range of every bounded origin above it. A side bounded in the
+// nearest bounded ancestor must be bounded in PO as well. Each range is compared in the frame of the
+// ancestor, translated by the offset that converts a point, so that a point at a bound of PO
+// converted to an ancestor is accepted by that ancestor's bounds. Comparing with the nearest
+// bounded ancestor alone would not do: its range nests in the one above up to the rounding of the
+// offsets, so the rounding would add up over the chain. The variable is instantiated when PO's bounds
+// are first used, and the compiler caches it, so the static_asserts fire once per origin rather than
+// at each enforce_bounds call.
 template<detail::PointOrigin PO>
 constexpr bool has_quantity_bounds_v = [] {
   if constexpr (has_own_bounds(PO{})) {
@@ -1063,37 +1093,14 @@ constexpr bool has_quantity_bounds_v = [] {
       constexpr auto ancestor_po = nearest_bounded_ancestor(PO{});
       using ancestor_po_t = MP_UNITS_NONCONST_TYPE(ancestor_po);
       static_assert(has_quantity_bounds_v<ancestor_po_t>);  // validates the rest of the chain
-      constexpr auto offset = offset_to_bounded_ancestor(PO{});
-      // Each side is compared by its bounds. Where the ancestor excludes its bound and PO includes
-      // its own, PO's bound has to lie strictly inside.
-      if constexpr (requires { ancestor_po_t::_bounds_.min; }) {
-        if constexpr (!requires { PO::_bounds_.min; })
-          static_assert(
-            requires { PO::_bounds_.min; },
-            "relative origin must have a lower bound because an origin above it has one");
-        else if constexpr (excludes_min(ancestor_po_t::_bounds_) && !excludes_min(PO::_bounds_))
-          static_assert(bound_value_for<decltype(offset)>(PO::_bounds_.min) + offset >
-                          bound_value_for<decltype(offset)>(ancestor_po_t::_bounds_.min),
-                        "relative origin lower bound violates the bounds of an origin above it");
-        else
-          static_assert(bound_value_for<decltype(offset)>(PO::_bounds_.min) + offset >=
-                          bound_value_for<decltype(offset)>(ancestor_po_t::_bounds_.min),
-                        "relative origin lower bound violates the bounds of an origin above it");
-      }
-      if constexpr (requires { ancestor_po_t::_bounds_.max; }) {
-        if constexpr (!requires { PO::_bounds_.max; })
-          static_assert(
-            requires { PO::_bounds_.max; },
-            "relative origin must have an upper bound because an origin above it has one");
-        else if constexpr (excludes_max(ancestor_po_t::_bounds_) && !excludes_max(PO::_bounds_))
-          static_assert(bound_value_for<decltype(offset)>(PO::_bounds_.max) + offset <
-                          bound_value_for<decltype(offset)>(ancestor_po_t::_bounds_.max),
-                        "relative origin upper bound violates the bounds of an origin above it");
-        else
-          static_assert(bound_value_for<decltype(offset)>(PO::_bounds_.max) + offset <=
-                          bound_value_for<decltype(offset)>(ancestor_po_t::_bounds_.max),
-                        "relative origin upper bound violates the bounds of an origin above it");
-      }
+      if constexpr (requires { ancestor_po_t::_bounds_.min; })
+        static_assert(
+          requires { PO::_bounds_.min; }, "relative origin must have a lower bound because an origin above it has one");
+      if constexpr (requires { ancestor_po_t::_bounds_.max; })
+        static_assert(
+          requires { PO::_bounds_.max; },
+          "relative origin must have an upper bound because an origin above it has one");
+      static_assert(bounds_nest_in(PO{}, ancestor_po));
     }
     return true;
   } else {
@@ -1982,8 +1989,8 @@ public:
    * bounds of its own, the policy of its nearest bounded ancestor, with `q` translated into that
    * ancestor's frame. Origins further up are not tested, and construction does not apply their
    * policies either. The compile-time nesting check places the enforced bounds within theirs, up to
-   * rounding of floating-point offsets. No point is constructed, so a rejected value neither calls the
-   * representation's violation handler nor violates a precondition.
+   * the rounding described in @ref relative_point_origin. No point is constructed, so a rejected value neither calls
+   * the representation's violation handler nor violates a precondition.
    *
    * The conversion to `quantity_type` comes first, as in the constructor, so an integral narrowing
    * conversion happens before the test. The representation type does that conversion and the

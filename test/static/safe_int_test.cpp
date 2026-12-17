@@ -669,6 +669,50 @@ static_assert(!std::is_invocable_v<std::multiplies<>, unsigned, safe_int<int>>);
 static_assert(!std::is_invocable_v<std::divides<>, unsigned, safe_int<int>>);
 static_assert(!std::is_invocable_v<std::modulus<>, unsigned, safe_int<int>>);
 
+// `bool` and the character types hold a truth value or a character, not a number: a safe_int
+// doesn't wrap one, isn't constructed from one, and doesn't take one as an operand.
+template<typename T>
+concept wrappable = requires { typename safe_int<T>; };
+
+template<typename T, typename U>
+concept safe_int_operand = requires(T lhs, U rhs) {
+  lhs + rhs;
+  rhs + lhs;
+  lhs - rhs;
+  rhs - lhs;
+  lhs * rhs;
+  rhs * lhs;
+  lhs / rhs;
+  rhs / lhs;
+  lhs % rhs;
+  rhs % lhs;
+} || requires(T lhs, U rhs) {
+  lhs == rhs;
+  rhs == lhs;
+  lhs < rhs;
+  rhs < lhs;
+  lhs <=> rhs;
+} || std::constructible_from<T, U>;
+
+static_assert(wrappable<signed char>);
+static_assert(wrappable<unsigned char>);
+static_assert(!wrappable<bool>);
+static_assert(!wrappable<char>);
+static_assert(!wrappable<wchar_t>);
+static_assert(!wrappable<char8_t>);
+static_assert(!wrappable<char16_t>);
+static_assert(!wrappable<char32_t>);
+
+static_assert(safe_int_operand<safe_int<int>, signed char>);
+static_assert(!safe_int_operand<safe_int<int>, bool>);
+static_assert(!safe_int_operand<safe_int<int>, char>);
+static_assert(!safe_int_operand<safe_int<int>, wchar_t>);
+static_assert(!safe_int_operand<safe_int<int>, char8_t>);
+static_assert(!safe_int_operand<safe_int<int>, char16_t>);
+static_assert(!safe_int_operand<safe_int<int>, char32_t>);
+static_assert(!safe_int_operand<safe_int<int>, const char>);
+static_assert(!safe_int_operand<safe_int<unsigned>, char8_t>);
+
 // U / safe_int — symmetric with other scalar ops
 static_assert(std::is_same_v<decltype(12 / safe_int<int>{}), safe_int<int>>);
 static_assert(std::is_same_v<decltype(12LL / safe_int<int>{}), safe_int<long long>>);
@@ -865,6 +909,17 @@ static_assert((safe_int<int>{2} <=> constrained<int>{3}) < 0);
 static_assert((constrained<int>{2} <=> safe_int<int>{3}) < 0);
 static_assert((safe_int<int>{3} <=> constrained<long>{3L}) == 0);
 
+// A constrained integer of the opposite signedness compares by value, as a plain one does:
+// `-1 == UINT_MAX` is true for the built-in types.
+static_assert(safe_int<int>{-1} != constrained<unsigned>{std::numeric_limits<unsigned>::max()});
+static_assert(safe_int<int>{-1} < constrained<unsigned>{0u});
+
+#if defined(__SIZEOF_INT128__)
+// `std::cmp_less` rejects a 128-bit integer in strict mode; the comparison doesn't.
+static_assert(safe_int<int128_t>{-1} < safe_int<unsigned>{1u});
+static_assert(safe_int<int>{-1} < uint128_t{1u});
+#endif
+
 // ============================================================================
 // Cross-wrapper arithmetic: constrained op safe_int and safe_int op constrained
 //
@@ -872,6 +927,21 @@ static_assert((safe_int<int>{3} <=> constrained<long>{3L}) == 0);
 //   - Integral result  → safe_int<R, EP> wins (overflow is the tighter guarantee)
 //   - Non-integral result (FP) → constrained<R, CP> wins (preserves constraint)
 // ============================================================================
+
+// A constrained integer of the opposite signedness is refused by the constraint, as a plain one
+// is, instead of passing it and failing to compile in the body.
+static_assert(!std::is_invocable_v<std::plus<>, safe_int<int>, constrained<unsigned>>);
+static_assert(!std::is_invocable_v<std::minus<>, safe_int<int>, constrained<unsigned>>);
+static_assert(!std::is_invocable_v<std::multiplies<>, safe_int<int>, constrained<unsigned>>);
+static_assert(!std::is_invocable_v<std::divides<>, safe_int<int>, constrained<unsigned>>);
+static_assert(!std::is_invocable_v<std::modulus<>, safe_int<int>, constrained<unsigned>>);
+static_assert(!std::is_invocable_v<std::plus<>, constrained<unsigned>, safe_int<int>>);
+static_assert(!std::is_invocable_v<std::minus<>, constrained<unsigned>, safe_int<int>>);
+static_assert(!std::is_invocable_v<std::multiplies<>, constrained<unsigned>, safe_int<int>>);
+static_assert(!std::is_invocable_v<std::divides<>, constrained<unsigned>, safe_int<int>>);
+static_assert(!std::is_invocable_v<std::modulus<>, constrained<unsigned>, safe_int<int>>);
+// ...and the one a safe_int holds every value of still converts
+static_assert(safe_int<int>{1} + constrained<std::uint16_t>{2} == 3);
 
 using EP = safe_int<int>::error_policy;  // safe_int_throw_policy on hosted
 
@@ -993,10 +1063,48 @@ static_assert(std::is_same_v<decltype(safe_int<short>{} % short{}), safe_int<dec
 static_assert(std::is_same_v<decltype(short{} % safe_int<short>{}), safe_int<decltype(short{} % short{})>>);
 
 // ============================================================================
+// MIN % -1: the remainder is 0, but [expr.mul] makes `a % b` undefined whenever `a / b` doesn't
+// fit, as `MIN / -1` doesn't (on x86 it raises SIGFPE). Every overload returns 0 instead.
+// ============================================================================
+
+constexpr int int_min = std::numeric_limits<int>::min();
+static_assert(safe_int<int>{int_min} % safe_int<int>{-1} == 0);
+static_assert(safe_int<int>{int_min} % -1 == 0);
+static_assert(int_min % safe_int<int>{-1} == 0);
+static_assert(safe_int<long long>{std::numeric_limits<long long>::min()} % safe_int<int>{-1} == 0);
+static_assert(safe_int<int>{int_min} % constrained<int>{-1} == 0);
+static_assert(constrained<int>{int_min} % safe_int<int>{-1} == 0);
+static_assert([] {
+  safe_int<int> value{int_min};
+  value %= safe_int<int>{-1};
+  return value;
+}() == 0);
+static_assert(safe_int<int>{-7} % -1 == 0);
+
+// ============================================================================
 // Using safe_int as a quantity representation type
 // ============================================================================
 
 using namespace mp_units::si::unit_symbols;
+
+// Quantities with a narrow safe_int compare with plain ones, also in different units. The
+// comparison widens the numbers, which used to fail to compile for a safe_int narrower than 32
+// bits, and is refused, as for a plain integer, when the unit ratio doesn't fit the type.
+template<typename Q1, typename Q2>
+concept quantities_ordered = requires(Q1 lhs, Q2 rhs) { lhs < rhs; };
+static_assert(safe_int<std::int8_t>{5} * m == std::int8_t{5} * m);
+static_assert(safe_int<std::int16_t>{33} * km > safe_int<std::int16_t>{32000} * m);
+static_assert(safe_int<std::int16_t>{32} * km == std::int16_t{32000} * m);
+static_assert(
+  !quantities_ordered<quantity<si::kilo<si::metre>, safe_int<std::int8_t>>, quantity<si::metre, std::int8_t>>);
+static_assert(!quantities_ordered<quantity<si::kilo<si::metre>, std::int8_t>, quantity<si::metre, std::int8_t>>);
+
+inline constexpr struct percent_scale final :
+    absolute_point_origin<isq::length, check_in_range{std::int8_t{0} * m, std::int8_t{100} * m}> {
+} percent_scale;
+static_assert(quantity_point<si::metre, percent_scale, safe_int<std::int8_t>>{safe_int<std::int8_t>{5} * m,
+                                                                              percent_scale}
+                .delta_from(percent_scale) == std::int8_t{5} * m);
 
 // Basic quantity construction and operations
 static_assert([] {

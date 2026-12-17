@@ -716,6 +716,18 @@ static_assert(!std::constructible_from<
               quantity<si::metre, mp_units::utility::cartesian_vector<double>>, decltype(kind_patrol_radius)>);
 static_assert(!std::is_default_constructible_v<quantity_point<si::metre, kind_patrol_radius, std::complex<double>>>);
 
+// The bounds of an origin of a vector quantity aren't dropped: they apply, and a point with an
+// unordered value is refused as above.
+inline constexpr struct bounded_velocity_origin final :
+    absolute_point_origin<isq::velocity, check_in_range{-1. * (m / s), 1. * (m / s)}> {
+} bounded_velocity_origin;
+
+static_assert(mp_units::detail::HasQuantityBounds<decltype(bounded_velocity_origin)>);
+static_assert(
+  !std::constructible_from<
+    quantity_point<isq::velocity[m / s], bounded_velocity_origin, mp_units::utility::cartesian_vector<double>>,
+    quantity<isq::velocity[m / s], mp_units::utility::cartesian_vector<double>>, decltype(bounded_velocity_origin)>);
+
 // Without bounds the same values are fine.
 static_assert(std::constructible_from<quantity_point<si::metre, default_point_origin(si::metre), std::complex<double>>,
                                       quantity<si::metre, std::complex<double>>>);
@@ -845,6 +857,31 @@ static_assert(qp_nested2(3.0 * m, nested2_rel2).delta_from(nested2_rel2) == 1.0 
 
 // Below rel2 min (-1m): clamp to -1m.
 static_assert(qp_nested2(-2.0 * m, nested2_rel2).delta_from(nested2_rel2) == -1.0 * m);
+
+// The bounds of an origin nest within those of every bounded origin above it, not only within those
+// of the nearest one. Here each range nests within the one right above it, while the lower bound of
+// the third origin, converted to the first, lies 2^-31 m below zero, because the offsets round
+// differently when they are summed. Defining the third origin is therefore rejected when its
+// bounds are first used.
+QUANTITY_SPEC(nested3_length, isq::length);
+
+inline constexpr struct nested3_abs final : absolute_point_origin<nested3_length, check_in_range{0. * m, 1e8 * m}> {
+} nested3_abs;
+inline constexpr struct nested3_rel1 final :
+    mp_units::relative_point_origin<quantity_point<nested3_length[m], nested3_abs, double>{8018009.835012 * m,
+                                                                                           nested3_abs},
+                                    check_in_range{-8018009.835012 * m, 9e7 * m}> {
+} nested3_rel1;
+inline constexpr struct nested3_rel2 final :
+    mp_units::relative_point_origin<quantity_point<nested3_length[m], nested3_rel1, double>{-7735880.706937 * m,
+                                                                                            nested3_rel1},
+                                    check_in_range{-282129.12807500036 * m, 8e7 * m}> {
+} nested3_rel2;
+
+static_assert(mp_units::detail::lower_bound_nests_in(nested3_rel1, nested3_abs));
+static_assert(mp_units::detail::lower_bound_nests_in(nested3_rel2, nested3_rel1));
+static_assert(!mp_units::detail::lower_bound_nests_in(nested3_rel2, nested3_abs));
+static_assert(mp_units::detail::upper_bound_nests_in(nested3_rel2, nested3_abs));
 
 // ============================================================================
 // Scenario: time-of-day (wrap_to_range with isq::duration, [0 h, 24 h))

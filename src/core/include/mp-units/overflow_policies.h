@@ -343,6 +343,21 @@ template<Quantity V>
   return !(v - v == v - v);
 }
 
+// A quarter and four times a value; for a floating-point representation both are exact outside the
+// subnormal range. They scale the number, so that a policy instantiates no quantity-by-number
+// operator for a path that a finite range never takes.
+template<Quantity V>
+[[nodiscard]] constexpr V quarter(const V& qty)
+{
+  return V{qty.numerical_value_in(V::unit) / static_cast<value_type_t<typename V::rep>>(4), V::reference};
+}
+
+template<Quantity V>
+[[nodiscard]] constexpr V times_four(const V& qty)
+{
+  return V{qty.numerical_value_in(V::unit) * static_cast<value_type_t<typename V::rep>>(4), V::reference};
+}
+
 // The guides that name a bound that a policy can't exclude are never viable. They exist only to
 // report why, through these concepts.
 template<typename Lo, typename Hi>
@@ -525,15 +540,23 @@ struct wrap_to_range {
       // length of the range fits in it.
       return V{vmin + detail::offset_modulo(v, vmin, V{vmax - vmin})};
     } else {
-      const V range = vmax - vmin;
-      if (v >= vmax)
-        v = vmin + detail::reduce_modulo(V{v - vmin}, range);
-      else {
-        const V back = detail::reduce_modulo(V{vmin - v}, range);
-        v = back == V::zero() ? vmin : V{vmax - back};
-      }
-      // A floating-point result that rounds onto the excluded max is the same point as min.
-      return v < vmax ? v : vmin;
+      auto wrap = [](V val, const V& lo, const V& hi) {
+        const V range = hi - lo;
+        if (val >= hi)
+          val = lo + detail::reduce_modulo(V{val - lo}, range);
+        else {
+          const V back = detail::reduce_modulo(V{lo - val}, range);
+          val = back == V::zero() ? lo : V{hi - back};
+        }
+        // A floating-point result that rounds onto the excluded max is the same point as min.
+        return val < hi ? val : lo;
+      };
+      // A range longer than the largest finite value is wrapped at a quarter of the scale, where
+      // its length is finite. Scaling by four is exact outside the subnormal range, so the result is
+      // the same.
+      if (detail::is_non_finite(V{vmax - vmin}))
+        return detail::times_four(wrap(detail::quarter(v), detail::quarter(vmin), detail::quarter(vmax)));
+      return wrap(v, vmin, vmax);
     }
   }
 };
@@ -580,17 +603,24 @@ struct reflect_in_range {
       if (offset > range) offset = period - offset;
       return V{vmin + offset};
     } else {
-      const V range = vmax - vmin;
-      const V period{2 * range};
-      // Position within one period [0, 2 range), then folded back onto [0, range].
-      V pos = v >= vmin ? detail::reduce_modulo(V{v - vmin}, period) : detail::reduce_modulo(V{vmin - v}, period);
-      if (v < vmin && pos != V::zero()) pos = period - pos;
-      if (pos > range) pos = period - pos;
-      v = vmin + pos;
-      // Guard against a floating-point sum landing outside by rounding.
-      if (v < vmin) return vmin;
-      if (v > vmax) return vmax;
-      return v;
+      auto reflect = [](V val, const V& lo, const V& hi) {
+        const V range = hi - lo;
+        const V period{2 * range};
+        // Position within one period [0, 2 range), then folded back onto [0, range].
+        V pos = val >= lo ? detail::reduce_modulo(V{val - lo}, period) : detail::reduce_modulo(V{lo - val}, period);
+        if (val < lo && pos != V::zero()) pos = period - pos;
+        if (pos > range) pos = period - pos;
+        val = lo + pos;
+        // Guard against a floating-point sum landing outside by rounding.
+        if (val < lo) return lo;
+        if (val > hi) return hi;
+        return val;
+      };
+      // A period longer than the largest finite value is folded at a quarter of the scale, where
+      // it is finite. Scaling by four is exact outside the subnormal range, so the result is the same.
+      if (const V range{vmax - vmin}; detail::is_non_finite(V{range + range}))
+        return detail::times_four(reflect(detail::quarter(v), detail::quarter(vmin), detail::quarter(vmax)));
+      return reflect(v, vmin, vmax);
     }
   }
 };

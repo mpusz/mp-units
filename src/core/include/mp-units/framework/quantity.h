@@ -89,6 +89,12 @@ namespace mp_units {
 
 namespace detail {
 
+// True iff Rep holds the number of a non-negative value in unit U. In a unit with a negative
+// magnitude that number is non-positive, which an unsigned integer holds only as 0, so `abs()` and
+// `magnitude()` aren't offered there.
+template<Unit auto U, typename Rep>
+constexpr bool holds_non_negative_value_in =
+  is_positive_canonical_unit_mag<U> || !(integral<value_type_t<Rep>> && !is_signed_v<value_type_t<Rep>>);
 
 template<typename T, typename Arg>
 consteval auto non_truncating_rep_construction_message()
@@ -326,16 +332,18 @@ concept CommonlyInvocableQuantities =
                                                                                                      Q2::unit);
 
 // Returns true if the unit ratio between Q1 and Q2, when scaled to the common unit, fits within
-// the double-width integer type for ct_rep.  For floating-point or already-widest integer
-// representations no check is needed (float is always fine; int128 falls back to the direct
-// narrowing path which conservative-assumes no overflow for that type).
+// ct_rep, so that any value of ct_rep scaled by it fits within the double-width integer type the
+// comparison uses.  For a plain integer the common type exists only then; a checked wrapper such
+// as `safe_int` has a common type for any ratio, so the check matters for it.  For floating-point
+// or already-widest integer representations no check is needed (float is always fine; int128
+// falls back to the direct narrowing path which conservative-assumes no overflow for that type).
 template<typename Q1, typename Q2>
 [[nodiscard]] consteval bool comparable_in_wide_type()
 {
   using ct = std::common_type_t<Q1, Q2>;
   using ct_rep = value_type_t<typename ct::rep>;
   if constexpr (!treat_as_floating_point<ct_rep> && sizeof(ct_rep) < sizeof(int128_t))
-    return !overflows_non_zero_common_values<double_width_int_for_t<ct_rep>>(Q1::unit, Q2::unit);
+    return !overflows_non_zero_common_values<ct_rep>(Q1::unit, Q2::unit);
   else
     return true;
 }
@@ -344,43 +352,6 @@ template<typename Q1, typename Q2>
 concept CommonlyComparableQuantities =
   QuantitiesOfTheSameKind<Q1, Q2> && HaveCommonReference<Q1::reference, Q2::reference> &&
   requires { typename std::common_type_t<Q1, Q2>; } && comparable_in_wide_type<Q1, Q2>();
-
-// Sign-aware integer comparisons with `std::cmp_less`/`std::cmp_equal` semantics.  Written by
-// hand rather than reusing the standard ones so they also work with the extended 128-bit
-// integer types, which `std::cmp_*` reject in strict `-std=c++20` mode (`std::is_signed` is not
-// specialized for `__int128` there).  Only ever used for two integers of *different* signedness
-// (same-signedness comparisons stay on the ordinary path), where comparing through the common
-// unsigned type would silently convert a negative value into a large positive one — the trap
-// behind both `-1 < 1u` (wrongly ordered) and `-1 == 4294967295u` (wrongly equal).  See GH #703.
-template<typename L, typename R>
-[[nodiscard]] constexpr bool cmp_less(L lhs, R rhs)
-{
-  if constexpr (is_signed_v<L> == is_signed_v<R>)
-    return lhs < rhs;
-  else if constexpr (is_signed_v<L>)
-    return lhs < 0 || static_cast<min_width_uint_t<integer_rep_width_v<L>>>(lhs) < rhs;
-  else
-    return rhs >= 0 && lhs < static_cast<min_width_uint_t<integer_rep_width_v<R>>>(rhs);
-}
-
-template<typename L, typename R>
-[[nodiscard]] constexpr bool cmp_equal(L lhs, R rhs)
-{
-  if constexpr (is_signed_v<L> == is_signed_v<R>)
-    return lhs == rhs;
-  else if constexpr (is_signed_v<L>)
-    return lhs >= 0 && static_cast<min_width_uint_t<integer_rep_width_v<L>>>(lhs) == rhs;
-  else
-    return rhs >= 0 && lhs == static_cast<min_width_uint_t<integer_rep_width_v<R>>>(rhs);
-}
-
-template<typename L, typename R>
-[[nodiscard]] constexpr std::strong_ordering cmp_three_way(L lhs, R rhs)
-{
-  if (detail::cmp_less(lhs, rhs)) return std::strong_ordering::less;
-  if (detail::cmp_less(rhs, lhs)) return std::strong_ordering::greater;
-  return std::strong_ordering::equal;
-}
 
 template<typename Q1, typename Q2>
 concept DifferentlySignedIntegers =
@@ -445,8 +416,16 @@ template<typename Q1, typename Q2, typename Cmp>
         mp_units::detail::get_canonical_unit(Q1::unit).mag / mp_units::detail::get_canonical_unit(ct::unit).mag;
       constexpr UnitMagnitude auto rhs_m =
         mp_units::detail::get_canonical_unit(Q2::unit).mag / mp_units::detail::get_canonical_unit(ct::unit).mag;
-      return cmp(scale_by_magnitude<wide_t>(lhs_m, lhs.numerical_value_is_an_implementation_detail_),
-                 scale_by_magnitude<wide_t>(rhs_m, rhs.numerical_value_is_an_implementation_detail_));
+      // A wrapper such as `safe_int` is unwrapped first: it scales in its own `safe_int` type, which
+      // doesn't convert to `wide_t` unless the two have the same width.
+      auto unwrapped = [](const auto& value) -> decltype(auto) {
+        if constexpr (requires { static_cast<ct_rep>(static_cast<typename ct::rep>(value)); })
+          return static_cast<ct_rep>(static_cast<typename ct::rep>(value));
+        else
+          return value;
+      };
+      return cmp(scale_by_magnitude<wide_t>(lhs_m, unwrapped(lhs.numerical_value_is_an_implementation_detail_)),
+                 scale_by_magnitude<wide_t>(rhs_m, unwrapped(rhs.numerical_value_is_an_implementation_detail_)));
     } else {
       return fallback_cmp();
     }
@@ -1175,7 +1154,8 @@ public:
    * The function exists when the quantity may be a vector or a tensor and its representation type
    * can produce a norm. A simple quantity may be a vector even when it is stored in a `double`, so
    * `(5. * m).magnitude()` compiles. A quantity of a scalar quantity specification, such as
-   * `isq::speed`, has no `magnitude()`.
+   * `isq::speed`, has no `magnitude()`. Neither has a quantity in a unit with a negative magnitude
+   * when its norm is an unsigned integer, which can't hold the negative number of the result.
    *
    * @code{.cpp}
    * // snippet-template: utility
@@ -1195,9 +1175,14 @@ public:
     // qualifies), and its representation has to be able to produce one.
     requires(QuantityOf<quantity, quantity_tensor_order::vector> ||
              QuantityOf<quantity, quantity_tensor_order::tensor>) &&
-            detail::HasMagnitude<rep>
+            detail::HasMagnitude<rep> &&
+            detail::holds_non_negative_value_in<unit, decltype(::mp_units::magnitude(std::declval<const rep&>()))>
   {
-    return ::mp_units::magnitude(numerical_value_is_an_implementation_detail_) * unit;
+    // In a unit with a negative magnitude, a non-negative value has a non-positive number, as in `abs`.
+    if constexpr (detail::is_positive_canonical_unit_mag<unit>)
+      return ::mp_units::magnitude(numerical_value_is_an_implementation_detail_) * unit;
+    else
+      return -::mp_units::magnitude(numerical_value_is_an_implementation_detail_) * unit;
   }
 
   // data access
