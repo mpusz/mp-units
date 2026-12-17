@@ -92,10 +92,12 @@ a magnitude and a phase in a single value rather than two separate real numbers:
 | $admittance$       | **complex** scalar | $1 / impedance$                   |
 
 Like the order, the field is fixed by what a quantity _means_, before any C++ type is chosen.
-Operations such as `real()`, `imag()`, and `modulus()` are meaningful only on a complex
-quantity, and the library exposes them exactly where the field says complex. The field is
-then matched to the representation exactly: a complex quantity requires a complex representation
-(such as `std::complex`), and a real quantity a real one, with no implicit lift between them.
+Operations such as [`real()`][mp_units::real], [`imag()`][mp_units::imag], and
+[`modulus()`][mp_units::modulus] are meaningful only on a complex value, and the library
+provides them for a value of the representation type, not for a quantity. The field is
+matched to the representation exactly: a complex quantity requires a complex
+representation (such as `std::complex`), and a real quantity a real one, with no implicit
+lift between them.
 
 The two axes are independent. Besides the familiar real scalars and real vectors, a quantity
 can be a complex scalar (a _voltage phasor_), or even a complex vector or tensor (a complex

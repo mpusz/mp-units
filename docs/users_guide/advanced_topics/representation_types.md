@@ -664,10 +664,10 @@ A specializable class template that provides special values for a representation
 // snippet-template: none (pseudo-code: synopsis, member functions declared without bodies)
 template<typename Rep>
 struct mp_units::representation_values {
-  static constexpr Rep zero() noexcept;  // Required for quantity::zero()
-  static constexpr Rep one() noexcept;   // Required for quantity operations
-  static constexpr Rep min() noexcept;   // Required for quantity::min()
-  static constexpr Rep max() noexcept;   // Required for quantity::max()
+  static constexpr Rep zero();  // Required for quantity::zero()
+  static constexpr Rep one();   // Required for quantity operations
+  static constexpr Rep min();   // Required for quantity::min()
+  static constexpr Rep max();   // Required for quantity::max()
 };
 ```
 

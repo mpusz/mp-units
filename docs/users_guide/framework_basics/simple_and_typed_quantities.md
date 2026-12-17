@@ -43,7 +43,7 @@ constexpr auto ref = isq::length[m];
 ```
 
 The above example results in the following type
-[`reference<isq::length(), si::metre()>`][mp_units::reference]
+[`reference<isq::length, si::metre>`][mp_units::reference]
 being instantiated.
 
 As we have two alternative options that satisfy the `Reference` concept in the **mp-units**
@@ -517,7 +517,7 @@ This time, a compiler provides the following compilation error:
 What about derived quantities? In the above example, you probably noticed that we also
 defined a custom `horizontal_area` quantity of kind `isq::area`. This quantity has the
 unique property of being implicitly constructible only from the result of the multiplication
-of quantities of `horizontal_area` and `isq::width` or the ones that implicitly convert
+of quantities of `horizontal_length` and `isq::width` or the ones that implicitly convert
 to them.
 
 Based on the above error message, we already know that a quantity of `isq::height` is not
