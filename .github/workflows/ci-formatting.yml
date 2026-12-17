@@ -53,7 +53,7 @@ jobs:
           python3 --version
           pre-commit --version
       - name: Check
-        # The documentation samples need GCC 15, which this runner lacks. The `snippets` job in
+        # The documentation samples need GCC 16, which this runner lacks. The `snippets` job in
         # `documentation.yml` compiles them.
         env:
           SKIP: doc-snippets

@@ -141,7 +141,7 @@ Every ` ```cpp ` fence under _docs/_ and every `@code` block in a header is comp
 _scripts/check_doc_snippets.py_. The pre-commit hook runs it whenever a commit changes a
 page, a header or an example, and CI runs it before the documentation is published. Results
 are cached, so only the samples whose inputs changed are compiled again. The check needs
-GCC 15, because it parses that compiler's diagnostics. The dev container has it. Without it
+GCC 16, because it parses that compiler's diagnostics. The dev container has it. Without it
 the hook only warns, and CI still checks the samples. To see failures while you edit:
 
 ```bash

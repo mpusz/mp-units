@@ -1521,13 +1521,13 @@ def repro(r, args):
 # CI pins the compiler (.github/workflows/documentation.yml), because the check parses its
 # diagnostics: the line it blames for a line marked `❌`, and the wording of the message.
 # The precompiled headers are GCC's too.
-REQUIRED_GCC = 15
+REQUIRED_GCC = 16
 
 
 def resolve_compiler(cxx, hook=False):
-    """The compiler to check with: `cxx`, or the first GCC 15 found. Exits if there is none.
+    """The compiler to check with: `cxx`, or the first GCC 16 found. Exits if there is none.
 
-    From the hook, a missing compiler only warns, so a machine without GCC 15 can still
+    From the hook, a missing compiler only warns, so a machine without GCC 16 can still
     commit, and CI checks the samples before the documentation is published.
     """
     found = []
@@ -1594,7 +1594,7 @@ def main():
     ap.add_argument(
         "--hook",
         action="store_true",
-        help="as the pre-commit hook: warn rather than fail without GCC 15, "
+        help="as the pre-commit hook: warn rather than fail without GCC 16, "
         "list the failures, and print one line when nothing fails",
     )
     ap.add_argument(
