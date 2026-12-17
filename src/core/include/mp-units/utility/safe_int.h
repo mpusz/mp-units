@@ -187,6 +187,17 @@ template<integral T>
     return false;
 }
 
+// `lhs % rhs` for a non-zero `rhs`, without the undefined `MIN % -1`. The remainder of a division
+// by -1 is 0, which every type holds, but [expr.mul] makes `a % b` undefined whenever `a / b`
+// doesn't fit, as `MIN / -1` doesn't.
+template<integral T>
+[[nodiscard]] constexpr T rem(T lhs, T rhs) noexcept
+{
+  if constexpr (is_signed_v<T>)
+    if (rhs == T{-1}) return T{0};
+  return static_cast<T>(lhs % rhs);
+}
+
 // Returns true if -lhs overflows (only INT_MIN for signed).
 template<integral T>
 [[nodiscard]] constexpr bool neg_overflows(T v) noexcept
@@ -402,8 +413,9 @@ struct safe_int_binary_ops {
   [[nodiscard]] friend constexpr auto operator%(safe_int<T, EP> lhs, safe_int<U, EP> rhs)
     -> safe_int<integral_op_result_t<T, U>, EP>
   {
+    using R = integral_op_result_t<T, U>;
     if (rhs.value_ == U{0}) EP::on_overflow("safe_int: modulo by zero");
-    return lhs.value_ % rhs.value_;
+    return detail::rem<R>(static_cast<R>(lhs.value_), static_cast<R>(rhs.value_));
   }
 };
 
@@ -578,7 +590,7 @@ public:
   constexpr safe_int& operator%=(safe_int rhs)
   {
     if (rhs.value_ == T{0}) handle_overflow("safe_int: modulo by zero");
-    value_ %= rhs.value_;
+    value_ = detail::rem(value_, rhs.value_);
     return *this;
   }
 
@@ -631,8 +643,9 @@ public:
   [[nodiscard]] friend constexpr auto operator%(safe_int lhs, safe_int rhs)
     -> safe_int<detail::integral_op_result_t<T, T>, ErrorPolicy>
   {
+    using R = detail::integral_op_result_t<T, T>;
     if (rhs.value_ == T{0}) ErrorPolicy::on_overflow("safe_int: modulo by zero");
-    return lhs.value_ % rhs.value_;
+    return detail::rem<R>(static_cast<R>(lhs.value_), static_cast<R>(rhs.value_));
   }
 
   [[nodiscard]] friend constexpr bool operator==(safe_int lhs, safe_int rhs) noexcept
@@ -748,8 +761,9 @@ public:
   [[nodiscard]] friend constexpr auto operator%(safe_int lhs, U rhs)
     -> safe_int<detail::integral_op_result_t<T, U>, ErrorPolicy>
   {
+    using R = detail::integral_op_result_t<T, U>;
     if (rhs == U{0}) ErrorPolicy::on_overflow("safe_int: modulo by zero");
-    return lhs.value_ % rhs;
+    return detail::rem<R>(static_cast<R>(lhs.value_), static_cast<R>(rhs));
   }
 
   template<typename U>
@@ -757,8 +771,9 @@ public:
   [[nodiscard]] friend constexpr auto operator%(U lhs, safe_int rhs)
     -> safe_int<detail::integral_op_result_t<U, T>, ErrorPolicy>
   {
+    using R = detail::integral_op_result_t<U, T>;
     if (rhs.value_ == T{0}) ErrorPolicy::on_overflow("safe_int: modulo by zero");
-    return lhs % rhs.value_;
+    return detail::rem<R>(static_cast<R>(lhs), static_cast<R>(rhs.value_));
   }
 
   template<typename U>

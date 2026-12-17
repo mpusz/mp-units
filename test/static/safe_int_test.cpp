@@ -993,6 +993,25 @@ static_assert(std::is_same_v<decltype(safe_int<short>{} % short{}), safe_int<dec
 static_assert(std::is_same_v<decltype(short{} % safe_int<short>{}), safe_int<decltype(short{} % short{})>>);
 
 // ============================================================================
+// MIN % -1: the remainder is 0, but [expr.mul] makes `a % b` undefined whenever `a / b` doesn't
+// fit, as `MIN / -1` doesn't (on x86 it raises SIGFPE). Every overload returns 0 instead.
+// ============================================================================
+
+constexpr int int_min = std::numeric_limits<int>::min();
+static_assert(safe_int<int>{int_min} % safe_int<int>{-1} == 0);
+static_assert(safe_int<int>{int_min} % -1 == 0);
+static_assert(int_min % safe_int<int>{-1} == 0);
+static_assert(safe_int<long long>{std::numeric_limits<long long>::min()} % safe_int<int>{-1} == 0);
+static_assert(safe_int<int>{int_min} % constrained<int>{-1} == 0);
+static_assert(constrained<int>{int_min} % safe_int<int>{-1} == 0);
+static_assert([] {
+  safe_int<int> value{int_min};
+  value %= safe_int<int>{-1};
+  return value;
+}() == 0);
+static_assert(safe_int<int>{-7} % -1 == 0);
+
+// ============================================================================
 // Using safe_int as a quantity representation type
 // ============================================================================
 
