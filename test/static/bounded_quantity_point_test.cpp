@@ -716,6 +716,18 @@ static_assert(!std::constructible_from<
               quantity<si::metre, mp_units::utility::cartesian_vector<double>>, decltype(kind_patrol_radius)>);
 static_assert(!std::is_default_constructible_v<quantity_point<si::metre, kind_patrol_radius, std::complex<double>>>);
 
+// The bounds of an origin of a vector quantity aren't dropped: they apply, and a point with an
+// unordered value is refused as above.
+inline constexpr struct bounded_velocity_origin final :
+    absolute_point_origin<isq::velocity, check_in_range{-1. * (m / s), 1. * (m / s)}> {
+} bounded_velocity_origin;
+
+static_assert(mp_units::detail::HasQuantityBounds<decltype(bounded_velocity_origin)>);
+static_assert(
+  !std::constructible_from<
+    quantity_point<isq::velocity[m / s], bounded_velocity_origin, mp_units::utility::cartesian_vector<double>>,
+    quantity<isq::velocity[m / s], mp_units::utility::cartesian_vector<double>>, decltype(bounded_velocity_origin)>);
+
 // Without bounds the same values are fine.
 static_assert(std::constructible_from<quantity_point<si::metre, default_point_origin(si::metre), std::complex<double>>,
                                       quantity<si::metre, std::complex<double>>>);

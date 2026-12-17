@@ -955,24 +955,15 @@ template<detail::PointOrigin PO>
 }
 
 // True iff PO carries a bounds policy of its own (a _bounds_ member that is not unspecified).
-// Unlike has_quantity_bounds_v, it runs no nesting check.
+// Unlike has_quantity_bounds_v, it runs no nesting check. The character of the quantity isn't
+// consulted: bounds need an ordered quantity type, which bounds_orderable requires of the point.
 template<detail::PointOrigin PO>
 [[nodiscard]] consteval bool has_own_bounds(PO)
 {
-  // Clang 16 rejects (and Clang 17 crashes on) the nested consteval calls inside the `if constexpr`
-  // condition. A `constexpr` local avoids both.
-  constexpr detail::character_mask mask = get_quantity_spec(PO{})._character_;
-  // A quantity kind admits every character, so asking for a real scalar only would drop the bounds of
-  // its origin.
-  if constexpr (detail::admits(mask.order, quantity_tensor_order::scalar) &&
-                detail::admits(mask.field, quantity_field::real)) {
-    if constexpr (requires { PO::_bounds_; })
-      return utility::specified<decltype(PO::_bounds_)>;
-    else
-      return false;
-  } else {
+  if constexpr (requires { PO::_bounds_; })
+    return utility::specified<decltype(PO::_bounds_)>;
+  else
     return false;
-  }
 }
 
 // True iff an origin above PO (PO itself excluded) carries bounds of its own.
