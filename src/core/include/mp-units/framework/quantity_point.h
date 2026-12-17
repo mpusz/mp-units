@@ -1493,6 +1493,88 @@ template<auto R, auto PO>
 concept MeasuredFromNaturalOrigin MP_UNITS_EXPLAIN(measured_from_natural_origin_message) = PO ==
                                                                                            default_point_origin(R);
 
+// The default point origin of a unit `ToU` for a point of reference `R`
+template<auto R, auto ToU>
+constexpr PointOrigin auto default_point_origin_in = default_point_origin(make_reference(get_quantity_spec(R), ToU));
+
+// The origin of `qp.in(ToU)` for a point of reference `R` measured from the origin `PO`. A point measured from
+// the default origin of its unit moves to the default origin of the new unit, whether that unit names an
+// origin (`deg_C`) or has the natural one (`si::volt`). A point measured from any other origin keeps it, and so
+// does a point whose absolute origin the new unit's default origin doesn't share.
+template<auto R, auto PO, auto ToU>
+[[nodiscard]] consteval PointOrigin auto in_target_origin()
+{
+  if constexpr ((PO == default_point_origin(R)) && (default_point_origin_in<R, ToU> != PO) &&
+                same_absolute_point_origins(default_point_origin_in<R, ToU>, PO))
+    return default_point_origin_in<R, ToU>;
+  else
+    return PO;
+}
+
+template<auto R, auto PO, auto ToU>
+concept ReanchoringConversion = (in_target_origin<R, PO, ToU>() != PO);
+
+// A point at the default origin of its unit converts to a unit that names its own origin only when both origins
+// share an absolute origin
+template<auto R, auto PO, auto ToU>
+concept UnitOriginUnreachable = (PO == default_point_origin(R)) && requires { ToU._point_origin_; } &&
+                                !same_absolute_point_origins(default_point_origin_in<R, ToU>, PO);
+
+// The offset that `qp.in(ToU)` adds to a point it moves from `From` to `To`. An integral offset that is a whole
+// number of `ToU` is expressed in `ToU`, so that a point measured from the origin `point<mV>(-10'000)` converts
+// to volts without a rounding policy. A floating-point point then also adds the offset in `ToU`.
+template<auto From, auto To, auto ToU>
+[[nodiscard]] consteval Quantity auto reanchoring_offset()
+{
+  constexpr Quantity auto offset = From - subtracted_origin<From>(To);
+  constexpr auto value = offset.numerical_value_in(offset.unit);
+  if constexpr (!std::integral<decltype(value)>)
+    return offset;
+  else if constexpr (value == 0 || !std::in_range<std::intmax_t>(value) ||
+                     std::cmp_equal(value, std::numeric_limits<std::intmax_t>::min()))
+    return offset;
+  else {
+    constexpr UnitMagnitude auto value_in_to_u = mag<detail::abs(static_cast<std::intmax_t>(value))> *
+                                                 mp_units::detail::get_canonical_unit(offset.unit).mag /
+                                                 mp_units::detail::get_canonical_unit(ToU).mag;
+    if constexpr (is_integral(value_in_to_u))
+      return offset.in(ToU, truncated);
+    else
+      return offset;
+  }
+}
+
+// `qp.in(ToU)` is available for a point of type `quantity_point<R, PO, Rep>` unless the point moves to a new
+// origin whose offset can't be added to it, or the unit's own origin is unrelated to the point
+template<auto R, auto PO, typename Rep, auto ToU>
+concept ConvertibleOrigin =
+  !UnitOriginUnreachable<R, PO, ToU> &&
+  (!ReanchoringConversion<R, PO, ToU> ||
+   OriginOffsetAddableTo<quantity<R, Rep>, PO, subtracted_origin<PO>(in_target_origin<R, PO, ToU>())>);
+
+// The quantity that a conversion of a point to `ToU` converts: the point's delta from the new origin when the
+// point moves to it, the point's own delta otherwise. The conversion of the point is available when the
+// conversion of this quantity is, so an integral `point<deg_C>(20).in(K)` needs a rounding policy, as 20 °C is
+// 293.15 K.
+template<auto R, auto PO, typename Rep, auto ToU>
+  requires ConvertibleOrigin<R, PO, Rep, ToU>
+[[nodiscard]] consteval auto conversion_source_identity()
+{
+  if constexpr (ReanchoringConversion<R, PO, ToU>)
+    return std::type_identity<decltype(std::declval<const quantity<R, Rep>&>() +
+                                       reanchoring_offset<PO, in_target_origin<R, PO, ToU>(), ToU>())>{};
+  else
+    return std::type_identity<quantity<R, Rep>>{};
+}
+
+template<auto R, auto PO, typename Rep, auto ToU>
+using conversion_source = typename decltype(conversion_source_identity<R, PO, Rep, ToU>())::type;
+
+// `qp.in(U)` measures the point from the default origin of `U`, which `numerical_value_in(U)` reads the value from
+template<auto R, auto PO, auto U>
+concept ReadableInUnit =
+  (PO == default_point_origin(R)) && (in_target_origin<R, PO, U>() == default_point_origin_in<R, U>);
+
 // Hidden-friend interface for `quantity_point`. Provides heterogeneous binary and comparison
 // operators between any two `quantity_point<R1, PO1, Rep1>` and `quantity_point<R2, PO2, Rep2>`
 // specializations (and between a `quantity_point` and a `quantity` or a `PointOrigin`). Made
@@ -2311,15 +2393,16 @@ public:
   // numerical representation, so their value must be requested from an explicit origin via
   // `delta_from(origin).numerical_value_in(U)`.
   template<UnitOf<quantity_spec> U>
-    requires(PO == default_point_origin(R)) && detail::ImplicitScaling<unit, U{}, rep>
+    requires detail::ReadableInUnit<R, PO, U{}> && detail::ConvertibleOrigin<R, PO, Rep, U{}> &&
+             requires(const detail::conversion_source<R, PO, Rep, U{}>& q) { q.in(U{}); }
   [[nodiscard]] constexpr RepresentationOf<quantity_spec> auto numerical_value_in(U) const
   {
     return in(U{}).delta_from_zero().numerical_value_in(U{});
   }
 
   template<UnitOf<quantity_spec> U, detail::RoundingPolicy Policy>
-    requires(PO == default_point_origin(R)) && detail::UnitChangeCastable<unit, U{}, rep> &&
-            detail::ValidRoundingPolicyFor<Policy, rep, rep>
+    requires detail::ReadableInUnit<R, PO, U{}> && detail::ConvertibleOrigin<R, PO, Rep, U{}> &&
+             requires(const detail::conversion_source<R, PO, Rep, U{}>& q, Policy policy) { q.in(U{}, policy); }
   [[nodiscard]] constexpr RepresentationOf<quantity_spec> auto numerical_value_in(U, Policy policy) const
   {
     return in(U{}, policy).delta_from_zero().numerical_value_in(U{});
@@ -2328,23 +2411,26 @@ public:
   // Not `noexcept`, unlike the overloads above: converting to `ToRep` may throw, as a checked
   // representation does on overflow.
   template<RepresentationOf<quantity_spec> ToRep, UnitOf<quantity_spec> U>
-    requires(PO == default_point_origin(R)) && detail::RepConstructibleFrom<ToRep, rep> &&
-            detail::ImplicitUnitChange<unit, rep, U{}, ToRep>
+    requires detail::ReadableInUnit<R, PO, U{}> && detail::ConvertibleOrigin<R, PO, Rep, U{}> &&
+             requires(const detail::conversion_source<R, PO, Rep, U{}>& q) { q.template in<ToRep>(U{}); }
   [[nodiscard]] constexpr RepresentationOf<quantity_spec> auto numerical_value_in(U) const
   {
     return in<ToRep>(U{}).delta_from_zero().numerical_value_in(U{});
   }
 
   template<RepresentationOf<quantity_spec> ToRep, UnitOf<quantity_spec> U, detail::RoundingPolicy Policy>
-    requires(PO == default_point_origin(R)) && std::constructible_from<ToRep, rep> &&
-            detail::UnitChangeCastable<unit, U{}, ToRep> && detail::ValidRoundingPolicyFor<Policy, rep, ToRep>
+    requires detail::ReadableInUnit<R, PO, U{}> && detail::ConvertibleOrigin<R, PO, Rep, U{}> &&
+             requires(const detail::conversion_source<R, PO, Rep, U{}>& q, Policy policy) {
+               q.template in<ToRep>(U{}, policy);
+             }
   [[nodiscard]] constexpr RepresentationOf<quantity_spec> auto numerical_value_in(U, Policy policy) const
   {
     return in<ToRep>(U{}, policy).delta_from_zero().numerical_value_in(U{});
   }
 
   template<UnitOf<quantity_spec> U>
-    requires(PO == default_point_origin(R)) && detail::UnitChangeCastable<unit, U{}, rep>
+    requires detail::ReadableInUnit<R, PO, U{}> && detail::ConvertibleOrigin<R, PO, Rep, U{}> &&
+             requires(const detail::conversion_source<R, PO, Rep, U{}>& q) { q.in(U{}, truncated); }
   [[deprecated(
     "2.6.0: use `numerical_value_in(unit, policy)` with a rounding policy (e.g. `truncated`) "
     "instead")]] [[nodiscard]] constexpr RepresentationOf<quantity_spec> auto force_numerical_value_in(U) const
@@ -2356,14 +2442,11 @@ private:
   template<UnitOf<quantity_spec> ToU, std::invocable<quantity_type> ConvertFn>
   [[nodiscard]] constexpr QuantityPointOf<quantity_spec> auto in_impl(ToU, ConvertFn convert) const
   {
-    // A point measured from the default origin of its unit moves to the default origin of the
-    // new unit, whether that unit names an origin (`deg_C`) or has the natural one (`si::volt`).
-    // A point measured from any other origin keeps it, and so does a point whose absolute
-    // origin the new unit's origin doesn't share.
-    constexpr auto new_po = default_point_origin(detail::make_reference(quantity_spec, ToU{}));
-    if constexpr ((PO == default_point_origin(R)) && (new_po != PO) &&
-                  detail::same_absolute_point_origins(new_po, PO)) {
-      return ::mp_units::quantity_point{convert(delta_from(new_po)), new_po};
+    if constexpr (detail::ReanchoringConversion<R, PO, ToU{}>) {
+      return ::mp_units::quantity_point{
+        convert(quantity_ref_from(point_origin) +
+                detail::reanchoring_offset<PO, detail::in_target_origin<R, PO, ToU{}>(), ToU{}>()),
+        detail::in_target_origin<R, PO, ToU{}>()};
     } else {
       return ::mp_units::quantity_point{convert(quantity_ref_from(point_origin)), point_origin};
     }
@@ -2372,7 +2455,8 @@ private:
 public:
   // unit conversions
   template<UnitOf<quantity_spec> ToU>
-    requires detail::ImplicitScaling<unit, ToU{}, rep>
+    requires detail::ConvertibleOrigin<R, PO, Rep, ToU{}> &&
+             requires(const detail::conversion_source<R, PO, Rep, ToU{}>& q) { q.in(ToU{}); }
   [[nodiscard]] constexpr QuantityPointOf<quantity_spec> auto in(ToU) const
   {
     return in_impl(ToU{}, [](const auto& q) { return q.in(ToU{}); });
@@ -2386,14 +2470,16 @@ public:
   }
 
   template<RepresentationOf<quantity_spec> ToRep, UnitOf<quantity_spec> ToU>
-    requires detail::RepConstructibleFrom<ToRep, rep> && detail::ImplicitUnitChange<unit, rep, ToU{}, ToRep>
+    requires detail::ConvertibleOrigin<R, PO, Rep, ToU{}> &&
+             requires(const detail::conversion_source<R, PO, Rep, ToU{}>& q) { q.template in<ToRep>(ToU{}); }
   [[nodiscard]] constexpr QuantityPointOf<quantity_spec> auto in(ToU) const
   {
     return in_impl(ToU{}, [](const auto& q) { return q.template in<ToRep>(ToU{}); });
   }
 
   template<UnitOf<quantity_spec> ToU, detail::RoundingPolicy Policy>
-    requires detail::UnitChangeCastable<unit, ToU{}, rep> && detail::ValidRoundingPolicyFor<Policy, rep, rep>
+    requires detail::ConvertibleOrigin<R, PO, Rep, ToU{}> &&
+             requires(const detail::conversion_source<R, PO, Rep, ToU{}>& q, Policy policy) { q.in(ToU{}, policy); }
   [[nodiscard]] constexpr QuantityPointOf<quantity_spec> auto in(ToU, Policy policy) const
   {
     return in_impl(ToU{}, [policy](const auto& q) { return q.in(ToU{}, policy); });
@@ -2407,15 +2493,18 @@ public:
   }
 
   template<RepresentationOf<quantity_spec> ToRep, UnitOf<quantity_spec> ToU, detail::RoundingPolicy Policy>
-    requires std::constructible_from<ToRep, rep> && detail::UnitChangeCastable<unit, ToU{}, ToRep> &&
-             detail::ValidRoundingPolicyFor<Policy, rep, ToRep>
+    requires detail::ConvertibleOrigin<R, PO, Rep, ToU{}> &&
+             requires(const detail::conversion_source<R, PO, Rep, ToU{}>& q, Policy policy) {
+               q.template in<ToRep>(ToU{}, policy);
+             }
   [[nodiscard]] constexpr QuantityPointOf<quantity_spec> auto in(ToU, Policy policy) const
   {
     return in_impl(ToU{}, [policy](const auto& q) { return q.template in<ToRep>(ToU{}, policy); });
   }
 
   template<UnitOf<quantity_spec> ToU>
-    requires detail::UnitChangeCastable<unit, ToU{}, rep>
+    requires detail::ConvertibleOrigin<R, PO, Rep, ToU{}> &&
+             requires(const detail::conversion_source<R, PO, Rep, ToU{}>& q) { q.in(ToU{}, truncated); }
   [[deprecated(
     "2.6.0: use `in(unit, policy)` with a rounding policy (e.g. `truncated`) "
     "instead")]] [[nodiscard]] constexpr QuantityPointOf<quantity_spec> auto force_in(ToU) const
@@ -2432,7 +2521,8 @@ public:
   }
 
   template<RepresentationOf<quantity_spec> ToRep, UnitOf<quantity_spec> ToU>
-    requires std::constructible_from<ToRep, rep> && detail::UnitChangeCastable<unit, ToU{}, rep>
+    requires detail::ConvertibleOrigin<R, PO, Rep, ToU{}> &&
+             requires(const detail::conversion_source<R, PO, Rep, ToU{}>& q) { q.template in<ToRep>(ToU{}, truncated); }
   [[deprecated(
     "2.6.0: use `in<Rep>(unit, policy)` with a rounding policy (e.g. `truncated`) "
     "instead")]] [[nodiscard]] constexpr QuantityPointOf<quantity_spec> auto force_in(ToU) const
