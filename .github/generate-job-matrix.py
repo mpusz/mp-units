@@ -36,7 +36,12 @@ _FEATURE_COMPAT = _load_feature_compat()
 
 
 def _make_feature_support(
-    conan_compiler: str, version: int, *, freestanding: bool = False, max_std: int = 23
+    conan_compiler: str,
+    version: int,
+    *,
+    freestanding: bool = False,
+    reflection: bool = False,
+    max_std: int = 23,
 ) -> ToolchainFeatureSupport:
     """Derive ToolchainFeatureSupport from conanfile.py's _feature_compatibility."""
 
@@ -51,6 +56,7 @@ def _make_feature_support(
         explicit_this=supports("explicit_this"),
         std_contracts=supports("std_contracts"),
         freestanding=freestanding,
+        reflection=reflection,
         max_std=max_std,
     )
 
@@ -81,6 +87,8 @@ def make_gcc_config(
             "gcc",
             version,
             freestanding=True,
+            # C++26 reflection (`-freflection`) is available since gcc-16
+            reflection=version >= 16,
             # -std=c++26 is available since gcc-14
             max_std=26 if version >= 14 else 23,
         ),
@@ -202,6 +210,7 @@ full_matrix = dict(
     toolchain=list(toolchains.values()),
     std=[20, 23, 26],
     build_type=["Release", "Debug"],
+    reflection=[False, True],
     **ConanOptions.full_matrix(),
 )
 
@@ -276,6 +285,7 @@ def _supported_values(tc: Toolchain) -> dict[str, typing.Any]:
         std_format=[v for v in matrix["std_format"] if fs.std_format or not v],
         no_crtp=[v for v in matrix["no_crtp"] if fs.explicit_this or not v],
         contracts=[c for c in matrix["contracts"] if fs.std_contracts or c != "std"],
+        reflection=[v for v in full_matrix["reflection"] if fs.reflection or not v],
     )
 
 
@@ -445,6 +455,7 @@ def main():
                 contracts="none",
                 freestanding=True,
                 import_std=False,
+                reflection=False,
                 std=23,
             )
             # Guarantee import_std and no_crtp API coverage per supporting toolchain.

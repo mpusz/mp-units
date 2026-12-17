@@ -25,6 +25,7 @@ class ToolchainFeatureSupport:
     freestanding: bool = False
     explicit_this: bool = False
     std_contracts: bool = False
+    reflection: bool = False
     max_std: int = 23
 
 
@@ -48,6 +49,10 @@ class ConanOptions:
         if self.contracts == "std" and not std_contracts:
             return False
         feat.pop("max_std")  # checked in Configuration.is_supported (needs std)
+        # a compiler flag rather than a Conan option, so a field of `Configuration`
+        if getattr(self, "reflection", False) and not feat["reflection"]:
+            return False
+        feat.pop("reflection")
         # now, the rest
         for k, v in feat.items():
             if getattr(self, k) and not v:
@@ -91,6 +96,8 @@ class Configuration(ConanOptions):
     toolchain: Toolchain
     std: typing.Literal[20, 23, 26]
     build_type: typing.Literal["Release", "Debug"]
+    # `-freflection`: a language mode, not a library option, so it is no Conan option
+    reflection: bool = False
 
     @property
     def is_supported(self) -> bool:
@@ -105,6 +112,10 @@ class Configuration(ConanOptions):
         if self.std < 23 and any([self.import_std, self.no_crtp]):
             return False
         if self.std < 26 and self.contracts == "std":
+            return False
+        # with `-freflection` and `import std;`, GCC 16 reports conflicting declarations in the
+        # third-party headers (Catch2, Eigen) that the tests and examples include after the import
+        if self.reflection and (self.std < 26 or self.import_std):
             return False
         # third-party contract libraries require a hosted implementation
         if self.freestanding and self.contracts not in ("none", "std"):
@@ -139,6 +150,7 @@ class Configuration(ConanOptions):
             std=self.std,
             build_type=self.build_type,
             formatting="std::format" if self.std_format else "fmtlib",
+            reflection=str(self.reflection),
         )
         # expose individual ConanOptions fields as top-level matrix properties
         # (needed for YAML conditions and cache keys)
@@ -172,6 +184,8 @@ class Configuration(ConanOptions):
             ret["conan-args"] = f"{conf} {options}"
         else:
             ret["conan-args"] = options
+        if self.reflection:
+            ret["conan-args"] += " -c 'tools.build:cxxflags+=[\"-freflection\"]'"
         return ret
 
     def _formatters():
@@ -187,6 +201,7 @@ class Configuration(ConanOptions):
             import_std=yesno("import_std"),
             no_crtp=yesno("no_crtp"),
             contracts=(lambda v: str(v), 8),
+            reflection=yesno("reflection"),
             build_type=(lambda v: str(v), 8),
         )
 

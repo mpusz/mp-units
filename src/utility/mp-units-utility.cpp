@@ -29,6 +29,9 @@ module;
 #include <atomic>  // utility/uncertain.h
 #include <random>
 #endif
+#if MP_UNITS_HOSTED && !defined(MP_UNITS_IMPORT_STD) && defined(__cpp_impl_reflection)
+#include <vector>  // utility/opposites_consistent.h
+#endif
 
 export module mp_units.utility;
 
@@ -43,6 +46,7 @@ import std;
 #if MP_UNITS_HOSTED
 #include <mp-units/utility/cartesian_tensor.h>
 #include <mp-units/utility/cartesian_vector.h>
+#include <mp-units/utility/opposites_consistent.h>
 #include <mp-units/utility/polar_vector.h>
 #include <mp-units/utility/random.h>
 #include <mp-units/utility/spherical_vector.h>

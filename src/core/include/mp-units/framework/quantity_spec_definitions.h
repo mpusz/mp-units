@@ -921,8 +921,9 @@ struct opposite_of_ {
  * `aircraft_sink_rate` in one step, and back.
  *
  * Two quantities on the same side declared opposite to each other, such as two children of
- * `sink_rate`, are not diagnosed: only `climb_rate` records that both are sink rates, and C++ can't
- * enumerate the quantities that declare `sink_rate` their opposite.
+ * `sink_rate`, are not diagnosed by their definitions: only `climb_rate` records that both are sink
+ * rates. With C++26 reflection, `utility::opposites_consistent` finds them in the namespaces it
+ * scans.
  *
  * @tparam Q the quantity specification of the opposite quantity
  *

@@ -1173,7 +1173,9 @@ def build(args, work, selected):
     inc = [f"-I{d}" for d in INCLUDE_DIRS + EXTRA_INCLUDE_DIRS] + [f"-I{TEMPLATES}"]
 
     def flags(std):
-        return [args.cxx, f"-std=c++{std}", *inc]
+        # GCC 16 has C++26 reflection only with `-freflection`
+        reflection = ["-freflection"] if int(std) >= 26 else []
+        return [args.cxx, f"-std=c++{std}", *reflection, *inc]
 
     everything, broken, _ = collect()
     if selected is not None:
