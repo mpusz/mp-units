@@ -56,7 +56,8 @@ This page documents the version history and changes for the **mp-units** library
   quantity is non-negative when its parent and its equation are
 - (!) feat: `abs()`, `hypot()`, `sqrt()`, and `pow()` with an even numerator or denominator
   return a non-negative quantity, and `sin()`, `cos()`, and `tan()` a possibly negative one
-- (!) feat: `qp.in(unit)` of a point at its default origin moves to an offset unit's origin
+- (!) feat: `qp.in(unit)` of a point at its default origin moves it to the default origin
+  of the new unit, if the two origins have the same absolute origin
 - (!) feat: `si::katal` has the kind of catalytic activity
 - (!) feat: `dim_angle` text symbol changed to `α`
 - (!) feat: `isq_angle` redefines every ISQ quantity that involves an angle
