@@ -47,8 +47,8 @@ Independent of character, a representation type must be:
 - **[`UnitMagnitudeScalable`](#how-scaling-works)**, so the library can apply a unit magnitude
   ratio to it during unit conversion,
 - **not opted out** through [`disable_representation<T>`](#disable_representation) (a quantity
-  or [quantity-like][external-quantities] type, a container of either, `bool`, and the
-  character types are opted out by default).
+  or [quantity-like][external-quantities] type, `bool`, the character types, and a type whose
+  element is one of them are opted out by default).
 
 On top of that baseline, the type's two character axes each add their own requirements. The
 field is reported by [`numeric_field<T>`](#numeric_field) and the order by
@@ -228,7 +228,7 @@ of character:
 ```cpp
 // snippet-template: none (pseudo-code: synopsis of the library's primary template, value elided in a comment)
 template<typename T>
-constexpr bool mp_units::disable_representation = /* true if T is, or its elements are, a quantity or quantity-like type */;
+constexpr bool mp_units::disable_representation = /* true if T is a quantity or quantity-like type, or if its element is opted out */;
 ```
 
 **Purpose:** Bars `T` from satisfying any of the representation concepts, even when it
@@ -237,15 +237,20 @@ character-agnostic escape hatch: the field and order are answered by the `numeri
 `tensor_order` traits, and this trait answers the orthogonal question "should `T` be a
 representation at all?".
 
-**Default:** A type is opted out when it is, or its elements are, a quantity or a
-[quantity-like][external-quantities] type. So a bare `quantity`, a `std::chrono::duration`,
-and a container of either are all rejected. The library also opts out `bool` and the character
-types. They are totally ordered and support arithmetic, yet they hold a truth value or a
-character, not a number. The API reference of
-[`disable_representation`][mp_units::disable_representation] says which types these are.
+**Default:** A quantity or a [quantity-like][external-quantities] type is opted out, so a
+bare `quantity` and a `std::chrono::duration` are rejected. The library also opts out `bool`
+and the character types. They are totally ordered and support arithmetic, yet they hold a
+truth value or a character, not a number. A type whose element, its
+[underlying type](#representation_underlying_type), is opted out is opted out as well,
+so a container of quantities and a wrapper of a `bool` are rejected too. The API
+reference of [`disable_representation`][mp_units::disable_representation] says which
+types these are.
 
 **When to specialize:** When a type accidentally satisfies a representation concept but must
-never store a quantity:
+never store a quantity. A number type whose `value_type` is a character type names a numeric
+element instead, as a member or through a
+[`representation_underlying_type`](#representation_underlying_type) specialization;
+specializing this trait to `false` is the last resort. To opt a type out:
 
 ```cpp
 // snippet-template: none (pseudo-code: specialization for the placeholder type `my_type`, never declared)
