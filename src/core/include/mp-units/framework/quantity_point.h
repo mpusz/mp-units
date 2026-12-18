@@ -1548,7 +1548,7 @@ template<auto From, auto To, auto ToU>
 // origin whose offset can't be added to it, or the unit's own origin is unrelated to the point
 template<auto R, auto PO, typename Rep, auto ToU>
 concept ConvertibleOrigin =
-  !UnitOriginUnreachable<R, PO, ToU> &&
+  Unit<MP_UNITS_NONCONST_TYPE(ToU)> && !UnitOriginUnreachable<R, PO, ToU> &&
   (!ReanchoringConversion<R, PO, ToU> ||
    OriginOffsetAddableTo<quantity<R, Rep>, PO, subtracted_origin<PO>(in_target_origin<R, PO, ToU>())>);
 
@@ -1572,8 +1572,8 @@ using conversion_source = typename decltype(conversion_source_identity<R, PO, Re
 
 // `qp.in(U)` measures the point from the default origin of `U`, which `numerical_value_in(U)` reads the value from
 template<auto R, auto PO, auto U>
-concept ReadableInUnit =
-  (PO == default_point_origin(R)) && (in_target_origin<R, PO, U>() == default_point_origin_in<R, U>);
+concept ReadableInUnit = Unit<MP_UNITS_NONCONST_TYPE(U)> && (PO == default_point_origin(R)) &&
+                         (in_target_origin<R, PO, U>() == default_point_origin_in<R, U>);
 
 // Hidden-friend interface for `quantity_point`. Provides heterogeneous binary and comparison
 // operators between any two `quantity_point<R1, PO1, Rep1>` and `quantity_point<R2, PO2, Rep2>`
