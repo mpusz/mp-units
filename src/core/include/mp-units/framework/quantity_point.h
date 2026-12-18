@@ -1522,13 +1522,14 @@ concept UnitOriginUnreachable = (PO == default_point_origin(R)) && requires { To
 
 // The offset that `qp.in(ToU)` adds to a point it moves from `From` to `To`. An integral offset that is a whole
 // number of `ToU` is expressed in `ToU`, so that a point measured from the origin `point<mV>(-10'000)` converts
-// to volts without a rounding policy. A floating-point point then also adds the offset in `ToU`.
-template<auto From, auto To, auto ToU>
+// to volts without a rounding policy. A point of a floating-point `Rep` needs no rounding policy, so it adds the
+// offset as it is.
+template<auto From, auto To, auto ToU, typename Rep>
 [[nodiscard]] consteval Quantity auto reanchoring_offset()
 {
   constexpr Quantity auto offset = From - subtracted_origin<From>(To);
   constexpr auto value = offset.numerical_value_in(offset.unit);
-  if constexpr (!std::integral<decltype(value)>)
+  if constexpr (treat_as_floating_point<Rep> || !std::integral<decltype(value)>)
     return offset;
   else if constexpr (value == 0 || !std::in_range<std::intmax_t>(value) ||
                      std::cmp_equal(value, std::numeric_limits<std::intmax_t>::min()))
@@ -1562,7 +1563,7 @@ template<auto R, auto PO, typename Rep, auto ToU>
 {
   if constexpr (ReanchoringConversion<R, PO, ToU>)
     return std::type_identity<decltype(std::declval<const quantity<R, Rep>&>() +
-                                       reanchoring_offset<PO, in_target_origin<R, PO, ToU>(), ToU>())>{};
+                                       reanchoring_offset<PO, in_target_origin<R, PO, ToU>(), ToU, Rep>())>{};
   else
     return std::type_identity<quantity<R, Rep>>{};
 }
@@ -2445,7 +2446,7 @@ private:
     if constexpr (detail::ReanchoringConversion<R, PO, ToU{}>) {
       return ::mp_units::quantity_point{
         convert(quantity_ref_from(point_origin) +
-                detail::reanchoring_offset<PO, detail::in_target_origin<R, PO, ToU{}>(), ToU{}>()),
+                detail::reanchoring_offset<PO, detail::in_target_origin<R, PO, ToU{}>(), ToU{}, Rep>()),
         detail::in_target_origin<R, PO, ToU{}>()};
     } else {
       return ::mp_units::quantity_point{convert(quantity_ref_from(point_origin)), point_origin};
