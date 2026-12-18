@@ -37,52 +37,50 @@ import mp_units;
 #include <mp-units/systems/si.h>
 #endif
 
-// Based on: https://www.kalmanfilter.net/kalman1d_pn.html#ex6
+// Example 6 of "Kalman Filter from the Ground Up", section 5.2: estimating the temperature of
+// a liquid in a tank (also at https://www.kalmanfilter.net/kalman1d_pn.html#ex6)
 
 using namespace mp_units;
 
-template<QuantityPoint QP>
-void print_header(kalman::system_state_estimate<QP> initial)
+void print_header(QuantityPoint auto initial, Quantity auto variance)
 {
-  std::cout << MP_UNITS_STD_FMT::format("Initial: {} {}\n", initial.state(), initial.variance());
+  std::cout << MP_UNITS_STD_FMT::format("Initial: {} {}\n", initial, variance);
   std::cout << MP_UNITS_STD_FMT::format("{:>2} | {:>10} | {:>7} | {:>22} | {:>22}\n", "N", "Measured", "Gain",
                                         "Curr. Estimate", "Next Estimate");
 }
 
-template<QuantityPoint QP, QuantityOf<dimensionless> K>
-void print(auto iteration, QP measured, K gain, kalman::system_state_estimate<QP> current,
-           kalman::system_state_estimate<QP> next)
+void print(int step, const auto& measured, const auto& gain, const auto& estimate, const auto& estimate_variance,
+           const auto& prediction, const auto& prediction_variance)
 {
   std::cout << MP_UNITS_STD_FMT::format(
-    "{:2} | {:10} | {:7:N[.4f]} | {:10:0[:N[.3f]]} {:11:N[.4f]} | {:10:0[:N[.3f]]} {:11:N[.4f]}\n", iteration, measured,
-    gain, current.state(), current.variance(), next.state(), next.variance());
+    "{:2} | {:10} | {:7:N[.4f]} | {:10:N[.3f]} {:11:N[.4f]} | {:10:N[.3f]} {:11:N[.4f]}\n", step, measured, gain,
+    estimate, estimate_variance, prediction, prediction_variance);
 }
 
 int main()
 {
   using namespace mp_units::si::unit_symbols;
-  using qp = quantity_point<deg_C>;
-  using estimate = kalman::system_state_estimate<qp>;
-  using state = estimate::state_type;
 
-  const quantity process_noise_variance = delta<pow<2>(deg_C)>(0.0001);
-  const estimate initial{state{point<deg_C>(60.)}, delta<deg_C>(100.)};
+  const quantity_point initial = point<deg_C>(60.);                      // x̂0,0, a guess
+  const quantity initial_variance = pow<2>(delta<deg_C>(100.));          // p0,0 = σ², σ = 100 °C
+  const quantity process_noise_variance = delta<pow<2>(deg_C)>(0.0001);  // q
+  const quantity measurement_variance = pow<2>(delta<deg_C>(0.1));       // rn = σ², σ = 0.1 °C
   const std::array measurements = {
     point<deg_C>(49.986), point<deg_C>(49.963), point<deg_C>(50.097), point<deg_C>(50.001), point<deg_C>(50.018),
     point<deg_C>(50.05),  point<deg_C>(49.938), point<deg_C>(49.858), point<deg_C>(49.965), point<deg_C>(50.114)};
-  const quantity measurement_error = delta<deg_C>(0.1);
-  const quantity measurement_variance = pow<2>(measurement_error);
 
-  auto predict = [=](const estimate& current) {
-    return estimate{current.state(), kalman::covariance_extrapolation(current.variance(), process_noise_variance)};
-  };
-
-  print_header(initial);
-  estimate next = predict(initial);
-  for (int index = 1; const auto& measurement : measurements) {
-    const quantity gain = kalman::kalman_gain(next.variance(), measurement_variance);
-    const estimate current = state_estimate_update(next, measurement, gain);
-    next = predict(current);
-    print(index++, measurement, gain, current, next);
+  print_header(initial, initial_variance);
+  // the dynamic model: a constant temperature, x̂1,0 = x̂0,0 (4.1), p1,0 = p0,0 + q (5.1)
+  quantity_point prediction = initial;
+  quantity prediction_variance = kalman::covariance_extrapolation(initial_variance, process_noise_variance);
+  for (int step = 1; const auto& measurement : measurements) {
+    // Step 1: measure (zn), Step 2: update
+    const quantity gain = kalman::kalman_gain(prediction_variance, measurement_variance);     // (4.12)
+    const quantity_point estimate = kalman::state_update(prediction, measurement, gain);      // (4.18)
+    const quantity estimate_variance = kalman::covariance_update(prediction_variance, gain);  // (4.17)
+    // Step 3: predict (4.1, 5.1)
+    prediction = estimate;
+    prediction_variance = kalman::covariance_extrapolation(estimate_variance, process_noise_variance);
+    print(step++, measurement, gain, estimate, estimate_variance, prediction, prediction_variance);
   }
 }

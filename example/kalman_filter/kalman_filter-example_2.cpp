@@ -27,6 +27,7 @@ import std;
 #else
 #include <array>
 #include <iostream>
+#include <string>
 #endif
 #ifdef MP_UNITS_MODULES
 import mp_units;
@@ -35,41 +36,62 @@ import mp_units;
 #include <mp-units/systems/si/unit_symbols.h>
 #endif
 
-// Based on: https://www.kalmanfilter.net/alphabeta.html#ex2
+// Example 2 of "Kalman Filter from the Ground Up", section 3.2: tracking a constant velocity aircraft
+// in one dimension (also at https://www.kalmanfilter.net/alphabeta.html#ex2)
 
 using namespace mp_units;
 
-void print_header(const kalman::SystemState auto& initial)
+template<QuantityPoint P, Quantity V>
+struct state {
+  P position;  // x̂
+  V velocity;  // ẋ̂
+};
+
+void print_header(const auto& initial)
 {
-  std::cout << MP_UNITS_STD_FMT::format("Initial: {}\n", initial);
+  std::cout << MP_UNITS_STD_FMT::format("Initial: {} {}\n", initial.position, initial.velocity);
   std::cout << MP_UNITS_STD_FMT::format("{:>2} | {:>8} | {:>23} | {:>23}\n", "N", "Measured", "Curr. Estimate",
                                         "Next Estimate");
 }
 
-void print(auto iteration, QuantityPoint auto measured, const kalman::SystemState auto& current,
-           const kalman::SystemState auto& next)
+std::string to_text(const auto& estimate)
 {
-  std::cout << MP_UNITS_STD_FMT::format("{:2} | {:8} | {:23:0[:N[.2f]]1[:N[.2f]]} | {:23:0[:N[.2f]]1[:N[.2f]]}\n",
-                                        iteration, measured, current, next);
+  return MP_UNITS_STD_FMT::format("{::N[.2f]} {::N[.2f]}", estimate.position, estimate.velocity);
+}
+
+void print(int step, QuantityPoint auto measured, const auto& estimate, const auto& prediction)
+{
+  std::cout << MP_UNITS_STD_FMT::format("{:2} | {:8} | {:>23} | {:>23}\n", step, measured, to_text(estimate),
+                                        to_text(prediction));
 }
 
 int main()
 {
   using namespace mp_units::si::unit_symbols;
   using qp = quantity_point<isq::displacement[m]>;
-  using state = kalman::system_state<qp, quantity<isq::velocity[m / s]>>;
+  using aircraft = state<qp, quantity<isq::velocity[m / s]>>;
 
-  const quantity interval = 5 * s;
-  const state initial{qp{30 * km}, 40 * m / s};
+  const quantity interval = 5. * s;                 // Δt
+  const quantity alpha_gain = 0.2 * one;            // α
+  const quantity beta_gain = 0.1 * one;             // β
+  const aircraft initial{qp{30 * km}, 40 * m / s};  // x̂0,0, ẋ̂0,0
   const std::array measurements = {qp{30'171 * m}, qp{30'353 * m}, qp{30'756 * m}, qp{30'799 * m}, qp{31'018 * m},
                                    qp{31'278 * m}, qp{31'276 * m}, qp{31'379 * m}, qp{31'748 * m}, qp{32'175 * m}};
-  std::array gain = {0.2 * one, 0.1 * one};
+
+  // State Extrapolation Equations for constant velocity (3.5)
+  auto extrapolate = [&](const aircraft& estimate) {
+    return aircraft{estimate.position + estimate.velocity * interval,  // x̂n+1,n = x̂n,n + Δt ẋ̂n,n
+                    estimate.velocity};                                // ẋ̂n+1,n = ẋ̂n,n
+  };
 
   print_header(initial);
-  state next = state_extrapolation(initial, interval);
-  for (int index = 1; const auto& measurement : measurements) {
-    const state current = state_update(next, measurement, gain, interval);
-    next = state_extrapolation(current, interval);
-    print(index++, measurement, current, next);
+  aircraft prediction = extrapolate(initial);
+  for (int step = 1; const auto& measurement : measurements) {
+    // Step 1: measure (zn), Step 2: State Update Equations (3.6, 3.7)
+    const aircraft estimate{kalman::state_update(prediction.position, measurement, alpha_gain),
+                            prediction.velocity + beta_gain * (measurement - prediction.position) / interval};
+    // Step 3: predict
+    prediction = extrapolate(estimate);
+    print(step++, measurement, estimate, prediction);
   }
 }

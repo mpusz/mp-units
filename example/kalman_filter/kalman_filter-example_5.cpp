@@ -36,48 +36,48 @@ import mp_units;
 #include <mp-units/systems/si/unit_symbols.h>
 #endif
 
-// Based on: https://www.kalmanfilter.net/kalman1d.html#ex5
+// Example 5 of "Kalman Filter from the Ground Up", section 4.2: estimating the height of a building
+// (also at https://www.kalmanfilter.net/kalman1d.html#ex5)
 
 using namespace mp_units;
 
-template<QuantityPoint QP>
-void print_header(kalman::system_state_estimate<QP> initial)
+void print_header(QuantityOf<isq::height> auto initial, QuantityOf<pow<2>(isq::height)> auto variance)
 {
-  std::cout << MP_UNITS_STD_FMT::format("Initial: {} {}\n", initial.state(), initial.variance());
+  std::cout << MP_UNITS_STD_FMT::format("Initial: {} {}\n", initial, variance);
   std::cout << MP_UNITS_STD_FMT::format("{:>2} | {:>8} | {:>5} | {:>16} | {:>16}\n", "N", "Measured", "Gain",
                                         "Curr. Estimate", "Next Estimate");
 }
 
-template<QuantityPoint QP, QuantityOf<dimensionless> K>
-void print(auto iteration, QP measured, K gain, kalman::system_state_estimate<QP> current,
-           kalman::system_state_estimate<QP> next)
+void print(int step, const auto& measured, const auto& gain, const auto& estimate, const auto& estimate_variance,
+           const auto& prediction, const auto& prediction_variance)
 {
   std::cout << MP_UNITS_STD_FMT::format(
-    "{:2} | {:8} | {:5:N[.2f]} | {:6:0[:N[.2f]]} {:8:N[.2f]} | {:6:0[:N[.2f]]} {:8:N[.2f]}\n", iteration, measured,
-    gain, current.state(), current.variance(), next.state(), next.variance());
+    "{:2} | {:8} | {:5:N[.2f]} | {:6:N[.2f]} {:8:N[.2f]} | {:6:N[.2f]} {:8:N[.2f]}\n", step, measured, gain, estimate,
+    estimate_variance, prediction, prediction_variance);
 }
 
 int main()
 {
   using namespace mp_units::si::unit_symbols;
-  using qp = quantity_point<isq::height[m]>;
-  using estimate = kalman::system_state_estimate<qp>;
-  using state = estimate::state_type;
 
-  const estimate initial{state{qp{60. * m}}, 15. * m};
-  const std::array measurements = {qp{49.03 * m}, qp{48.44 * m}, qp{55.21 * m}, qp{49.98 * m}, qp{50.6 * m},
-                                   qp{52.61 * m}, qp{45.87 * m}, qp{42.64 * m}, qp{48.26 * m}, qp{55.84 * m}};
-  const quantity measurement_error = isq::height(5. * m);
-  const quantity measurement_variance = pow<2>(measurement_error);
+  const quantity<isq::height[m]> initial = 60. * m;                   // x̂0,0, a human estimate
+  const quantity initial_variance = pow<2>(isq::height(15. * m));     // p0,0 = σ², σ = 15 m
+  const quantity measurement_variance = pow<2>(isq::height(5. * m));  // rn = σ², σ = 5 m (the altimeter)
+  const std::array measurements = {49.03 * m, 48.44 * m, 55.21 * m, 49.98 * m, 50.6 * m,
+                                   52.61 * m, 45.87 * m, 42.64 * m, 48.26 * m, 55.84 * m};
 
-  auto predict = [](const estimate& current) { return current; };
-
-  print_header(initial);
-  estimate next = predict(initial);
-  for (int index = 1; const auto& measurement : measurements) {
-    const quantity gain = kalman::kalman_gain(next.variance(), measurement_variance);
-    const estimate current = state_estimate_update(next, measurement, gain);
-    next = predict(current);
-    print(index++, measurement, gain, current, next);
+  print_header(initial, initial_variance);
+  // the building does not change its height: x̂1,0 = x̂0,0 (4.1), p1,0 = p0,0 (4.3)
+  quantity prediction = initial;
+  quantity prediction_variance = initial_variance;
+  for (int step = 1; const auto& measurement : measurements) {
+    // Step 1: measure (zn), Step 2: update
+    const quantity gain = kalman::kalman_gain(prediction_variance, measurement_variance);     // (4.12)
+    const quantity estimate = kalman::state_update(prediction, measurement, gain);            // (4.18)
+    const quantity estimate_variance = kalman::covariance_update(prediction_variance, gain);  // (4.17)
+    // Step 3: predict (4.1, 4.3)
+    prediction = estimate;
+    prediction_variance = estimate_variance;
+    print(step++, measurement, gain, estimate, estimate_variance, prediction, prediction_variance);
   }
 }

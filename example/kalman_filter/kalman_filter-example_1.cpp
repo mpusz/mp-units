@@ -35,40 +35,41 @@ import mp_units;
 #include <mp-units/systems/si/unit_symbols.h>
 #endif
 
-// Based on: https://www.kalmanfilter.net/alphabeta.html#ex1
+// Example 1 of "Kalman Filter from the Ground Up", section 3.1: weighing a gold bar
+// (also at https://www.kalmanfilter.net/alphabeta.html#ex1)
 
 using namespace mp_units;
 
-void print_header(const kalman::SystemState auto& initial)
+void print_header(QuantityOf<isq::mass> auto initial)
 {
   std::cout << MP_UNITS_STD_FMT::format("Initial: {}\n", initial);
   std::cout << MP_UNITS_STD_FMT::format("{:>2} | {:>9} | {:>8} | {:>14} | {:>14}\n", "N", "Gain", "Measured",
                                         "Curr. Estimate", "Next Estimate");
 }
 
-void print(auto iteration, QuantityOf<dimensionless> auto gain, QuantityPoint auto measured,
-           const kalman::SystemState auto& current, const kalman::SystemState auto& next)
+void print(int step, QuantityOf<dimensionless> auto gain, QuantityOf<isq::mass> auto measured,
+           QuantityOf<isq::mass> auto estimate, QuantityOf<isq::mass> auto prediction)
 {
-  std::cout << MP_UNITS_STD_FMT::format("{:2} | {:9:N[.2f]} | {:8} | {:14:0[:N[.2f]]} | {:14:0[:N[.2f]]}\n", iteration,
-                                        gain, measured, current, next);
+  std::cout << MP_UNITS_STD_FMT::format("{:2} | {:9:N[.2f]} | {:8} | {:14:N[.2f]} | {:14:N[.2f]}\n", step, gain,
+                                        measured, estimate, prediction);
 }
 
 int main()
 {
   using namespace mp_units::si::unit_symbols;
-  using qp = quantity_point<isq::mass[g]>;
-  using state = kalman::system_state<qp>;
 
-  const state initial_guess{qp{1 * kg}};
-  const std::array measurements = {qp{996 * g},  qp{994 * g}, qp{1021 * g}, qp{1000 * g}, qp{1002 * g},
-                                   qp{1010 * g}, qp{983 * g}, qp{971 * g},  qp{993 * g},  qp{1023 * g}};
+  const quantity<isq::mass[g]> initial_guess = 1. * kg;  // x̂0,0
+  const std::array measurements = {996 * g,  994 * g, 1021 * g, 1000 * g, 1002 * g,
+                                   1010 * g, 983 * g, 971 * g,  993 * g,  1023 * g};
 
   print_header(initial_guess);
-  state next = initial_guess;
-  for (int index = 1; const auto& measurement : measurements) {
-    const quantity gain = 1. / index;
-    const state current = state_update(next, measurement, gain);
-    next = current;
-    print(index++, gain, measurement, current, next);
+  quantity prediction = initial_guess;  // x̂1,0 = x̂0,0 (4.1): the weight of the bar does not change
+  for (int step = 1; const auto& measurement : measurements) {
+    // Step 1: measure (zn), Step 2: update
+    const quantity gain = 1. / step;                                                // αn = 1/n
+    const quantity estimate = kalman::state_update(prediction, measurement, gain);  // (3.3)
+    // Step 3: predict, x̂n+1,n = x̂n,n (4.1)
+    prediction = estimate;
+    print(step++, gain, measurement, estimate, prediction);
   }
 }
