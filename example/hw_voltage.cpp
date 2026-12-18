@@ -78,9 +78,7 @@ std::optional<hw_voltage_quantity_point> read_hw_voltage()
 
 void print(hw_voltage_quantity_point qp)
 {
-  std::cout << MP_UNITS_STD_FMT::format("{:10} ({:5})", qp,
-                                        qp.in<double>(si::volt).point_for(natural_point_origin<isq::voltage>))
-            << "\n";
+  std::cout << MP_UNITS_STD_FMT::format("{:10} ({:5})", qp, qp.in<double>(si::volt)) << "\n";
 }
 
 int main()
@@ -96,4 +94,8 @@ int main()
   print(qp1);
   print(qp2);
   print(qp3);
+
+  // the difference of two readings is a delta: scaled to volts, but not shifted
+  const quantity full_scale = qp3 - qp1;
+  std::cout << MP_UNITS_STD_FMT::format("full-scale range: {} ({})\n", full_scale, full_scale.in<double>(si::volt));
 }
