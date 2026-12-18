@@ -402,24 +402,21 @@ static_assert(named_unit_arguments<inverse(second), kind_of<isq::frequency>>);
 static_assert(!named_unit_arguments<inverse(second), isq::frequency>);
 
 // operations commutativity
-template<typename Lhs, typename Rhs>
-concept has_unit_product = requires { Lhs{} * Rhs{}; };
-
 template<Unit Lhs, Unit Rhs>
 consteval bool check_local_unit_product(Lhs lhs, Rhs rhs)
 {
   constexpr bool distinct_type_names = type_name<Lhs>() != type_name<Rhs>();
-  static_assert(has_unit_product<Lhs, Rhs> == distinct_type_names);
-  static_assert(has_unit_product<Rhs, Lhs> == distinct_type_names);
   if constexpr (distinct_type_names) {
     static_assert(std::is_same_v<decltype(lhs * rhs), decltype(rhs * lhs)>);
     static_assert(std::is_same_v<decltype(lhs * rhs / lhs), Rhs>);
+    static_assert(std::is_same_v<decltype((lhs * gram) * rhs), decltype((rhs * gram) * lhs)>);
+    static_assert(std::is_same_v<decltype(square(lhs) * rhs), decltype(rhs * square(lhs))>);
   }
 
   return std::is_same_v<decltype(lhs * lhs / lhs), Lhs>;
 }
 
-// some compilers omit the enclosing function or lambda from a local type's name.
+// some compilers give distinct local types the same name.
 static_assert([] {
   constexpr auto length_unit = [] {
     struct local_unit final : named_unit<"local_unit", metre> {};
@@ -429,7 +426,7 @@ static_assert([] {
     struct local_unit final : named_unit<"local_unit", second> {};
     return local_unit{};
   };
-  return check_local_unit_product(length_unit(), time_unit());
+  return check_local_unit_product(length_unit(), second) && check_local_unit_product(length_unit(), time_unit());
 }());
 
 constexpr auto u1 = mag<1000> * kilometre / hour;
