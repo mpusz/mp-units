@@ -17,75 +17,69 @@ tags:
 
 ## Overview
 
-This example demonstrates the relativistic _energy-momentum_ relation $E^2 = (pc)^2 + (mc^2)^2$
-using both SI units (with explicit c factors) and natural units (where c = 1). It
-showcases how **mp-units** supports multiple systems of quantities and how natural
-units simplify complex relativistic formulas while maintaining dimensional correctness.
+A particle flies through the tracker of a collider experiment. The tracker sits in a
+magnetic field, and the curvature of the track, with its angle to the field, gives the
+particle's _momentum_, 4 GeV/c. Other detectors identify the particle, so its _mass_ is
+known too, 3 GeV/c². What is its total _energy_?
 
-## Key Concepts
-
-### The Energy-Momentum Relation
-
-In special relativity, the total energy of a particle is related to its momentum and
-rest mass through:
-
-**SI units (explicit constants):**
+The answer is the _energy_-_momentum_ relation of special relativity:
 
 $$E^2 = (pc)^2 + (mc^2)^2$$
 
-$$E = \sqrt{(pc)^2 + (mc^2)^2}$$
+This example computes it in the SI, where the speed of light $c$ appears in the formula,
+and in the natural units of particle physics, where $c = 1$.
 
-**Natural units (c = ℏ = 1):**
+## The relation is Pythagoras
 
-$$E^2 = p^2 + m^2$$
+Particle physicists give _momentum_ in GeV/c and _mass_ in GeV/c² because $pc$ and $mc^2$
+are both _energies_. In these units, the numbers go straight into the formula. $pc$ is
+4 GeV, and $mc^2$, the rest _energy_ of the particle, is 3 GeV. The relation has the shape
+of Pythagoras' theorem, so the two are the legs of a right triangle and the total _energy_
+is its hypotenuse. The example picks the numbers of the 3-4-5 triangle, and $E$ = 5 GeV:
 
-$$E = \sqrt{p^2 + m^2}$$
+<!-- markdownlint-disable-next-line MD013 -->
+![The energy-momentum triangle](total_energy_triangle.svg){style="width:60%;display:block;margin:0 auto"}
 
-### Dual Implementation Strategy
+The triangle also gives the _speed_ of the particle. Its _speed_ divided by $c$ is $pc/E$,
+0.8, and its Lorentz factor $\gamma$ is $E/(mc^2)$, 5/3. A particle at rest has no
+_momentum_. Its triangle collapses to the horizontal leg, and $E = mc^2$.
 
-The example provides two implementations of the same physics:
+## In the SI
 
-**SI units version** - the speed of light appears in the formula:
+The SI function writes the formula as it stands, with $c$ in it:
 
 ```cpp
 --8<-- "example/total_energy.cpp:48:52"
 ```
 
-**Natural units version** - c = 1 by definition, so it drops out of the formula:
+`si::si2019::speed_of_light_in_vacuum` is a unit, one of the library's
+[faster-than-lightspeed constants](../users_guide/framework_basics/faster_than_lightspeed_constants.md).
+Multiplying by it leaves the number as it is and changes only the unit and the quantity
+of the result. `hypot()` computes $\sqrt{a^2 + b^2}$, and it requires both arguments to be
+quantities of the same kind. If the code forgot a factor of `c`, `hypot()` or the
+`QuantityOf<isq::energy>` return type would reject it.
 
-```cpp
---8<-- "example/total_energy.cpp:54:58"
-```
-
-The natural units version has no `c`, so the code matches the formula
-$E = \sqrt{p^2 + m^2}$ above.
-
-### SI Units: Multiple Representations
-
-The SI example demonstrates the same calculation in three different unit representations:
-
-**Using GeV and c:**
+Because $c$ is a unit, GeV/c is a unit of _momentum_ in the library's SI system, and the
+example can state the inputs in GeV/c and GeV/c²:
 
 ```cpp
 --8<-- "example/total_energy.cpp:70:79"
 ```
 
-**Converting to pure GeV:**
+The same values in GeV, with $c$ replaced by 299792458 m/s, give tiny numbers and the
+same result:
 
 ```cpp
 --8<-- "example/total_energy.cpp:81:88"
 ```
 
-**Using SI base units (kg, m, s):**
+And in kilograms, meters, seconds, and joules:
 
 ```cpp
 --8<-- "example/total_energy.cpp:90:100"
 ```
 
-Each representation is physically equivalent, but the choice affects numerical values
-and readability.
-
-**Sample Output:**
+The program prints the four views:
 
 ```text
 *** SI units (c = 1 c = 299792458 m/s) ***
@@ -109,15 +103,26 @@ E = 8.01088e-10 J
 E = 5 GeV
 ```
 
-### Natural Units: Simplified Physics
+In the first view, `c` cancels out of the unit of $E$, and the calculation never uses its
+value. The next two show what the same values look like once $c$ becomes 299792458 m/s.
 
-The natural units example shows the elegance of setting c = 1:
+## In natural units
+
+The natural system of the library sets $c = \hbar = 1$. _Energy_ is its only base
+dimension, and _mass_ and _momentum_ are both measured in GeV. The formula loses its
+constants:
+
+$$E^2 = p^2 + m^2$$
+
+and so does the code:
+
+```cpp
+--8<-- "example/total_energy.cpp:54:58"
+```
 
 ```cpp
 --8<-- "example/total_energy.cpp:108:115"
 ```
-
-**Sample Output:**
 
 ```text
 *** Natural units (c = 1) ***
@@ -126,51 +131,20 @@ m = 3 GeV
 E = 5 GeV
 ```
 
-Notice:
+_Mass_ and _momentum_ share a dimension here but are different quantities: `natural::mass`
+and `natural::momentum` both derive from `natural::energy`, and a function that takes a
+_mass_ rejects a `natural::energy` unless the caller converts it explicitly. The
+[Natural Units](../users_guide/systems/natural_units.md#quantity-hierarchy) chapter shows
+the hierarchy.
 
-- _Momentum_, _mass_, and _energy_ all have the same dimension (_energy_) in natural units
-- No conversion factors needed between quantities
-- The Pythagorean relation $E^2 = p^2 + m^2$ is immediately visible
-- The formula matches exactly what appears in physics textbooks
-
-## Why This Matters
-
-### SI Units Advantages
-
-- **Explicit Constants**: All physical constants are visible in formulas
-- **Intuitive Scaling**: Familiar units (meters, seconds, kilograms)
-- **Experimental Context**: Direct connection to laboratory measurements
-- **Engineering Applications**: Practical for real-world calculations
-
-### Natural Units Advantages
-
-- **Simplified Formulas**: Match theoretical physics notation exactly
-- **Dimensional Insights**: Relationships like "mass IS energy" become explicit
-- **Particle Physics**: Standard in high-energy physics research
-- **Reduced Clutter**: Eliminates repetitive factors of c and ℏ
-
-### Library Support for Both
-
-**mp-units** uniquely supports both paradigms:
-
-- SI uses ISQ quantity types with explicit dimensional relationships
-- Natural units use a separate quantity system based on energy dimensions
-- The two systems are **incompatible** - conversions require extracting numerical values
-  and manually applying conversion factors (no automatic type-safe conversion)
-- Both provide compile-time dimensional checking within their respective systems
-
-## Practical Applications
-
-This pattern is essential for:
-
-- **Particle Physics**: Calculating particle _energies_, decay rates, cross-sections
-- **Relativistic Mechanics**: Any application where $v \approx c$
-- **Quantum Field Theory**: Natural units are the standard
-- **Educational Code**: Teaching relativity with simplified formulas
-- **Cross-Domain Work**: Working with both experimental (SI) and theoretical (natural) contexts
+The natural system and the ISQ are separate systems of quantities. A `natural::energy`
+doesn't convert to an `isq::energy`. To move a value between them, a program takes the
+number out and applies the constant itself, as
+[Converting from Natural to SI](../users_guide/systems/natural_units.md#converting-from-natural-to-si)
+shows.
 
 ## Related
 
-- [Natural Units Documentation](../users_guide/systems/natural_units.md)
-- [SI Units Documentation](../users_guide/systems/si.md)
+- [Natural Units](../users_guide/systems/natural_units.md)
+- [SI](../users_guide/systems/si.md)
 - [Faster-Than-Lightspeed Constants](../users_guide/framework_basics/faster_than_lightspeed_constants.md)
