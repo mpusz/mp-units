@@ -39,6 +39,8 @@ flowchart LR
     isq_emissivity --- isq_spectral_emissivity
     isq_error_probability["<b><a href="../../systems/isq/#error_probability" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::error_probability</a></b>"]
     dimensionless --- isq_error_probability
+    isq_internal_conversion_factor["<b><a href="../../systems/isq/#internal_conversion_factor" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::internal_conversion_factor</a></b>"]
+    dimensionless --- isq_internal_conversion_factor
     isq_ionizing_radiation_quality_factor["<b><a href="../../systems/isq/#ionizing_radiation_quality_factor" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::ionizing_radiation_quality_factor</a></b>"]
     dimensionless --- isq_ionizing_radiation_quality_factor
     isq_isentropic_exponent["<b><a href="../../systems/isq/#isentropic_exponent" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::isentropic_exponent</a> | <a href="../../systems/isq/#isentropic_expansion_factor" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::isentropic_expansion_factor</a></b><br><i>(<a href="../../systems/isq/#volume" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">volume</a> / <a href="../../systems/isq/#pressure" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">pressure</a> * (<a href="../../systems/isq/#pressure" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">pressure</a> / <a href="../../systems/isq/#volume" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">volume</a>))</i>"]
