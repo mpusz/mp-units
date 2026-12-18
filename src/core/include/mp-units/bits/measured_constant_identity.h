@@ -39,7 +39,7 @@ import std;
 
 namespace mp_units::detail {
 
-#if defined(__cpp_impl_reflection) && !defined(MP_UNITS_IMPORT_STD)
+#if defined(__cpp_impl_reflection)
 
 // The qualified name of an entity, which is the same with every compiler that supports reflection,
 // or `nullptr` when the entity or one of its enclosing scopes has no name (a template
@@ -63,7 +63,7 @@ consteval const char* portable_qualified_name(std::meta::info entity)
 template<typename T>
 [[nodiscard]] consteval std::string_view measured_constant_identity()
 {
-#if defined(__cpp_impl_reflection) && !defined(MP_UNITS_IMPORT_STD)
+#if defined(__cpp_impl_reflection)
   if (const char* name = portable_qualified_name(^^T)) return name;
 #endif
   return mp_units::detail::type_name<T>();
