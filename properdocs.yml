@@ -383,6 +383,7 @@ nav:
               - action: reference/systems_reference/hierarchies/action.md
               - activity (hep): reference/systems_reference/hierarchies/activity_hep.md
               - activity (isq): reference/systems_reference/hierarchies/activity_isq.md
+              - activity_density: reference/systems_reference/hierarchies/activity_density.md
               - admittance: reference/systems_reference/hierarchies/admittance.md
               - amount_of_substance (hep): reference/systems_reference/hierarchies/amount_of_substance_hep.md
               - amount_of_substance (isq): reference/systems_reference/hierarchies/amount_of_substance_isq.md
@@ -409,7 +410,8 @@ nav:
               - cubic_expansion_coefficient: reference/systems_reference/hierarchies/cubic_expansion_coefficient.md
               - curvature: reference/systems_reference/hierarchies/curvature.md
               - damping_coefficient: reference/systems_reference/hierarchies/damping_coefficient.md
-              - decay_constant: reference/systems_reference/hierarchies/decay_constant.md
+              - decay_constant (hep): reference/systems_reference/hierarchies/decay_constant_hep.md
+              - decay_constant (isq): reference/systems_reference/hierarchies/decay_constant_isq.md
               - density_of_heat_flow_rate: reference/systems_reference/hierarchies/density_of_heat_flow_rate.md
               - density_of_vibrational_states (isq): reference/systems_reference/hierarchies/density_of_vibrational_states_isq.md
               - density_of_vibrational_states (isq_angle): reference/systems_reference/hierarchies/density_of_vibrational_states_isq_angle.md
@@ -544,6 +546,7 @@ nav:
               - solid_angle: reference/systems_reference/hierarchies/solid_angle.md
               - sound_exposure: reference/systems_reference/hierarchies/sound_exposure.md
               - sound_intensity: reference/systems_reference/hierarchies/sound_intensity.md
+              - specific_activity: reference/systems_reference/hierarchies/specific_activity.md
               - specific_energy: reference/systems_reference/hierarchies/specific_energy.md
               - specific_entropy: reference/systems_reference/hierarchies/specific_entropy.md
               - specific_gas_constant: reference/systems_reference/hierarchies/specific_gas_constant.md
@@ -562,6 +565,7 @@ nav:
               - spectral_radiant_intensity (isq_angle): reference/systems_reference/hierarchies/spectral_radiant_intensity_isq_angle.md
               - speed (hep): reference/systems_reference/hierarchies/speed_hep.md
               - speed (isq): reference/systems_reference/hierarchies/speed_isq.md
+              - surface_activity_density: reference/systems_reference/hierarchies/surface_activity_density.md
               - surface_coefficient_of_heat_transfer: reference/systems_reference/hierarchies/surface_coefficient_of_heat_transfer.md
               - surface_density_of_electric_charge: reference/systems_reference/hierarchies/surface_density_of_electric_charge.md
               - surface_mass_density: reference/systems_reference/hierarchies/surface_mass_density.md

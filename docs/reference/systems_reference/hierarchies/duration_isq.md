@@ -10,6 +10,10 @@
 ```mermaid
 flowchart LR
     isq_duration["<b><a href="../../systems/isq/#duration" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::duration</a> | <a href="../../systems/isq/#time" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::time</a></b>"]
+    isq_half_life["<b><a href="../../systems/isq/#half_life" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::half_life</a></b>"]
+    isq_duration --- isq_half_life
+    isq_mean_duration_of_life["<b><a href="../../systems/isq/#mean_duration_of_life" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::mean_duration_of_life</a> | <a href="../../systems/isq/#mean_life_time" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::mean_life_time</a></b><br><i>(inverse(<a href="../../systems/isq/#decay_constant" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">decay_constant</a>))</i>"]
+    isq_duration --- isq_mean_duration_of_life
     isq_period_duration["<b><a href="../../systems/isq/#period_duration" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::period_duration</a> | <a href="../../systems/isq/#period" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::period</a></b>"]
     isq_duration --- isq_period_duration
     isq_period_of_binary_digits["<b><a href="../../systems/isq/#period_of_binary_digits" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::period_of_binary_digits</a> | <a href="../../systems/isq/#bit_period" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::bit_period</a></b><br><i>(inverse(<a href="../../systems/isq/#binary_digit_rate" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">binary_digit_rate</a>))</i>"]
