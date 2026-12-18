@@ -50,7 +50,7 @@ using msl_altitude = mp_units::quantity_point<mp_units::isq::altitude[mp_units::
 
 // text output
 template<class CharT, class Traits>
-std::basic_ostream<CharT, Traits>& operator<<(std::basic_ostream<CharT, Traits>& os, const msl_altitude& a)
+std::basic_ostream<CharT, Traits>& operator<<(std::basic_ostream<CharT, Traits>& os, msl_altitude a)
 {
   return os << a - mean_sea_level << " AMSL";
 }
@@ -61,7 +61,7 @@ template<typename Char>
 struct MP_UNITS_STD_FMT::formatter<geographic::msl_altitude, Char> :
     formatter<geographic::msl_altitude::quantity_type, Char> {
   template<typename FormatContext>
-  auto format(const geographic::msl_altitude& a, FormatContext& ctx) const -> decltype(ctx.out())
+  auto format(geographic::msl_altitude a, FormatContext& ctx) const -> decltype(ctx.out())
   {
     ctx.advance_to(
       formatter<geographic::msl_altitude::quantity_type, Char>::format(a - geographic::mean_sea_level, ctx));

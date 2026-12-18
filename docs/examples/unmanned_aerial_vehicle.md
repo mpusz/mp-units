@@ -20,236 +20,185 @@ tags:
 <!-- markdownlint-disable MD013 -->
 **Library:**
 
-- [`include/geographic.h`](https://github.com/mpusz/mp-units/blob/master/example/include/geographic.h) - Geographic primitives: 6 bounded angle types (_latitude_, _longitude_, _elevation_, _azimuth_, _bearing_, _CCW bearing_) with distinct point origins, overflow policies, and `strict_kind` type safety
+- [`include/geographic.h`](https://github.com/mpusz/mp-units/blob/master/example/include/geographic.h) - Geographic primitives: 6 bounded angle types (_latitude_, _longitude_, _elevation_, _azimuth_, _bearing_, _CCW bearing_) with distinct point origins, overflow policies, and `strict_kind` type safety, plus the `mean_sea_level` origin
 
 **Example:**
 
-- [`unmanned_aerial_vehicle.cpp`](https://github.com/mpusz/mp-units/blob/master/example/unmanned_aerial_vehicle.cpp) - UAV altitude reference systems
+- [`unmanned_aerial_vehicle.cpp`](https://github.com/mpusz/mp-units/blob/master/example/unmanned_aerial_vehicle.cpp) - the _altitude_ of a drone measured from four references
 <!-- markdownlint-enable MD013 -->
 
-This advanced example demonstrates a critical challenge in aviation software: managing
-multiple _altitude_ reference systems simultaneously. In aviation, _altitudes_ can be measured
-relative to different reference points (mean sea level, ground, ellipsoid, launch point),
-and confusing these can have catastrophic consequences. **mp-units** makes these distinctions
-type-safe and impossible to mix up.
-
-## The Problem: Multiple Altitude Datums
-
-In aviation and UAV operations, _altitude_ can be expressed relative to several different
-reference points:
-
-- **MSL** (Mean Sea Level) - _orthometric height above the geoid_
-- **AGL** (Above Ground Level) - _height above local terrain_
-- **HAE** (Height Above Ellipsoid) - _GPS altitude relative to WGS84 ellipsoid_
-- **HAL** (Height Above Launch) - _relative altitude from takeoff point_
-
-Each serves a different purpose, and **mixing them is dangerous**. For example:
-
-- ATC (Air Traffic Control) uses MSL for separation
-- Obstacle clearance requires AGL
-- GPS provides HAE
-- UAVs often track HAL for relative navigation
-
 *[UAV]: Unmanned Aerial Vehicle
-*[MSL]: Mean Sea Level
-*[AGL]: Above Ground Level
+*[AMSL]: Above Mean Sea Level
 *[HAE]: Height Above Ellipsoid
 *[HAL]: Height Above Launch
+*[GPS]: Global Positioning System
 
-## Type-Safe Altitude References
+## Overview
 
-### Mean Sea Level (MSL)
+A drone pilot near Gdańsk launches from the edge of a hill, 62 m above mean sea level, and
+flies out over the flat lowland below it, which lies 4 m above mean sea level. The flight
+is in the open category of the EU drone rules, so the drone has to stay "within 120
+metres from the closest point of the surface of the earth" (Regulation (EU) 2019/947,
+Article 4). The autopilot shows the _altitude_ above the take-off point. It reads
+113.51 m, and the pilot believes the drone is within the limit. The drone is far enough
+from the hill that the closest ground is the lowland under it, which is 58 m lower than
+the launch site, so the drone is 171.51 m above it.
 
-The example uses MSL altitude from the `geographic` module as the base reference:
+The program starts from what the drone measures. Its GPS receiver reports 205 m, measured
+from the WGS84 ellipsoid and not from sea level. The program answers how high the drone
+is above the launch site, above the ground under it, and how far it is below the
+controlled airspace, which in this story starts at 1500 ft above mean sea level.
+
+<!-- markdownlint-disable-next-line MD013 -->
+![Four references for the drone's altitude](unmanned_aerial_vehicle_datums.svg){style="width:90%;display:block;margin:0 auto"}
+
+## Four references
+
+Satellite navigation uses a reference ellipsoid for the shape of the Earth, a smooth,
+slightly flattened surface. GPS uses the ellipsoid of the WGS84 system. A GPS receiver
+computes its position in that system, so the _altitude_ it computes is measured from the
+ellipsoid: the _ellipsoidal height_ $h$, or the height above the ellipsoid (HAE).
+
+Maps, aeronautical charts, and air traffic control measure from mean sea level instead.
+The geoid is the equipotential surface of the Earth's gravity field that best fits the
+mean sea level of the oceans, continued under the land. Mass is spread
+unevenly inside the Earth, so the geoid rises and falls against the ellipsoid. The
+_height_ of the geoid above the ellipsoid at a given place is the _geoid undulation_ $N$.
+Near Gdańsk it is about 29.5 m, and over the whole Earth it ranges from about −106 m to
++85 m. $N$ comes from a model of the gravity field, such as EGM96 or EGM2008, and two
+models give slightly different values for the same place. The _altitude_ above mean sea
+level (AMSL), the _orthometric height_ $H$, follows from
+
+$$
+h = H + N
+$$
+
+For the drone in this story the four references give different numbers at the same
+moment:
+
+| Reference             | Measured from   | Used by                 | The drone |
+|-----------------------|-----------------|-------------------------|-----------|
+| HAE                   | WGS84 ellipsoid | the GPS receiver        | 205 m     |
+| AMSL                  | geoid           | maps, charts, airspace  | 175.51 m  |
+| above the launch site | launch site     | the autopilot's display | 113.51 m  |
+| above the ground      | ground below    | the 120 m limit         | 171.51 m  |
+
+In a program that keeps them all in `double`, nothing stops a subtraction of two numbers
+measured from different references. The lowland is 4 m AMSL on the map, and subtracting
+that from the GPS reading of 205 m gives 201 m above the ground, 29.49 m too much.
+
+## The origins
+
+The program gives mean sea level, the ellipsoid, and the launch site an origin each. Mean
+sea level comes from `geographic.h`:
 
 ```cpp title="geographic.h" linenums="46"
---8<-- "example/include/geographic.h:46:56"
+--8<-- "example/include/geographic.h:46:49"
 ```
 
-This defines the mean sea level (geoid) reference of orthometric heights, with custom
-formatting that appends "AMSL" (Above Mean Sea Level) to clearly identify the reference system.
-
-!!! note "Geographic Coordinate Types"
-
-    The `geographic` module provides **6 distinct angle types**, each with `strict_kind` to prevent
-    accidental mixing:
-
-    - **Coordinates**: _latitude_ (reflects ±90°), _longitude_ (wraps [-180°, 180°)), _elevation_ (reflects ±90°)
-    - **Orientation**: _azimuth_ (0° = East, CCW), _bearing_ (0° = North, CW), _CCW bearing_ (0° = North, CCW)
-
-    All use half-open intervals `[min, max)` for wrapping (max wraps to min). The `strict_kind` marker
-    prevents operations like `latitude + longitude` or `bearing + ccw_bearing` at compile time.
-    The trigonometric functions take every angle, so a strict kind needs no conversion:
-
-    ```cpp
-    // snippet-after: example/unmanned_aerial_vehicle.cpp
-    // snippet-setup: const geographic::latitude<double> lat = 54.24772_N;
-    si::sin(lat.delta_from(geographic::equator));
-    ```
-
-    See [`geographic.h`](https://github.com/mpusz/mp-units/blob/master/example/include/geographic.h)
-    for complete implementation details.
-
-### Multiple Earth Gravity Models
-
-_HAE altitudes_ depend on which Earth gravity model is used. The example defines an enum for
-different Earth gravity models and a templated point origin:
+The ellipsoid and the launch site are defined in the example:
 
 ```cpp title="unmanned_aerial_vehicle.cpp" linenums="47"
---8<-- "example/unmanned_aerial_vehicle.cpp:47:57"
+--8<-- "example/unmanned_aerial_vehicle.cpp:47:56"
 ```
 
-The template parameter ensures that _HAE altitudes_ using different models are distinct
-types that cannot be accidentally mixed. Each combination of _altitude_ reference and
-gravity model creates a unique type, making it impossible to accidentally mix them.
-
-### Height Above Launch
-
-For UAVs, tracking _altitude_ relative to the launch point is critical:
-
-```cpp title="unmanned_aerial_vehicle.cpp" linenums="120"
---8<-- "example/unmanned_aerial_vehicle.cpp:120:124"
+```cpp title="unmanned_aerial_vehicle.cpp" linenums="115"
+--8<-- "example/unmanned_aerial_vehicle.cpp:115:119"
 ```
 
-This creates a completely separate _altitude_ reference system for UAV operations,
-with its own absolute point origin distinct from MSL, HAE, or any other reference.
+Each origin is an `absolute_point_origin` of `isq::altitude`, and `msl_altitude`,
+`hae_altitude`, and `hal_altitude` are points measured from them. Their text output
+appends `AMSL`, `HAE`, or `HAL` to the value, so every printed point names its
+reference. The ground needs no origin of its own. Its _altitude_ comes from the map as an
+`msl_altitude`, and the drone's _height_ above it is the difference of two points measured
+from mean sea level.
 
-## Converting Between Reference Systems
-
-The type system prevents accidental conversions, but allows intentional ones:
-
-### MSL to HAE Conversion
-
-Converting from MSL to HAE requires accounting for the geoid undulation (the difference between
-the ellipsoid and mean sea level at a specific location):
-
-```cpp title="unmanned_aerial_vehicle.cpp" linenums="107"
---8<-- "example/unmanned_aerial_vehicle.cpp:107:115"
-```
-
-This conversion:
-
-- Requires _geographic position_ (latitude/longitude)
-- Accounts for local geoid undulation
-- Returns _altitude_ of the correct HAE type for the specified Earth model
-
-### Relative Altitude Calculations
-
-The UAV class demonstrates safe relative _altitude_ tracking:
-
-```cpp title="unmanned_aerial_vehicle.cpp" linenums="145"
---8<-- "example/unmanned_aerial_vehicle.cpp:145:156"
-```
-
-The `delta_from()` method safely computes the difference between two points in the same
-reference system, returning an _altitude_ difference (a `quantity` of `isq::altitude`).
-
-## Custom Formatting for Each System
-
-Each _altitude_ reference system has custom formatting to make output unambiguous:
-
-```cpp title="unmanned_aerial_vehicle.cpp" linenums="126"
---8<-- "example/unmanned_aerial_vehicle.cpp:126:140"
-```
-
-Output clearly shows which reference system is being used:
-
-```text
-hal = 1219.20 m HAL
-agl = 2925.00 m
-EPPR: 54.24772° N 18.6745° E, 4.88 m AMSL, 34.37 m HAE(EGM2008-1)
-```
-
-## Practical UAV Operations
-
-The example shows realistic UAV scenarios:
-
-```cpp title="unmanned_aerial_vehicle.cpp" linenums="159"
---8<-- "example/unmanned_aerial_vehicle.cpp:159:181"
-```
-
-Each _altitude_ is:
-
-- **Type-safe** - Cannot be accidentally mixed
-- **Self-documenting** - The type tells you which reference system
-- **Correctly formatted** - Output makes the reference system explicit
-- **Efficiently stored** - Zero runtime overhead for the type safety
-
-## Real-World Safety Impact
-
-In actual UAV operations, _altitude_ confusion can cause:
-
-- **Crashes** - Flying into terrain thinking you're higher than you are
-- **Airspace violations** - Using wrong _altitude_ reference for clearances
-- **Loss of aircraft** - GPS (HAE) vs MSL confusion
-- **Regulatory violations** - Incorrect _altitude_ reporting
-
-**mp-units** makes these errors **impossible at compile-time**:
+Two points measured from different absolute origins can't be subtracted or compared. Both
+mistakes below would compile with `double`:
 
 ```cpp
 // snippet-after: example/unmanned_aerial_vehicle.cpp
-msl_altitude msl = mean_sea_level + 1000 * m;
-hal_altitude hal = height_above_launch + 500 * m;
+using namespace mp_units::si::unit_symbols;
+const msl_altitude ground_below = mean_sea_level + 4. * m;
+const msl_altitude ceiling = ground_below + isq::height(120. * m);
+const hae_altitude gps_fix = height_above_ellipsoid + 205. * m;
+const hal_altitude autopilot = height_above_launch + 113.51 * m;
 
-// auto sum = msl + hal;              // ❌
-// auto diff = msl - hal;             // ❌
-// if (msl < hal) { /* ... */ }       // ❌
+// const quantity agl = gps_fix - ground_below;  // ❌ the ellipsoid and the geoid
+// const bool legal = autopilot < ceiling;       // ❌ the launch site and the geoid
 ```
 
-The compiler prevents all accidental mixing of _altitude_ references.
-
-## Key Features Demonstrated
-
-### 1. Multiple Absolute Point Origins
-
-Different origins create incompatible types, preventing dangerous mistakes:
-
-- `mean_sea_level` (MSL)
-- `height_above_ellipsoid<Model>` (HAE, templated by gravity model)
-- `height_above_launch` (HAL)
-
-### 2. Template Parameters for Configuration
+A point converts to another absolute origin only through a frame projection, described
+below, here one that takes the launch site as an argument:
 
 ```cpp
---8<-- "example/unmanned_aerial_vehicle.cpp:47:54"
+// snippet-continues
+const msl_altitude launch_site = mean_sea_level + 62. * m;
+const bool legal = autopilot.point_for(mean_sea_level, launch_site) < ceiling;
 ```
 
-The Earth model becomes part of the type, ensuring that HAE _altitudes_ using different models
-cannot be confused.
+## From the ellipsoid to the geoid
 
-### 3. Safe Relative Calculations
+$N$ depends on the position and the model, so a `relative_point_origin`, whose offset is
+fixed at compile time, can't express it. The example defines a [frame
+projection](../users_guide/framework_basics/the_affine_space.md#frame-proj) for each
+direction instead:
 
-```cpp
-// snippet-after: example/unmanned_aerial_vehicle.cpp:decls
-// snippet-setup: msl_altitude current_ = mean_sea_level + 120 * si::metre;
-// snippet-setup: msl_altitude launch_ = mean_sea_level + 100 * si::metre;
-quantity<isq::altitude[m]> climb = current_.delta_from(launch_);
+```cpp title="unmanned_aerial_vehicle.cpp" linenums="91"
+--8<-- "example/unmanned_aerial_vehicle.cpp:91:111"
 ```
 
-The `delta_from()` method safely computes relative _altitudes_ between points in the same
-reference system.
+Both projections take the position and the gravity model as extra arguments, and
+`point_for`, which converts a point to another origin, passes them on:
+`gps_fix.point_for(mean_sea_level, pos, egm)`. The library
+never derives one direction from the other, so the example writes both.
 
-### 4. Custom Formatting Per Reference
+The ellipsoid is defined by WGS84 alone, and a GPS fix is the same number whatever model
+the program uses for the geoid. Only the conversion depends on the model, so the model is
+an argument of the projection.
 
-Each _altitude_ type has specialized formatting showing its reference system,
-making output unambiguous and safe to interpret.
+`geoid_undulation` is a stub. It returns the EGM2008 value near Gdańsk for every position
+and every model. A real program asks a geodetic library such as
+[GeographicLib](https://geographiclib.sourceforge.io/C++/doc/geoid.html), which
+interpolates $N$ from the model's grid at the given position.
 
-### 5. Integration with Geographic Systems
+## The flight
 
-The example integrates with geographic coordinates and Earth models. The geoid undulation
-calculation is simplified (using a stub function that returns a constant value), but in
-production code this would call a proper geodetic library like
-[GeographicLib](https://geographiclib.sourceforge.io/).
+The drone stores its current _altitude_ and the _altitude_ of the launch site, both
+measured from mean sea level. The launch site is known only at take-off, so the offset
+between mean sea level and `height_above_launch` is a runtime value, as $N$ is. The
+example defines a projection for each direction here too, with the launch site as the
+argument, and `hal()` calls `point_for`:
 
-## Key Takeaways
+```cpp title="unmanned_aerial_vehicle.cpp" linenums="137"
+--8<-- "example/unmanned_aerial_vehicle.cpp:137:164"
+```
 
-- Multiple _altitude_ references are a critical safety issue in aviation
-- **mp-units** makes mixing different references a compile error
-- Type safety extends to template parameters (gravity models)
-- Zero runtime overhead for this additional safety
-- Custom formatting prevents interpretation errors
-- The type system documents which reference is being used
-- Integration with geographic libraries is seamless
+The story in `main` uses the numbers from the overview:
 
-For UAV and aviation software, this level of compile-time safety is invaluable and can
-literally save lives by preventing _altitude_ confusion errors.
+```cpp title="unmanned_aerial_vehicle.cpp" linenums="166"
+--8<-- "example/unmanned_aerial_vehicle.cpp:166:194"
+```
+
+The program prints:
+
+```text
+launch site          : 62.00 m AMSL = 91.49 m HAE
+GPS fix              : 205.00 m HAE
+geoid (EGM2008-1)    : 175.51 m AMSL
+above the launch site: 113.51 m HAL
+above the ground     : 171.51 m (above the 120 m limit)
+below the airspace   : 281.69 m
+```
+
+The first line runs the projection from mean sea level to the ellipsoid: standing on the
+launch site, the GPS receiver would read 91.49 m. The third line is the GPS fix converted
+to mean sea level.
+
+The chart gives the airspace floor in feet, and the program writes it in feet. Storing it
+as an `msl_altitude` converts it to meters with no factor written by hand: 1500 ft is
+457.2 m, 281.69 m above the drone.
+
+The example also takes the _altitude_ of the ground as one value from the map, where a
+real system would look it up in a terrain model at the drone's position. The regulation's
+exception for overflying an obstacle is left out, and the GPS fix is taken as exact.
