@@ -4,6 +4,7 @@ tags:
 - System - SI
 - System - ISQ
 - Feature - Physical Constants
+- Feature - Custom Quantities
 - Feature - Faster-Than-Lightspeed Constants
 - Feature - Unit Conversions
 - Feature - Text Formatting
@@ -16,80 +17,116 @@ tags:
 
 ## Overview
 
-In spectroscopy and related physics domains, _energy_, _frequency_, _wavelength_,
-_wavenumber_, and _temperature_ are all interrelated through fundamental physical
-constants. This example demonstrates using the 2019 SI-defining constants to convert
-between these different representations of the same physical phenomenon.
+A chemist measures an infrared spectrum and finds the strong absorption of a C=O bond,
+typical of ketones such as acetone, near 1715 cm⁻¹. An astronomer would give the same
+light as a _wavelength_ of 5.83 µm, a plasma physicist as an _energy_ of 0.213 eV, and the
+engineer who builds the detector as a _frequency_ of 51.4 THz. Each of them has to
+translate the others' numbers before comparing results.
 
-## Key Concepts
+This example prints the translation table. It takes one value in each of five units, eV,
+cm⁻¹, THz, K, and µm, and converts it to the other four, using the constants that define
+the SI.
 
-### Physical Constants as Conversion Factors
+## One photon, five numbers
 
-The library provides exact values for SI-defining constants, which can be used as
-conversion factors:
+Light comes in photons, and each photon carries an _energy_ $E$. The Planck constant $h$
+links the _energy_ to the _frequency_ of the light wave, the speed of light $c$ links the
+_frequency_ to the _wavelength_, and the Boltzmann constant $k$ links an _energy_ to a
+_temperature_:
 
-```cpp
---8<-- "example/spectroscopy_units.cpp:56:58"
-```
+| Quantity                  | From the _energy_         | Who uses it                                         |
+|---------------------------|---------------------------|-----------------------------------------------------|
+| _energy_, $E$             | $E$                       | solid-state and plasma physics, in eV               |
+| _frequency_, $\nu$        | $\nu = E/h$               | radio and THz engineering, in GHz or THz            |
+| _wavenumber_, $\tilde\nu$ | $\tilde\nu = E/(hc)$      | IR and Raman spectroscopy, in cm⁻¹                  |
+| _wavelength_, $\lambda$   | $\lambda = hc/E$          | optics and astronomy, in µm or nm                   |
+| _temperature_, $T$        | $T = E/k$                 | plasma physics and astrophysics, in K               |
 
-These constants enable converting between different quantity kinds that are related
-through physics equations.
+The _wavenumber_ is $1/\lambda$, the number of waves per unit _length_, or per
+centimeter in cm⁻¹. Unlike the _wavelength_, it grows in proportion to the _energy_, one
+reason spectroscopists prefer it. The _temperature_ $T = E/k$ is the one at which the
+thermal _energy_ scale $kT$ of a gas equals $E$, a rough measure of whether a gas or a
+plasma is hot enough to excite a transition of that _energy_.
 
-### Related Quantity Conversions
+The figure puts the five scales under each other. The values on any vertical line belong
+to the same photon, and the dashed line shows the photon of 1 eV:
 
-Given any one of these quantities, you can calculate the others using fundamental
-relationships. The example demonstrates all five starting points:
+<!-- markdownlint-disable-next-line MD013 -->
+![One photon, five names](spectroscopy_units_spectrum.svg){style="width:95%;display:block;margin:0 auto"}
 
-From **_energy_** (E):
+Since the 2019 revision of the SI, $h$, $k$, and the elementary charge $e$, which defines
+the electronvolt, have exact values, and $c$ has had one since 1983. Every conversion
+factor between the five units is therefore exact.
 
-```cpp
---8<-- "example/spectroscopy_units.cpp:83:85"
-```
+## The constants
 
-From **_wavenumber_** (ν̃):
-
-```cpp
---8<-- "example/spectroscopy_units.cpp:87:88"
-```
-
-From **_frequency_** (ν):
-
-```cpp
---8<-- "example/spectroscopy_units.cpp:90:91"
-```
-
-From **_temperature_** (T):
-
-```cpp
---8<-- "example/spectroscopy_units.cpp:93:95"
-```
-
-From **_wavelength_** (λ):
+The library defines the SI defining constants as units. The example makes a quantity of
+the three it needs, each with the value 1:
 
 ```cpp
---8<-- "example/spectroscopy_units.cpp:97:98"
+--8<-- "example/spectroscopy_units.cpp:62:64"
 ```
 
-Each starting quantity produces a complete row in the conversion table, demonstrating the
-physical relationships between these five interconnected quantities.
+## A wavelength in vacuum
 
-### Dual Output Tables
-
-The example creates two formatted tables. The first shows the **symbolic representation**
-with faster-than-lightspeed constants (h, c, k) preserved in the output:
+The formula $\lambda = c/\nu$ holds in vacuum. In a medium with the refractive index $n$,
+light of the same _frequency_ has the _wavelength_ $\lambda_0/n$, where $\lambda_0$ is the
+one in vacuum, and in air $n$ is about 1.0003. ISO 80000-7 gives both in its introduction:
+the _wavelength in vacuum_ $\lambda_0 = c_0/\nu$ and the _wavelength in a medium_
+$\lambda = c_0/(n\nu)$. The ISQ has one _wavelength_ for both, and adding or comparing the
+two values of the same light would be a bug. So the example defines them as
+[strict kinds](../users_guide/framework_basics/systems_of_quantities.md#strict-kinds),
+together with the _wavenumber in vacuum_, the inverse of the _wavelength in vacuum_:
 
 ```cpp
---8<-- "example/spectroscopy_units.cpp:60:68"
+--8<-- "example/spectroscopy_units.cpp:55:59"
 ```
 
-The second table uses `.in()` to convert to **standard spectroscopy units** for numeric
-comparison:
+None of them converts implicitly to another or to the plain _wavelength_, and the table
+prints only the vacuum ones.
+
+## Five rows, one per starting unit
+
+Each row of the table starts from 1 of one unit and computes the other four with the
+formulas above:
 
 ```cpp
---8<-- "example/spectroscopy_units.cpp:70:79"
+--8<-- "example/spectroscopy_units.cpp:89:108"
 ```
 
-**Sample Output:**
+Most formulas give a plain quantity, and the code says what it is:
+
+- `vacuum_wavenumber(q1 / (h * c))` says that the inverse _length_ is a _wavenumber in
+  vacuum_. A strict kind converts from other quantities only explicitly, its own equation
+  included, so `1 / q5` needs `vacuum_wavenumber(...)` as well.
+- A formula that holds a strict kind doesn't give a plain quantity implicitly either.
+  `isq::energy(h * c * q2)` converts the product back to an _energy_.
+- `q1 / h` divides an `isq::energy` by `h`, which gives an inverse _duration_. ISO 80000-3
+  defines _frequency_ as the inverse of a _period duration_, so the example converts the
+  result to `isq::frequency` explicitly.
+- The library models a _thermodynamic temperature_ such as $T = E/k$ as a
+  [point](../users_guide/framework_basics/the_affine_space.md) measured from absolute zero.
+  It can't multiply a point by `kb`, so the fourth row stores its input
+  _temperature_ as a delta, a difference from absolute zero. Its value is the same as the
+  point's.
+  <!-- markdownlint-disable-next-line MD013 -->
+  <!-- TODO V3: a temperature measured from absolute zero is an absolute quantity (P4185), which can be multiplied by `kb`; store the fourth row's input as `isq::thermodynamic_temperature` absolute in `K` instead of a delta (example/spectroscopy_units.cpp, `q4`) and rewrite this paragraph. -->
+
+## Two tables
+
+`print_line()` prints each row as computed:
+
+```cpp
+--8<-- "example/spectroscopy_units.cpp:66:74"
+```
+
+`print_line_si()` first converts each value to the unit of its column with `.in()`:
+
+```cpp
+--8<-- "example/spectroscopy_units.cpp:76:85"
+```
+
+The program prints both tables:
 
 ```text
 | Energy          | Wavenumber      | Frequency       | Temperature     | Wavelength      |
@@ -105,23 +142,39 @@ comparison:
 | 0.00413567 eV   | 33.3564 cm⁻¹    | 1 THz           | 47.9924 K       | 299.792 µm      |
 | 8.61733e-05 eV  | 0.695035 cm⁻¹   | 0.0208366 THz   | 1 K             | 14387.8 µm      |
 | 1.23984 eV      | 10000 cm⁻¹      | 299.792 THz     | 14387.8 K       | 1 µm            |
+
+The light of 1 µm in vacuum has 0.999726 µm in air.
 ```
 
-The symbolic table demonstrates how **faster-than-lightspeed constants** are preserved
-in quantity representations, showing the underlying physics relationships directly.
+In the first table, every value is 1. Take the first row. `h` and `c` hold 1 of the units
+h and c, so `q1 / (h * c)` divides 1 by 1 and combines the units into eV h⁻¹ c⁻¹. That is
+_energy_ over the product of _action_ and _speed_, an inverse _length_, which
+`vacuum_wavenumber(...)` makes a _wavenumber in vacuum_. The unit reads as the formula
+$\tilde\nu = E/(hc)$.
 
-## Why This Matters
+Only `.in(one / cm)` changes the number. The library then combines the exact definitions
+of eV, $h$, and $c$ into one conversion factor and applies it, which gives 8065.54 cm⁻¹
+in the second table.
 
-- **Domain-Specific Conversions**: Different spectroscopy subfields prefer different units
-  (IR uses _wavenumbers_, visible uses _wavelengths_)
-- **Physical Accuracy**: Uses exact 2019 SI-defining constant values
-- **Research Applications**: Essential for spectroscopy, quantum mechanics, thermodynamics
-- **Unit Consistency**: Dimensional analysis ensures all conversions are physically correct
+## Light in air
 
-This pattern demonstrates how **mp-units** extends beyond simple unit conversions to enable
-physics-based transformations between related but dimensionally different quantities.
+The program ends with the same light in standard air, with the refractive index that
+Edlén's formula gives at 1 µm:
+
+```cpp
+--8<-- "example/spectroscopy_units.cpp:126:130"
+```
+
+`q5 / n_air` is the equation of `air_wavelength`, so one explicit conversion makes it an
+_air wavelength_. The commented-out line doesn't compile. A _wavelength in vacuum_ and
+an _air wavelength_ are different kinds and can't be subtracted.
 
 ## Related
 
-This example is based on the unit conversion table from:
-["Atomic and Molecular Spectroscopy: Basic Concepts and Applications"](http://cds.cern.ch/record/1481609/files/978-3-642-18018-7_BookBackMatter.pdf)
+<!-- markdownlint-disable MD013 -->
+The table follows the conversion table in the back matter of B. Pajot, B. Clerjaud,
+["Optical Absorption of Impurities and Defects in Semiconducting Crystals"](https://cds.cern.ch/record/1481609/files/978-3-642-18018-7_BookBackMatter.pdf),
+Springer, 2013.
+<!-- markdownlint-enable MD013 -->
+
+- [Faster-Than-Lightspeed Constants](../users_guide/framework_basics/faster_than_lightspeed_constants.md)
