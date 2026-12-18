@@ -268,7 +268,6 @@ template<typename CharT, typename Traits, Unit U>
 std::basic_ostream<CharT, Traits>& unit_to_stream(std::basic_ostream<CharT, Traits>& os, U u);
 #endif
 
-
 // Every unit is spelled in diagnostics as code names it: `si::metre`, `si::kilo<si::metre>`
 struct MP_UNITS_DISPLAY_AS_INHERITED(unit_pretty_name) unit_interface : reference_operators {
 #if MP_UNITS_HOSTED
