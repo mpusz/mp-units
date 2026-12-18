@@ -8,6 +8,8 @@ This page documents the version history and changes for the **mp-units** library
 
 ### 2.6.0 <small>TBD</small> { id="2.6.0" }
 
+- fix: `isq::energy / kind_of<isq::force>` converts explicitly to a strict kind below
+  `isq::length`, as `isq::energy / isq::force` does, instead of not at all
 - (!) fix: a type whose element `disable_representation` bars, such as a wrapper of `bool`
   or `char`, is barred as well
 - (!) fix: `representation_values` doesn't derive from `std::chrono::duration_values`,
