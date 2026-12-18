@@ -68,6 +68,9 @@ static_assert(dimension_symbol<dimension_symbol_formatting{.char_set = basic}, c
                 isq::dim_thermodynamic_temperature) == U"O");
 static_assert(dimension_symbol<dimension_symbol_formatting{}, char16_t>(get_dimension(isq::power)) == u"L²MT⁻³");
 static_assert(dimension_symbol<dimension_symbol_formatting{}, char32_t>(get_dimension(isq::power)) == U"L²MT⁻³");
+static_assert(dimension_symbol<dimension_symbol_formatting{}, wchar_t>(get_dimension(isq::power)) == L"L²MT⁻³");
+static_assert(dimension_symbol<dimension_symbol_formatting{.char_set = basic}, wchar_t>(get_dimension(isq::power)) ==
+              L"L^2MT^-3");
 static_assert(dimension_symbol<dimension_symbol_formatting{.char_set = basic}, char8_t>(get_dimension(isq::power)) ==
               u8"L^2MT^-3");
 static_assert(dimension_symbol<dimension_symbol_formatting{.char_set = basic}, char16_t>(get_dimension(isq::power)) ==

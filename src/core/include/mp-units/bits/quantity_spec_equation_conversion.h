@@ -300,6 +300,18 @@ constexpr bool any_tree_lost = false;
 template<typename Other, typename... Ts>
 constexpr bool any_tree_lost<Other, type_list<Ts...>> = (... || !tree_reached<hierarchy_root<expr_type<Ts>>, Other>);
 
+// Whether a strict kind of `List` is of dimension one. Only a factor of dimension one can be added
+// to a quantity without changing its dimension, so only such a kind can appear beside the factors
+// that replace a tree the source leaves: the angle of `angular_measure / time` for a kind of
+// `frequency`. A gained kind of another dimension replaces factors of its own dimension, as a strict
+// kind does when it converts from its parent.
+template<typename List>
+constexpr bool any_of_dimension_one = false;
+
+template<typename... Ts>
+constexpr bool any_of_dimension_one<type_list<Ts...>> =
+  (... || std::is_same_v<MP_UNITS_NONCONST_TYPE(dimension_of<expr_type<Ts>>), struct dimension_one>);
+
 // Whether a strict kind is among the kinds of `List`.
 template<typename Kind, typename... Ts>
 [[nodiscard]] consteval bool holds_kind(type_list<Ts...>)
@@ -437,12 +449,14 @@ template<bool Unrelated, typename LostNum, typename LostDen, typename GainedNum,
 // the cap on gained kinds. A kind lost together with one gained is `none` unless the two are related
 // (see `related_trade`), and that includes the same kind lost in one part and gained in the other
 // (`angular_measure` to `inverse(angular_measure)`). A
-// kind source that gains a kind while it leaves the tree of one of its factors behind is `none` too:
+// kind source that gains a kind of dimension one while it leaves the tree of one of its factors behind
+// is `none` too:
 // `kind_of<frequency>` to `angular_measure / time` would read a frequency as an angular frequency with
 // the number kept, which is off by 2π. This holds for the kind of a unit as well, so `Hz` doesn't
 // measure an angular frequency. The kind factors of a mixed source are held to it as well, so
-// `kind_of<frequency> * mass` doesn't convert to `angular_measure / time * mass`. A typed source isn't
-// held to it: `photon_number` is defined as
+// `kind_of<frequency> * mass` doesn't convert to `angular_measure / time * mass`. A gained kind of
+// another dimension converts explicitly, as from a typed source: `energy / kind_of<force>` becomes a
+// strict kind below `length`. A typed source isn't held to it: `photon_number` is defined as
 // `radiant_energy / photon_energy` below `number_of_entities`, which gains a strict kind and leaves
 // the energy tree. A kind source is also held to the mirror case when the target is a kind too: one
 // that loses a kind while the tree of a target factor is out of its reach is `none`, so `rad/s`
@@ -480,10 +494,11 @@ template<typename FromNum, typename FromDen, typename ToNum, typename ToDen, kin
     // one strict kind traded for an unrelated one, like
     // `isq::angular_measure * isq::length -> isq::solid_angular_measure * isq::length`
     return none;
-  else if constexpr (SourceIsKind != not_a_kind && created && any_tree_lost<ToFactors, FromFactors>)
+  else if constexpr (SourceIsKind != not_a_kind && created && any_of_dimension_one<gained> &&
+                     any_tree_lost<ToFactors, FromFactors>)
     return none;
   else if constexpr (SourceIsKind == not_a_kind && created && type_list_size<OpenBases> > 0 &&
-                     any_tree_lost<ToFactors, OpenBases>)
+                     any_of_dimension_one<gained> && any_tree_lost<ToFactors, OpenBases>)
     return none;
   else if constexpr (SourceIsKind != not_a_kind && TargetIsKind && dissolved && any_tree_lost<FromFactors, ToFactors>)
     return none;

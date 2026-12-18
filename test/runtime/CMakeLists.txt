@@ -41,6 +41,7 @@ add_executable(
     truncation_test.cpp
     uncertain_test.cpp
     utf8_transcode_test.cpp
+    wide_text_test.cpp
 )
 if(MP_UNITS_BUILD_CXX_MODULES)
     target_compile_definitions(unit_tests_runtime PUBLIC MP_UNITS_MODULES)

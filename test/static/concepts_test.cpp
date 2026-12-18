@@ -27,6 +27,7 @@
 #include <mp-units/systems/iec.h>
 #include <mp-units/systems/isq.h>
 #include <mp-units/systems/si.h>
+#include <mp-units/utility/constrained.h>
 #include <mp-units/utility/representation.h>
 #if MP_UNITS_HOSTED
 #include <mp-units/utility/cartesian_tensor.h>
@@ -1281,3 +1282,55 @@ struct ambiguous {
 template<>
 constexpr std::size_t mp_units::tensor_order<order_spec_test::ambiguous> = 1;
 static_assert(mp_units::tensor_order<order_spec_test::ambiguous> == 1);
+
+// A type whose element is barred from being a representation is barred as well, at any depth. A
+// number type that stores characters can opt back in.
+namespace barred_element_test {
+
+template<typename T>
+struct wrapper {
+  using value_type = T;
+  T value;
+};
+
+struct char_backed_number {
+  using value_type = char32_t;
+  char32_t value;
+};
+
+template<typename T>
+concept constrained_wraps = requires { typename mp_units::utility::constrained<T>; };
+
+}  // namespace barred_element_test
+
+template<>
+constexpr bool mp_units::disable_representation<barred_element_test::char_backed_number> = false;
+
+static_assert(!mp_units::disable_representation<barred_element_test::wrapper<double>>);
+static_assert(mp_units::disable_representation<barred_element_test::wrapper<bool>>);
+static_assert(mp_units::disable_representation<barred_element_test::wrapper<char>>);
+static_assert(mp_units::disable_representation<barred_element_test::wrapper<barred_element_test::wrapper<char8_t>>>);
+static_assert(mp_units::disable_representation<barred_element_test::wrapper<mp_units::quantity<mp_units::si::metre>>>);
+static_assert(!mp_units::disable_representation<barred_element_test::char_backed_number>);
+static_assert(!mp_units::disable_representation<barred_element_test::wrapper<barred_element_test::char_backed_number>>);
+static_assert(barred_element_test::constrained_wraps<int>);
+static_assert(!barred_element_test::constrained_wraps<bool>);
+static_assert(!barred_element_test::constrained_wraps<char>);
+static_assert(!barred_element_test::constrained_wraps<mp_units::quantity<mp_units::si::metre>>);
+
+// A `value_type` that names the type itself, as `nlohmann::json::value_type` does, names no
+// element, so the type isn't barred through it and its own element isn't looked up forever.
+namespace self_value_type_test {
+
+struct self_named {
+  using value_type = self_named;
+  double value;
+};
+
+template<typename T>
+concept has_underlying_type = requires { typename mp_units::representation_underlying_type_t<T>; };
+
+}  // namespace self_value_type_test
+
+static_assert(!self_value_type_test::has_underlying_type<self_value_type_test::self_named>);
+static_assert(!mp_units::disable_representation<self_value_type_test::self_named>);

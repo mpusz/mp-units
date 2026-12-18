@@ -138,6 +138,13 @@ static_assert(explicit_only<kind_of<inverse(isq::duration)>, interest_rate>);
 static_assert(explicit_only<interest_rate, kind_of<inverse(isq::duration)>>);
 static_assert(utility::implicitly_convertible(kind_of<inverse(isq::duration)>, plain_rate));
 
+// so does a quantity equation of the parent's dimension, also when some of its factors are kinds, as
+// they are in a quantity computed with a defining constant of the SI
+static_assert(explicit_only<isq::energy / isq::force, fluid_head>);
+static_assert(explicit_only<isq::energy / kind_of<isq::force>, fluid_head>);
+static_assert(explicit_only<kind_of<isq::energy / isq::force>, fluid_head>);
+static_assert(explicit_only<isq::energy / kind_of<isq::action>, interest_rate>);
+
 // two strict kinds under one parent don't convert at all, and neither do two roots
 static_assert(!utility::castable(fluid_head, aspect_ratio));
 QUANTITY_SPEC(water_head, isq::height, strict_kind);

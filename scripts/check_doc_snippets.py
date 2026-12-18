@@ -84,7 +84,7 @@ MARKER = re.compile(
 # The reasons a sample may give for not compiling at all
 # (docs/getting_started/contributing/documentation.md lists them).
 OPT_OUT_REASON = re.compile(
-    r"\(?(?:historical|not this library|third-party|pseudo-code|exercise skeleton):"
+    r"\(?(?:historical|not this library|third-party|pseudo-code|exercise skeleton|compiler bug):"
 )
 STD = re.compile(r"^[ \t]*//[ \t]*snippet-std:[ \t]*(\d+)[ \t]*$", re.M)
 # A declaration the check needs and the page leaves to the reader: compiled, never shown
@@ -1173,7 +1173,9 @@ def build(args, work, selected):
     inc = [f"-I{d}" for d in INCLUDE_DIRS + EXTRA_INCLUDE_DIRS] + [f"-I{TEMPLATES}"]
 
     def flags(std):
-        return [args.cxx, f"-std=c++{std}", *inc]
+        # GCC 16 has C++26 reflection only with `-freflection`
+        reflection = ["-freflection"] if int(std) >= 26 else []
+        return [args.cxx, f"-std=c++{std}", *reflection, *inc]
 
     everything, broken, _ = collect()
     if selected is not None:
@@ -1521,13 +1523,13 @@ def repro(r, args):
 # CI pins the compiler (.github/workflows/documentation.yml), because the check parses its
 # diagnostics: the line it blames for a line marked `❌`, and the wording of the message.
 # The precompiled headers are GCC's too.
-REQUIRED_GCC = 15
+REQUIRED_GCC = 16
 
 
 def resolve_compiler(cxx, hook=False):
-    """The compiler to check with: `cxx`, or the first GCC 15 found. Exits if there is none.
+    """The compiler to check with: `cxx`, or the first GCC 16 found. Exits if there is none.
 
-    From the hook, a missing compiler only warns, so a machine without GCC 15 can still
+    From the hook, a missing compiler only warns, so a machine without GCC 16 can still
     commit, and CI checks the samples before the documentation is published.
     """
     found = []
@@ -1594,7 +1596,7 @@ def main():
     ap.add_argument(
         "--hook",
         action="store_true",
-        help="as the pre-commit hook: warn rather than fail without GCC 15, "
+        help="as the pre-commit hook: warn rather than fail without GCC 16, "
         "list the failures, and print one line when nothing fails",
     )
     ap.add_argument(

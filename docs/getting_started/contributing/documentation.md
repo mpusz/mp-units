@@ -141,7 +141,7 @@ Every ` ```cpp ` fence under _docs/_ and every `@code` block in a header is comp
 _scripts/check_doc_snippets.py_. The pre-commit hook runs it whenever a commit changes a
 page, a header or an example, and CI runs it before the documentation is published. Results
 are cached, so only the samples whose inputs changed are compiled again. The check needs
-GCC 15, because it parses that compiler's diagnostics. The dev container has it. Without it
+GCC 16, because it parses that compiler's diagnostics. The dev container has it. Without it
 the hook only warns, and CI still checks the samples. To see failures while you edit:
 
 ```bash
@@ -181,14 +181,17 @@ A trailing comment on a statement that prints with `std::cout`, `std::print` or
 The check runs the sample and compares them, so the statement has to run exactly once. A
 note for the reader goes on a comment line above the statement.
 
-Opting out is only for a sample that can't compile by its nature. The reason on the marker
-line starts with one of these categories, followed by a colon:
+Opting out is only for a sample that can't compile by its nature, or that the check's GCC
+can't compile because of a bug in it. The reason on the marker line starts with one of
+these categories, followed by a colon:
 
 - `historical`: an earlier version's API or design, shown as such;
 - `not this library`: another library, a proposal, or a planned design;
 - `third-party`: needs a library the check doesn't have, like Eigen;
 - `pseudo-code`: a synopsis, `...` placeholders, or a name standing for the reader's type;
-- `exercise skeleton`: a workshop exercise the reader completes (its solution compiles).
+- `exercise skeleton`: a workshop exercise the reader completes (its solution compiles);
+- `compiler bug`: valid code that the check's GCC rejects or crashes on (say where the bug
+  is reported or fixed, and remove the marker once a fixed GCC is pinned).
 
 A sample that is only hard to make compile isn't one of these. Fix it instead.
 

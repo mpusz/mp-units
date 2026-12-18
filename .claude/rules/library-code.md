@@ -126,6 +126,10 @@ The repository's own conventions for `src/`. None can be guessed from nearby cod
   header defines macros, and no macro is ever documented as API.
 - **No bare `throw` in core**: use `MP_UNITS_THROW`, which aborts in freestanding builds.
   Check that every standard facility you add is freestanding-friendly.
+- **A header that uses reflection starts with `// clang-format Language: Cpp`** below the
+  license. clang-format 21 reads `^^` in a `.h` file as an Objective-C block and formats
+  the file in another style, silently. It also mangles a braced list after `^^name,`, so
+  name the reflection in a local first (`opposites_consistent.h`).
 - **Comments explain why.** Never delete a comment you don't understand, and never write
   a performance claim you haven't measured.
 - **A public API spelled the cheaper way carries a one-line comment saying why**, with the
@@ -144,6 +148,12 @@ A concept, trait, or operator in the core is paid for in every user translation 
   mode. State any constraint loosened for speed in the pull request.
 - A definition-time check must depend on the argument types alone; one taking the parent
   is instantiated for every ISQ definition (about 460).
+- Keep a definition's requires-clause cheap: a concept or trait on its arguments, never a
+  conversion check or an expression simplification. The clause runs once per definition in
+  every translation unit that includes the header, whether the TU uses the entity or not.
+  `explicitly_convertible(Eq, QS)` on `quantity_spec` costs about 1 s in each TU that
+  includes `isq.h` (3.55 → 2.30 s on Clang 23, 2.77 → 1.95 s on GCC 16 without it); it
+  stays until a cheaper engine replaces it and is no precedent.
 - Order conjunctions cheapest-first. Parentheses don't make one atom; a `constexpr bool`
   variable template behind the concept does.
 - Hidden friends live in a non-template base (`quantity_point_iface`), so each is declared

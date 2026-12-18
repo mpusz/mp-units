@@ -31,11 +31,11 @@ def generate_matrix_summary(matrix: list[dict], seed: int | str | None = None) -
     # Main combinations table
     lines.append(
         "| Toolchain | C++ | Formatting | Contracts | Build"
-        " | Modules | import_std | no_crtp | freestanding |"
+        " | Modules | import_std | no_crtp | reflection | freestanding |"
     )
     lines.append(
         "|-----------|-----|------------|-----------|-------|"
-        ":-------:|:----------:|:-------:|:------------:|"
+        ":-------:|:----------:|:-------:|:----------:|:------------:|"
     )
     for entry in sorted(matrix, key=lambda e: e["config-summary-str"]):
         t = entry["toolchain"]
@@ -48,6 +48,7 @@ def generate_matrix_summary(matrix: list[dict], seed: int | str | None = None) -
             f" | {yn(entry['cxx_modules'])}"
             f" | {yn(entry['import_std'])}"
             f" | {yn(entry['no_crtp'])}"
+            f" | {yn(entry['reflection'])}"
             f" | {yn(entry['freestanding'])} |"
         )
 
@@ -67,6 +68,7 @@ def generate_matrix_summary(matrix: list[dict], seed: int | str | None = None) -
         ("std_format", lambda e: e["std_format"]),
         ("import_std", lambda e: e["import_std"]),
         ("no_crtp", lambda e: e["no_crtp"]),
+        ("reflection", lambda e: e["reflection"]),
         ("freestanding", lambda e: e["freestanding"]),
     ]
     for key, getter in field_getters:

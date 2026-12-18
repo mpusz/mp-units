@@ -48,9 +48,12 @@ namespace mp_units::si {
 
 inline constexpr struct second : named_unit<"s", kind_of<isq::duration>> {} second;
 inline constexpr struct metre : named_unit<"m", kind_of<isq::length>> {} metre;
-inline constexpr struct kilogram : named_unit<"kg", kind_of<isq::mass>> {} kilogram;
+inline constexpr struct gram : named_unit<"g", kind_of<isq::mass>> {} gram;
+// snippet-setup: using ::mp_units::si::kilo;  // the prefix is defined further down the page
+inline constexpr auto kilogram = kilo<gram>;
 inline constexpr struct ampere : named_unit<"A", kind_of<isq::electric_current>> {} ampere;
-inline constexpr struct kelvin : named_unit<"K", kind_of<isq::thermodynamic_temperature>> {} kelvin;
+inline constexpr struct absolute_zero : absolute_point_origin<isq::thermodynamic_temperature> {} absolute_zero;
+inline constexpr struct kelvin : named_unit<"K", kind_of<isq::thermodynamic_temperature>, absolute_zero> {} kelvin;
 inline constexpr struct mole : named_unit<"mol", kind_of<isq::amount_of_substance>> {} mole;
 inline constexpr struct candela : named_unit<"cd", kind_of<isq::luminous_intensity>> {} candela;
 

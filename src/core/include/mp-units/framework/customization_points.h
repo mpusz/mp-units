@@ -61,12 +61,13 @@ namespace mp_units {
 
 namespace detail {
 
-template<typename>
+template<typename Owner, typename T>
 struct cond_underlying_type {};
 
-template<typename T>
-  requires std::is_object_v<T>
-struct cond_underlying_type<T> {
+// A member that names the type itself, as `nlohmann::json::value_type` does, names no element.
+template<typename Owner, typename T>
+  requires std::is_object_v<T> && (!std::same_as<std::remove_cv_t<T>, std::remove_cv_t<Owner>>)
+struct cond_underlying_type<Owner, T> {
   using type = std::remove_cv_t<T>;
 };
 
@@ -120,10 +121,10 @@ struct representation_underlying_type<T> {
 };
 
 template<detail::has_value_type_member T>
-struct representation_underlying_type<T> : detail::cond_underlying_type<typename T::value_type> {};
+struct representation_underlying_type<T> : detail::cond_underlying_type<T, typename T::value_type> {};
 
 template<detail::has_element_type_member T>
-struct representation_underlying_type<T> : detail::cond_underlying_type<typename T::element_type> {};
+struct representation_underlying_type<T> : detail::cond_underlying_type<T, typename T::element_type> {};
 
 template<detail::has_value_type_member T>
   requires detail::has_element_type_member<T>
@@ -132,7 +133,7 @@ struct representation_underlying_type<T> {};
 template<detail::has_value_type_member T>
   requires detail::has_element_type_member<T> &&
            std::same_as<std::remove_cv_t<typename T::value_type>, std::remove_cv_t<typename T::element_type>>
-struct representation_underlying_type<T> : detail::cond_underlying_type<typename T::value_type> {};
+struct representation_underlying_type<T> : detail::cond_underlying_type<T, typename T::value_type> {};
 
 /**
  * The type a representation type wraps, such as `double` for `cartesian_vector<double>`
@@ -532,17 +533,23 @@ constexpr bool is_quantity_abstraction = false;
 }  // namespace detail
 
 // A specializable opt-out: when `true`, `T` is not accepted as a quantity representation by any
-// character. The default rejects a type that is, or whose elements are, a quantity abstraction (so a
-// bare quantity and a container of quantities are both excluded), and `bool` and the character types
-// are opted out as well. A custom type bars itself from ever being a representation with a one-line
-// specialization.
+// character. The default bars a quantity abstraction, and a type whose element (its
+// `representation_underlying_type`) is barred, recursively: a container of quantities and a wrapper
+// of `bool` are both excluded. `bool` and the character types are opted out by specializations.
 /**
  * Customization point: bars a type from being the representation of any quantity
  *
- * `true` for a type that is, or whose elements are, a quantity or a quantity-like type, so that
- * a quantity is never stored inside another one under a second unit. `bool`, `char`, `wchar_t`,
- * `char8_t`, `char16_t`, and `char32_t` are barred too. They support arithmetic, but hold a truth
- * value or a character rather than a number.
+ * `true` for a quantity or a quantity-like type, so that a quantity is never stored inside
+ * another one under a second unit. `bool`, `char`, `wchar_t`, `char8_t`, `char16_t`, and
+ * `char32_t` are barred too. They support arithmetic, but hold a truth value or a character rather
+ * than a number.
+ *
+ * A type whose element, its @ref representation_underlying_type, is barred is barred as well, so a
+ * container of quantities or a wrapper of a `char` isn't a representation. The element picks the
+ * scaling path and the floating-point treatment. A number type whose `value_type` is a character
+ * type names a numeric element instead, as a member or through a specialization of
+ * @ref representation_underlying_type, or, as a last resort, specializes this variable template
+ * to `false`.
  *
  * A type that has the operations of a number without being an amount of anything is barred
  * with a specialization:
@@ -558,7 +565,14 @@ constexpr bool is_quantity_abstraction = false;
  * in the User's Guide
  */
 MP_UNITS_EXPORT template<typename T>
-constexpr bool disable_representation = detail::is_quantity_abstraction<detail::value_type_t<T>>;
+constexpr bool disable_representation = [] {
+  if constexpr (detail::is_quantity_abstraction<T>)
+    return true;
+  else if constexpr (requires { typename representation_underlying_type_t<T>; })
+    return disable_representation<representation_underlying_type_t<T>>;
+  else
+    return false;
+}();
 
 /**
  * `bool` holds a truth value rather than a number, so it isn't a representation
@@ -706,17 +720,14 @@ concept scalar_values = std::constructible_from<Rep, int> && scalar_order<Rep>;
  * `int`. A vector or a tensor type specializes it to provide `zero()`, which is what a quantity
  * of it, and @ref zero, compare against.
  *
- * `min()` and `max()` return `std::numeric_limits<Rep>::lowest()` and `std::numeric_limits<Rep>::max()`.
- * In a hosted build they come from `std::chrono::duration_values<Rep>`, which the primary template
- * derives from and which returns the same values. A specialization of that class template then sets
- * `min()`, `max()`, and the `zero()` of a scalar type.
+ * `min()` and `max()` return `std::numeric_limits<Rep>::lowest()` and `std::numeric_limits<Rep>::max()`,
+ * and are provided only when `std::numeric_limits<Rep>` is specialized and those return a `Rep`.
+ * They don't come from `std::chrono::duration_values<Rep>`, so a type that specializes that
+ * class template for `std::chrono` specializes this one too for its values to apply here.
  *
  * @tparam Rep a representation type for which a type trait is defined
  */
 template<typename Rep>
-#if MP_UNITS_HOSTED
-struct representation_values : std::chrono::duration_values<Rep> {
-#else
 struct representation_values {
   static constexpr Rep min()
     requires std::numeric_limits<Rep>::is_specialized && requires {
@@ -733,23 +744,11 @@ struct representation_values {
   {
     return std::numeric_limits<Rep>::max();
   }
-#endif
 
-  // Hides the unconstrained `zero()` of `std::chrono::duration_values` in a hosted build for a
-  // vector or a tensor, but returns its value for any scalar, so a scalar type customized for
-  // `std::chrono` keeps its zero.
   static constexpr Rep zero()
-#if MP_UNITS_HOSTED
-    requires detail::scalar_order<Rep>
-#else
     requires detail::scalar_values<Rep>
-#endif
   {
-#if MP_UNITS_HOSTED
-    return std::chrono::duration_values<Rep>::zero();
-#else
     return Rep(0);
-#endif
   }
 
   static constexpr Rep one()

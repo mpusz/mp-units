@@ -134,7 +134,6 @@ It provides the following public static members:
 | `reference`     | `Reference`          | The reference used to instantiate this quantity (a unit or explicit reference) |
 | `quantity_spec` | `QuantitySpec`       | The quantity specification (extracted via `get_quantity_spec(reference)`)      |
 | `dimension`     | `Dimension`          | The dimension of the quantity                                                  |
-| `character`     | `quantity_character` | The character of the quantity (`order` and `field` axes)                       |
 | `unit`          | `Unit`               | The measurement unit (extracted via `get_unit(reference)`)                     |
 
 Additionally, `quantity` provides a public type alias:

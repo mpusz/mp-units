@@ -165,7 +165,7 @@ jobs:
         run: |
           BASELINE_FILE="$(benchmarks/runner/bench.py --cxx clang++-${{ env.CLANG_VERSION }} --std ${{ matrix.std }} key)"
           BASE_SHA="$(python3 -c "import json,sys; print(json.load(open(sys.argv[1])).get('mp_units_sha',''))" "$BASELINE_FILE")"
-          REGRESSED="$(python3 -c "import json; print(' '.join(json.load(open('report.json'))['regressions'][:3]))")"
+          REGRESSED="$(python3 -c "import json; r = json.load(open('report.json'))['regressions']; print(' '.join(list(dict.fromkeys(k.rsplit(' [', 1)[0] for k in r))[:3]))")"
           if [ -z "$BASE_SHA" ] || [ -z "$REGRESSED" ]; then
             echo "no baseline sha or no named regression - nothing to attribute" >> "$GITHUB_STEP_SUMMARY"
             exit 0

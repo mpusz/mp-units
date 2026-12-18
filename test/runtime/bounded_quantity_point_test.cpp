@@ -254,6 +254,20 @@ TEST_CASE("wrap_to_range never returns its excluded max", "[bounded][wrap]")
   CHECK(wrap_to_range{0. * deg, 360. * deg}(-1e-14 * deg) == 0. * deg);
 }
 
+TEST_CASE("wrap_to_range and reflect_in_range take a range longer than the largest finite value", "[bounded][wrap]")
+{
+  // The length of the range, or the period of a reflection, overflows a double; a finite value
+  // still lands in the range, at the position exact arithmetic gives.
+  constexpr double max = std::numeric_limits<double>::max();
+  auto near = [](double actual, double expected) { return std::abs(actual - expected) <= 1e-15 * std::abs(expected); };
+  // 1.5e308 - (1e308 - (-max)) = -max + 0.5e308
+  CHECK(near(wrap_to_range{-max * m, 1e308 * m}(1.5e308 * m).numerical_value_in(m), -max + 0.5e308));
+  // 1.7e308 reflected at 0 is -1.7e308, which reflected at -1e308 is -0.3e308
+  CHECK(near(reflect_in_range{-1e308 * m, 0. * m}(1.7e308 * m).numerical_value_in(m), -0.3e308));
+  // max reflects to -1.8 max, then -0.2 max, then -0.6 max
+  CHECK(near(reflect_in_range{-max * m, -0.4 * max * m}(max * m).numerical_value_in(m), -0.6 * max));
+}
+
 TEST_CASE("check_in_range reports a value at an excluded bound", "[bounded][check]")
 {
   CHECK_NOTHROW(heading(359.5 * deg, heading_zero));

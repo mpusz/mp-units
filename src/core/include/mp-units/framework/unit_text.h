@@ -315,7 +315,7 @@ template<typename CharT, typename Traits, Unit U>
 std::basic_ostream<CharT, Traits>& detail::unit_to_stream(std::basic_ostream<CharT, Traits>& os, U u)
 {
   return detail::to_stream(os, [&](std::basic_ostream<CharT, Traits>& oss) {
-    mp_units::unit_symbol_to<CharT>(std::ostream_iterator<CharT>(oss), u);
+    mp_units::unit_symbol_to<CharT>(std::ostream_iterator<CharT, CharT, Traits>(oss), u);
   });
 }
 
@@ -329,12 +329,12 @@ std::basic_ostream<CharT, Traits>& detail::unit_to_stream(std::basic_ostream<Cha
 // Grammar
 //
 // unit-format-spec      = [fill-and-align], [width], [unit-spec];
-// unit-spec             = [character-set], [unit-symbol-solidus], [unit-symbol-separator], [L]
-//                       | [character-set], [unit-symbol-separator], [unit-symbol-solidus], [L]
-//                       | [unit-symbol-solidus], [character-set], [unit-symbol-separator], [L]
-//                       | [unit-symbol-solidus], [unit-symbol-separator], [character-set], [L]
-//                       | [unit-symbol-separator], [character-set], [unit-symbol-solidus], [L]
-//                       | [unit-symbol-separator], [unit-symbol-solidus], [character-set], [L];
+// unit-spec             = [character-set], [unit-symbol-solidus], [unit-symbol-separator]
+//                       | [character-set], [unit-symbol-separator], [unit-symbol-solidus]
+//                       | [unit-symbol-solidus], [character-set], [unit-symbol-separator]
+//                       | [unit-symbol-solidus], [unit-symbol-separator], [character-set]
+//                       | [unit-symbol-separator], [character-set], [unit-symbol-solidus]
+//                       | [unit-symbol-separator], [unit-symbol-solidus], [character-set];
 // unit-symbol-solidus   = '1' | 'a' | 'n';
 // unit-symbol-separator = 's' | 'd';
 //
@@ -352,7 +352,8 @@ class MP_UNITS_STD_FMT::formatter<U, Char> {
 
     constexpr auto valid_modifiers = std::string_view{"UAP1ansd"};
     for (; it != end && *it != '}'; ++it) {
-      if (valid_modifiers.find(*it) == std::string_view::npos)
+      // not `valid_modifiers.find(*it)`, which would narrow a wide character to a valid modifier
+      if (mp_units::detail::find_first_of(it, it + 1, valid_modifiers.begin(), valid_modifiers.end()) != it)
         MP_UNITS_THROW(MP_UNITS_STD_FMT::format_error("invalid unit modifier specified"));
     }
     end = it;
@@ -375,7 +376,8 @@ class MP_UNITS_STD_FMT::formatter<U, Char> {
     }
     if (it = mp_units::utility::at_most_one_of(begin, end, "sd"); it != end) {
       if (*it == 'd' && specs_.char_set == mp_units::character_set::basic)
-        MP_UNITS_THROW(MP_UNITS_STD_FMT::format_error("half_high_dot unit separator allowed only for UTF-8 encoding"));
+        MP_UNITS_THROW(
+          MP_UNITS_STD_FMT::format_error("half_high_dot unit separator allowed only with the Unicode character set"));
       specs_.separator =
         (*it == 's') ? mp_units::unit_symbol_separator::space : mp_units::unit_symbol_separator::half_high_dot;
     }

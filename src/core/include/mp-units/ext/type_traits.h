@@ -40,10 +40,17 @@ namespace mp_units {
 // conditional
 namespace detail {
 
+// The integral types whose values aren't numbers: a truth value or a character. As in
+// `std::cmp_less`, `signed char` and `unsigned char` aren't among them.
+template<typename T>
+constexpr bool is_bool_or_character =
+  std::is_same_v<std::remove_cv_t<T>, bool> || std::is_same_v<std::remove_cv_t<T>, char> ||
+  std::is_same_v<std::remove_cv_t<T>, wchar_t> || std::is_same_v<std::remove_cv_t<T>, char8_t> ||
+  std::is_same_v<std::remove_cv_t<T>, char16_t> || std::is_same_v<std::remove_cv_t<T>, char32_t>;
+
 // An integer type in the arithmetic sense: `bool` and the character types are excluded.
 template<typename T>
-constexpr bool is_integer =
-  std::is_integral_v<T> && !std::is_same_v<T, bool> && !std::is_same_v<T, char> && !std::is_same_v<T, wchar_t>;
+constexpr bool is_integer = std::is_integral_v<T> && !is_bool_or_character<T>;
 
 
 template<bool>

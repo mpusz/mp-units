@@ -55,6 +55,24 @@ QUANTITY_SPEC(Compton_wavelength, wavelength);        // 10-20
 QUANTITY_SPEC(mass_excess, mass, possibly_negative);  // 10-21.1
 QUANTITY_SPEC(mass_defect, mass);                     // 10-21.2
 
+// radioactivity (ISO 80000-10:2019, items 10-24 to 10-35)
+QUANTITY_SPEC(decay_constant, inverse(duration));  // 10-24
+inline constexpr auto disintegration_constant = decay_constant;
+QUANTITY_SPEC(mean_duration_of_life, duration, inverse(decay_constant));  // 10-25
+inline constexpr auto mean_life_time = mean_duration_of_life;
+QUANTITY_SPEC(level_width, energy, non_negative);   // 10-26
+QUANTITY_SPEC(specific_activity, activity / mass);  // 10-28
+inline constexpr auto massic_activity = specific_activity;
+QUANTITY_SPEC(activity_density, activity / volume);  // 10-29
+inline constexpr auto volumic_activity = activity_density;
+inline constexpr auto activity_concentration = activity_density;
+QUANTITY_SPEC(surface_activity_density, activity / area);                // 10-30
+QUANTITY_SPEC(half_life, duration);                                      // 10-31
+QUANTITY_SPEC(alpha_disintegration_energy, kinetic_energy);              // 10-32
+QUANTITY_SPEC(maximum_beta_particle_energy, kinetic_energy);             // 10-33
+QUANTITY_SPEC(beta_disintegration_energy, energy, non_negative);         // 10-34
+QUANTITY_SPEC(internal_conversion_factor, dimensionless, non_negative);  // 10-35
+
 // reaction energy and cross sections (ISO 80000-10:2019, items 10-37.1 to 10-41)
 QUANTITY_SPEC(reaction_energy, energy);                                                         // 10-37.1
 QUANTITY_SPEC(resonance_energy, kinetic_energy);                                                // 10-37.2

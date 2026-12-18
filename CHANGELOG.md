@@ -8,18 +8,28 @@ This page documents the version history and changes for the **mp-units** library
 
 ### 2.6.0 <small>TBD</small> { id="2.6.0" }
 
+- fix: `isq::energy / kind_of<isq::force>` converts explicitly to a strict kind below
+  `isq::length`, as `isq::energy / isq::force` does, instead of not at all
+- (!) fix: a type whose element `disable_representation` bars, such as a wrapper of `bool`
+  or `char`, is barred as well
+- (!) fix: `representation_values` doesn't derive from `std::chrono::duration_values`,
+  and its `min()` and `max()` need `std::numeric_limits` as in a freestanding build
 - fix: a strict kind defined as a quantity of another tree times a number, like
   `price * count`, converts from that equation explicitly instead of not at all
 - (!) fix: `price / length` doesn't convert to `value / width` if `value` is a `currency`
   defined as `price * count`, `price` is `currency / count`, and `count` is a strict kind
 - feat: `opposite_of` declares a quantity measured in the opposite direction, such as a climb
   rate against a sink rate, and `to_opposite` converts between them by negating the value
+- feat: `utility::opposites_consistent` uses C++26 reflection to check that the `opposite_of`
+  declarations in the given namespaces agree with each other
 - (!) fix: comparisons, `abs()`, rounding, limits, `non_negative()`, and point bounds use
       the value of a quantity in a unit with a negative magnitude
 - (!) fix: an even root of a unit with a negative magnitude, or of a quantity in it,
       doesn't compile, and an even root of its even power is the principal one
 - fix: a signed integer converts by a negative factor, which was rejected as an overflow
 - feat: unit and dimension symbols can be generated for `char8_t`, `char16_t`, and `char32_t`
+- feat: quantities, units, and dimensions print to `std::wostream` and format with
+      `std::format(L"...")` (#557)
 - fix: the sign checks in the contracts of `sqrt()`, `pow()`, `abs()`, `hypot()`, and
       `non_negative()` passed an infinity of either sign
 - fix: `non_negative()` requires a real scalar: a complex or vector value, or a quantity
@@ -54,7 +64,8 @@ This page documents the version history and changes for the **mp-units** library
   quantity is non-negative when its parent and its equation are
 - (!) feat: `abs()`, `hypot()`, `sqrt()`, and `pow()` with an even numerator or denominator
   return a non-negative quantity, and `sin()`, `cos()`, and `tan()` a possibly negative one
-- (!) feat: `qp.in(unit)` of a point at its default origin moves to an offset unit's origin
+- (!) feat: `qp.in(unit)` of a point at its default origin moves it to the default origin
+  of the new unit, if the two origins have the same absolute origin
 - (!) feat: `si::katal` has the kind of catalytic activity
 - (!) feat: `dim_angle` text symbol changed to `α`
 - (!) feat: `isq_angle` redefines every ISQ quantity that involves an angle

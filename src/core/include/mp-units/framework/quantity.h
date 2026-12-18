@@ -89,6 +89,12 @@ namespace mp_units {
 
 namespace detail {
 
+// True iff Rep holds the number of a non-negative value in unit U. In a unit with a negative
+// magnitude that number is non-positive, which an unsigned integer holds only as 0, so `abs()` and
+// `magnitude()` aren't offered there.
+template<Unit auto U, typename Rep>
+constexpr bool holds_non_negative_value_in =
+  is_positive_canonical_unit_mag<U> || !(integral<value_type_t<Rep>> && !is_signed_v<value_type_t<Rep>>);
 
 template<typename T, typename Arg>
 consteval auto non_truncating_rep_construction_message()
@@ -326,16 +332,18 @@ concept CommonlyInvocableQuantities =
                                                                                                      Q2::unit);
 
 // Returns true if the unit ratio between Q1 and Q2, when scaled to the common unit, fits within
-// the double-width integer type for ct_rep.  For floating-point or already-widest integer
-// representations no check is needed (float is always fine; int128 falls back to the direct
-// narrowing path which conservative-assumes no overflow for that type).
+// ct_rep, so that any value of ct_rep scaled by it fits within the double-width integer type the
+// comparison uses.  For a plain integer the common type exists only then; a checked wrapper such
+// as `safe_int` has a common type for any ratio, so the check matters for it.  For floating-point
+// or already-widest integer representations no check is needed (float is always fine; int128
+// falls back to the direct narrowing path which conservative-assumes no overflow for that type).
 template<typename Q1, typename Q2>
 [[nodiscard]] consteval bool comparable_in_wide_type()
 {
   using ct = std::common_type_t<Q1, Q2>;
   using ct_rep = value_type_t<typename ct::rep>;
   if constexpr (!treat_as_floating_point<ct_rep> && sizeof(ct_rep) < sizeof(int128_t))
-    return !overflows_non_zero_common_values<double_width_int_for_t<ct_rep>>(Q1::unit, Q2::unit);
+    return !overflows_non_zero_common_values<ct_rep>(Q1::unit, Q2::unit);
   else
     return true;
 }
@@ -344,43 +352,6 @@ template<typename Q1, typename Q2>
 concept CommonlyComparableQuantities =
   QuantitiesOfTheSameKind<Q1, Q2> && HaveCommonReference<Q1::reference, Q2::reference> &&
   requires { typename std::common_type_t<Q1, Q2>; } && comparable_in_wide_type<Q1, Q2>();
-
-// Sign-aware integer comparisons with `std::cmp_less`/`std::cmp_equal` semantics.  Written by
-// hand rather than reusing the standard ones so they also work with the extended 128-bit
-// integer types, which `std::cmp_*` reject in strict `-std=c++20` mode (`std::is_signed` is not
-// specialized for `__int128` there).  Only ever used for two integers of *different* signedness
-// (same-signedness comparisons stay on the ordinary path), where comparing through the common
-// unsigned type would silently convert a negative value into a large positive one — the trap
-// behind both `-1 < 1u` (wrongly ordered) and `-1 == 4294967295u` (wrongly equal).  See GH #703.
-template<typename L, typename R>
-[[nodiscard]] constexpr bool cmp_less(L lhs, R rhs)
-{
-  if constexpr (is_signed_v<L> == is_signed_v<R>)
-    return lhs < rhs;
-  else if constexpr (is_signed_v<L>)
-    return lhs < 0 || static_cast<min_width_uint_t<integer_rep_width_v<L>>>(lhs) < rhs;
-  else
-    return rhs >= 0 && lhs < static_cast<min_width_uint_t<integer_rep_width_v<R>>>(rhs);
-}
-
-template<typename L, typename R>
-[[nodiscard]] constexpr bool cmp_equal(L lhs, R rhs)
-{
-  if constexpr (is_signed_v<L> == is_signed_v<R>)
-    return lhs == rhs;
-  else if constexpr (is_signed_v<L>)
-    return lhs >= 0 && static_cast<min_width_uint_t<integer_rep_width_v<L>>>(lhs) == rhs;
-  else
-    return rhs >= 0 && lhs == static_cast<min_width_uint_t<integer_rep_width_v<R>>>(rhs);
-}
-
-template<typename L, typename R>
-[[nodiscard]] constexpr std::strong_ordering cmp_three_way(L lhs, R rhs)
-{
-  if (detail::cmp_less(lhs, rhs)) return std::strong_ordering::less;
-  if (detail::cmp_less(rhs, lhs)) return std::strong_ordering::greater;
-  return std::strong_ordering::equal;
-}
 
 template<typename Q1, typename Q2>
 concept DifferentlySignedIntegers =
@@ -445,8 +416,16 @@ template<typename Q1, typename Q2, typename Cmp>
         mp_units::detail::get_canonical_unit(Q1::unit).mag / mp_units::detail::get_canonical_unit(ct::unit).mag;
       constexpr UnitMagnitude auto rhs_m =
         mp_units::detail::get_canonical_unit(Q2::unit).mag / mp_units::detail::get_canonical_unit(ct::unit).mag;
-      return cmp(scale_by_magnitude<wide_t>(lhs_m, lhs.numerical_value_is_an_implementation_detail_),
-                 scale_by_magnitude<wide_t>(rhs_m, rhs.numerical_value_is_an_implementation_detail_));
+      // A wrapper such as `safe_int` is unwrapped first: it scales in its own `safe_int` type, which
+      // doesn't convert to `wide_t` unless the two have the same width.
+      auto unwrapped = [](const auto& value) -> decltype(auto) {
+        if constexpr (requires { static_cast<ct_rep>(static_cast<typename ct::rep>(value)); })
+          return static_cast<ct_rep>(static_cast<typename ct::rep>(value));
+        else
+          return value;
+      };
+      return cmp(scale_by_magnitude<wide_t>(lhs_m, unwrapped(lhs.numerical_value_is_an_implementation_detail_)),
+                 scale_by_magnitude<wide_t>(rhs_m, unwrapped(rhs.numerical_value_is_an_implementation_detail_)));
     } else {
       return fallback_cmp();
     }
@@ -1175,7 +1154,8 @@ public:
    * The function exists when the quantity may be a vector or a tensor and its representation type
    * can produce a norm. A simple quantity may be a vector even when it is stored in a `double`, so
    * `(5. * m).magnitude()` compiles. A quantity of a scalar quantity specification, such as
-   * `isq::speed`, has no `magnitude()`.
+   * `isq::speed`, has no `magnitude()`. Neither has a quantity in a unit with a negative magnitude
+   * when its norm is an unsigned integer, which can't hold the negative number of the result.
    *
    * @code{.cpp}
    * // snippet-template: utility
@@ -1195,9 +1175,14 @@ public:
     // qualifies), and its representation has to be able to produce one.
     requires(QuantityOf<quantity, quantity_tensor_order::vector> ||
              QuantityOf<quantity, quantity_tensor_order::tensor>) &&
-            detail::HasMagnitude<rep>
+            detail::HasMagnitude<rep> &&
+            detail::holds_non_negative_value_in<unit, decltype(::mp_units::magnitude(std::declval<const rep&>()))>
   {
-    return ::mp_units::magnitude(numerical_value_is_an_implementation_detail_) * unit;
+    // In a unit with a negative magnitude, a non-negative value has a non-positive number, as in `abs`.
+    if constexpr (detail::is_positive_canonical_unit_mag<unit>)
+      return ::mp_units::magnitude(numerical_value_is_an_implementation_detail_) * unit;
+    else
+      return -::mp_units::magnitude(numerical_value_is_an_implementation_detail_) * unit;
   }
 
   // data access
@@ -1615,13 +1600,14 @@ template<template<typename...> class GenericContext, typename FormatContext, typ
 template<typename FormatContext, typename Char>
 [[nodiscard]] auto rebind_format_context(FormatContext& ctx, fmt::basic_memory_buffer<Char>& buffer)
 {
-  if constexpr (std::is_same_v<decltype(ctx.out()), fmt::basic_appender<Char>>)
+  constexpr bool has_args = requires { ctx.args(); };
+  if constexpr (has_args && std::is_same_v<decltype(ctx.out()), fmt::basic_appender<Char>>)
     return FormatContext(fmt::basic_appender<Char>(buffer), ctx.args(), ctx.locale());
-  else if constexpr (requires { make_generic_context<fmt::generic_context>(ctx, buffer); })
+  else if constexpr (has_args && requires { make_generic_context<fmt::generic_context>(ctx, buffer); })
     return make_generic_context<fmt::generic_context>(ctx, buffer);
   else
-    // {fmt} 12.2 and older (`FMT_COMPILE` to a non-appender output) cannot type the arguments of
-    // `ctx` for another output, so the buffer gets none.
+    // {fmt} 12.2 and older cannot type the arguments of `ctx` for another output (`FMT_COMPILE` to a
+    // non-appender output), and give no access to those of a `wchar_t` context, so the buffer gets none.
     return fmt::buffered_context<Char>(fmt::basic_appender<Char>(buffer), {}, ctx.locale());
 }
 
@@ -1671,6 +1657,30 @@ constexpr void check_quantity_specs_start(Char first)
   MP_UNITS_THROW(MP_UNITS_STD_FMT::format_error("`quantity-specs` should start with a `conversion-spec` ('%')"));
 }
 
+// A part of a format string quoted in an error message, which is always a `char` string: a character
+// of a wider type that isn't ASCII becomes '?'.
+template<std::forward_iterator It>
+[[nodiscard]] constexpr std::string quoted_format_text(It begin, It end)
+{
+  if constexpr (std::is_same_v<std::iter_value_t<It>, char>)
+    return std::string(begin, end);
+  else {
+    std::string text;
+    using unsigned_char_type = std::make_unsigned_t<std::iter_value_t<It>>;
+    for (; begin != end; ++begin)
+      text += static_cast<unsigned_char_type>(*begin) < 0x80 ? static_cast<char>(*begin) : '?';
+    return text;
+  }
+}
+
+#if !MP_UNITS_USE_FMTLIB
+
+// The context of the arguments of `std::vformat_to` with a `Char` format string
+template<typename Char>
+using std_format_context = conditional<std::is_same_v<Char, wchar_t>, std::wformat_context, std::format_context>;
+
+#endif
+
 }  // namespace mp_units::detail
 
 
@@ -1714,9 +1724,9 @@ class MP_UNITS_STD_FMT::formatter<mp_units::quantity<Reference, Rep>, Char> {
   std::basic_string_view<Char> unit_spec_;
   std::basic_string_view<Char> dimension_spec_;
 
-  MP_UNITS_STD_FMT::formatter<Rep> rep_formatter_;
-  MP_UNITS_STD_FMT::formatter<unit_t> unit_formatter_;
-  MP_UNITS_STD_FMT::formatter<dimension_t> dimension_formatter_;
+  MP_UNITS_STD_FMT::formatter<Rep, Char> rep_formatter_;
+  MP_UNITS_STD_FMT::formatter<unit_t, Char> unit_formatter_;
+  MP_UNITS_STD_FMT::formatter<dimension_t, Char> dimension_formatter_;
 
   struct format_checker {
     constexpr void on_number() const {}
@@ -1819,6 +1829,8 @@ class MP_UNITS_STD_FMT::formatter<mp_units::quantity<Reference, Rep>, Char> {
     const quantity_t& q;
     std::locale locale;
 
+    using context = mp_units::detail::std_format_context<Char>;
+
     // `{}` for an empty spec, so that nothing is built in the common case, otherwise `{:<spec>}`
     // built in `storage`.
     static std::basic_string_view<Char> format_str(std::basic_string_view<Char> spec, std::basic_string<Char>& storage)
@@ -1837,7 +1849,7 @@ class MP_UNITS_STD_FMT::formatter<mp_units::quantity<Reference, Rep>, Char> {
     {
       std::basic_string<Char> storage;
       out = MP_UNITS_STD_FMT::vformat_to(out, locale, format_str(f.rep_spec_, storage),
-                                         MP_UNITS_STD_FMT::make_format_args(q.numerical_value_ref_in(q.unit)));
+                                         MP_UNITS_STD_FMT::make_format_args<context>(q.numerical_value_ref_in(q.unit)));
     }
     void on_maybe_space()
     {
@@ -1847,13 +1859,13 @@ class MP_UNITS_STD_FMT::formatter<mp_units::quantity<Reference, Rep>, Char> {
     {
       std::basic_string<Char> storage;
       out = MP_UNITS_STD_FMT::vformat_to(out, locale, format_str(f.unit_spec_, storage),
-                                         MP_UNITS_STD_FMT::make_format_args(q.unit));
+                                         MP_UNITS_STD_FMT::make_format_args<context>(q.unit));
     }
     void on_dimension()
     {
       std::basic_string<Char> storage;
       out = MP_UNITS_STD_FMT::vformat_to(out, locale, format_str(f.dimension_spec_, storage),
-                                         MP_UNITS_STD_FMT::make_format_args(q.dimension));
+                                         MP_UNITS_STD_FMT::make_format_args<context>(q.dimension));
     }
     void on_text(const Char* begin, const Char* end) { out = mp_units::detail::copy(begin, end, out); }
   };
@@ -1919,7 +1931,8 @@ class MP_UNITS_STD_FMT::formatter<mp_units::quantity<Reference, Rep>, Char> {
           handler.on_text(ptr - 1, ptr);
           break;
         default:
-          MP_UNITS_THROW(MP_UNITS_STD_FMT::format_error(std::string("unknown `placement-type` token '") + ch + "'"));
+          MP_UNITS_THROW(MP_UNITS_STD_FMT::format_error("unknown `placement-type` token '" +
+                                                        mp_units::detail::quoted_format_text(ptr - 1, ptr) + "'"));
       }
       begin = ptr;
     }
@@ -1958,7 +1971,8 @@ class MP_UNITS_STD_FMT::formatter<mp_units::quantity<Reference, Rep>, Char> {
       ptr = f.parse(sub_ctx);
     }
     if (ptr != it)
-      MP_UNITS_THROW(MP_UNITS_STD_FMT::format_error("invalid subentity format '" + std::string(begin, it) + "'"));
+      MP_UNITS_THROW(MP_UNITS_STD_FMT::format_error("invalid subentity format '" +
+                                                    mp_units::detail::quoted_format_text(begin, it) + "'"));
     return ++it;  // skip `]`
   }
 
@@ -1984,7 +1998,8 @@ class MP_UNITS_STD_FMT::formatter<mp_units::quantity<Reference, Rep>, Char> {
       const unsigned bit = ch == 'N' ? 1U : ch == 'U' ? 2U : ch == 'D' ? 4U : 0U;
       if (bit == 0 || (seen & bit) != 0)
         MP_UNITS_THROW(MP_UNITS_STD_FMT::format_error(std::string(bit == 0 ? "unknown" : "repeated") +
-                                                      " `subentity-id` token '" + ch + "'"));
+                                                      " `subentity-id` token '" +
+                                                      mp_units::detail::quoted_format_text(begin - 1, begin) + "'"));
       seen |= bit;
       if (ch == 'N')
         begin = parse_default_spec(ctx, begin, end, rep_formatter_, rep_spec_);

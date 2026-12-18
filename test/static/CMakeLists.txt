@@ -85,6 +85,7 @@ if(NOT MP_UNITS_API_FREESTANDING)
             diagnostic_annotations_test.cpp
             fractional_exponent_quantity.cpp
             math_test.cpp
+            opposites_consistent_test.cpp
             quantity_character_test.cpp
             uncertain_test.cpp
             vector_components_test.cpp
