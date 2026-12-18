@@ -273,8 +273,8 @@ Let's see another example:
           quantity<square(si::metre)> base_;
           quantity<si::metre> height_;
         public:
-          constexpr StorageTank(const quantity<square(si::metre)>& base,
-                                const quantity<si::metre>& height) :
+          constexpr StorageTank(quantity<square(si::metre)> base,
+                                quantity<si::metre> height) :
             base_(base), height_(height)
           {
           }
@@ -284,8 +284,8 @@ Let's see another example:
 
         class CylindricalStorageTank : public StorageTank {
         public:
-          constexpr CylindricalStorageTank(const quantity<si::metre>& radius,
-                                           const quantity<si::metre>& height) :
+          constexpr CylindricalStorageTank(quantity<si::metre> radius,
+                                           quantity<si::metre> height) :
             StorageTank(pow<2>(radius) * π, height)
           {
           }
@@ -293,9 +293,9 @@ Let's see another example:
 
         class RectangularStorageTank : public StorageTank {
         public:
-          constexpr RectangularStorageTank(const quantity<si::metre>& length,
-                                           const quantity<si::metre>& width,
-                                           const quantity<si::metre>& height) :
+          constexpr RectangularStorageTank(quantity<si::metre> length,
+                                           quantity<si::metre> width,
+                                           quantity<si::metre> height) :
             StorageTank(length * width, height)
           {
           }
@@ -330,8 +330,8 @@ Let's see another example:
           quantity<horizontal_area[square(si::metre)]> base_;
           quantity<isq::height[si::metre]> height_;
         public:
-          constexpr StorageTank(const quantity<horizontal_area[square(si::metre)]>& base,
-                                const quantity<isq::height[si::metre]>& height) :
+          constexpr StorageTank(quantity<horizontal_area[square(si::metre)]> base,
+                                quantity<isq::height[si::metre]> height) :
             base_(base), height_(height)
           {
           }
@@ -341,8 +341,8 @@ Let's see another example:
 
         class CylindricalStorageTank : public StorageTank {
         public:
-          constexpr CylindricalStorageTank(const quantity<isq::radius[si::metre]>& radius,
-                                           const quantity<isq::height[si::metre]>& height) :
+          constexpr CylindricalStorageTank(quantity<isq::radius[si::metre]> radius,
+                                           quantity<isq::height[si::metre]> height) :
             StorageTank(quantity_cast<horizontal_area>(pow<2>(radius) * π), height)
           {
           }
@@ -350,9 +350,9 @@ Let's see another example:
 
         class RectangularStorageTank : public StorageTank {
         public:
-          constexpr RectangularStorageTank(const quantity<horizontal_length[si::metre]>& length,
-                                           const quantity<isq::width[si::metre]>& width,
-                                           const quantity<isq::height[si::metre]>& height) :
+          constexpr RectangularStorageTank(quantity<horizontal_length[si::metre]> length,
+                                           quantity<isq::width[si::metre]> width,
+                                           quantity<isq::height[si::metre]> height) :
             StorageTank(length * width, height)
           {
           }
@@ -383,8 +383,8 @@ Let's see another example:
           quantity<square(si::metre)> base_;
           quantity<si::metre> height_;
         public:
-          constexpr StorageTank(const quantity<square(si::metre)>& base,
-                                const quantity<si::metre>& height) :
+          constexpr StorageTank(quantity<square(si::metre)> base,
+                                quantity<si::metre> height) :
             base_(base), height_(height)
           {
           }
@@ -394,8 +394,8 @@ Let's see another example:
 
         class CylindricalStorageTank : public StorageTank {
         public:
-          constexpr CylindricalStorageTank(const quantity<si::metre>& radius,
-                                           const quantity<si::metre>& height) :
+          constexpr CylindricalStorageTank(quantity<si::metre> radius,
+                                           quantity<si::metre> height) :
             StorageTank(pow<2>(radius) * π, height)
           {
           }
@@ -403,9 +403,9 @@ Let's see another example:
 
         class RectangularStorageTank : public StorageTank {
         public:
-          constexpr RectangularStorageTank(const quantity<si::metre>& length,
-                                           const quantity<si::metre>& width,
-                                           const quantity<si::metre>& height) :
+          constexpr RectangularStorageTank(quantity<si::metre> length,
+                                           quantity<si::metre> width,
+                                           quantity<si::metre> height) :
             StorageTank(length * width, height)
           {
           }
@@ -442,8 +442,8 @@ Let's see another example:
           quantity<horizontal_area[square(si::metre)]> base_;
           quantity<isq::height[si::metre]> height_;
         public:
-          constexpr StorageTank(const quantity<horizontal_area[square(si::metre)]>& base,
-                                const quantity<isq::height[si::metre]>& height) :
+          constexpr StorageTank(quantity<horizontal_area[square(si::metre)]> base,
+                                quantity<isq::height[si::metre]> height) :
             base_(base), height_(height)
           {
           }
@@ -453,8 +453,8 @@ Let's see another example:
 
         class CylindricalStorageTank : public StorageTank {
         public:
-          constexpr CylindricalStorageTank(const quantity<isq::radius[si::metre]>& radius,
-                                           const quantity<isq::height[si::metre]>& height) :
+          constexpr CylindricalStorageTank(quantity<isq::radius[si::metre]> radius,
+                                           quantity<isq::height[si::metre]> height) :
             StorageTank(quantity_cast<horizontal_area>(pow<2>(radius) * π), height)
           {
           }
@@ -462,9 +462,9 @@ Let's see another example:
 
         class RectangularStorageTank : public StorageTank {
         public:
-          constexpr RectangularStorageTank(const quantity<horizontal_length[si::metre]>& length,
-                                           const quantity<isq::width[si::metre]>& width,
-                                           const quantity<isq::height[si::metre]>& height) :
+          constexpr RectangularStorageTank(quantity<horizontal_length[si::metre]> length,
+                                           quantity<isq::width[si::metre]> width,
+                                           quantity<isq::height[si::metre]> height) :
             StorageTank(length * width, height)
           {
           }
@@ -508,9 +508,9 @@ This time, a compiler provides the following compilation error:
                 'quantity<mp_units::reference<mp_units::isq::height{{{{{}}}}},
                                               mp_units::si::milli_<mp_units::si::metre{{}}>{{{{}}}}>{}, int>' to
                 'const quantity<reference<width{}, metre{}>{}, (default) double>' for 2nd argument
-   43 |   constexpr RectangularStorageTank(const quantity<horizontal_length[m]>& length,
+   43 |   constexpr RectangularStorageTank(quantity<horizontal_length[m]> length,
       |             ^
-   44 |                                    const quantity<isq::width[m]>& width,
+   44 |                                    quantity<isq::width[m]> width,
       |                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 ```
 
@@ -529,13 +529,13 @@ base class in the following way:
 // snippet-template: isq
 // snippet-setup: inline constexpr struct horizontal_length : quantity_spec<isq::length> {} horizontal_length;
 // snippet-setup: inline constexpr struct horizontal_area : quantity_spec<isq::area, horizontal_length * isq::width> {} horizontal_area;
-// snippet-setup: class StorageTank { public: constexpr StorageTank(const quantity<horizontal_area[square(si::metre)]>& base, const quantity<isq::height[si::metre]>& height); };
+// snippet-setup: class StorageTank { public: constexpr StorageTank(quantity<horizontal_area[square(si::metre)]> base, quantity<isq::height[si::metre]> height); };
 // ❌ a height is not a width, so the base is no `horizontal_area`
 class RectangularStorageTank : public StorageTank {
 public:
-  constexpr RectangularStorageTank(const quantity<horizontal_length[m]>& length,
-                                   const quantity<isq::width[m]>& width,
-                                   const quantity<isq::height[m]>& height) :
+  constexpr RectangularStorageTank(quantity<horizontal_length[m]> length,
+                                   quantity<isq::width[m]> width,
+                                   quantity<isq::height[m]> height) :
     StorageTank(length * height, height)
   {
   }
@@ -552,7 +552,7 @@ error: no matching constructor for initialization of 'StorageTank'
                 'quantity<mp_units::reference<mp_units::derived_quantity_spec<horizontal_length, mp_units::isq::height>{{}, {{}}},
                                               mp_units::derived_unit<mp_units::power<mp_units::si::metre, 2>>{{{}}}>{}, [...]>' to
                 'const quantity<reference<horizontal_area{}, derived_unit<power<metre, 2>>{}>{}, [...]>' for 1st argument
-   22 |   constexpr StorageTank(const quantity<horizontal_area[m2]>& base,
+   22 |   constexpr StorageTank(quantity<horizontal_area[m2]> base,
       |             ^           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 ```
 
@@ -571,11 +571,11 @@ class?
 // snippet-template: isq
 // snippet-setup: inline constexpr struct horizontal_length : quantity_spec<isq::length> {} horizontal_length;
 // snippet-setup: inline constexpr struct horizontal_area : quantity_spec<isq::area, horizontal_length * isq::width> {} horizontal_area;
-// snippet-setup: class StorageTank { public: constexpr StorageTank(const quantity<horizontal_area[square(si::metre)]>& base, const quantity<isq::height[si::metre]>& height); };
+// snippet-setup: class StorageTank { public: constexpr StorageTank(quantity<horizontal_area[square(si::metre)]> base, quantity<isq::height[si::metre]> height); };
 class CylindricalStorageTank : public StorageTank {
 public:
-  constexpr CylindricalStorageTank(const quantity<isq::radius[m]>& radius,
-                                   const quantity<isq::height[m]>& height) :
+  constexpr CylindricalStorageTank(quantity<isq::radius[m]> radius,
+                                   quantity<isq::height[m]> height) :
     StorageTank(quantity_cast<horizontal_area>(pow<2>(radius) * π), height)
   {
   }
