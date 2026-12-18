@@ -1030,6 +1030,65 @@ inline constexpr struct ground_volt final : named_unit<"gV", si::volt, ground_po
 
 static_assert(is_of_type<point<ground_volt>(4).in(si::volt), quantity_point<si::volt, ground_potential, int>>);
 
+// an origin offset that is a whole number of the new unit converts without a rounding policy, also when the
+// origin is stored in a finer unit
+inline constexpr struct minus_ten_volts_in_mV final : relative_point_origin<point<si::milli<si::volt>>(-10'000)> {
+} minus_ten_volts_in_mV;
+inline constexpr struct offset_volt_mV final : named_unit<"oVm", si::volt, minus_ten_volts_in_mV> {
+} offset_volt_mV;
+
+static_assert(
+  is_of_type<point<offset_volt_mV>(4).in(si::volt), quantity_point<si::volt, default_point_origin(si::volt), int>>);
+static_assert(point<offset_volt_mV>(4).in(si::volt).delta_from_zero() == -6 * si::volt);
+static_assert(point<offset_volt_mV>(4).numerical_value_in(si::volt) == -6);
+
+inline constexpr struct minus_ten_and_a_half_volts final : relative_point_origin<point<si::milli<si::volt>>(-10'500)> {
+} minus_ten_and_a_half_volts;
+inline constexpr struct offset_volt_half final : named_unit<"oVh", si::volt, minus_ten_and_a_half_volts> {
+} offset_volt_half;
+
+static_assert(point<offset_volt_half>(4).in(si::milli<si::volt>).delta_from_zero() == -6'500 * si::milli<si::volt>);
+static_assert(point<offset_volt_half>(4).in(si::volt, truncated).delta_from_zero() == -6 * si::volt);
+static_assert(point<offset_volt_half>(4.).in(si::volt).delta_from_zero() == -6.5 * si::volt);
+
+// an integral conversion whose move to the new origin truncates needs a rounding policy, as 20 °C is 293.15 K;
+// a unit that names its own origin accepts no point of an unrelated absolute origin
+template<auto QP, auto U>
+concept point_converts_to = requires { QP.in(U); };
+
+template<auto QP, auto U>
+concept point_readable_in = requires { QP.numerical_value_in(U); };
+
+static_assert(!point_converts_to<point<deg_C>(20), K>);
+static_assert(point_converts_to<point<deg_C>(20), si::milli<K>>);
+static_assert(point<deg_C>(20).in(si::milli<K>).numerical_value_in(si::milli<K>) == 293'150);
+static_assert(!point_readable_in<point<deg_C>(20), K>);
+static_assert(!point_converts_to<point<offset_volt_half>(4), si::volt>);
+static_assert(!point_readable_in<point<offset_volt_half>(4), si::volt>);
+static_assert(!point_converts_to<point<ground_volt>(4), offset_volt>);
+static_assert(!point_readable_in<point<ground_volt>(4), si::volt>);
+
+// an integral point measured from a floating-point origin converts as the sum of the two does
+inline constexpr struct minus_ten_volts_double final : relative_point_origin<point<si::milli<si::volt>>(-10'000.)> {
+} minus_ten_volts_double;
+inline constexpr struct offset_volt_double final : named_unit<"oVd", si::volt, minus_ten_volts_double> {
+} offset_volt_double;
+
+static_assert(is_of_type<point<offset_volt_double>(4).in(si::volt),
+                         quantity_point<si::volt, default_point_origin(si::volt), double>>);
+static_assert(point<offset_volt_double>(4).in(si::volt).delta_from_zero() == -6. * si::volt);
+
+// an origin offset that is a whole number of the new unit converts without a rounding policy, also when the
+// new unit is not an integer multiple of the unit the offset is stored in
+inline constexpr struct two_thirds_volt final : named_unit<"V23", mag_ratio<2, 3> * si::volt> {
+} two_thirds_volt;
+inline constexpr struct minus_two_volts final : relative_point_origin<point<two_thirds_volt>(-3)> {
+} minus_two_volts;
+inline constexpr struct offset_volt_two final : named_unit<"oV2", si::volt, minus_two_volts> {
+} offset_volt_two;
+
+static_assert(point<offset_volt_two>(4).in(si::volt).delta_from_zero() == 2 * si::volt);
+
 template<template<auto, auto, typename> typename QP>
 concept invalid_unit_conversion = requires {
   requires !requires { QP<isq::height[m], mean_sea_level, int>(2000 * m).in(km); };  // truncating conversion
