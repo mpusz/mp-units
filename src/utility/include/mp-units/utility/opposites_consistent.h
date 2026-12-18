@@ -83,13 +83,9 @@ consteval void collect_opposite_declarations(std::meta::info scope, std::vector<
     MP_UNITS_THROW(std::invalid_argument(
       "`opposites_consistent` scans namespaces: " + std::string(std::meta::display_string_of(scope)) + " is not one"));
 
-  // GCC 16 rejects a range-for loop over the result of `members_of` in a recursive call, with
-  // "accessing outside its lifetime" when the temporary is destroyed, so the result gets a name
-  // UPSTREAM(gcc 16, none)
-  const std::vector<std::meta::info> members = std::meta::members_of(scope, std::meta::access_context::unchecked());
   constexpr std::meta::info declares = ^^declares_opposite;
   constexpr std::meta::info opposite = ^^declared_opposite_t;
-  for (const std::meta::info member : members) {
+  for (const std::meta::info member : std::meta::members_of(scope, std::meta::access_context::unchecked())) {
     if (std::meta::is_namespace(member)) {
       if (!std::meta::is_namespace_alias(member)) collect_opposite_declarations(member, out);
     } else if (std::meta::is_type(member) && !std::meta::is_type_alias(member) && std::meta::is_class_type(member) &&
