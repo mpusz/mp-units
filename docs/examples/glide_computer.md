@@ -173,8 +173,8 @@ _glide ratio_, the square root of the constant term over the quadratic one. That
 is a _speed_ squared, so `sqrt` returns a _speed_. Into a headwind the glider flies
 faster, and with a tailwind slower:
 
-```cpp title="glide_computer.cpp" linenums="419"
---8<-- "example/glide_computer.cpp:419:451"
+```cpp title="glide_computer.cpp" linenums="414"
+--8<-- "example/glide_computer.cpp:414:446"
 ```
 
 ### Three speeds
@@ -220,8 +220,8 @@ Each flight has its conditions: the cloud base, the wind, and the thermals. The 
 base, the wind, and the strength of the thermals come with the day, while how wide the
 thermals are depends more on the terrain below. They are written as a pilot reads them:
 
-```cpp title="glide_computer.cpp" linenums="690"
---8<-- "example/glide_computer.cpp:690:699"
+```cpp title="glide_computer.cpp" linenums="685"
+--8<-- "example/glide_computer.cpp:685:694"
 ```
 
 `wind_from + wind_bearing(240. * deg)` prints as 240° relative to `wind_from`, while the
@@ -242,8 +242,8 @@ The course of each leg comes from the positions of its waypoints:
 
 The components of the wind and the _ground speed_ on a leg follow the wind triangle:
 
-```cpp title="glide_computer.cpp" linenums="453"
---8<-- "example/glide_computer.cpp:453:483"
+```cpp title="glide_computer.cpp" linenums="448"
+--8<-- "example/glide_computer.cpp:448:478"
 ```
 
 The tailwind and the crosswind are each the wind times its share, the cosine or the sine
@@ -302,8 +302,8 @@ within the margin the pilot keeps above the stall speed, the slower the circle, 
 the climb. The code takes 1.1 times the stall speed for that margin, tries every bank
 angle from 15° to 70° in 1° steps, and keeps the one with the best climb:
 
-```cpp title="glide_computer.cpp" linenums="485"
---8<-- "example/glide_computer.cpp:485:516"
+```cpp title="glide_computer.cpp" linenums="480"
+--8<-- "example/glide_computer.cpp:480:511"
 ```
 
 The trigonometric functions take every angle, so the bank angle goes to them as it is,
@@ -327,8 +327,8 @@ speed axis is the average speed over the glide and the climb:
 The example sets the expected climb to the climb `circle_in` finds in the thermals, so the
 circling model sets the speed to fly:
 
-```cpp title="glide_computer.cpp" linenums="600"
---8<-- "example/glide_computer.cpp:600:604"
+```cpp title="glide_computer.cpp" linenums="595"
+--8<-- "example/glide_computer.cpp:595:599"
 ```
 
 The speed to fly comes from the manufacturer's polar, while the glider sinks faster by its
@@ -362,7 +362,7 @@ _radius_ used as a _height_ or a _distance_, as static assertions. The last one 
 right recipe, which must compile:
 
 ```cpp title="glide_computer.cpp" linenums="348"
---8<-- "example/glide_computer.cpp:348:376"
+--8<-- "example/glide_computer.cpp:348:371"
 ```
 
 ### The drift while circling
@@ -371,8 +371,8 @@ The thermal's root stays on the ground, while the glider circling in it drifts w
 air. In a headwind every minute of climbing takes the glider back along the course, and it
 has to climb higher to make up for that _distance_. In a tailwind it climbs less:
 
-```cpp title="glide_computer.cpp" linenums="547"
---8<-- "example/glide_computer.cpp:547:568"
+```cpp title="glide_computer.cpp" linenums="542"
+--8<-- "example/glide_computer.cpp:542:563"
 ```
 
 ### Can I make it?
@@ -380,14 +380,14 @@ has to climb higher to make up for that _distance_. In a tailwind it climbs less
 The _height_ the glider needs is summed leg by leg, each at its own
 _glide ratio over the ground_:
 
-```cpp title="glide_computer.cpp" linenums="534"
---8<-- "example/glide_computer.cpp:534:545"
+```cpp title="glide_computer.cpp" linenums="529"
+--8<-- "example/glide_computer.cpp:529:540"
 ```
 
 The glider climbs until it has that _height_, and then records the two _glide ratios_:
 
-```cpp title="glide_computer.cpp" linenums="614"
---8<-- "example/glide_computer.cpp:614:644"
+```cpp title="glide_computer.cpp" linenums="609"
+--8<-- "example/glide_computer.cpp:609:639"
 ```
 
 The _required glide ratio_ converts implicitly to a plain `glide_ratio`. The _glide ratio
@@ -396,8 +396,8 @@ it becomes a plain `glide_ratio` only explicitly, and comparing it with the requ
 directly doesn't compile. The calculation of the glide distance writes the same
 conversion down:
 
-```cpp title="glide_computer.cpp" linenums="405"
---8<-- "example/glide_computer.cpp:405:417"
+```cpp title="glide_computer.cpp" linenums="400"
+--8<-- "example/glide_computer.cpp:400:412"
 ```
 
 ## Geographic integration
@@ -462,8 +462,8 @@ Each waypoint contains:
 
 The example mixes unit systems as aviators do:
 
-```cpp title="glide_computer.cpp" linenums="654"
---8<-- "example/glide_computer.cpp:654:710"
+```cpp title="glide_computer.cpp" linenums="649"
+--8<-- "example/glide_computer.cpp:649:705"
 ```
 
 - **SI units** (`km/h`, `m/s`) for glider performance and the wind
