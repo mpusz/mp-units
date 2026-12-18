@@ -1514,11 +1514,19 @@ template<auto R, auto PO, auto ToU>
 template<auto R, auto PO, auto ToU>
 concept ReanchoringConversion = (in_target_origin<R, PO, ToU>() != PO);
 
+template<auto R, auto PO, auto U>
+consteval auto unit_origin_related_message()
+{
+  return explain_text<"the origin '{}' of unit '{}' is unrelated to the origin '{}' of the point">(
+    pretty_name(default_point_origin_in<R, U>), pretty_name(U), pretty_name(PO));
+}
+
 // A point at the default origin of its unit converts to a unit that names its own origin only when both origins
 // share an absolute origin
 template<auto R, auto PO, auto ToU>
-concept UnitOriginUnreachable = (PO == default_point_origin(R)) && requires { ToU._point_origin_; } &&
-                                !same_absolute_point_origins(default_point_origin_in<R, ToU>, PO);
+concept UnitOriginReachable MP_UNITS_EXPLAIN(unit_origin_related_message) =
+  !((PO == default_point_origin(R)) && requires { ToU._point_origin_; }) ||
+  same_absolute_point_origins(default_point_origin_in<R, ToU>, PO);
 
 // The offset that `qp.in(ToU)` adds to a point it moves from `From` to `To`. An integral offset that is a whole
 // number of `ToU` is expressed in `ToU`, so that a point measured from the origin `point<mV>(-10'000)` converts
@@ -1549,7 +1557,7 @@ template<auto From, auto To, auto ToU, typename Rep>
 // origin whose offset can't be added to it, or the unit's own origin is unrelated to the point
 template<auto R, auto PO, typename Rep, auto ToU>
 concept ConvertibleOrigin =
-  Unit<MP_UNITS_NTTP_HACK(decltype(ToU))> && !UnitOriginUnreachable<R, PO, ToU> &&
+  Unit<MP_UNITS_NTTP_HACK(decltype(ToU))> && UnitOriginReachable<R, PO, ToU> &&
   (!ReanchoringConversion<R, PO, ToU> ||
    OriginOffsetAddableTo<quantity<R, Rep>, PO, subtracted_origin<PO>(in_target_origin<R, PO, ToU>())>);
 
@@ -1571,10 +1579,24 @@ template<auto R, auto PO, typename Rep, auto ToU>
 template<auto R, auto PO, typename Rep, auto ToU>
 using conversion_source = typename decltype(conversion_source_identity<R, PO, Rep, ToU>())::type;
 
+template<auto R, auto PO>
+consteval auto measured_from_unit_origin_message()
+{
+  return explain_text<"'numerical_value_in' needs a point measured from the default origin of its unit, not from '{}'">(
+    pretty_name(PO));
+}
+
+template<auto R, auto PO>
+concept MeasuredFromUnitOrigin MP_UNITS_EXPLAIN(measured_from_unit_origin_message) = PO == default_point_origin(R);
+
+template<auto R, auto PO, auto U>
+concept UnitOriginRelated MP_UNITS_EXPLAIN(unit_origin_related_message) =
+  same_absolute_point_origins(default_point_origin_in<R, U>, PO);
+
 // `qp.in(U)` measures the point from the default origin of `U`, which `numerical_value_in(U)` reads the value from
 template<auto R, auto PO, auto U>
-concept ReadableInUnit = Unit<MP_UNITS_NTTP_HACK(decltype(U))> && (PO == default_point_origin(R)) &&
-                         (in_target_origin<R, PO, U>() == default_point_origin_in<R, U>);
+concept ReadableInUnit =
+  Unit<MP_UNITS_NTTP_HACK(decltype(U))> && MeasuredFromUnitOrigin<R, PO> && UnitOriginRelated<R, PO, U>;
 
 // Hidden-friend interface for `quantity_point`. Provides heterogeneous binary and comparison
 // operators between any two `quantity_point<R1, PO1, Rep1>` and `quantity_point<R2, PO2, Rep2>`
