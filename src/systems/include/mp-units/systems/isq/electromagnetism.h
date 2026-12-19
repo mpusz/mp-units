@@ -56,7 +56,9 @@ QUANTITY_SPEC(electric_field_strength, force / electric_charge);                
 QUANTITY_SPEC(electric_potential_difference, electric_potential, quantity_tensor_order::scalar);
 QUANTITY_SPEC(voltage, electric_potential);
 inline constexpr auto electric_tension = voltage;
-QUANTITY_SPEC(induced_voltage, voltage);                      // TODO what is a correct equation here?
+// 6-11.4: U_i = –dΨ_p/dt, or –dΦ/dt along a closed path. It has no recipe, so that both convert to it
+// explicitly.
+QUANTITY_SPEC(induced_voltage, voltage);
 QUANTITY_SPEC(electric_flux_density, electric_polarization);  // vector
 inline constexpr auto electric_displacement = electric_flux_density;
 QUANTITY_SPEC(phase_speed_of_electromagnetic_waves, phase_speed);
@@ -69,8 +71,7 @@ QUANTITY_SPEC(displacement_current, electric_current, displacement_current_densi
 QUANTITY_SPEC(total_current, electric_current);
 QUANTITY_SPEC(total_current_density, electric_current_density);  // vector
 QUANTITY_SPEC(magnetic_flux, magnetic_flux_density* area, quantity_tensor_order::scalar);
-QUANTITY_SPEC(magnetic_vector_potential,
-              magnetic_flux_density* length);  // vector // TODO what is a correct equation here?
+QUANTITY_SPEC(magnetic_vector_potential, magnetic_flux_density* length);  // 6-32  // vector, B = rot A
 QUANTITY_SPEC(protoflux, magnetic_vector_potential* displacement, quantity_tensor_order::scalar);
 QUANTITY_SPEC(linked_magnetic_flux, magnetic_flux);
 QUANTITY_SPEC(total_magnetic_flux, magnetic_flux);
