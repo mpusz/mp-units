@@ -39,7 +39,7 @@ A drone pilot near Gdańsk launches from the edge of a hill, 62 m above mean sea
 flies out over the flat lowland below it, which lies 4 m above mean sea level. The flight
 is in the open category of the EU drone rules, so the drone has to stay "within 120
 metres from the closest point of the surface of the earth" (Regulation (EU) 2019/947,
-Article 4). The autopilot shows the _altitude_ above the take-off point. It reads
+Article 4(1)(e)). The autopilot shows the _altitude_ above the take-off point. It reads
 113.51 m, and the pilot believes the drone is within the limit. The drone is far enough
 from the hill that the closest ground is the lowland under it, which is 58 m lower than
 the launch site, so the drone is 171.51 m above it.

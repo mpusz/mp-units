@@ -13,10 +13,13 @@ tags:
 
 Until 20 May 2019, the kilogram was a cylinder of platinum-iridium kept at the BIPM in
 Sèvres, the International Prototype of the Kilogram. Its _mass_ was 1 kg by definition.
-Comparisons with its official copies showed their _masses_ drifting apart from it, by
-about 50 micrograms over a century, and nobody could tell which of them had changed.
+The national prototypes handed out in 1889, made at about the same time and calibrated
+against it, drifted apart from it. By the third periodic verification, in 1989–1991,
+their _masses_ differed from it by a median of about 25 micrograms
+([BIPM](https://www.bipm.org/en/history-si/kilogram)), and nobody could tell which of
+them had changed.
 
-Since that date, the seven base units of the SI are defined by fixing the numerical
+Since 20 May 2019, the seven base units of the SI are defined by fixing the numerical
 values of seven defining constants
 ([SI Brochure, 9th edition](../reference/bibliography.md#SIBrochure)). The kilogram
 follows from the Planck constant, fixed at exactly 6.626 070 15 × 10⁻³⁴ J s. The unit

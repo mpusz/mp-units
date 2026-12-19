@@ -105,9 +105,9 @@ volume underwater    :         2065538.46 ft³,         58489.54 m³,       5848
 
 
 HMS King George V, defined in appropriate units from the foot-pound-second system
-length               :              745.10 ft,           248.37 yd,            227.11 m
+length               :              745.08 ft,           248.36 yd,            227.10 m
 draft                :               33.62 ft,            11.21 yd,             10.25 m
-beam                 :              103.41 ft,            34.47 yd,             31.52 m
+beam                 :              103.21 ft,            34.40 yd,             31.46 m
 mass                 :         94628800.00 lb,        42245.00 ton,          42922.90 t
 speed                :             47.77 ft/s,            28.30 kn,          52.41 km/h
 power                : 1946529937.66 ft pdl/s,     110000.00 hp(I),         82026.99 kW
