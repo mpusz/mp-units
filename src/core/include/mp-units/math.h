@@ -65,7 +65,8 @@ template<std::intmax_t N, typename Rep>
   else {
     // an unsigned type is multiplied unsigned: `std::uint16_t` promotes to `int`, where 65535²
     // overflows
-    using product_type = std::conditional_t<std::is_unsigned_v<Rep>, std::common_type_t<Rep, unsigned>, Rep>;
+    using product_type =
+      std::conditional_t<std::is_unsigned_v<Rep>, std::common_type<Rep, unsigned>, std::type_identity<Rep>>::type;
     const Rep half = ::mp_units::detail::integral_power<N / 2>(base);
     const Rep square = static_cast<Rep>(static_cast<product_type>(half) * static_cast<product_type>(half));
     if constexpr (N % 2 == 0)
@@ -74,6 +75,30 @@ template<std::intmax_t N, typename Rep>
       return static_cast<Rep>(static_cast<product_type>(square) * static_cast<product_type>(base));
   }
 }
+
+namespace pow_impl {
+
+void pow() = delete;  // poison pill
+
+// a `pow` found by argument-dependent lookup, never the global `::pow` that `<cmath>` may declare
+template<typename Rep>
+concept HasOwnPow = requires(const Rep& value) { pow(value, 1.0); };
+
+}  // namespace pow_impl
+
+template<typename Rep>
+concept HasPow = pow_impl::HasOwnPow<Rep>
+#if MP_UNITS_HOSTED
+                 || requires(const Rep& value) { std::pow(value, 1.0); }
+#endif
+;
+
+// an integral power is a product of the base, and a negative one also divides `one()` by it
+template<typename Rep, std::intmax_t Num, std::intmax_t Den>
+concept PowerByMultiplication =
+  (ratio{Num, Den}.den == 1) && requires(const Rep& value) { static_cast<Rep>(value * value); } &&
+  (ratio{Num, Den}.num > 0 ||
+   requires(const Rep& value) { static_cast<Rep>(representation_values<Rep>::one() / value); });
 
 }  // namespace mp_units::detail
 
@@ -150,11 +175,13 @@ template<auto R, typename Rep>
  * quantity period = 2 * std::numbers::pi * pow<3, 2>(orbit_radius) / sqrt(earth_gm);  // ≈ 5829 s
  * @endcode
  *
- * An integral exponent is computed by repeated multiplication for a representation type that
- * isn't floating-point and has no `pow` of its own. The result is then exact unless it overflows,
- * a negative exponent divides and so truncates, and the call is usable in a constant expression
- * when the arithmetic of the type is. Otherwise, and for a fractional exponent, the value is
- * computed with the `pow` of the type, or `std::pow`, and converted back to `Rep`.
+ * An integral exponent is computed by repeated multiplication when the representation type has
+ * no `pow` of its own and either isn't floating-point or has no `std::pow` either. A type with
+ * only `*` can thus be raised to a positive integral power, and with `/` also to a negative one.
+ * For an integral type the result is exact unless it overflows, a negative exponent divides and
+ * so truncates, and the call is usable in a constant expression when the arithmetic of the type is.
+ * Otherwise, and for a fractional exponent, the value is computed with the `pow` of the type, or
+ * `std::pow`, and converted back to `Rep`.
  *
  * An odd root of a negative value is real, so `pow<1, 3>(-8. * m3)` is `-2 m`, and
  * `pow<2, 3>(-8. * m3)` is `4 m²`. An even root of a negative value, such as `pow<1, 2>`, has no
@@ -174,14 +201,8 @@ template<std::intmax_t Num, std::intmax_t Den = 1, auto R, typename Rep>
   requires(Den != 0) &&
           // an even root of a negative magnitude isn't real
           (detail::ratio{Num, Den}.den % 2 != 0 || detail::is_positive_canonical_unit_mag<get_unit(R)>) &&
-          requires(Rep v) {
-            representation_values<Rep>::one();
-            requires requires { pow(v, 1.0); }
-#if MP_UNITS_HOSTED
-                       || requires { std::pow(v, 1.0); }
-#endif
-                       ;
-          }
+          requires { representation_values<Rep>::one(); } &&
+          (detail::PowerByMultiplication<Rep, Num, Den> || detail::HasPow<Rep>)
 [[nodiscard]] constexpr quantity<detail::pow_reference<Num, Den, R>, Rep> pow(const quantity<R, Rep>& q)
   MP_UNITS_PRE(detail::ratio{Num, Den}.den % 2 != 0 || detail::value_is_non_negative(q.numerical_value_ref_in(q.unit)))
     MP_UNITS_POST(r : !(Num % Den == 0 && (Num / Den) % 2 == 0) ||
@@ -193,8 +214,8 @@ template<std::intmax_t Num, std::intmax_t Den = 1, auto R, typename Rep>
     return {representation_values<Rep>::one(), detail::pow_reference<Num, Den, R>};
   } else if constexpr (Num == Den) {
     return {q.numerical_value_ref_in(q.unit), detail::pow_reference<Num, Den, R>};
-  } else if constexpr (detail::ratio{Num, Den}.den == 1 && !treat_as_floating_point<Rep> &&
-                       !requires(const Rep& number) { pow(number, 1.0); }) {
+  } else if constexpr (detail::PowerByMultiplication<Rep, Num, Den> && !detail::pow_impl::HasOwnPow<Rep> &&
+                       (!treat_as_floating_point<Rep> || !detail::HasPow<Rep>)) {
     // An integral exponent multiplies, which a floating-point `pow` would round for a large integer
     // and which is usable in a constant expression. A floating-point type keeps `std::pow`, which
     // rounds once, and a type with a `pow` of its own keeps it: `uncertain` propagates its

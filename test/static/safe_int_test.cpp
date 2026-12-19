@@ -24,6 +24,7 @@
 #include <mp-units/framework/customization_points.h>
 #include <mp-units/framework/quantity.h>
 #include <mp-units/framework/representation_concepts.h>
+#include <mp-units/math.h>
 #include <mp-units/systems/isq.h>
 #include <mp-units/systems/si.h>
 #include <mp-units/utility/constrained.h>
@@ -1262,5 +1263,14 @@ static_assert(value_cast<quantity_point<si::degree_Celsius, si::ice_point, safe_
                 si::absolute_zero + delta<si::milli<si::kelvin>>(safe_int<int>{600}), rounded)
                 .delta_from(si::ice_point)
                 .numerical_value_in(si::degree_Celsius) == safe_int<int>{-273});
+
+// `safe_int` has no `pow`, so an integral power is its product, checked for overflow, and a
+// fractional one has no implementation
+template<typename Q>
+concept square_root_computable = requires(Q area) { pow<1, 2>(area); };
+static_assert(pow<2>(safe_int{300} * m) == safe_int{90'000} * m2);
+static_assert(pow<3>(safe_int{-2} * m) == safe_int{-8} * m3);
+static_assert(pow<-1>(safe_int{1} * s) == safe_int{1} / s);
+static_assert(!square_root_computable<quantity<si::metre * si::metre, safe_int<int>>>);
 
 }  // namespace

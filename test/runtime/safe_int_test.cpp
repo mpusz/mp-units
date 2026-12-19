@@ -218,6 +218,13 @@ TEST_CASE("safe_int as quantity representation", "[safe_int][quantity]")
     REQUIRE_THROWS_AS(large + safe_int{1} * m, std::overflow_error);
   }
 
+  SECTION("an integral power multiplies and detects overflow")
+  {
+    REQUIRE(pow<2>(safe_int{300} * m).numerical_value_in(m2) == 90'000);
+    REQUIRE_THROWS_AS(pow<2>(safe_int{100'000} * m), std::overflow_error);
+    REQUIRE_THROWS_AS(pow<2>(safe_int<std::int16_t>{300} * m), std::overflow_error);
+  }
+
   SECTION("cross-unit arithmetic")
   {
     quantity<isq::length[m], safe_int<std::int16_t>> meters = safe_int<std::int16_t>{20} * m;
