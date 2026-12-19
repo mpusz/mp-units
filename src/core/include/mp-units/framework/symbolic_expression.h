@@ -270,15 +270,22 @@ struct expr_key {
   std::string_view second;
   std::string_view third;
   bool open;
+  bool reject_name_collisions{};  // true for a domain that forbids two atoms with the same type name
 };
 
+// A type-name collision calls this non-`constexpr` function during constant evaluation.
+// This prevents the result type from depending on the order of the operands.
+void expr_type_name_collision_use_distinct_names_or_namespace_scope();
+
 // `constexpr`, not `consteval`: an immediate invocation is one more constant evaluation for every plan
-[[nodiscard]] constexpr bool expr_key_less(const expr_key& lhs, const expr_key& rhs)
+[[nodiscard]] constexpr int expr_key_compare(const expr_key& lhs, const expr_key& rhs)
 {
-  if (const int cmp = lhs.first.compare(rhs.first); cmp != 0) return cmp < 0;
-  if (const int cmp = lhs.second.compare(rhs.second); cmp != 0) return cmp < 0;
-  if (const int cmp = lhs.third.compare(rhs.third); cmp != 0) return cmp < 0;
-  return !lhs.open && rhs.open;
+  if (const int cmp = lhs.first.compare(rhs.first); cmp != 0) return cmp;
+  if (const int cmp = lhs.second.compare(rhs.second); cmp != 0) return cmp;
+  if (const int cmp = lhs.third.compare(rhs.third); cmp != 0) return cmp;
+  if (lhs.open != rhs.open) return lhs.open ? 1 : -1;
+  if (lhs.reject_name_collisions && &lhs != &rhs) expr_type_name_collision_use_distinct_names_or_namespace_scope();
+  return 0;
 }
 
 // The keys of the atoms ordered by `Pred`: `key<T>` is computed once per atom, and its address identifies the
@@ -290,7 +297,7 @@ struct expr_order;
 template<>
 struct expr_order<type_list_name_less> {
   template<typename T>
-  static constexpr expr_key key{detail::type_name<T>(), {}, {}, false};
+  static constexpr expr_key key{detail::type_name<T>(), {}, {}, false, true};
 };
 
 // The key and the exponent of a term, computed once per term and domain.
@@ -408,12 +415,12 @@ template<std::size_t N, std::size_t K>
     ++count;
   }
 
-  // a stable insertion sort: atoms with equal keys keep the order of the operands
+  // the insertion sort preserves input order where equal keys are allowed
   std::size_t order[N]{};
   for (std::size_t sorted = 0; sorted < count; ++sorted) {
     order[sorted] = sorted;
-    for (std::size_t pos = sorted;
-         pos > 0 && detail::expr_key_less(*terms[group[order[pos]]].desc->key, *terms[group[order[pos - 1]]].desc->key);
+    for (std::size_t pos = sorted; pos > 0 && detail::expr_key_compare(*terms[group[order[pos]]].desc->key,
+                                                                       *terms[group[order[pos - 1]]].desc->key) < 0;
          --pos) {
       const std::size_t tmp = order[pos];
       order[pos] = order[pos - 1];
@@ -859,7 +866,8 @@ template<template<typename...> typename To, typename OneType,
   else if constexpr (expr_is_atom<Lhs, To, OneType> && expr_is_atom<Rhs, To, OneType>) {
     if constexpr (std::is_same_v<Lhs, Rhs>)
       return expr_value<To<power<Lhs, 2>>>;
-    else if constexpr (detail::expr_key_less(expr_order<Pred>::template key<Lhs>, expr_order<Pred>::template key<Rhs>))
+    else if constexpr (detail::expr_key_compare(expr_order<Pred>::template key<Lhs>,
+                                                expr_order<Pred>::template key<Rhs>) < 0)
       return expr_value<To<Lhs, Rhs>>;
     else
       return expr_value<To<Rhs, Lhs>>;

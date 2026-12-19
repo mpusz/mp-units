@@ -23,6 +23,7 @@
 #include "test_tools.h"
 #include <mp-units/bits/diagnostics.h>
 #include <mp-units/bits/hacks.h>
+#include <mp-units/ext/type_name.h>
 #include <mp-units/ext/type_traits.h>
 #include <mp-units/framework.h>
 #include <mp-units/systems/isq.h>
@@ -401,6 +402,33 @@ static_assert(named_unit_arguments<inverse(second), kind_of<isq::frequency>>);
 static_assert(!named_unit_arguments<inverse(second), isq::frequency>);
 
 // operations commutativity
+template<Unit Lhs, Unit Rhs>
+consteval bool check_local_unit_product(Lhs lhs, Rhs rhs)
+{
+  constexpr bool distinct_type_names = type_name<Lhs>() != type_name<Rhs>();
+  if constexpr (distinct_type_names) {
+    static_assert(std::is_same_v<decltype(lhs * rhs), decltype(rhs * lhs)>);
+    static_assert(std::is_same_v<decltype(lhs * rhs / lhs), Rhs>);
+    static_assert(std::is_same_v<decltype((lhs * gram) * rhs), decltype((rhs * gram) * lhs)>);
+    static_assert(std::is_same_v<decltype(square(lhs) * rhs), decltype(rhs * square(lhs))>);
+  }
+
+  return std::is_same_v<decltype(lhs * lhs / lhs), Lhs>;
+}
+
+// some compilers give distinct local types the same name.
+static_assert([] {
+  constexpr auto length_unit = [] {
+    struct local_unit final : named_unit<"local_unit", metre> {};
+    return local_unit{};
+  };
+  constexpr auto time_unit = [] {
+    struct local_unit final : named_unit<"local_unit", second> {};
+    return local_unit{};
+  };
+  return check_local_unit_product(length_unit(), second) && check_local_unit_product(length_unit(), time_unit());
+}());
+
 constexpr auto u1 = mag<1000> * kilometre / hour;
 static_assert(is_of_type<u1, derived_unit<scaled_unit<mag<1000>, kilo_<metre_>>, per<hour_>>>);
 static_assert(is_of_type<get_canonical_unit(u1).reference_unit, derived_unit<metre_, per<second_>>>);
