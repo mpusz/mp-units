@@ -817,7 +817,9 @@ template<typename T, std::size_t N>
     if constexpr (std::numeric_limits<T>::digits < std::numeric_limits<std::intmax_t>::digits) {
       if (term.prime > static_cast<std::intmax_t>(std::numeric_limits<T>::max())) return std::nullopt;
     }
-    const auto prime = static_cast<T>(term.prime);
+    // through `std::uintmax_t`: an unsigned `double_width_int` (MSVC) converts from no signed integer
+    // and would take its `long double` constructor, which can round a prime
+    const auto prime = static_cast<T>(static_cast<std::uintmax_t>(term.prime));
     for (std::intmax_t step = 0; step < term.num; ++step) {
       if (desc.negative) {
         if (result < std::numeric_limits<T>::min() / prime) return std::nullopt;
