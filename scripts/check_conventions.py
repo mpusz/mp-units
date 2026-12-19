@@ -55,6 +55,13 @@ between `PRE_COMMIT_FROM_REF` and `PRE_COMMIT_TO_REF` when pre-commit runs with
 - `learning-counts` (whole file): the tutorials and workshops the learning-resources
   blog post lists, counts, and times differ from `docs/tutorials/` and
   `docs/workshops/`.
+- `quantity-italics` (added lines): a quantity name in plain text in the prose of the
+  documentation. The names come from every `QuantitySpec` the library, the examples, and
+  the documentation samples define. These are candidates, not errors: a unit can share
+  its name with a quantity ("elementary charge"), a name can be part of a longer one
+  ("sound pressure level"), and a word can be ordinary English ("the length of the
+  buffer"). So this check is no pre-commit hook. The Claude Code hook
+  `.claude/hooks/quantity_italics.py` hands the candidates to the agent to judge.
 """
 
 import argparse
@@ -655,6 +662,139 @@ def check_changelog_terse(args, files):
 
 
 # ---------------------------------------------------------------------------
+# quantity-italics
+
+QUANTITY_DEFINITION = re.compile(
+    r"QUANTITY_SPEC\(\s*(\w+)|struct\s+(\w+)\s+(?:final\s*)?:\s*quantity_spec\s*<"
+)
+# names that the definitions yield but that never name a quantity in prose
+NOT_QUANTITY_NAMES = {"name"}
+GENERATED_DOCS = re.compile(
+    r"^docs/(reference/systems_reference|reference/api_reference/mrdocs)/"
+)
+
+
+def quantity_names():
+    """Every quantity the library, the examples, and the docs samples define, in words.
+
+    `sound_pressure` becomes "sound pressure" and `SamplingRate` "sampling rate". A name
+    with a one-letter word (`length_a`) or a `_spec` suffix names a sample's variable,
+    not a quantity, and is left out.
+    """
+    sources = [
+        *ROOT.glob("src/**/*.h"),
+        *ROOT.glob("example/**/*.h"),
+        *ROOT.glob("example/**/*.cpp"),
+        *ROOT.glob("docs/**/*.md"),
+    ]
+    names = set()
+    for path in sources:
+        if GENERATED_DOCS.match(path.relative_to(ROOT).as_posix()):
+            continue
+        for m in QUANTITY_DEFINITION.finditer(path.read_text(encoding="utf-8")):
+            ident = (m.group(1) or m.group(2)).strip("_")
+            ident = re.sub(r"(?<=[a-z])(?=[A-Z])", "_", ident)
+            words = ident.split("_")
+            if any(len(w) < 2 for w in words) or words[-1] == "spec":
+                continue
+            name = " ".join(words).lower()
+            if name not in NOT_QUANTITY_NAMES:
+                names.add(name)
+    return names
+
+
+# the parts of a Markdown line that aren't prose to italicize
+NOT_PROSE = re.compile(
+    r"`[^`]*`"  # inline code
+    r"|\]\([^)]*\)"  # a link target (the link text stays)
+    r"|\$\$?[^$]*\$\$?"  # math
+    r"|<[^>]*>"  # an HTML tag
+    r"|!\[[^\]]*\]\([^)]*\)"  # an image
+    r"|\{[^}]*\}"  # an attribute list
+    r"|\*\*[^*]+\*\*"  # bold
+    r"|(?<![\w*])\*[^*\s][^*]*\*(?![\w*])"  # italic with asterisks
+    r"|(?<!\w)_[^_\s][^_]*_(?!\w)"  # italic with underscores
+)
+
+
+def prose_text(text):
+    """The prose of a Markdown page, with the same lines, everything else blanked out.
+
+    Code blocks, front matter, headings, and admonition titles become empty lines.
+    Within each paragraph, inline code, links targets, math, markup, and the words
+    already in italics or bold become spaces, so that a name broken across two lines
+    is still found and its line number stays right.
+    """
+    fence = None
+    lines = text.splitlines()
+    start = 0
+    if lines and lines[0].strip() == "---":
+        end = next((i for i in range(1, len(lines)) if lines[i].strip() == "---"), 0)
+        start = end + 1
+    prose = [""] * len(lines)
+    for i in range(start, len(lines)):
+        stripped = lines[i].lstrip()
+        m = re.match(r"(```+|~~~+)", stripped)
+        if fence:
+            if m and m.group(1)[0] == fence[0] and len(m.group(1)) >= len(fence):
+                fence = None
+            continue
+        if m:
+            fence = m.group(1)
+            continue
+        if not stripped.startswith(("#", "!!!", "???")):
+            prose[i] = lines[i]
+    paragraphs = re.split(r"(\n\s*\n)", "\n".join(prose))
+    return "".join(
+        NOT_PROSE.sub(lambda g: re.sub(r"[^\n]", " ", g.group(0)), part)
+        for part in paragraphs
+    )
+
+
+def quantity_name_pattern(names):
+    alternatives = "|".join(
+        re.escape(n).replace(r"\ ", r"\s+")
+        for n in sorted(names, key=len, reverse=True)
+    )
+    return re.compile(rf"(?<![\w-])(?:{alternatives})(?![\w-])", re.IGNORECASE)
+
+
+def plain_quantity_names(text, names, lines=None):
+    """Yield (line number, name) for each quantity name in plain prose.
+
+    The longest name wins, so "kinetic energy" is one finding, not "energy" too. A name
+    broken across two lines is reported at its first line. With `lines`, only the names
+    on those line numbers are reported.
+    """
+    prose = prose_text(text)
+    for m in quantity_name_pattern(names).finditer(prose):
+        first = prose.count("\n", 0, m.start()) + 1
+        last = first + m.group(0).count("\n")
+        if lines is None or any(no in lines for no in range(first, last + 1)):
+            yield first, " ".join(m.group(0).split())
+
+
+def is_checked_doc(path):
+    return (
+        path.startswith("docs/")
+        and path.endswith(".md")
+        and not GENERATED_DOCS.match(path)
+    )
+
+
+def check_quantity_italics(args, files):
+    files = [f for f in files if is_checked_doc(f)]
+    names = quantity_names()
+    problems = []
+    for path, added in sorted(added_lines(args, files).items()):
+        for no, name in plain_quantity_names(read(path), names, set(added)):
+            problems.append(
+                f'{path}:{no}: "{name}" may name a quantity; italicize it if so'
+            )
+    return problems
+
+
+# ---------------------------------------------------------------------------
 # learning-counts
 
 POST = "docs/blog/posts/interactive-learning-tutorials-and-workshops.md"
@@ -730,6 +870,7 @@ CHECKS = {
     "comment-alignment": check_comment_alignment,
     "changelog-terse": check_changelog_terse,
     "learning-counts": check_learning_counts,
+    "quantity-italics": check_quantity_italics,
 }
 
 

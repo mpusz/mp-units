@@ -10,9 +10,9 @@ measurement is used more than once
 
 ## The Problem: A Number Without Its Uncertainty
 
-You weigh a cart at 2 kg and measure its speed at 3 m/s. Neither number is exact: the
-scale is good to 20 g and the speed to 0.1 m/s. A `double` stores only the number, so the
-uncertainty is lost in every result computed from it.
+You weigh a cart at 2 kg and measure its _speed_ at 3 m/s. Neither number is exact: the
+scale is good to 20 g and the _speed_ to 0.1 m/s. A `double` stores only the number, so
+the uncertainty is lost in every result computed from it.
 
 `utility::uncertain` pairs each value with its standard uncertainty, the one-sigma spread
 a metrologist writes as `3.0 ± 0.1`. It is a representation type, so it goes inside a
@@ -47,10 +47,10 @@ int main()
 }
 ```
 
-Every operation knows its partial derivatives. For `p = m·v`, a change of the mass moves
-the momentum by `v` times as much, and a change of the speed by `m` times as much. Each
-input therefore contributes its uncertainty scaled by that derivative, and two independent
-contributions combine like the sides of a right triangle.
+Every operation knows its partial derivatives. For `p = m·v`, a change of the _mass_ moves
+the _momentum_ by `v` times as much, and a change of the _speed_ by `m` times as much.
+Each input therefore contributes its uncertainty scaled by that derivative, and two
+independent contributions combine like the sides of a right triangle.
 
 **Key insight**: Uncertainty propagation is the chain rule. Each input contributes
 `∂f/∂x · u(x)`, and independent contributions add in quadrature. This is the first-order
@@ -58,8 +58,8 @@ propagation of GUM.
 
 ## The Problem: The Same Measurement Twice
 
-The kinetic energy of the cart is `½·m·v²`. You can write the square with `pow<2>`, or as
-`v * v`. Mathematically it is the same function:
+The _kinetic energy_ of the cart is `½·m·v²`. You can write the square with `pow<2>`, or
+as `v * v`. Mathematically it is the same function:
 
 ```cpp
 // ce-embed height=550 compiler=clang2310 flags="-std=c++23 -stdlib=libc++ -O0" mp-units=trunk
@@ -128,7 +128,7 @@ int main()
 
 A tracked value keeps one contribution per measurement, `∂f/∂x · u(x)` with its sign,
 instead of a single number. When two operands share a measurement, their contributions for
-it add *before* they are squared: in `speed * speed` the speed contributes `3 · 0.1`
+it add *before* they are squared: in `speed * speed` the _speed_ contributes `3 · 0.1`
 twice, which makes `0.6`, and in `speed - speed` it contributes `+0.1` and `-0.1`, which
 makes `0`.
 
@@ -174,9 +174,9 @@ int main()
 }
 ```
 
-The component of the speed is almost seven times that of the mass. Improving the scale
-would hardly change the uncertainty of the result, so the speed measurement is the one to
-improve. And because energy and momentum are
+The component of the _speed_ is almost seven times that of the _mass_. Improving the scale
+would hardly change the uncertainty of the result, so the _speed_ measurement is the one
+to improve. And because _energy_ and _momentum_ are
 computed from the same measurements, they are almost perfectly correlated: a later
 calculation that uses both of them must not treat them as independent, and with `tracked`
 it doesn't.
@@ -187,10 +187,10 @@ calculation move together.
 
 ## Challenges
 
-1. **Three writings**: Write the energy as `0.5 * mass * speed * speed`, as
+1. **Three writings**: Write the _energy_ as `0.5 * mass * speed * speed`, as
    `mass * speed * speed / 2.`, and as `0.5 * (mass * speed) * speed`. Compare all three
    with both models.
-2. **Too many sources**: Add a third measurement, such as the length of the track, and
+2. **Too many sources**: Add a third measurement, such as the _length_ of the track, and
    create all three inputs with `measure<tracked<2>>(...)`. What happens? Then create them
    with `measure<tracked<2, source_overflow::fold>>(...)` and compare the budget and the
    uncertainty.
@@ -200,8 +200,8 @@ calculation move together.
    coefficients (see
    [Correlated inputs](../../how_to_guides/advanced_usage/working_with_measurement_uncertainty.md#correlated-inputs)).
    Compare the uncertainty of their difference with that of two independent thermometers.
-4. **Leaving the model**: Convert a tracked energy to `uncertain<double>` explicitly, and
-   subtract it from itself. Why is the uncertainty of the result no longer zero?
+4. **Leaving the model**: Convert a tracked _energy_ to `uncertain<double>` explicitly,
+   and subtract it from itself. Why is the uncertainty of the result no longer zero?
 
 ## What You Learned
 

@@ -78,7 +78,7 @@ quantities. The system should:
 3. **Allow valid operations**:
     - Can add/subtract coordinates of the same axis: `pixel_x + pixel_x`
     - Can compare values of the same type: `pixel_x < pixel_x`
-    - Can derive quantities: `sprite_count / time` for render rate
+    - Can derive quantities: `sprite_count / time` for _render rate_
 
 4. **Implement functions**:
     - `is_within_bounds(x, y, width, height)` — check if coordinates are valid

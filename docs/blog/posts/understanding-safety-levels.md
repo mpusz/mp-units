@@ -20,7 +20,7 @@ libraries from other languages score across those levels, together with their pe
 and memory costs.
 
 Two of the upper levels are the focus here. **Quantity kind safety**
-distinguishes dimensionally equivalent concepts such as work vs. torque, or Hz vs. Bq.
+distinguishes dimensionally equivalent concepts such as _work_ vs. _torque_, or Hz vs. Bq.
 **Quantity safety** enforces correct quantity hierarchies and scalar/vector/tensor
 mathematical rules. Both are well-established concepts in metrology and physics, and both
 remain widely overlooked in the C++ ecosystem. They go well beyond dimensional analysis and
@@ -135,7 +135,7 @@ Common scenarios where unit safety matters:
 ??? danger "Historical Mishap: Mars Climate Orbiter (1999)"
 
     In 1999, NASA's **Mars Climate Orbiter** was lost due to unit confusion between its
-    subsystems: one software component produced thruster impulse data in **pound-force-seconds**
+    subsystems: one software component produced thruster _impulse_ data in **pound-force-seconds**
     (lbf·s, imperial), while the navigation software expected **newton-seconds** (N·s, SI).
     The spacecraft entered the Martian atmosphere at the wrong angle and was destroyed.
 
@@ -578,7 +578,7 @@ Many physical quantities share dimensions but are conceptually distinct:
 Quantity kind safety requires going beyond the seven base dimensions and recognizing that
 quantities sharing the same dimension can represent conceptually distinct physical concepts.
 This applies both to quantities with special unit names (Gy vs. Sv, Hz vs. Bq) and to
-those without (area vs. fuel consumption, various dimensionless counts and ratios).
+those without (_area_ vs. _fuel consumption_, various dimensionless counts and ratios).
 **mp-units is the only C++ library implementing this level of safety fully.**
 
 ### Quantity Kind Correctness
@@ -634,7 +634,7 @@ kind safety, any library will silently allow assigning one to the other.
 In hydraulic engineering, [hydraulic head](https://en.wikipedia.org/wiki/Hydraulic_head)
 can be expressed in two distinct ways that both have the dimension of _length_ but must not
 be mixed: **_fluid head_** (expressed in terms of the actual fluid) and **_water head_**
-(normalized against specific gravity, expressed in equivalent meters of water). Mixing
+(normalized against _specific gravity_, expressed in equivalent meters of water). Mixing
 them silently produces results that look plausible but are physically meaningless. For
 example, 2 m of mercury _fluid head_ is equivalent to ~27.2 m of _water head_, not 2 m.
 
@@ -959,7 +959,7 @@ a vector is required, or a real type where a complex one is required, and vice v
 
 ##### Real vs. Complex
 
-AC circuit power involves both real-valued scalar quantities (_active power_,
+AC circuit _power_ involves both real-valued scalar quantities (_active power_,
 _reactive power_, _apparent power_) and a complex-valued one (_complex power_).
 A library with quantity character awareness requires `std::complex` for complex
 quantities and rejects it for real ones. This prevents silent representation
@@ -1158,7 +1158,7 @@ physically and mathematically distinct:
 | _Apparent power_ | VA   | real scalar    | $S = \|\underline{S}\| = \sqrt{P^2 + Q^2}$, magnitude of _complex power_ |
 
 Although W, var, and VA are all dimensionally equivalent to J/s, they are not
-interchangeable: _active_ and _reactive_ power cannot be added directly (their sum is
+interchangeable: _active_ and _reactive power_ cannot be added directly (their sum is
 physically meaningless), _apparent power_ must be computed via $\sqrt{P^2 + Q^2}$, and
 _complex power_ requires a specific argument order. Without quantity safety, all four
 collapse to a single "watts" type and every mistake silently compiles:
@@ -1268,7 +1268,7 @@ auto ratio = boiling / freezing;    // Division by zero or nonsense ratio
 
 Dimension safety alone doesn't help here. A library also needs affine space support.
 [nholthaus/units](https://github.com/nholthaus/units), one of the most widely used C++
-units libraries, has no point/delta distinction: temperature points and deltas share the
+units libraries, has no point/delta distinction: _temperature_ points and deltas share the
 same type and every nonsensical operation compiles silently:
 
 ```cpp
@@ -1605,9 +1605,9 @@ The following table compares safety features across major C++ units libraries:
   system with multi-layered typed origins (natural/absolute/relative, hierarchically
   stackable) + runtime bounds checking for point conversions, promoted for widespread
   use; Au offers QuantityPoint with typed origins embedded in units, used selectively for
-  temperature/special cases; Boost.Units provides only basic `absolute<>` wrapper without
-  typed origins (cannot prevent mixing points from different reference frames). None have
-  first-class absolute quantity types. That is unique to mp-units V3, which adds
+  _temperature_/special cases; Boost.Units provides only basic `absolute<>` wrapper
+  without typed origins (cannot prevent mixing points from different reference frames).
+  None have first-class absolute quantity types. That is unique to mp-units V3, which adds
   ratio-scale absolute quantities as a distinct third abstraction with optional runtime
   bounds checking for non-negativity
 - **C++ Standard Requirement**: mp-units requires C++20, a higher entry bar than Au (C++14)

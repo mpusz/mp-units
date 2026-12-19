@@ -136,8 +136,8 @@ int main()
 
     - **Documents the return type**: Tells users what kind of quantity to expect without
       revealing specific units or representation type
-    - **Verifies the calculation**: Checks that `mass / area` produces a valid surface mass
-      density
+    - **Verifies the calculation**: Checks that `mass / area` produces a valid _surface mass
+      density_
     - **Prevents errors**: If you accidentally write `mass * area`, it won't compile
     - **Better than naked `auto`**: Plain `auto` forces users to read the entire function
       body to understand what's returned

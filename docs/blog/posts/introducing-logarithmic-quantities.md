@@ -137,7 +137,7 @@ into four classes, each with its own standard logarithmic ratio (clauses 5.2 and
 
 | Class             | Example linear quantity                   | Logarithmic ratio (standard) |
 |:------------------|:------------------------------------------|:-----------------------------|
-| power             | active/apparent power, energy             | $10\log_{10}(P_2/P_1)$ dB    |
+| power             | _active power_/_apparent power_, _energy_ | $10\log_{10}(P_2/P_1)$ dB    |
 | root-power        | RMS `isq::voltage`, `isq::sound_pressure` | $20\log_{10}(F_2/F_1)$ dB    |
 | amplitude         | a sinusoid's amplitude                    | $\ln(A_2/A_1)$ Np            |
 | transfer function | `isq::voltage / isq::sound_pressure`      | $20\log_{10}(M_2/M_1)$ dB    |
@@ -186,7 +186,7 @@ auto result_dBW2 = dBW_t(10.0) + dBm_t(40.0);
 EXPECT_NEAR(20.0, result_dBW2(), 5.0e-5);
 ```
 
-Both operands are the same physical power: `10 dBW` is 10 W, and `40 dBm` is also 10 W.
+Both operands are the same physical _power_: `10 dBW` is 10 W, and `40 dBm` is also 10 W.
 Adding two _power_ levels is meaningless, yet the test passes with the result `20 dBW`,
 that is, 100 W.
 
@@ -230,7 +230,7 @@ types, `PowerRatio` (`dBW`/`dBm`, factor `10`)
 and a separate `AmplitudeRatio` (`dBV`, factor `20`), rather than as units of the linear
 `Power` and `ElectricPotential` types. Equality and summation are evaluated in the linear
 domain, so combining two `10 dBm` sources correctly gives `13 dBm`, and converting a
-voltage ratio to a power ratio takes an explicit impedance
+_voltage_ ratio to a _power_ ratio takes an explicit _impedance_
 ([`AmplitudeRatio.ToPowerRatio`](https://github.com/angularsen/UnitsNet)). Two points
 matter for us. UnitsNet already splits power from root-power at the type level, which is
 direct support for our claim that the `10`/`20` factor must live in the type. And it stops
@@ -268,7 +268,7 @@ spec must not be re-wrapped.
 kinds. The ordinary unit-and-kind machinery never crosses between them on its own, so a
 `log<isq::power>` quantity is never silently usable where an `isq::power` is expected, or
 the reverse. Crossing the boundary re-encodes the same physical state in the other domain
-(a `10 dBm` level and `10 mW` describe the same power), so, like any conversion, it
+(a `10 dBm` level and `10 mW` describe the same _power_), so, like any conversion, it
 changes the number, here through a logarithm, not the physics. What sets it apart from a
 unit conversion such as `mW`→`W` is that the latter stays *within* one kind, whereas this
 jumps between the separate `log<isq::power>` and `isq::power` trees, and **mp-units**
@@ -389,9 +389,9 @@ pH uses `-1`, stellar magnitude `-5/2`.
 quantity's dimension or defining equation, but you cannot. "Root-power" means the
 quantity's *square* is proportional to a power quantity, and that proportionality carries
 a dimensioned constant: `voltage² / power = resistance`, and
-`sound_pressure² / intensity = ρc`, an acoustic impedance. The impedance does not cancel,
-so `voltage²` is not power, dimensionally or otherwise. IEC 80000-15 §5.2 assigns the
-classes by hand, and so must we.
+`sound_pressure² / intensity = ρc`, an _acoustic impedance_. The _impedance_ does not
+cancel, so `voltage²` is not _power_, dimensionally or otherwise. IEC 80000-15 §5.2
+assigns the classes by hand, and so must we.
 
 The coefficient is a **specifier on the kind**, the same kind of declaration as
 `non_negative` from the [absolute quantities design](introducing-absolute-quantities.md)
@@ -462,9 +462,9 @@ nothing at runtime, and because power (coefficient 1) is the default, only non-p
 carry a specifier: the root-power ones, plus custom ones like pH and stellar magnitude.
 The real hazard is silent misclassification: a root-power quantity left untagged keeps
 coefficient 1, so a 6 dB gain
-would linearize as a power ratio ($\approx 3.98$) instead of the correct root-power ratio
-($2$). Whether to keep that convenient default or require an explicit classification is
-[Open Question 6](#6-should-the-classification-have-a-default).
+would linearize as a _power_ ratio ($\approx 3.98$) instead of the correct root-power
+ratio ($2$). Whether to keep that convenient default or require an explicit
+classification is [Open Question 6](#6-should-the-classification-have-a-default).
 
 ### Gains carry their domain
 
@@ -506,7 +506,7 @@ quantity, so over a root-power quantity the neper carries factor 1 while the dec
 carries factor 20. Converting between them (the conventional amplitude-to-root-power
 conversion) gives $1\ \mathrm{Np} = 20\log_{10}(e) \approx 8.686\ \mathrm{dB}$, which a
 domain-carrying neper reproduces by construction. A domain-less neper, treated as a plain
-power ratio (factor 10), would instead give $10\log_{10}(e) \approx 4.343\ \mathrm{dB}$,
+_power_ ratio (factor 10), would instead give $10\log_{10}(e) \approx 4.343\ \mathrm{dB}$,
 the wrong answer. The standard itself states no generic `Np`-to-`dB` equivalence
 (Table 2). The 8.686 factor is the conventional bridge for the root-power quantities the
 neper is normally used with.
@@ -557,9 +557,9 @@ cross-kind conversion.
 
 Within one logarithmic quantity, IEC 80000-15 §4.2.2 allows any base ("any base can be
 used without detriment to coherence between SI units"). So a single quantity can have
-several units differing only in base: a power ratio in `dB` or `B`, a frequency ratio in
-`oct` or `dec`, information content in `Sh`, `nat`, or `Hart`. Whether two such units
-combine implicitly falls out of one rule.
+several units differing only in base: a _power_ ratio in `dB` or `B`, a _frequency_ ratio
+in `oct` or `dec`, _information content_ in `Sh`, `nat`, or `Hart`. Whether two such
+units combine implicitly falls out of one rule.
 
 Every log unit reduces to a single log-domain scale factor $M / \ln B$. Converting between
 two of them is a linear rescale by the ratio of those factors, which is a representable
@@ -617,7 +617,7 @@ compile-time error with no hand-written rules: _power_ and _voltage_ are differe
 A conformance note, about *where the reference value lives*. ISO 80000-8 (items 8-14 to
 8-16), following ISO 80000-1, states that the unit of a level is `dB` and that information
 about the reference "is not permitted" to be attached to the unit symbol: the reference
-belongs to the *quantity*. The standard writes a sound pressure level as
+belongs to the *quantity*. The standard writes a _sound pressure level_ as
 `L_p = 40 dB (re 20 µPa)`, with the unit `dB` and the reference in parentheses (or as a
 subscript on the quantity symbol). IEC 80000-15 §5.4.3 says the same. By that rule `dBm`,
 `dBW`, `dBV`, and `dB SPL` are industry shorthands, not standard units, because each folds
@@ -778,7 +778,7 @@ quantity above = noise_floor + delta<mW>(3.0);  // a point 3 mW above the noise 
 
 A `noise_floor`-anchored point cannot even be rescued automatically: a bare custom origin
 has no library-known offset to the linear zero, so only the user knows the floor's absolute
-power. That is exactly why the crossing refuses to guess.
+_power_. That is exactly why the crossing refuses to guess.
 
 For non-positive input, the result follows IEEE 754 floating-point semantics by default:
 $\log(0) = -\infty$ and $\log(x < 0) = \mathrm{NaN}$. We impose no library-side
@@ -810,10 +810,10 @@ Five more operations are worth spelling out.
     quantity total = (a.absolute() + b.absolute()).log_in(dBm);   // 20 mW ≈ 13 dBm
     ```
 
-    This is also why `dBm` is a *level* rather than a unit of power. In a model where `dBm`
-    is a unit of `Power`, `dBm(40) - dBm(10)` is a power difference in watts, whereas what
-    you usually want is the `30 dB` gain between the two levels. The level/gain split keeps
-    both operations available and distinct.
+    This is also why `dBm` is a *level* rather than a unit of _power_. In a model where
+    `dBm` is a unit of `Power`, `dBm(40) - dBm(10)` is a _power_ difference in watts,
+    whereas what you usually want is the `30 dB` gain between the two levels. The
+    level/gain split keeps both operations available and distinct.
 
 **Negation.** Negating a gain produces another gain (the reciprocal linear ratio).
 Negating a *level* while keeping its kind is ill-formed, for the same reason a linear point
@@ -853,15 +853,16 @@ yields a derived quantity, multiplying two log gains would raise one linear rati
 power of another, which has no standard physical meaning.
 
 **Rates are not the same as that ban.** The ban is about *multiplying* two gains.
-*Dividing* a gain by a linear quantity is well-formed and standardized: attenuation
-coefficients such as `Np/m`, `dB/m`, and `Np/s` (IEC 80000-15 §4.2.1 lists the attenuation
-coefficient as a related logarithmic quantity; the classic $\alpha = 0.83\ \mathrm{Np/m}$
-example is from ISO 80000-1:2009, Annex C). `Np/m` times a _length_ gives back a gain.
-Dividing a gain by a *logarithmic* interval (`dB/octave`, the filter-design slope) is the
-one case that sits in the ban's territory, but as a division rather than a product. Our
-position is that the ban forbids the `log × log` product, and division for rates is
-permitted. Whether a typed `dB<QS>/octave` is worth more than treating the slope as a
-plain number is something we want industry feedback on, not a settled rule.
+*Dividing* a gain by a linear quantity is well-formed and standardized: _attenuation
+coefficients_ such as `Np/m`, `dB/m`, and `Np/s` (IEC 80000-15 §4.2.1 lists the
+_attenuation coefficient_ as a related logarithmic quantity; the classic
+$\alpha = 0.83\ \mathrm{Np/m}$ example is from ISO 80000-1:2009, Annex C). `Np/m` times
+a _length_ gives back a gain. Dividing a gain by a *logarithmic* interval (`dB/octave`,
+the filter-design slope) is the one case that sits in the ban's territory, but as a
+division rather than a product. Our position is that the ban forbids the `log × log`
+product, and division for rates is permitted. Whether a typed `dB<QS>/octave` is worth
+more than treating the slope as a plain number is something we want industry feedback
+on, not a settled rule.
 
 **Comparison.** Both levels and gains support the full comparison set (`==`, `!=`, `<`,
 `<=`, `>`, `>=`), following the same rules as linear quantities. The same unit compares
@@ -874,7 +875,7 @@ place.
 
 Logarithmic quantities do not force a floating-point representation. Integer log-domain
 values are common and must work: musical intervals and MIDI note numbers (`700 * cent`,
-`12 * semitone`), integer-dB power-control protocols, integer information content
+`12 * semitone`), integer-dB power-control protocols, integer _information content_
 (`3 * Sh`). The constraint sits on the *operation*, not the type, exactly as `math.h`
 already gates `sin` and `floor` on `treat_as_floating_point`. Storage, same-unit
 arithmetic, scaling, and comparison work for an integer representation. Only the
@@ -914,7 +915,7 @@ differently (`"10 dBm"` and `"-20 dBW"`), and that is correct, because the unit 
 carries the reference. Whether to keep that bundled spelling or print the standard
 `dB (re 1 mW)` form is [Open Question 5](#5-reference-in-the-unit-or-on-the-quantity).
 
-When one quantity has more than one conventional reference (sound pressure level uses 20
+When one quantity has more than one conventional reference (_sound pressure level_ uses 20
 µPa in air but 1 µPa in water), each reference gets its own level unit with a distinct
 symbol (`dB SPL` and `dB SPL (water)` in the catalog below), so they never format
 ambiguously.
@@ -940,15 +941,15 @@ for brevity, or the category for the domain-typed neper):
 | Power level             | `dBm`            | `power`                  | level | 1 mW              | 10         | 10   |
 | Power level             | `dBW`            | `power`                  | level | 1 W               | 10         | 10   |
 | Sound power level       | `L_W`            | `sound_power`            | level | 1 pW              | 10         | 10   |
-| Sound exposure level    | `L_E`            | `sound_exposure`         | level | 400 µPa²·s (air)  | 10         | 10   |
-| Sound exposure level    | `L_E (water)`    | `sound_exposure`         | level | 1 µPa²·s          | 10         | 10   |
+| _Sound exposure level_  | `L_E`            | `sound_exposure`         | level | 400 µPa²·s (air)  | 10         | 10   |
+| _Sound exposure level_  | `L_E (water)`    | `sound_exposure`         | level | 1 µPa²·s          | 10         | 10   |
 | Voltage level           | `dBu`            | `voltage`                | level | √(3/5) V          | 10         | 20   |
 | Voltage level           | `dBV`            | `voltage`                | level | 1 V               | 10         | 20   |
-| Sound pressure level    | `dB SPL`         | `sound_pressure`         | level | 20 µPa (air)      | 10         | 20   |
-| Sound pressure level    | `dB SPL (water)` | `sound_pressure`         | level | 1 µPa             | 10         | 20   |
-| Digital level (peak)    | `dBFS (peak)`    | `peak_sample_level`      | level | full scale        | 10         | 20   |
-| Digital level (RMS)     | `dBFS (RMS)`     | `rms_sample_level`       | level | full-scale sine   | 10         | 20   |
-| Digital level           | `dBov`           | `digital_level`          | level | full scale        | 10         | 20   |
+| _Sound pressure level_  | `dB SPL`         | `sound_pressure`         | level | 20 µPa (air)      | 10         | 20   |
+| _Sound pressure level_  | `dB SPL (water)` | `sound_pressure`         | level | 1 µPa             | 10         | 20   |
+| _Digital level (peak)_  | `dBFS (peak)`    | `peak_sample_level`      | level | full scale        | 10         | 20   |
+| _Digital level (RMS)_   | `dBFS (RMS)`     | `rms_sample_level`       | level | full-scale sine   | 10         | 20   |
+| _Digital level_         | `dBov`           | `digital_level`          | level | full scale        | 10         | 20   |
 | Transfer function level | `dB(V/Pa)`       | `voltage/sound_pressure` | level | 1 V/Pa            | 10         | 20   |
 | Antenna gain            | `dBi`            | `dimensionless`          | level | isotropic         | 10         | 10   |
 | Antenna gain            | `dBd`            | `dimensionless`          | level | dipole (2.15 dBi) | 10         | 10   |
@@ -958,9 +959,9 @@ for brevity, or the category for the domain-typed neper):
 | Frequency interval      | `dec`            | `frequency`              | gain  | none              | 10         | 1    |
 | Frequency interval      | `semitone`       | `frequency`              | gain  | none              | 2^(1/12)   | 1    |
 | Frequency interval      | `cent`           | `frequency`              | gain  | none              | 2^(1/1200) | 1    |
-| Information content     | `Sh`             | `information_content`    | gain  | none              | 2          | 1    |
-| Information content     | `nat`            | `information_content`    | gain  | none              | e          | 1    |
-| Information content     | `Hart`           | `information_content`    | gain  | none              | 10         | 1    |
+| _Information content_   | `Sh`             | `information_content`    | gain  | none              | 2          | 1    |
+| _Information content_   | `nat`            | `information_content`    | gain  | none              | e          | 1    |
+| _Information content_   | `Hart`           | `information_content`    | gain  | none              | 10         | 1    |
 | pH                      | `pH`             | `concentration`          | level | 1 mol/L           | 10         | −1   |
 | Stellar magnitude       | `mag`            | `irradiance`             | level | defined flux      | 10         | −2.5 |
 
@@ -1224,8 +1225,8 @@ is why we keep it open rather than settling on functions-only.
 ### 3. `point_for` across level units
 
 `.in(dBm)` converts a `dBW` level to `dBm` and changes two things together: the display
-unit *and* the embedded reference origin (a value measured from 1 W becomes the same power
-measured from 1 mW). That is the intended behavior.
+unit *and* the embedded reference origin (a value measured from 1 W becomes the same
+_power_ measured from 1 mW). That is the intended behavior.
 
 The affine helper `point_for(origin)` is different. It rebases a point onto a given origin
 while leaving the unit alone. For a linear quantity that is harmless, because the unit
@@ -1340,7 +1341,7 @@ hazard is real, and some users may prefer the library refuse to guess.
 
 ### 7. Chaining transfer functions in the log domain
 
-Applying a microphone sensitivity to a sound pressure level is a multiplication in the
+Applying a microphone sensitivity to a _sound pressure level_ is a multiplication in the
 linear domain, and the crossing shown under
 [transfer functions](#transfer-functions-microphone-sensitivity-transfer-impedance) does
 it correctly. The way the same calculation is written in an audio lab is a log-domain sum:
@@ -1388,7 +1389,7 @@ logarithm of the product of their densities, a same-kind `level + level` that is
 as superposition. The Gaussian log-density,
 $-\frac{1}{2}(\ln 2\pi + \ln\sigma^2 + z^2)$ with $z = (x - \mu)/\sigma$, also multiplies
 a level by $-\frac{1}{2}$, which is `pow` on the underlying variance and gives a level
-referenced to one over a length. Neither operation is in the design yet.
+referenced to one over a _length_. Neither operation is in the design yet.
 
 - **Leave it to the linear crossing (Option A).** Good parts: one rule for `level + level`
   (always ill-formed), no new operation, and the physics of the conversion stays visible
@@ -1405,7 +1406,7 @@ referenced to one over a length. Neither operation is in the design yet.
   compiles in the linear domain.
 
 The multiplier constraint matters, and the chains above pass it: every stage,
-digital level, both sensitivities, and _sound pressure_, is root-power, so all the
+_digital level_, both sensitivities, and _sound pressure_, is root-power, so all the
 multipliers are 20. A _voltage_ level plus a _current_ level does not pass:
 
 ```text

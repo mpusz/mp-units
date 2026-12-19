@@ -32,13 +32,13 @@ software:
 | **Index**  | point             | `v[3]`, `line 42`, `row 0`                     |
 | **Offset** | displacement      | `3 elements`, `42 bytes`, `row_stride × steps` |
 
-| Operation         | Result | Valid?           |
-|-------------------|--------|------------------|
-| `index - index`   | offset | ✅                |
-| `index + offset`  | index  | ✅                |
-| `offset + offset` | offset | ✅                |
-| `index + index`   | —      | ❌ nonsensical    |
-| `int` as index    | —      | ❌ no type safety |
+| Operation         | Result   | Valid?           |
+|-------------------|----------|------------------|
+| `index - index`   | _offset_ | ✅                |
+| `index + offset`  | _index_  | ✅                |
+| `offset + offset` | _offset_ | ✅                |
+| `index + index`   | —        | ❌ nonsensical    |
+| `int` as index    | —        | ❌ no type safety |
 
 A 0-based index and a 1-based index are both _positions_, but measured from different
 **origins**. Encoding those origins in the type eliminates an entire class of
@@ -49,7 +49,7 @@ off-by-one errors at compile time.
 
 ### Offset quantity and element unit
 
-An offset is a dimensionless quantity with its own **kind**, preventing accidental
+An _offset_ is a dimensionless quantity with its own **kind**, preventing accidental
 mixing with plain numbers or other dimensionless quantities:
 
 ```cpp
@@ -167,7 +167,7 @@ QuantityPointOf<index1_origin> auto idx1(quantity<one, int> q) { return idx1(off
 ### Extracting the container subscript
 
 To pass an index point to a standard container (`v[i]`), subtract `index0_origin` to
-obtain a 0-based offset and then extract its numeric value:
+obtain a 0-based _offset_ and then extract its numeric value:
 
 ```cpp
 // snippet-continues
@@ -251,7 +251,7 @@ This mirrors the real storage distinction: two "kilobytes" (SI) = 2000 bytes, tw
 
 A **stride** is an `offset` quantity: the displacement in the flat layout between
 successive elements along a given dimension. Define it as a named quantity spec so it
-cannot be accidentally swapped with a plain offset or raw count:
+cannot be accidentally swapped with a plain _offset_ or raw count:
 
 ```cpp
 // snippet-continues

@@ -34,9 +34,9 @@ inline constexpr auto second = si::second;                 // 1 s
 
 | Base Quantity | CGS Unit   | Symbol | Relation to SI |
 |---------------|------------|--------|----------------|
-| length        | centimetre | cm     | 1 cm = 0.01 m  |
-| mass          | gram       | g      | 1 g = 0.001 kg |
-| time          | second     | s      | 1 s = 1 s      |
+| _length_      | centimetre | cm     | 1 cm = 0.01 m  |
+| _mass_        | gram       | g      | 1 g = 0.001 kg |
+| _time_        | second     | s      | 1 s = 1 s      |
 
 !!! note "Base Unit: Gram vs Kilogram"
 
@@ -49,15 +49,15 @@ inline constexpr auto second = si::second;                 // 1 s
 
 The CGS system defines several derived units with special names, particularly in mechanics:
 
-| Quantity            | CGS Unit | Symbol | Definition | SI Equivalent |
-|---------------------|----------|--------|------------|---------------|
-| acceleration        | gal      | Gal    | cm/s²      | 0.01 m/s²     |
-| force               | dyne     | dyn    | g·cm/s²    | 10⁻⁵ N        |
-| energy/work         | erg      | erg    | dyn·cm     | 10⁻⁷ J        |
-| pressure            | barye    | Ba     | dyn/cm²    | 0.1 Pa        |
-| dynamic viscosity   | poise    | P      | g/(cm·s)   | 0.1 Pa·s      |
-| kinematic viscosity | stokes   | St     | cm²/s      | 10⁻⁴ m²/s     |
-| wavenumber          | kayser   | K      | cm⁻¹       | 100 m⁻¹       |
+| Quantity              | CGS Unit | Symbol | Definition | SI Equivalent |
+|-----------------------|----------|--------|------------|---------------|
+| _acceleration_        | gal      | Gal    | cm/s²      | 0.01 m/s²     |
+| _force_               | dyne     | dyn    | g·cm/s²    | 10⁻⁵ N        |
+| _energy_/_work_       | erg      | erg    | dyn·cm     | 10⁻⁷ J        |
+| _pressure_            | barye    | Ba     | dyn/cm²    | 0.1 Pa        |
+| _dynamic viscosity_   | poise    | P      | g/(cm·s)   | 0.1 Pa·s      |
+| _kinematic viscosity_ | stokes   | St     | cm²/s      | 10⁻⁴ m²/s     |
+| _wavenumber_          | kayser   | K      | cm⁻¹       | 100 m⁻¹       |
 
 
 ```cpp

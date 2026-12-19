@@ -90,17 +90,18 @@ int main()
 }
 ```
 
-**Key insight**: Temperature differences (ΔT) are quantities that can be added, subtracted,
-and multiplied by scalars. A 10 K change equals a 10 °C change - the magnitude is the
-same because Kelvin and Celsius have the same scale, just different zero points.
+**Key insight**: _Temperature_ differences (ΔT) are quantities that can be added,
+subtracted, and multiplied by scalars. A 10 K change equals a 10 °C change - the
+magnitude is the same because Kelvin and Celsius have the same scale, just different zero
+points.
 
 !!! important "Remember"
 
-    Differences in temperature are quantities; absolute temperatures are points!
+    Differences in _temperature_ are quantities; absolute temperatures are points!
 
 ## Absolute Temperature: `quantity_point`
 
-For absolute temperature readings, use `quantity_point`:
+For absolute _temperature_ readings, use `quantity_point`:
 
 ```cpp
 // ce-embed height=700 compiler=clang2310 flags="-std=c++23 -stdlib=libc++ -O0" mp-units=trunk
@@ -131,15 +132,15 @@ int main()
 ```
 
 **Key insight**: Absolute temperatures are `quantity_point`s that represent specific points
-on the temperature scale. You can only subtract them (to get a difference) or add a
-quantity (temperature change) to them. Adding two absolute temperatures is prevented by
+on the _temperature_ scale. You can only subtract them (to get a difference) or add a
+quantity (_temperature_ change) to them. Adding two absolute temperatures is prevented by
 the type system because it's physically meaningless.
 
 ## Printing Temperature Points
 
-Temperature points created with a standard unit can be printed directly. `.in(unit)` converts
-to that unit and its built-in reference origin, so printing shows the value relative to
-that origin:
+_Temperature_ points created with a standard unit can be printed directly. `.in(unit)`
+converts to that unit and its built-in reference origin, so printing shows the value
+relative to that origin:
 
 ```cpp
 // ce-embed height=450 compiler=clang2310 flags="-std=c++23 -stdlib=libc++ -O0" mp-units=trunk
@@ -177,9 +178,9 @@ printing `temp` or `temp.in(deg_C)` shows `20 °C` (from the ice point).
 
 ## What You Learned
 
-✅ Relative temperature = difference (quantity)  
-✅ Absolute temperature = specific point (quantity_point)  
+✅ Relative _temperature_ = difference (quantity)  
+✅ Absolute _temperature_ = specific point (quantity_point)  
 ✅ You cannot add two absolute temperatures  
 ✅ For differences: 1 K = 1°C (same magnitude)  
 ✅ Celsius zero is not the same as absolute zero (Kelvin)  
-✅ Temperature points can be printed directly; `.in(unit)` also switches to that unit's origin
+✅ _Temperature_ points can be printed directly; `.in(unit)` also switches to that unit's origin

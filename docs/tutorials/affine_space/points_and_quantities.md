@@ -98,7 +98,7 @@ to points (yielding a new point), but points cannot be added together.
 ### Locations
 
 - Point: GPS coordinates (40.7128° N, 74.0060° W)
-- Delta: Displacement (10 km north)
+- Delta: _Displacement_ (10 km north)
 
 ### Time
 

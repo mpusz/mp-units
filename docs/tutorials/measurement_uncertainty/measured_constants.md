@@ -12,7 +12,7 @@ first
 ## The Problem: A Constant Known Only So Well
 
 The Newtonian constant of gravitation `G` is known to about two parts in 100 000.
-Astronomers know the product `(GM)☉` far better than that, so the mass of the Sun in
+Astronomers know the product `(GM)☉` far better than that, so the _mass_ of the Sun in
 kilograms, `(GM)☉ / G`, is only as good as `G`. Most constants in the CODATA tables are
 measured too: the Bohr radius, the electron mass, the fine-structure constant.
 
@@ -57,7 +57,7 @@ constant.
 
 ## Try It: Constants That Cancel
 
-The mass of the Earth is defined the same way as the mass of the Sun, as `(GM)⊕ / G`:
+The _mass_ of the Earth is defined the same way as the _mass_ of the Sun, as `(GM)⊕ / G`:
 
 ```cpp
 // ce-embed height=450 compiler=clang2310 flags="-std=c++23 -stdlib=libc++ -O0" mp-units=trunk

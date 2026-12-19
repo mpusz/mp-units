@@ -44,15 +44,15 @@ inline constexpr struct dim_luminous_intensity : base_dimension<"J"> {} dim_lumi
 }
 ```
 
-| Base Quantity             | Dimension Symbol | **mp-units** Identifier              |
-|---------------------------|------------------|--------------------------------------|
-| length                    | L                | `isq::dim_length`                    |
-| mass                      | M                | `isq::dim_mass`                      |
-| time                      | T                | `isq::dim_time`                      |
-| electric current          | I                | `isq::dim_electric_current`          |
-| thermodynamic temperature | Θ                | `isq::dim_thermodynamic_temperature` |
-| amount of substance       | N                | `isq::dim_amount_of_substance`       |
-| luminous intensity        | J                | `isq::dim_luminous_intensity`        |
+| Base Quantity               | Dimension Symbol | **mp-units** Identifier              |
+|-----------------------------|------------------|--------------------------------------|
+| _length_                    | L                | `isq::dim_length`                    |
+| _mass_                      | M                | `isq::dim_mass`                      |
+| _time_                      | T                | `isq::dim_time`                      |
+| _electric current_          | I                | `isq::dim_electric_current`          |
+| _thermodynamic temperature_ | Θ                | `isq::dim_thermodynamic_temperature` |
+| _amount of substance_       | N                | `isq::dim_amount_of_substance`       |
+| _luminous intensity_        | J                | `isq::dim_luminous_intensity`        |
 
 These dimension symbols are consistently defined by both the SI Brochure and ISO/IEC 80000.
 
@@ -252,8 +252,8 @@ double time = unsafe_travel_time_in_s(road, 50. * km / h);  // OK
 ```
 
 This provides powerful compile-time checking that enforces the semantic meaning of quantities,
-not just their dimensions. A width cannot be used where a height is required, even though
-both are lengths.
+not just their dimensions. A _width_ cannot be used where a _height_ is required, even
+though both are _lengths_.
 
 
 ## Photometric Conditions

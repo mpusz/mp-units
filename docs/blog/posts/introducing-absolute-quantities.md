@@ -51,7 +51,7 @@ Until now, **mp-units** modeled two fundamental abstractions:
     [the Affine Space chapter](../../users_guide/framework_basics/the_affine_space.md).
 
 This design works but is sometimes awkward. Users often misuse `quantity_point` to
-represent absolute magnitudes (e.g., total mass), which loses arithmetic and
+represent absolute magnitudes (e.g., _total mass_), which loses arithmetic and
 printability. Using deltas everywhere hides physical intent and allows nonsensical
 operations.
 
@@ -455,7 +455,7 @@ division, and magnitude operations involving absolute quantities and deltas:
 | Operation                | Result   | Notes                                                                           |
 |:-------------------------|:---------|:--------------------------------------------------------------------------------|
 | `Absolute × Absolute`    | Absolute | A product of two absolute quantities (e.g., `energy = power × time`).           |
-| `Absolute × Scalar`      | Absolute | Rescaling by a dimensionless factor (e.g., `2 × mass` stays absolute mass).     |
+| `Absolute × Scalar`      | Absolute | Rescaling by a dimensionless factor (e.g., `2 × mass` stays absolute _mass_).   |
 | `Absolute × Delta`       | Delta    | Absolute scaled by a displacement (e.g., `area × delta_height → delta_volume`). |
 | `Delta × Absolute`       | Delta    | Same as `Absolute × Delta`. Multiplication is commutative.                      |
 | `Delta × Scalar`         | Delta    | Rescaling a signed difference (factor preserves delta category).                |
@@ -497,8 +497,8 @@ inherited by the subquantities in the quantity hierarchy tree of the same kind.
 Deriving non-negativity automatically from equation factors is explicitly not done.
 A defining equation captures only dimensional relationships, not the full sign domain
 of a physical quantity. Many physically signed quantities have equations where every
-factor is non-negative (e.g., thermal expansion coefficient, reactive power, Massieu
-function), so inferring sign from the equation would silently misclassify them.
+factor is non-negative (e.g., thermal expansion coefficient, _reactive power_, _Massieu
+function_), so inferring sign from the equation would silently misclassify them.
 Instead, every non-negative root derived quantity carries an explicit `non_negative`
 tag at its definition. Named children inherit the tag from their parent. Ad-hoc
 anonymous composed specs (e.g., `isq::length / isq::time`) are never non-negative
@@ -544,7 +544,7 @@ of _time_ at all. It only provides _duration_ defined as:
 
 As long as absolute `quantity<isq::time[s]>` may seem off, `quantity<isq::duration[s]>`
 is OK as an absolute quantity. Durations typically should be non-negative as well.
-If we need a negative duration then `quantity<delta<isq::duration[s]>>` makes sense.
+If we need a negative _duration_ then `quantity<delta<isq::duration[s]>>` makes sense.
 
 `isq::time` should be reserved for affine space point only
 (e.g., `quantity<point<isq::time>[s]>`). You can find more about this in my
@@ -597,9 +597,9 @@ As we pointed out before, it will be possible to form absolute quantities of _te
 but only when the unit is (potentially prefixed) Kelvin. For offset units like degree
 Celsius, it will not be possible.
 
-Kelvin temperature encodes _thermodynamic energy content_: the mean molecular kinetic
-energy of an ideal gas is proportional to $k_B T$, where $T$ must be an absolute
-temperature. This makes Kelvin a
+Kelvin _temperature_ encodes _thermodynamic energy content_: the mean molecular _kinetic
+energy_ of an ideal gas is proportional to $k_B T$, where $T$ must be an absolute
+_temperature_. This makes Kelvin a
 **ratio scale** quantity. Ratios and products involving $T$ are physically meaningful
 ($T_h / T_c$ in the Carnot efficiency, $nRT$ in the ideal gas law). Degree Celsius, by
 contrast, is an **interval scale**: only _differences_ of Celsius temperatures are
@@ -702,7 +702,7 @@ quantities usage:
     1. Theoretically a negative result is possible if the product gained water in the process of drying.
     2. Explicit delta.
     3. Absolute quantity.
-    4. No longer needed as absolute quantities of mass will have a precondition of
+    4. No longer needed as absolute quantities of _mass_ will have a precondition of
        being non-negative.
     5. Simple initialization of absolute quantities.
     6. Arithmetic works.
@@ -720,8 +720,8 @@ significantly affected by the changes in **mp-units** V3.
 
 As we can see, the new code above does not differ much from our previously unsafe but
 favored version. The only difference is that we spell `delta` explicitly now, and that we
-can safely assume that absolute values of mass are non-negative. The rest looks and feels
-the same, but the new solution is safer and more expressive.
+can safely assume that absolute values of _mass_ are non-negative. The rest looks and
+feels the same, but the new solution is safer and more expressive.
 
 The biggest migration challenge is related to the results of subtraction on two
 quantities, points, or deltas. From now on, they will result in a different type
@@ -796,7 +796,7 @@ constraint with a properly named abstraction that models that behavior.
 
 Actually, V3 will improve temperature support significantly. Thanks to the new abstraction,
 we will be able to multiply and divide absolute temperatures with other quantities, but
-only if the temperature is measured in Kelvin. Also, the multiply syntax will work to
+only if the _temperature_ is measured in Kelvin. Also, the multiply syntax will work to
 construct such absolute quantities (e.g., $300 \times \mathrm{K}$).
 
 Last, but not least, the `quantity_point<...>` class template will be replaced with
@@ -921,7 +921,7 @@ Two workaround approaches exist, each with its own caveat.
 
 `delta_from_zero()` returns the displacement of a quantity point from its unit's
 origin. For Kelvin this is `si::absolute_zero`, so the result is exactly the
-thermodynamic temperature:
+_thermodynamic temperature_:
 
 ```cpp
 point<K>(294.15).delta_from_zero();  // 294.15 K ✓
@@ -944,7 +944,7 @@ point<deg_C>(21.).in(K).delta_from_zero();  // 294.15 K ✓
 
 #### Approach 2: Subtract `si::absolute_zero`
 
-Subtracting the absolute-zero origin always gives the correct thermodynamic temperature
+Subtracting the absolute-zero origin always gives the correct _thermodynamic temperature_
 regardless of the unit the point was stored in:
 
 ```cpp
@@ -1052,10 +1052,10 @@ Without the Absolute abstraction, the library cannot distinguish between a
 
 ### 2. Is velocity a delta or an absolute quantity?
 
-**Velocity is a Delta Quantity (Vector).** It represents a displacement over time and
+**Velocity is a Delta Quantity (Vector).** It represents a _displacement_ over _time_ and
 carries direction (or a sign in 1-D).
 
-**Speed is an Absolute Quantity (Scalar).** It is the magnitude (norm) of that velocity.
+**Speed is an Absolute Quantity (Scalar).** It is the magnitude (norm) of that _velocity_.
 
 In V3, we use the type hierarchy to model this: `velocity` is a child of `speed`. When
 you call `norm(velocity)`, the type "decays" from the Vector-Delta space to the
@@ -1201,7 +1201,7 @@ It aligns the library with how physics is taught. In V2, the most "natural" synt
 (`quantity<K>`) was often used to represent deltas, forcing users to use more complex
 syntax for absolute states. In V3, we align the library with physics textbooks:
 
-- **Textbook:** $PV = nRT$ (Uses absolute temperature).
+- **Textbook:** $PV = nRT$ (Uses absolute _temperature_).
 - **V3 Code:** `(P * V) / (n * T)` (Uses `quantity<K>`, which is Absolute by default).
 
 By making **Absolute** the default, the most common physics equations become the easiest

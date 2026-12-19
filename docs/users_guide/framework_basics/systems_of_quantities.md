@@ -87,7 +87,7 @@ _frequency_, _activity_, and _modulation rate_ are incompatible.
 ISO 80000 specifies hundreds of quantities in many kinds; kinds often contain multiple
 quantities forming a hierarchy.
 
-For example, here are all quantities of the kind length provided in the ISO 80000:
+For example, here are all quantities of the kind _length_ provided in the ISO 80000:
 
 ```mermaid
 flowchart TD
@@ -243,8 +243,8 @@ static_assert((isq::distance(1 * m) + isq::path_length(1 * m)).quantity_spec == 
 
 ## Converting between quantities
 
-Based on the same hierarchy of quantities of kind length, we can define quantity conversion
-rules.
+Based on the same hierarchy of quantities of kind _length_, we can define quantity
+conversion rules.
 
 !!! note
 
@@ -482,7 +482,7 @@ is a kind and an _altitude_ is a _length_. The details are in
 
 Quantities of different dimensions can't be mixed. Some quantities share the dimension
 and even the parent, and still must not be mixed: a _fluid head_ and a _water head_ are
-both heights in meters, yet adding one to the other gives a wrong pressure. Adding
+both heights in meters, yet adding one to the other gives a wrong _pressure_. Adding
 [`strict_kind`][mp_units::strict_kind] to the definition of a quantity makes it a
 **strict kind**, a kind of its own that converts to and from its parent and its equation
 only explicitly.
@@ -544,11 +544,11 @@ units of its parent:
     ```
 
 A quantity defined with a parent and an equation may be a strict kind too. An _interest
-ratio_, the interest earned per unit of principal, is a number, yet adding it to an
-efficiency would be a bug. An _interest rate_ is that ratio per unit of time. It needs no
-flag of its own. As a root it is a kind already and doesn't convert to a _frequency_, and
-the strict kind in its equation keeps it from becoming the plain inverse of a duration
-implicitly:
+ratio_, the _interest_ earned per unit of _principal_, is a number, yet adding it to an
+_efficiency_ would be a bug. An _interest rate_ is that ratio per unit of _time_. It needs
+no flag of its own. As a root it is a kind already and doesn't convert to a _frequency_,
+and the strict kind in its equation keeps it from becoming the plain inverse of a
+_duration_ implicitly:
 
 ```cpp
 // snippet-continues
@@ -629,9 +629,9 @@ The flag has these effects:
     // quantity<interest_ratio[percent]> bad = 5 * percent;  // ❌
     ```
 
-    The same holds when the equation is used the other way round: a principal times an
-    _interest ratio_ is an _interest_ only explicitly, as a radius times an angular
-    measure is an arc length:
+    The same holds when the equation is used the other way round: a _principal_ times an
+    _interest ratio_ is an _interest_ only explicitly, as a _radius_ times an _angular
+    measure_ is an _arc length_:
 
     ```cpp
     // snippet-continues
@@ -705,7 +705,7 @@ constexpr QuantityOf<fluid_head> auto to_fluid_head(QuantityOf<water_head> auto 
 This pattern:
 
 - **Makes conversions explicit and visible** in the code
-- **Encodes the physics** (specific gravity conversion formula)
+- **Encodes the physics** (_specific gravity_ conversion formula)
 - **Provides type-safe boundaries** via `QuantityOf` constraints
 - **Documents the relationship** between different quantity kinds
 
@@ -901,9 +901,9 @@ Stating `non_negative` in the definition of such a quantity doesn't compile.
 ## Opposite quantities { #opposite-quantities }
 
 Some quantities measure the same thing in opposite directions. A glider pilot reads a
-climb rate on the variometer, positive upwards, while the manufacturer publishes the polar
-of the glider as sink rates, positive downwards. A climb of 2 m/s is a sink of −2 m/s, so
-a cast from one to the other would keep the sign while the meaning flips.
+_climb rate_ on the variometer, positive upwards, while the manufacturer publishes the
+polar of the glider as sink rates, positive downwards. A climb of 2 m/s is a sink of
+−2 m/s, so a cast from one to the other would keep the sign while the meaning flips.
 
 [`opposite_of`][mp_units::opposite_of] declares such a pair. Neither quantity of a
 pair may be non-negative, so a child of a non-negative quantity such as _speed_ states

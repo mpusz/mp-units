@@ -32,7 +32,7 @@ Fahrenheit. Please help him with this task:
 1. Express both temperature points (today and tomorrow) in °F.
 2. Find out how much warmer it will be tomorrow (temperature difference in both °C
    and °F).
-3. Calculate the temperature that is forecasted for the rest of the week (after the
+3. Calculate the _temperature_ that is forecasted for the rest of the week (after the
    5 °C drop).
 
 **Challenge**: Refactor the code below from using raw doubles and unsafe macros to

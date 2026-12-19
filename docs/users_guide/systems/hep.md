@@ -80,7 +80,7 @@ quantity<hep::length[hep::meter]> L_hep = 1. * hep::meter;
 In particle physics, _energy_ (E) is more fundamental than _mass_ (M) due to
 _mass-energy_ equivalence ($E = mc²$). When physicists say "electron mass =
 0.511 MeV", they're using natural units shorthand where c=1, but they're really
-referring to rest energy. In the HEP system, _energy_ is the base quantity while
+referring to _rest energy_. In the HEP system, _energy_ is the base quantity while
 _mass_ is derived.
 
 ```cpp
@@ -226,7 +226,7 @@ quantity t_lab = hep::coordinate_time(4.2 * ns);  // observed lab time of flight
 // auto wrong = tau + t_lab;  // ❌ different kinds
 ```
 
-To convert between them, the Lorentz factor must be applied explicitly:
+To convert between them, the _Lorentz factor_ must be applied explicitly:
 
 ```cpp
 // snippet-continues

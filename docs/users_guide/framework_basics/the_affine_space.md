@@ -79,7 +79,7 @@ _displacement vector_ abstraction in the affine space. It can be constructed wit
 !!! note
 
     The multiply syntax support is disabled for units that provide a point origin in their
-    definition (i.e., units of temperature like `K`, `deg_C`, and `deg_F`).
+    definition (i.e., units of _temperature_ like `K`, `deg_C`, and `deg_F`).
 
 
 ## _Point_ is modeled by `quantity_point` and `PointOrigin`
@@ -208,10 +208,11 @@ quantity v = isq::height(1 * m) + isq::width(1 * m);  // isq::length(2 * m)
 
 For _points_, the rules are stricter, because a _point_ carries information a _vector_ does
 not: the axis it lives on. A _vector_ is free. It can be reinterpreted along any direction,
-so combining a vertical and a horizontal displacement into a plain _length_ is meaningful.
-A _point_ is bound to its axis. A point of _height_ lives on a vertical axis and a point of
-_width_ on a horizontal one. Forcing them onto a common _length_ axis would strip away the
-very information that makes a _point_ subtractable and comparable. Two rules follow from this.
+so combining a vertical and a horizontal _displacement_ into a plain _length_ is
+meaningful. A _point_ is bound to its axis. A point of _height_ lives on a vertical axis
+and a point of _width_ on a horizontal one. Forcing them onto a common _length_ axis would
+strip away the very information that makes a _point_ subtractable and comparable. Two
+rules follow from this.
 
 **A _point_ keeps its own quantity type.** Offsetting a _point_ by a _vector_ always yields
 a _point_ of the _point's_ quantity type, and the _vector_ must be implicitly convertible
@@ -228,7 +229,7 @@ quantity_point h2 = h + 2 * m;               // quantity_point<isq::height[m]>
 ```
 
 The raw `2 * m` works because it is a quantity of _kind_ `kind_of<isq::length>` ("any
-length"), which is convertible to any specific length including _height_. The specific
+length"), which is convertible to any specific _length_ including _height_. The specific
 `isq::width(2 * m)` and `isq::length(2 * m)` do not convert to _height_, so they are
 rejected. This is the opposite of the _vector_ + _vector_ case above, where the result
 widens instead of staying fixed to the _point's_ type.
@@ -236,10 +237,10 @@ widens instead of staying fixed to the _point's_ type.
 **Two _points_ combine only when they share the same space.** For `natural_point_origin`,
 two points share a space exactly when their quantity types are _interconvertible_. A _kind_
 ("any length", the type of `1 * m` or of a `quantity_point<si::metre>`) is interconvertible
-with every length child, so it mixes with all of them, as shown in the previous example. Two
-distinct named children such as _height_ and _width_ are not interconvertible, and neither
-is the generic `isq::length` with any specific child. Each of those gets its own natural
-axis, so their points do not subtract, compare, or convert:
+with every _length_ child, so it mixes with all of them, as shown in the previous example.
+Two distinct named children such as _height_ and _width_ are not interconvertible, and
+neither is the generic `isq::length` with any specific child. Each of those gets its own
+natural axis, so their points do not subtract, compare, or convert:
 
 ```cpp
 quantity_point height = point<isq::height[m]>(1);
@@ -466,12 +467,12 @@ Two independent absolute origins need a
 `relative_point_origin` handles compile-time offsets within a single origin tree. Some
 conversions cannot be expressed that way:
 
-- **Axis-inverting transformations** — altitude ↔ depth: the physical magnitude is the same
-  but the axis direction flips (`depth = −altitude`). The two are
+- **Axis-inverting transformations** — _altitude_ ↔ _depth_: the physical magnitude is the
+  same but the axis direction flips (`depth = −altitude`). The two are
   [opposite quantities](systems_of_quantities.md#opposite-quantities), and `to_opposite`
   negates the value along with the change of the quantity.
-- **Formula-based conversions** — geometric azimuth ↔ bearing: `bearing = 90° − azimuth`
-  involves negation, which is not a pure offset.
+- **Formula-based conversions** — _geometric azimuth_ ↔ _bearing_:
+  `bearing = 90° − azimuth` involves negation, which is not a pure offset.
 - **Runtime-parameter conversions** — world frame ↔ camera frame: the transformation
   depends on calibration data that is not known at compile time.
 
@@ -548,13 +549,13 @@ quantity_point from_shallow = altitude.point_for(shallow_water);
 `point_for` uses only a projection defined for the pair of absolute origins. A conversion
 through an intermediate origin is written as consecutive `point_for` calls, each with the
 arguments of its own step. In the
-[UAV example](../../examples/unmanned_aerial_vehicle.md), a GPS fix becomes a height above
-the launch site in two such steps, first to mean sea level with the position and the
+[UAV example](../../examples/unmanned_aerial_vehicle.md), a GPS fix becomes a _height_
+above the launch site in two such steps, first to mean sea level with the position and the
 gravity model, then to the launch site.
 
 The library doesn't search for such a path. Several paths may connect two origins and
 give different results, and the best one doesn't have to pass through a common neighbor.
-With the GPS fix recorded at take-off, the height above the launch site follows from two
+With the GPS fix recorded at take-off, the _height_ above the launch site follows from two
 ellipsoidal heights, and the geoid model is needed only for the small change of the geoid
 undulation between the two positions. When a pair is converted often, define a direct
 projection for it.
@@ -647,7 +648,7 @@ provide.
     [GitHub #782](https://github.com/mpusz/mp-units/discussions/782).
 
     **Key Insight**: `relative_point_origin` can only model offset transformations (addition/subtraction).
-    Transformations involving negation or sign flips (like bearing ↔ azimuth) require
+    Transformations involving negation or sign flips (like _bearing_ ↔ _azimuth_) require
     separate `absolute_point_origin` types connected via `frame_projection`. This ensures
     type safety while allowing the framework to handle coordinate transformations automatically.
 
@@ -821,8 +822,8 @@ bounds of every bounded origin above it. The library checks it at compile time, 
 point type of the origin is completed or its bounds are first used, so defining the origin
 alone doesn't run the check.
 If you model origin `B` as relative to origin `A`, and `A` has operational constraints,
-then `B` is subject to them as well: a room's temperature range shouldn't exceed the
-capability of the building's HVAC system, and a drone's altitude above its launch point
+then `B` is subject to them as well: a room's _temperature_ range shouldn't exceed the
+capability of the building's HVAC system, and a drone's _altitude_ above its launch point
 shouldn't exceed the airspace authorization limits.
 
 `std::numeric_limits` of a bounded point reports the bounds, own or inherited:
@@ -982,7 +983,7 @@ Its `min` and `max` declare the outer ends of the domain, which `quantity_point:
 
 ## Temperature support
 
-Support for temperature quantity points is probably one of the most common examples of relative
+Support for _temperature_ quantity points is probably one of the most common examples of relative
 point origins in action that we use in daily life.
 
 The [SI](../../reference/bibliography.md#SIBrochure) definition in the library provides a
@@ -1018,7 +1019,7 @@ The above is a great example of how point origins can be stacked on top of each 
     is defined in terms of `si::kelvin`, while the quantity point for it will use
     `si::degree_Celsius` as a unit.
 
-The temperature point origins defined above are provided explicitly in the respective units'
+The _temperature_ point origins defined above are provided explicitly in the respective units'
 definitions:
 
 ```cpp
@@ -1042,7 +1043,7 @@ inline constexpr struct degree_Fahrenheit :
 ```
 
 As it was described above, `default_point_origin(R)` returns a `natural_point_origin<QuantitySpec>`
-when a unit does not provide any origin in its definition. As of today, the units of temperature
+when a unit does not provide any origin in its definition. As of today, the units of _temperature_
 are the only ones in the entire **mp-units** library that provide such origins.
 
 Now, let's see how we can benefit from the above definitions. We have quite a few alternatives
@@ -1077,7 +1078,7 @@ to choose from here. Depending on our needs or tastes, we can:
 
 In all of the above cases, we end up with the `quantity_point` of the same type and value.
 
-To play a bit more with temperatures, we can implement a simple room AC temperature controller
+To play a bit more with _temperatures_, we can implement a simple room AC temperature controller
 in the following way:
 
 ![affine_space_6](affine_space_6.svg){style="width:80%;display: block;margin: 0 auto;"}
@@ -1220,20 +1221,20 @@ The following operations are not allowed in the affine space:
 - **adding** two `quantity_point` objects
     - It is physically impossible to add positions of home and Denver airports.
 - **subtracting** a `quantity_point` from a `quantity`
-    - What would it mean to subtract the DEN airport location from the distance to it?
+    - What would it mean to subtract the DEN airport location from the _distance_ to it?
 - **multiplying/dividing** a `quantity_point` with a scalar
     - What is the position of `2 *` DEN airport location?
 - **multiplying/dividing** a `quantity_point` with a quantity
-    - What would multiplying the distance with the DEN airport location mean?
+    - What would multiplying the _distance_ with the DEN airport location mean?
 - **multiplying/dividing** two `quantity_point` objects
     - What would multiplying home and DEN airport location mean?
 - **mixing** `quantity_points` of different quantity kinds
-    - It is physically impossible to subtract time from length.
+    - It is physically impossible to subtract _time_ from _length_.
 - **mixing** `quantity_points` of quantity types on distinct natural axes (e.g., _height_
   and _width_, or _distance_ and _altitude_), even though their _vectors_ widen to a common
   ancestor (see [Quantity types and points](#quantity-types-and-points))
-    - What does subtracting a distance point to DEN airport from the Mount Everest base
-      camp altitude mean?
+    - What does subtracting a _distance_ point to DEN airport from the Mount Everest base
+      camp _altitude_ mean?
 - **mixing** `quantity_points` of convertible quantities but with unrelated origins
     - How do we subtract a point on our trip to CppCon measured relatively to our home
       location from a point measured relative to the center of the Solar System?

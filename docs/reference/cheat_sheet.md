@@ -95,9 +95,9 @@ The value of the quantity is the product of the **number** and the **unit**:
     quantity power = energy / time;
     ```
 
-    1. Temperature is an exception. Its quantities can't be created with the multiply syntax.
-        Use `delta<deg_C>(...)` for temperature differences (relative quantities), and
-        `point<deg_C>(...)` for absolute temperatures. See the
+    1. _Temperature_ is an exception. Its quantities can't be created with the multiply
+        syntax. Use `delta<deg_C>(...)` for _temperature_ differences (relative
+        quantities), and `point<deg_C>(...)` for absolute _temperatures_. See the
         [Temperature support](../users_guide/framework_basics/the_affine_space.md#temperature-support)
         in the User's Guide for details.
     2. Parenthesis is required here to result with a proper dimension for a _speed_ quantity.

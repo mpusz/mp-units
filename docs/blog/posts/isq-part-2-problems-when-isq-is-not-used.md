@@ -92,23 +92,23 @@ a set of units while trying to constrain them somehow, but it leads to even
 more problems with the unit definitions. For example, are `Hz` and `Bq` just
 scaled versions of `1/s`? If we constrain the interface to just prefixed units,
 then litre and a cubic metre or kilometre and mile will be incompatible. What
-about radian and steradian or a litre per 100 kilometre (popular unit of a fuel
-consumption) and a squared metre? Should those be compatible?
+about radian and steradian or a litre per 100 kilometre (popular unit of a _fuel
+consumption_) and a squared metre? Should those be compatible?
 
 
 ### Disjoint units of the same quantity type do not work
 
 Sometimes, we need to define several units describing the same quantity but
 which should not convert to each other in the library's framework. A typical
-example here is currency. A user may want to define EURO and USD as units of
-currency, so both of them can be used for such quantities. However, it is
+example here is _currency_. A user may want to define EURO and USD as units of
+_currency_, so both of them can be used for such quantities. However, it is
 impossible to predefine one fixed conversion factor for those, as a currency
 exchange rate varies over time, and the library's framework can't provide such
 an information as an input to the built-in conversion function. User's
 application may have more information in this domain and handle such a
 conversion at runtime with custom logic (e.g., using an additional time point
 function argument). If we would like to model that in a unit-only solution, how
-can we specify that EURO and USD are units of quantities of currency, but are
+can we specify that EURO and USD are units of quantities of _currency_, but are
 not convertible to each other?
 
 
@@ -277,7 +277,7 @@ want to treat specific counts (e.g., _beats_, _samples_) as separate
 quantities. We could assign dedicated base dimensions to them. However, if we
 divide them by _duration_, we should obtain a quantity convertible to
 _frequency_ and even be able to express the result in a unit of `Hz`. With the
-dedicated dimensions approach, this wouldn't work as the dimension of frequency
+dedicated dimensions approach, this wouldn't work as the dimension of _frequency_
 is just $T^{-1}$, which would not match the results of our dimensional
 equations. This is why we can't assign dedicated dimensions to such counts.
 

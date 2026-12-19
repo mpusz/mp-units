@@ -24,7 +24,7 @@ library's C++ source code and documents them.
 - **200+ units** with proper relationships and conversions
 - **150+ quantity hierarchies** showing parent-child relationships
 - **10+ dimensions** forming the foundation of dimensional analysis
-- **5+ point origins** for affine space quantities (temperature, coordinates, etc.)
+- **5+ point origins** for affine space quantities (_temperature_, coordinates, etc.)
 - **32 prefixes** for scaling units
 
 Documenting all of this by hand would be error-prone and would quickly get out of date as
@@ -157,7 +157,7 @@ The generator also produces a **quantity hierarchy visualization**. For quantiti
 have parent-child relationships (e.g., _height_ is a kind of _length_), it creates
 interactive Mermaid diagrams showing the complete hierarchy.
 
-For example, the [energy hierarchy](../../reference/systems_reference/hierarchies/energy_isq.md)
+For example, the [_energy_ hierarchy](../../reference/systems_reference/hierarchies/energy_isq.md)
 shows how various energy-related quantities relate to the base `energy` concept:
 
 ```mermaid
@@ -187,7 +187,7 @@ flowchart LR
 
 These hierarchies are essential for understanding how **mp-units** achieves strong type
 safety. `kinetic_energy` cannot be used where `potential_energy` is expected, even though
-both are forms of mechanical energy.
+both are forms of _mechanical energy_.
 
 
 ## Interactive and Linkified

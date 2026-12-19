@@ -14,16 +14,16 @@ tags:
 
 ## Overview
 
-The interest on a money-market deposit is principal × rate × time, and the rate comes with
-a day-count convention that says how to turn days into years. EUR deposits use ACT/360,
-the actual number of days divided by 360. Many zero curves are quoted ACT/365F, which
-divides by 365. Code that keeps the rate in a `double` and divides by 360 or 365 by hand
-has to know at every use which convention the number came from. A rate quoted ACT/360 and
-divided by 365 understates the interest by 1.4%.
+The _interest_ on a money-market deposit is _principal_ × rate × _time_, and the rate
+comes with a day-count convention that says how to turn days into years. EUR deposits use
+ACT/360, the actual number of days divided by 360. Many zero curves are quoted ACT/365F,
+which divides by 365. Code that keeps the rate in a `double` and divides by 360 or 365 by
+hand has to know at every use which convention the number came from. A rate quoted ACT/360
+and divided by 365 understates the _interest_ by 1.4%.
 
-This example makes the year of a convention a unit of time. It covers:
+This example makes the year of a convention a unit of _time_. It covers:
 
-1. the interest of a deposit without a division written by hand, and the conversion of a
+1. the _interest_ of a deposit without a division written by hand, and the conversion of a
    rate between conventions with `.in()`,
 2. counting the days, which is the calendar's job, before mp-units takes over,
 3. basis points, DV01 in EUR per basis point, and the P&L of a parallel shift of the curve.
@@ -32,9 +32,9 @@ This example makes the year of a convention a unit of time. It covers:
 
 ### The Years of ACT/360 and ACT/365F Are Units of Time
 
-Under ACT/360, a rate of 3.25% pays 3.25% of the principal for every 360 days of actual
-time. That makes it a rate per 360 days, so the example defines a unit of time of 360 days
-and quotes the rate in `percent / year_360`:
+Under ACT/360, a rate of 3.25% pays 3.25% of the _principal_ for every 360 days of actual
+time. That makes it a rate per 360 days, so the example defines a unit of _time_ of 360
+days and quotes the rate in `percent / year_360`:
 
 ```cpp
 --8<-- "example/money_market.cpp:62:66"
@@ -55,7 +55,7 @@ const quantity act_365f = rate.in(percent / year_365);  // 3.2951 %/a₃₆₅
 
 ### An Interest Rate Is a Quantity per Time
 
-ISO 80000 doesn't define an interest rate, so the quantities take the names the domain
+ISO 80000 doesn't define an _interest rate_, so the quantities take the names the domain
 uses:
 
 ```cpp
@@ -63,18 +63,18 @@ uses:
 ```
 
 `interest_rate` is the inverse of a _duration_. `interest` is an amount of _currency_
-defined by the equation principal × interest rate × duration. The `static_assert`s show
-what converts and what doesn't:
+defined by the equation _principal_ × _interest rate_ × _duration_. The `static_assert`s
+show what converts and what doesn't:
 
 - the product of a _principal_, an _interest rate_, and a _duration_ converts to
   `interest` implicitly,
-- interest computed on a plain _currency_ amount doesn't,
+- _interest_ computed on a plain _currency_ amount doesn't,
 - a _principal_ times a rate without a period doesn't,
 - a _principal_ isn't _interest_,
 - an _interest_ amount isn't a _principal_.
 
-The product `amount * rate * period` converts to a _principal_ too. An interest rate times
-a duration is dimensionless, and a principal times a number stays a principal. The
+The product `amount * rate * period` converts to a _principal_ too. An _interest rate_ times
+a _duration_ is dimensionless, and a _principal_ times a number stays a _principal_. The
 protection starts at the line that first types the product as `interest`, as the example
 does.
 
@@ -126,7 +126,7 @@ for the same period:
 `zero_rate * period` is %/a₃₆₅ times d, a dimensionless product, and adding it to
 `1. * one` applies the factors 1/100 and 1/365. The deposit pays 3.2951 %/a₃₆₅ against a
 curve at 3.40 %/a₃₆₅, so on the day it starts it is worth 2 592.37 EUR less than its
-principal (10 000 000.00 − 9 997 407.63).
+_principal_ (10 000 000.00 − 9 997 407.63).
 
 DV01 is the change in value for a move of the curve by one basis point, computed here as a
 central difference:
@@ -187,6 +187,6 @@ Curve +25 bp/a₃₆₅:
 
 ## Related Examples
 
-The [trade_execution](trade_execution.md) example derives a price and a trade value from
-_currency_ and _market quantity_. The [currency](currency.md) example converts between
-currencies.
+The [trade_execution](trade_execution.md) example derives a _price_ and a _trade value_
+from _currency_ and _market quantity_. The [currency](currency.md) example converts
+between currencies.

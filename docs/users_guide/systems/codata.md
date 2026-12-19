@@ -119,13 +119,13 @@ its value departs from $4\pi \times 10^{-7}$ in the tenth digit.
 
     The [HEP system](hep.md) provides `codata2014`/`codata2018`/`codata2022` namespaces of
     its own, but those constants are **not** the same entities. HEP declares its own system
-    of quantities, with energy as a base quantity and no mass dimension at all, so its
+    of quantities, with _energy_ as a base quantity and no mass dimension at all, so its
     constants are unrelated types that no conversion can reach.
 
     Their published uncertainties can differ as well. Before 2019 the elementary charge was
-    itself measured, so a mass expressed in kg and the same mass expressed in MeV/c² are
-    separate CODATA table entries with different $u_r$. Deriving one from the other would
-    combine correlated uncertainties in quadrature and overstate them.
+    itself measured, so a _mass_ expressed in kg and the same _mass_ expressed in MeV/c²
+    are separate CODATA table entries with different $u_r$. Deriving one from the other
+    would combine correlated uncertainties in quadrature and overstate them.
 
 ## Working with the uncertainties
 

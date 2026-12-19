@@ -205,7 +205,7 @@ The systems definitions can be found in the `mp-units/systems/...` subdirectory:
   [International System of Quantities (ISQ)](https://en.wikipedia.org/wiki/International_System_of_Quantities)
   definitions,
 - `mp-units/systems/isq_angle.h` provides a modification of the ISQ based on
-  [the proposals to make an angle a base quantity in the ISQ](../users_guide/systems/strong_angular_system.md),
+  [the proposals to make an _angle_ a base quantity in the ISQ](../users_guide/systems/strong_angular_system.md),
 
 ??? tip "Tip: Improving compile times"
 

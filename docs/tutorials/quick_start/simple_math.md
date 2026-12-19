@@ -9,7 +9,8 @@ Learn to perform calculations with quantities. The library handles units automat
 
 One of **mp-units**' superpowers: **units are handled automatically** during calculations.
 
-When you divide distance by time, you get speed (km/h) - no manual conversions needed!
+When you divide _distance_ by _time_, you get _speed_ (km/h) - no manual conversions
+needed!
 
 ## Try It: Basic Operations
 

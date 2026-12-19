@@ -187,7 +187,7 @@ This was, as expected, the most debated part of my week:
 
 - **Teachability and scope.** One SG6 member pushed back that three kinds of
   quantities, each with its own rules and tables, is a lot of mental complexity for
-  an already complex field, and was unconvinced it is needed beyond temperature.
+  an already complex field, and was unconvinced it is needed beyond _temperature_.
 - **Support.** Others took the opposite view, roughly "you've nailed this; get it
   right, take your time, and ship it." It was also noted that absolute quantities
   fill a real logical hole: most scalar quantities truly _are_ an amount of

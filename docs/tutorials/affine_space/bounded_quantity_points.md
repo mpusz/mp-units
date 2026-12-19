@@ -11,7 +11,7 @@ physical limits
 ## The Problem: Invalid Values at the Wrong Layer
 
 You have learned how to define custom point origins. But many of those origins have
-**physically meaningful bounds**. A drone's altitude above ground cannot be negative.
+**physically meaningful bounds**. A drone's _altitude_ above ground cannot be negative.
 A latitude cannot exceed ±90°. A body-temperature sensor should reject 51 °C at the
 API boundary, not silently propagate it downstream.
 

@@ -85,13 +85,13 @@ This User's Guide provides in-depth documentation for the following systems:
     - **[`usc`][mp_units::usc]** - United States customary system extending yard-pound
       with US-specific units
 - **[Strong Angular Systems](strong_angular_system.md)** - Experimental extensions treating
-  angle as a dimensional quantity:
+  _angle_ as a dimensional quantity:
     - **[`angular`][mp_units::angular]** - Standalone system with strong angular
       dimensions and units
     - **[`isq_angle`][mp_units::isq_angle]** - ISQ amendment incorporating strong angular
       definitions
 - **[High Energy Physics (HEP)](hep.md)** - System of Quantities and Units for
-  particle physics with energy and electric charge as base quantities (unlike
+  particle physics with _energy_ and _electric charge_ as base quantities (unlike
   ISQ), using mm, ns, MeV, eplus as base units; provides CODATA 2014/2018/2022
   physical constants for interoperability with CLHEP, Gaudi, Geant4, and ROOT
 - **[Natural Units](natural_units.md)** - High-energy physics system where fundamental constants
@@ -119,8 +119,8 @@ The choice of system depends on your application domain and requirements:
   constants (nominal solar/planetary values, CODATA masses); use **`astronomy`** utilities
   for common astronomy units like light-years, jansky, sidereal days not standardized by IAU
 - Use **HEP** for particle physics experiments and detector simulations that
-  need dimensional analysis with energy and electric charge as base quantities
-  (instead of mass and current); provides HEP-natural base units (mm, ns, MeV,
+  need dimensional analysis with _energy_ and _electric charge_ as base quantities
+  (instead of _mass_ and _current_); provides HEP-natural base units (mm, ns, MeV,
   eplus) and CODATA 2014/2018/2022 physical constants for compatibility with
   CLHEP, Gaudi, Geant4, and ROOT frameworks
 - Use **Natural Units** for theoretical particle physics and cosmology

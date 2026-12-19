@@ -60,21 +60,21 @@ inline constexpr struct candela : named_unit<"cd", kind_of<isq::luminous_intensi
 }
 ```
 
-| Base Quantity             | SI Unit  | Symbol | **mp-units** Identifier |
-|---------------------------|----------|--------|-------------------------|
-| time                      | second   | s      | `si::second`            |
-| length                    | metre    | m      | `si::metre`             |
-| mass                      | kilogram | kg     | `si::kilogram`          |
-| electric current          | ampere   | A      | `si::ampere`            |
-| thermodynamic temperature | kelvin   | K      | `si::kelvin`            |
-| amount of substance       | mole     | mol    | `si::mole`              |
-| luminous intensity        | candela  | cd     | `si::candela`           |
+| Base Quantity               | SI Unit  | Symbol | **mp-units** Identifier |
+|-----------------------------|----------|--------|-------------------------|
+| _time_                      | second   | s      | `si::second`            |
+| _length_                    | metre    | m      | `si::metre`             |
+| _mass_                      | kilogram | kg     | `si::kilogram`          |
+| _electric current_          | ampere   | A      | `si::ampere`            |
+| _thermodynamic temperature_ | kelvin   | K      | `si::kelvin`            |
+| _amount of substance_       | mole     | mol    | `si::mole`              |
+| _luminous intensity_        | candela  | cd     | `si::candela`           |
 
 ### Special Case: kilogram vs gram
 
 !!! note
 
-    Although `kilogram` is the SI base unit of mass, the library defines both `gram` and
+    Although `kilogram` is the SI base unit of _mass_, the library defines both `gram` and
     `kilogram`, with `kilogram` being a [`prefixed_unit`][mp_units::prefixed_unit] based
     on `gram`. This is necessary for proper handling of SI prefixes, as prefixes are
     applied to gram, not kilogram (e.g., milligram, not microkilogram).
@@ -160,7 +160,7 @@ std::cout << power.in(N * m / s) << "\n";     // 42 m N/s
 std::cout << power.in(kg * m2 / s3) << "\n";  // 42 kg m²/s³
 ```
 
-All four expressions represent exactly the same quantity of power.
+All four expressions represent exactly the same quantity of _power_.
 
 
 ## SI Prefixes

@@ -58,7 +58,11 @@ in headers follow the same sections. These are the traps agents fall into:
 - **Italicize every quantity name in prose** (_active energy_, _price_, _efficiency_),
   tables and bullets included, and leave the identifier that models it in code font
   (`isq::active_energy`). The rule is in [Documentation style][y]. New pages miss it
-  more often than anything else, so check each one for it before calling it done.
+  more often than anything else. After each edit of a page, the hook
+  `.claude/hooks/quantity_italics.py` lists the quantity names you wrote in plain text:
+  judge each one, since a unit, a part of a longer name, a quotation, or ordinary English
+  stays plain. Other agents run `scripts/check_conventions.py quantity-italics` on the
+  staged pages.
 - **An altitude is a point, a height is a delta.** In prose, comments, output, and
   variable names, a vertical position measured from an origin is an altitude, and a climb,
   a loss, or a difference is a height. Don't use the two words interchangeably.

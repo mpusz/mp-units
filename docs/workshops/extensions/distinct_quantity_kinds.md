@@ -97,7 +97,7 @@ Here's how different approaches handle (or fail to handle) this scenario:
     ```
 
     **Problem**: Boost.Units checks dimensional compatibility (both are lengths), but cannot
-    distinguish between physically incompatible types of length.
+    distinguish between physically incompatible types of _length_.
 
 === "Pint (Python)"
 
@@ -159,7 +159,7 @@ incompatible without conversion through _specific gravity_.
 ## Your task
 
 Implement a type-safe hydraulic head calculation system using **mp-units** that prevents
-mixing fluid head and water head without explicit conversion.
+mixing _fluid head_ and _water head_ without explicit conversion.
 
 Create:
 
@@ -323,12 +323,12 @@ int main()
     By marking `fluid_head` and `water_head` with `strict_kind`, we create distinct quantity types
     that cannot be mixed despite sharing the `length` dimension:
 
-    - **Compile-time prevention**: Direct addition, comparison, or assignment between fluid head
-      and water head results in a compile error
+    - **Compile-time prevention**: Direct addition, comparison, or assignment between
+      _fluid head_ and _water head_ results in a compile error
 
     - **Explicit conversion required**: The `to_water_head` and `to_fluid_head` functions
-      perform the physics-based conversion through specific gravity, making the conversion
-      visible and intentional in the code
+      perform the physics-based conversion through _specific gravity_, making the
+      conversion visible and intentional in the code
 
     - **Type safety at boundaries**: Functions accepting `QuantityOf<fluid_head>` or
       `QuantityOf<water_head>` cannot accidentally receive the wrong type

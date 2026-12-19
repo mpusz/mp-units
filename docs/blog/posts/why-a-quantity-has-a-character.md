@@ -33,8 +33,8 @@ library catches the mix-up for free. The pound is the more interesting case. At 
 ISO C++ evening session someone told me, with full confidence, that the
 pound is a unit of _force_, and he was not simply wrong. In the gravitational
 foot-pound-force units common in US engineering the pound routinely names a _force_
-(`lbf`), which is exactly why pounds per square inch is a pressure and foot-pounds a
-torque, while the international (avoirdupois) pound anchored to SI is a unit of _mass_.
+(`lbf`), which is exactly why pounds per square inch is a _pressure_ and foot-pounds a
+_torque_, while the international (avoirdupois) pound anchored to SI is a unit of _mass_.
 One name, two different quantities, and which one you mean depends on
 the system in play. So this is an ambiguity that has to be resolved, and a quantity-safe
 library is what forces you to resolve it.
@@ -136,9 +136,9 @@ separate, incompatible kinds living in different trees) and quantity _character_
 does two jobs:
 
 - **Rejecting a representation type that does not fit a strongly-typed quantity.** A plain
-  `double` for a complex quantity such as a voltage phasor (a real type has no room for its
-  phase), or a `cartesian_vector` where a scalar _speed_ is expected. That mismatch is easy
-  to introduce in a large codebase, and character turns it into a compile-time error.
+  `double` for a complex quantity such as a _voltage phasor_ (a real type has no room for
+  its phase), or a `cartesian_vector` where a scalar _speed_ is expected. That mismatch is
+  easy to introduce in a large codebase, and character turns it into a compile-time error.
 - **Governing which operations are legal, and which derived quantity comes out**, so a
   calculation cannot drift into nonsense. You can take the `magnitude()` of a _velocity_
   or a _stress_ tensor but not of a scalar _speed_, and you do not multiply two vectors,
@@ -456,7 +456,7 @@ representation to be unreliable in the first place.
 
 ### The field is a domain fact
 
-The power-systems case makes this sharpest. Whether a power is _active_, _reactive_,
+The power-systems case makes this sharpest. Whether a _power_ is _active_, _reactive_,
 _apparent_, or _complex_ is fixed by what the quantity _means_, before any C++ type is
 chosen. A _complex power_ is complex because it carries a magnitude and a phase. An _active
 power_ is real because it is a single signed number. That is a fact about the physics, and

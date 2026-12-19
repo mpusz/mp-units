@@ -336,7 +336,7 @@ documentation:
   formulas including the trigonometric ones, what its ordering does and does not mean,
   which element types it accepts, and the measured-constant workflow step by step
 - [Weighing the Earth](../../examples/weighing_the_earth.md) is a complete program using
-  it: the mass of the planet from a pendulum, a radius, and `G`
+  it: the _mass_ of the planet from a pendulum, a _radius_, and `G`
 - [Faster-than-lightspeed constants](../../users_guide/framework_basics/faster_than_lightspeed_constants.md)
   explains why constants are units in the first place
 - [The CODATA system](../../users_guide/systems/codata.md) documents the generated

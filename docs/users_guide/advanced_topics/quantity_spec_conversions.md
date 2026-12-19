@@ -63,14 +63,14 @@ The rules refer to a few facts about a named quantity:
     and every quantity on its way up count once each if they are strict kinds, so _loss
     angle_ carries _loss angle_ once and _angular measure_ once. Second, every factor of
     its equation adds its own carried kinds multiplied by the factor's exponent, so a
-    factor in a denominator subtracts. _Angular velocity_, defined over an angular
-    displacement, carries _angular measure_ once this way. The first place adds only the
+    factor in a denominator subtracts. _Angular velocity_, defined over an _angular
+    displacement_, carries _angular measure_ once this way. The first place adds only the
     kinds that the equation doesn't carry already, so a child of _angular measure_ defined
-    as `angular_measure * length / width` carries one angle, not two. Counts of one kind
+    as `angular_measure * length / width` carries one _angle_, not two. Counts of one kind
     from the factors of the equation add up and a count of zero is dropped, so _speed_
     carries nothing. A derived quantity carries the sum over its factors:
     `isq::angular_velocity * isq::radius / isq::angular_measure / isq::speed` carries
-    nothing: its numerator angle and its denominator angle cancel.
+    nothing: its numerator _angle_ and its denominator _angle_ cancel.
 
 For the definitions below, where `dimensionless` is the library's own:
 
@@ -226,10 +226,10 @@ static_assert(!utility::castable(kind_of<isq::frequency>, isq::activity));
 This is why `quantity<isq::height[m]> tower_height = 42 * m;` compiles: the right-hand
 side is a quantity of kind _length_ and _height_ is a _length_. The same rule rejects
 `quantity<isq::angular_measure[rad]> angle = 0.5 * one;`. `0.5 * one` is a quantity of the
-kind of `dimensionless`, and an angle is a kind of its own. The unit doesn't stop it: a
+kind of `dimensionless`, and an _angle_ is a kind of its own. The unit doesn't stop it: a
 strict kind is no boundary for a unit of any kind above it, and `one` measures an
 _angular measure_, so `isq::angular_measure[one]` is a valid reference and
-`isq::angular_measure(0.5 * one)` is how the number becomes an angle ([the
+`isq::angular_measure(0.5 * one)` is how the number becomes an _angle_ ([the
 FAQ](../../getting_started/faq.md#why-doesnt-1-rad-1-one-compile) says why both directions
 are explicit):
 
@@ -290,15 +290,15 @@ static_assert(utility::implicitly_convertible(kind_of<inverse(isq::time)>, isq::
 static_assert(utility::implicitly_convertible(kind_of<isq::mass * pow<2>(isq::length)>, isq::moment_of_inertia));
 ```
 
-- `isq::angular_measure / isq::time` has the angle written as a factor, and `1 / s` has
-    no angle, so it becomes this quantity only explicitly.
+- `isq::angular_measure / isq::time` has the _angle_ written as a factor, and `1 / s` has
+    no _angle_, so it becomes this quantity only explicitly.
 - _Mass concentration of water_ is itself a strict kind below _mass density_, so
     `kind_of<isq::mass / pow<3>(isq::length)>` becomes it only explicitly, and becomes
     `isq::mass_density` implicitly.
-- _Angular velocity_ carries an angle too, but only through its definition over _angular
+- _Angular velocity_ carries an _angle_ too, but only through its definition over _angular
     displacement_. Its kind tree root is `isq::angular_velocity` itself, which isn't a
     strict kind, so `1 / s` becomes an _angular velocity_ implicitly.
-- _Moment of inertia_ carries an inverse angle, again only through its definition over
+- _Moment of inertia_ carries an inverse _angle_, again only through its definition over
     _angular velocity_, so `2 * kg * m2` becomes a _moment of inertia_ implicitly.
 
 A kind that meets a typed quantity in one equation stays a kind factor of the result,
@@ -332,7 +332,7 @@ Only a result whose factors are all kinds is a kind itself,
 
 The unit of `q1 * q2` is `U1 * U2`, and the product converts to it as to every unit that
 measures its specification. A unit's kind is the product of its factors' kinds, and only
-some named units carry a kind of their own, mainly the base units, the angle units, and
+some named units carry a kind of their own, mainly the base units, the _angle_ units, and
 the ones the SI brochure keeps for one quantity, `Hz`, `Bq`, `Gy`, `Sv` and `kat`. Every
 other named unit has the kind of its definition:
 `N` is `kg * m / s²`, `J` is `N * m` and `W` is `J / s`, so the kind of `N * m * W` is a
@@ -380,8 +380,8 @@ strict kind is lost or gained.
    kind the other doesn't, which makes it `explicit`. A kind the source carries may lie on
    the way up, the source included and the target excluded, or come from the source's
    equation: _phase coefficient_ is defined as `phase_angle / path_length`, so it carries
-   an angle that its parent _propagation coefficient_ doesn't. The reverse happens
-   too. A child defined as `inverse(duration)` under _angular velocity_ lacks the angle
+   an _angle_ that its parent _propagation coefficient_ doesn't. The reverse happens
+   too. A child defined as `inverse(duration)` under _angular velocity_ lacks the _angle_
    its parent's equation carries, so its upcast is `explicit` as well.
 4. The target is a descendant of the source: `explicit`.
 5. Neither: `cast` if both have the same kind root, otherwise `none`. Two such quantities
@@ -484,7 +484,7 @@ The rules say which operation applies when more than one could:
 
     A kind whose tree is rooted at a quantity with an equation is the exception.
     `kind_of<isq::frequency>`, the quantity specification of `Hz`, is one. We want `Hz`
-    never to measure an angular frequency, also when the target spells it out as
+    never to measure an _angular frequency_, also when the target spells it out as
     `isq::phase_angle * isq::frequency`. The problem is that canceling the _frequency_
     would leave `one` to `isq::phase_angle`, which converts. `phase_angle * frequency`
     converts implicitly to `isq::angular_frequency`, so `Hz` would reach it in two steps.
@@ -586,8 +586,8 @@ The rules say which operation applies when more than one could:
     `isq::radiant_intensity * isq::solid_angular_measure` to `isq::radiant_flux` is
     `implicit`.
 
-    A quantity left over beside the two may be what relates them. The work of a torque is
-    W = τ·θ, and no equation in the ISQ says so. So when a strict kind of dimension one
+    A quantity left over beside the two may be what relates them. The _work_ of a _torque_
+    is W = τ·θ, and no equation in the ISQ says so. So when a strict kind of dimension one
     that defines its own equation, such as _angular measure_, is left over as well, the
     equations decide, and the conversion is at most `explicit`:
     `isq::torque * isq::angular_measure` to `isq::energy` is `explicit`, as
@@ -605,17 +605,17 @@ The rules say which operation applies when more than one could:
     equations don't always decide. A twin is a quantity defined as a quantity of another
     tree, of the same dimension, times or over a dimensionless remainder:
     `isq::angular_frequency` is `phase_angle * frequency`, and `isq::luminous_flux` is
-    `luminous_intensity * solid_angular_measure`. We want a frequency never to become an
-    angular frequency in one conversion with its number kept, because ω = 2π f, so
+    `luminous_intensity * solid_angular_measure`. We want a _frequency_ never to become an
+    _angular frequency_ in one conversion with its number kept, because ω = 2π f, so
     `isq::frequency / isq::length` doesn't convert to
     `isq::angular_frequency / isq::width`. The problem is that the equation of _angular
     frequency_ reaches the tree of _frequency_.
-    The conversion would expand the target, pair the two frequencies and gain the angle,
-    and the number of a frequency would become the number of an angular frequency. So a
-    twin is checked against a remaining quantity of the tree it is defined over. If the
+    The conversion would expand the target, pair the two frequencies and gain the _angle_,
+    and the number of a _frequency_ would become the number of an _angular frequency_. So
+    a twin is checked against a remaining quantity of the tree it is defined over. If the
     twin's side still carries a strict kind of the remainder and the other side doesn't,
     the conversion is `none`. The check doesn't apply when the other side brings the
-    angle, as `isq::angular_measure * isq::frequency` does, or when the twin's own side
+    _angle_, as `isq::angular_measure * isq::frequency` does, or when the twin's own side
     cancels it, as in `isq::phase_speed`, defined as
     `angular_frequency / angular_repetency`. It is checked once the common factors cancel
     and repeated after each expansion, so it
@@ -643,11 +643,11 @@ The rules say which operation applies when more than one could:
     first, so both sides meet at the most specific common equation.
 
     While siblings wait, the factor of the target with the least depth that has an
-    equation is expanded instead, numerator first. We want the angle of
+    equation is expanded instead, numerator first. We want the _angle_ of
     `kg * m² * rad / s` to reach the _angular velocity_ in
     `angular_velocity * moment_of_inertia * rotation`. The problem is that the deeper
     _moment of inertia_, defined over _angular velocity_, would expand first and cancel
-    it, so the angle would pair with the _rotation_ and the conversion would end in
+    it, so the _angle_ would pair with the _rotation_ and the conversion would end in
     `none`. Expanding the shallowest factor first lets the factor that brings the tree in
     meet the waiting siblings before anything cancels it.
 
@@ -662,7 +662,7 @@ ranks `none`, or when factors remain and no operation applies.
 Step 3 takes the lowest rank of the operations made in step 2, and the kind boundary may
 lower it. The boundary compares the strict kinds that the source and the target carry,
 once their common factors have canceled and independently of the operations. Each side is
-netted first, as the carried kinds in [Vocabulary](#vocabulary) are, so an angle in the
+netted first, as the carried kinds in [Vocabulary](#vocabulary) are, so an _angle_ in the
 numerator and one in the denominator of the same side cancel. The positive part and the
 negative part of each kind's netted count on the two sides are then compared separately,
 an absent kind counting as zero. If either part is larger on the source side, a kind is
@@ -688,26 +688,25 @@ static_assert(!utility::castable(isq::angular_measure, inverse(isq::angular_meas
 
 Two kinds are related when the quantity of one lies below a quantity that carries the
 other: a strict-kind child of _angular velocity_ defined as `inverse(isq::duration)`
-gains its own kind and lacks the angle that its parent carries. The parent carries the
-angle in its numerator, so the child is related only to an angle on the same side of the
-fraction as its own kind, and `inverse(isq::duration * isq::angular_measure)` stays `none`.
-A trade of related kinds goes on to the next questions, which rank it `explicit` unless
-question 2 or 3 applies, for the two quantities, their squares and their products alike
-(see [Special cases](#special-cases), case 8).
+gains its own kind and lacks the _angle_ that its parent carries. The parent carries the
+_angle_ in its numerator, so the child is related only to an _angle_ on the same side of
+the fraction as its own kind, and `inverse(isq::duration * isq::angular_measure)` stays
+`none`. A trade of related kinds goes on to the next questions, which rank it `explicit`
+unless question 2 or 3 applies, for the two quantities, their squares and their products
+alike (see [Special cases](#special-cases), case 8).
 
-We want `rad * rad` and `deg * deg` to measure a solid angle, and a single angle not to be
-one. Both are strict kinds of the `dimensionless` tree, so by their positions they pair
-as `none`. The library defines a solid angle as `area / pow<2>(radius)`, and
-`pow<2>(arc_length / radius)`, the square of an angle, reaches that equation implicitly. So
-two declared
-kinds that define their own equations are compared through those equations instead of by
-position, and they are related when one equation, raised to its power, converts implicitly
-to the other and both have the same dimensions in their numerators and in their
-denominators. `arc_length / radius` alone is a ratio of lengths, not of areas, so a single
-angle is not related to a solid angle, and neither is the cube of an angle. A trade of
-kinds related this way goes on to the next questions as well. It ends `explicit`, except
-for the kind of a unit whose kind's equation reaches the other one implicitly, which
-measures it.
+We want `rad * rad` and `deg * deg` to measure a _solid angle_, and a single _angle_ not
+to be one. Both are strict kinds of the `dimensionless` tree, so by their positions they
+pair as `none`. The library defines a _solid angle_ as `area / pow<2>(radius)`, and
+`pow<2>(arc_length / radius)`, the square of an _angle_, reaches that equation
+implicitly. So two declared kinds that define their own equations are compared through
+those equations instead of by position, and they are related when one equation, raised
+to its power, converts implicitly to the other and both have the same dimensions in
+their numerators and in their denominators. `arc_length / radius` alone is a ratio of
+lengths, not of areas, so a single _angle_ is not related to a _solid angle_, and neither
+is the cube of an _angle_. A trade of kinds related this way goes on to the next
+questions as well. It ends `explicit`, except for the kind of a unit whose kind's
+equation reaches the other one implicitly, which measures it.
 
 ```cpp
 static_assert(utility::explicitly_convertible(pow<2>(isq::angular_measure), isq::solid_angular_measure));
@@ -727,9 +726,9 @@ flowchart TD
 **A kind gained by a kind source** is `none` when the target doesn't reach the tree of a
 named factor of the source, either with a factor of that tree or through its equations.
 The quantity specification of `1 * Hz` is `kind_of<isq::frequency>`, and `quantity<rad / s>`
-gains an angle and has no _frequency_ in it, so the conversion would reuse the numerical
-value of a frequency as that of an angular frequency, whose value is 2π times larger.
-Multiplying the frequency by `2 * π * rad` gives the angular frequency. The same rule
+gains an _angle_ and has no _frequency_ in it, so the conversion would reuse the numerical
+value of a _frequency_ as that of an _angular frequency_, whose value is 2π times larger.
+Multiplying the _frequency_ by `2 * π * rad` gives the _angular frequency_. The same rule
 decides which units a quantity specification accepts, so `Hz` isn't a unit of
 `isq::angular_measure / isq::time`. The quantity specification of `1 / s`,
 `kind_of<inverse(isq::time)>`, reaches the tree of _time_ in
@@ -758,18 +757,18 @@ flowchart TD
 
 **A kind lost between two kinds** is `none` when the source doesn't reach the tree of a
 named factor of the target, so `rad / s` doesn't convert to `Hz`, and with `omega` in
-`rad / s`, `omega / (2 * π * rad)` gives the frequency. A typed target names the quantity
-that is meant, so a conversion to it goes on to question 4 and is `explicit`:
+`rad / s`, `omega / (2 * π * rad)` gives the _frequency_. A typed target names the
+quantity that is meant, so a conversion to it goes on to question 4 and is `explicit`:
 `quantity<isq::angular_momentum[kg * m2 / s]>(q)` with `q` in `kg m² rad / s`, or
 `quantity<isq::torque[N * m]>(q)` with `q` in `N m / rad`. The quantity specifications of
 `omega` and `isq::frequency` convert in the same way, but the units `rad / s` and `Hz`
 measure no common quantity, so `quantity<isq::frequency[Hz]>(omega)` stays ill-formed. In
-`one / s` the conversion compiles and keeps the number, as dropping the angle does for any
-angle, so `quantity<isq::frequency[one / s]>(omega)` and
-`quantity<Hz>(quantity<one / s>(omega))` give a wrong frequency.
+`one / s` the conversion compiles and keeps the number, as dropping the _angle_ does for
+any _angle_, so `quantity<isq::frequency[one / s]>(omega)` and
+`quantity<Hz>(quantity<one / s>(omega))` give a wrong _frequency_.
 
-The library can't tell an angle that counts cycles from one that doesn't, so a named kind
-target is out of reach also where no 2π is involved:
+The library can't tell an _angle_ that counts cycles from one that doesn't, so a named
+kind target is out of reach also where no 2π is involved:
 `kind_of<isq::angular_measure * isq::length / isq::time>`, the quantity specification of
 `rad * m / s`, doesn't convert to `kind_of<isq::speed>`. The unit `m / s`, whose quantity
 specification is `kind_of<isq::length / isq::time>`, and the typed `isq::speed` take it
@@ -791,17 +790,17 @@ flowchart TD
 ```
 
 **Any other kind lost, or gained by a source that isn't a kind,** ranks the conversion at
-best `explicit`: `1 / isq::angular_measure` to `dimensionless` loses a denominator angle,
-and `isq::arc_length / isq::radius` to `isq::angular_measure` gains a numerator one.
-`pow<3>(isq::angular_measure)` to `isq::angular_measure` loses two angles, and it is
-`explicit` as well. A kind source (`kind_of<K>`, which has no position below `K` yet)
+best `explicit`: `1 / isq::angular_measure` to `dimensionless` loses a denominator
+_angle_, and `isq::arc_length / isq::radius` to `isq::angular_measure` gains a numerator
+one. `pow<3>(isq::angular_measure)` to `isq::angular_measure` loses two angles, and it
+is `explicit` as well. A kind source (`kind_of<K>`, which has no position below `K` yet)
 gains a kind without this cap. When a quantity converts and the target's kind tree root
 names the strict kind (see [Kinds in equations](#kinds-in-equations)), the cap applies
 again. This doesn't hold when the library checks which units a quantity specification
 accepts.
-`isq::angular_measure / isq::time` names the angle, so `1 / s` becomes it only explicitly,
-while _angular frequency_ gets its angle from its ISQ definition, and `1 / s` becomes one
-implicitly:
+`isq::angular_measure / isq::time` names the _angle_, so `1 / s` becomes it only
+explicitly, while _angular frequency_ gets its _angle_ from its ISQ definition, and
+`1 / s` becomes one implicitly:
 
 ```cpp
 static_assert(!utility::implicitly_convertible(inverse(isq::angular_measure), dimensionless));
@@ -817,10 +816,10 @@ static_assert(!utility::implicitly_convertible(isq::angular_displacement / isq::
 static_assert(utility::implicitly_convertible(isq::angular_displacement / isq::duration / isq::frequency, isq::angular_measure));
 ```
 
-An angular displacement per duration divided by a frequency is 2π rad, an angle. To
-`dimensionless` the angle is lost, so the conversion is `explicit`. To
-`isq::angular_measure` both sides carry the angle once, so nothing is lost and the rank of
-the operations stands.
+An _angular displacement_ per _duration_ divided by a _frequency_ is 2π rad, an _angle_.
+To `dimensionless` the _angle_ is lost, so the conversion is `explicit`. To
+`isq::angular_measure` both sides carry the _angle_ once, so nothing is lost and the
+rank of the operations stands.
 
 
 ### Worked examples
@@ -905,11 +904,11 @@ lower the result.
 ??? example "`width / duration` → `special_speed`: `explicit`"
 
     An expansion on the target side isn't always `implicit`. With the names from the
-    vocabulary section, _speed_ defines `length / duration`, so every length per duration
-    is a _speed_ and converts to it implicitly. `special_speed` only inherits that
-    equation, and not every _speed_ is a _special speed_. The equation alone can't make a
-    _special speed_ implicitly, so expanding `special_speed` on the target side ranks
-    `explicit`, like the downcast from _speed_.
+    vocabulary section, _speed_ defines `length / duration`, so every _length_ per
+    _duration_ is a _speed_ and converts to it implicitly. `special_speed` only inherits
+    that equation, and not every _speed_ is a _special speed_. The equation alone can't
+    make a _special speed_ implicitly, so expanding `special_speed` on the target side
+    ranks `explicit`, like the downcast from _speed_.
 
     ```mermaid
     flowchart TD
@@ -983,7 +982,7 @@ lower the result.
 
 ??? example "The same divided by `isq::angular_measure`: `implicit`"
 
-    The source carries the angle once in the numerator and once in the denominator, so
+    The source carries the _angle_ once in the numerator and once in the denominator, so
     the carried kinds balance:
 
     ```mermaid
@@ -1025,12 +1024,12 @@ lower the result.
     `isq::angular_measure(s / r)`. The same holds for strict kinds with a dimension,
     such as a user's _fluid head_ under _height_: convert it with `isq::height(h)` before
     using it in a formula.
-- Under plain `isq`, ISQ defines _torque_ and _angular momentum_ without an angle but
+- Under plain `isq`, ISQ defines _torque_ and _angular momentum_ without an _angle_ but
     _angular velocity_ with one, so `isq::torque * isq::angular_velocity` to `isq::power`
     and `isq::moment_of_inertia * pow<2>(isq::angular_velocity)` to `isq::kinetic_energy`
-    are explicit. The explicit conversion also has to name a unit without the angle,
+    are explicit. The explicit conversion also has to name a unit without the _angle_,
     because the call operator and `quantity_cast` accept only a unit of the target's kind,
-    and `rad / s` carries the angle:
+    and `rad / s` carries the _angle_:
 
     ```cpp
     // snippet-setup: quantity torque = isq::torque(10.0 * N * m);
@@ -1042,14 +1041,14 @@ lower the result.
 
     !!! tip
 
-        The `isq_angle` system defines _torque_ with the angle, so there the angle cancels
-        and both conversions stay implicit, provided the quantities use the `angular` units.
-        See [Strong Angular System](../systems/strong_angular_system.md).
+        The `isq_angle` system defines _torque_ with the _angle_, so there the _angle_
+        cancels and both conversions stay implicit, provided the quantities use the
+        `angular` units. See [Strong Angular System](../systems/strong_angular_system.md).
 
 - A kind converts into a strict kind of its tree only explicitly.
     `quantity<isq::angular_measure[rad]> angle = 3 * m / (2 * m);` doesn't compile, since
     `3 * m / (2 * m)` is a kind of _dimensionless_ and _angular measure_ is a kind of its
-    own. `isq::angular_measure(3 * m / (2 * m))` says that the ratio is an angle.
+    own. `isq::angular_measure(3 * m / (2 * m))` says that the ratio is an _angle_.
 - A named quantity is implicitly convertible from its own equation, but not from a more
     generic one. `isq::length / isq::time` converts implicitly to _speed_, and
     `inverse(isq::period_duration)` to _frequency_, while `inverse(isq::time)` converts to
@@ -1066,14 +1065,14 @@ The cases below are not obvious from the rules above.
 
 1. **An upcast between two named quantities consults the kind boundary.**
     `isq::phase_coefficient` is a child of `isq::propagation_coefficient`, and its equation
-    `phase_angle / path_length` carries an angle that the parent doesn't. The upcast is
+    `phase_angle / path_length` carries an _angle_ that the parent doesn't. The upcast is
     `explicit`. With the tree rule alone it would be `implicit`, and
     `isq::propagation_coefficient * isq::path_length` to `dimensionless` is `implicit` too,
     so two implicit steps would shed a strict kind that the single step
     `isq::phase_coefficient * isq::path_length` to `dimensionless` may shed only explicitly.
     The same rule makes the ISQ information quantities that carry _storage capacity_
     through _transfer rate_, such as `isq::period_of_binary_digits`, upcast to _duration_
-    only explicitly, as an angle does:
+    only explicitly, as an _angle_ does:
 
     ```cpp
     static_assert(!utility::implicitly_convertible(isq::phase_coefficient, isq::propagation_coefficient));
@@ -1122,7 +1121,7 @@ The cases below are not obvious from the rules above.
 5. **`none` without "nothing in common".** `isq::angular_measure` to
     `inverse(isq::angular_measure)` and `isq::angular_measure` to
     `isq::solid_angular_measure` are `none` by design. A strict kind doesn't convert to
-    its inverse, and an angle reaches a solid angle only when squared:
+    its inverse, and an _angle_ reaches a _solid angle_ only when squared:
 
     ```cpp
     static_assert(!utility::castable(isq::angular_measure, inverse(isq::angular_measure)));
@@ -1154,18 +1153,18 @@ The cases below are not obvious from the rules above.
 
 8. **The kind boundary caps every verdict of the tree rule and of the kind rules.** The
     tree rule doesn't look at equations. Without the boundary, a kind of _angular
-    velocity_ would reach a child defined without the angle implicitly, and two siblings
+    velocity_ would reach a child defined without the _angle_ implicitly, and two siblings
     that each carry a strict kind the other lacks would be `cast` while their squares,
     decided by the equation rule, are `none`. A strict-kind child defined as
     `inverse(isq::duration)` under _angular velocity_ gains its own kind and lacks the
-    angle. The two kinds are related, as the child lies below the quantity that carries
-    the angle, so the child converts to its parent and from it only explicitly, squared or
-    in a product as well, and `quantity_cast` between them, in a unit both accept, keeps
-    compiling. An ancestor and its descendant convert at least explicitly also when the
-    kinds they trade are unrelated, which only a quantity further down a branch can bring
-    in through its own equation, and then only the bare pair does. Both children are
-    declared vectors, as the scalar equation `inverse(isq::duration)` would make them
-    scalars, which don't convert to the vector _angular velocity_ at all:
+    _angle_. The two kinds are related, as the child lies below the quantity that carries
+    the _angle_, so the child converts to its parent and from it only explicitly, squared
+    or in a product as well, and `quantity_cast` between them, in a unit both accept,
+    keeps compiling. An ancestor and its descendant convert at least explicitly also
+    when the kinds they trade are unrelated, which only a quantity further down a branch
+    can bring in through its own equation, and then only the bare pair does. Both
+    children are declared vectors, as the scalar equation `inverse(isq::duration)` would
+    make them scalars, which don't convert to the vector _angular velocity_ at all:
 
     ```cpp
     inline constexpr struct turn_rate :

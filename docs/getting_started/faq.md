@@ -45,14 +45,14 @@ Many reasons make UDLs a poor choice for a physical units library:
    then it would not be possible to specify which one to use if both namespaces are
    "imported" with using directives.
 
-5. Another drawback of UDLs is that they do not compose. A coherent unit of angular momentum
-   would have a UDL specified as `_q_kg_m2_per_s`. Now imagine that we want to make every
-   possible user happy. How many variations of that unit would we need to predefine for
-   differently scaled versions of all unit ingredients?
+5. Another drawback of UDLs is that they do not compose. A coherent unit of
+   _angular momentum_ would have a UDL specified as `_q_kg_m2_per_s`. Now imagine that we
+   want to make every possible user happy. How many variations of that unit would we need
+   to predefine for differently scaled versions of all unit ingredients?
 
 6. UDLs are also expensive to define and maintain. Typically, for each unit, we need two
    definitions: one for integral and another for floating-point representation. Before the
-   V2 framework, the coherent unit of angular momentum was defined as:
+   V2 framework, the coherent unit of _angular momentum_ was defined as:
 
     ```cpp
     // snippet-template: none (historical: the pre-V2 UDL definitions quoted as the old design)
@@ -187,20 +187,20 @@ exists. The units carry no such distinction.
 
 ## Why doesn't `1 * rad + 1 * one` compile?
 
-We want an angle and a plain number to stay apart. The SI Brochure (9th edition, Table 4)
-lists the radian as `m/m`, so the two share a dimension and the unit `one` measures both.
-The library models _angular measure_ as a strict kind under _dimensionless_, which makes
-it a kind of its own:
+We want an _angle_ and a plain number to stay apart. The SI Brochure (9th edition,
+Table 4) lists the radian as `m/m`, so the two share a dimension and the unit `one`
+measures both. The library models _angular measure_ as a strict kind under
+_dimensionless_, which makes it a kind of its own:
 
 ```cpp
 // auto sum = 1 * rad + 1 * one;   // Compile-time error: quantities of different kinds
 // bool eq = 1 * rad == 1 * one;   // Compile-time error: quantities of different kinds
 ```
 
-An angle can't become a number implicitly, because that drops the angle. If a number
-became an angle implicitly, the conversion would work in one direction only, and
+An _angle_ can't become a number implicitly, because that drops the _angle_. If a number
+became an _angle_ implicitly, the conversion would work in one direction only, and
 `1 * rad + 1 * one` would compile while `1 * rad + 1 * percent` would not. Whether a
-number is an angle is the author's decision, so the library asks for it in both
+number is an _angle_ is the author's decision, so the library asks for it in both
 directions:
 
 ```cpp
@@ -273,8 +273,8 @@ type with an uncertainty.
 `numerical_value_in(one)` doesn't compile for an integral representation in a scaled unit,
 such as `5 * percent`, as the conversion would truncate. Such a quantity is converted to a
 floating-point representation first. `numerical_value_in(one)` accepts a quantity of a
-strict kind under `dimensionless`, such as an angle or a storage capacity, and the function
-then treats its number as a plain number.
+strict kind under `dimensionless`, such as an _angle_ or a _storage capacity_, and the
+function then treats its number as a plain number.
 
 
 ## Why Derived Units Order Is Not Preserved from the Multiplication
@@ -374,7 +374,7 @@ identifiers to a `standard_case`, even if it results in harder-to-understand cod
 Both C++ and [ISO 80000](../reference/bibliography.md#ISO80000) are standardized by the ISO.
 [ISO 80000](../reference/bibliography.md#ISO80000) and the [SI](../reference/bibliography.md#SIBrochure)
 standards specify UTF-8 symbols as the official unit names for some quantities (e.g. `Ω` symbol
-for the resistance quantity). As the **mp-units** library will be proposed for standardization
+for the _resistance_ quantity). As the **mp-units** library will be proposed for standardization
 as part of the C++ Standard Library, we have to follow the rules and be consistent with ISO
 specifications.
 
@@ -518,18 +518,18 @@ for `QuantityPointOf`, optionally as a `PointOrigin`). A `Reference` isn't itsel
 `QuantitySpec`, so passing one in `V`'s place simply never satisfies the concept. It doesn't
 fail to compile; it's just never `true`.
 
-This is deliberate. Whether something is a length measured in metres specifically, rather
-than kilometres or feet, is rarely what a generic algorithm needs to know. See
+This is deliberate. Whether something is a _length_ measured in metres specifically,
+rather than kilometres or feet, is rarely what a generic algorithm needs to know. See
 [Generic Interfaces](../users_guide/framework_basics/generic_interfaces.md) for the
 trade-offs involved in picking a unit-specific interface at all. What `QuantityOf` and
 `QuantityPointOf` actually check is convertibility to the quantity specification you name,
 in whatever unit the caller happens to be using, not merely that both share a broad kind.
-`QuantityOf<quantity<isq::height[m]>, isq::width>` is false, even though height and width
-are both lengths, because a height doesn't convert to a width: naming `isq::width` asks for
-exactly that, or something that specializes it, not for "any length". `QuantityPointOf`'s
-second mode extends this to point types, matching the same absolute origin, since two
-points measured from different origins aren't comparable even when their quantity
-specifications agree.
+`QuantityOf<quantity<isq::height[m]>, isq::width>` is false, even though _height_ and
+_width_ are both _lengths_, because a _height_ doesn't convert to a _width_: naming
+`isq::width` asks for exactly that, or something that specializes it, not for "any
+length". `QuantityPointOf`'s second mode extends this to point types, matching the same
+absolute origin, since two points measured from different origins aren't comparable even
+when their quantity specifications agree.
 
 When you genuinely need to require one specific unit, check it explicitly alongside the
 specification:

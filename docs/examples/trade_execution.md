@@ -16,7 +16,7 @@ tags:
 ## Overview
 
 This example models the execution of a buy order filled in multiple tranches and
-computes the average fill price (cost basis) at several settlement precisions. It
+computes the average fill _price_ (cost basis) at several settlement precisions. It
 demonstrates two ideas that do not appear in the [currency](currency.md) example:
 
 1. **Derived financial quantities** — _price_ is _currency_ per _market quantity_
@@ -69,7 +69,7 @@ are stored as integers in a fine-grained unit:
 _market quantity_, printed as `sh`. A _price_ of $12.95 per share becomes
 `1,295,000,000 USD_8/sh` — an exact integer. Multiplying by a _market quantity_ count
 gives an exact integer _trade value_, and the trade values of all fills add up
-exactly. The average price is the first floating-point value computed from the totals.
+exactly. The average _price_ is the first floating-point value computed from the totals.
 
 ### Type Aliases and the `Fill` Struct
 
@@ -94,11 +94,11 @@ exactly. The average price is the first floating-point value computed from the t
 
 `in<std::int64_t>(us_dollar_8 / share, rounded)` converts the _price_ unit from `USD/sh`
 to `USD_8/sh` and changes the representation from `double` to `std::int64_t` in one
-step. The `rounded` policy is the important part: a decimal price isn't exactly
+step. The `rounded` policy is the important part: a decimal _price_ isn't exactly
 representable in binary floating point, so scaling it by 10⁸ and truncating would report
-one unit less than the quoted price for roughly 7% of two-decimal prices below $100
+one unit less than the quoted _price_ for roughly 7% of two-decimal prices below $100
 (`0.29 USD/sh` becomes `28999999 USD_8/sh` rather than `29000000 USD_8/sh`). Rounding to
-the nearest scaled integer lands on the quoted price. Multiplying by `f.qty` yields
+the nearest scaled integer lands on the quoted _price_. Multiplying by `f.qty` yields
 _price_ × _market quantity_ in `USD_8/sh × sh`, which is the defining equation of
 `trade_value`, so it converts to `TradeValue` implicitly.
 
@@ -123,7 +123,7 @@ the `// does not compile` comment shows what the type system prevents.
 `total_value / total_qty` is _trade value_ / _market quantity_, which converts to
 `price` implicitly. Dividing the `std::int64_t` values would truncate the quotient, and
 rounding a truncated quotient can land one unit too low, so `value_cast<double>` makes
-this one division a floating-point one. While the total trade value stays under 2⁵¹
+this one division a floating-point one. While the total _trade value_ stays under 2⁵¹
 `USD_8` (about $22 million), each rounding below gives the same result as rounding the
 exact quotient.
 

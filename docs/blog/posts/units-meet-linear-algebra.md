@@ -210,15 +210,15 @@ linear algebra libraries structurally cannot solve.
 
 |         | **Vector quantity**                            | **Vector/matrix of quantities**            |
 |---------|------------------------------------------------|--------------------------------------------|
-| Models  | one physical vector (velocity, force, …)       | an aggregate of distinct scalar quantities |
+| Models  | one physical vector (_velocity_, _force_, …)   | an aggregate of distinct scalar quantities |
 | Unit    | **one** unit for the whole object              | **per-element** units, often heterogeneous |
 | Storage | unit outside, plain vector inside              | homogeneous buffer + typed indices         |
-| Example | drone velocity, EM field                       | Kalman state & covariance, Jacobians       |
+| Example | drone _velocity_, EM field                     | Kalman state & covariance, Jacobians       |
 | Today   | built-in `cartesian_vector` or Eigen/GLM/Blaze | **mp-units** elements + TypedLinearAlgebra |
 
 Both are valid, first-class use cases that answer different questions. The mistake is to
 force one tool to do the other's job: a vector quantity is not the place for a
-heterogeneous state vector, and a typed matrix is overkill for a single velocity.
+heterogeneous state vector, and a typed matrix is overkill for a single _velocity_.
 
 ## Try it
 

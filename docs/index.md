@@ -64,20 +64,20 @@ Harvard Bridge length = 364.4 smoot (2034.6 ft, 620.14 m) ± 1 εar
 
 ??? question "What is `smoot`?"
 
-    The smoot (/ˈsmuːt/) is a nonstandard unit of length created as part of an MIT fraternity prank.
+    The smoot (/ˈsmuːt/) is a nonstandard unit of _length_ created as part of an MIT fraternity prank.
     It is named after Oliver R. Smoot, a fraternity pledge to Lambda Chi Alpha, who, in October 1958,
     lay on the Harvard Bridge (between Boston and Cambridge, Massachusetts) and was used by his
-    fraternity brothers to measure the length of the bridge.
+    fraternity brothers to measure the _length_ of the bridge.
 
-    One smoot equals Oliver Smoot's height at the time of the prank (five feet and seven inches).
-    The bridge's length was measured to be 364.4 smoots plus or minus one ear, with the "plus or minus"
+    One smoot equals Oliver Smoot's _height_ at the time of the prank (five feet and seven inches).
+    The bridge's _length_ was measured to be 364.4 smoots plus or minus one ear, with the "plus or minus"
     intended to express the measurement uncertainty.
 
     Oliver Smoot graduated from MIT with the class of 1962, became a lawyer, and later became
     chairman of the American National Standards Institute (ANSI) and president of the International
     Organization for Standardization (ISO).
 
-    More on the smoot unit of length can be found at <https://en.wikipedia.org/wiki/Smoot>.
+    More on the smoot unit of _length_ can be found at <https://en.wikipedia.org/wiki/Smoot>.
 
 ??? info "Supported compilers"
 

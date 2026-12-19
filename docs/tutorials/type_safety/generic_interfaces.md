@@ -121,7 +121,7 @@ providing compile-time dimensional safety.
     **Why GCD?** Avoids premature division (no truncation risk), though values may be
     multiplied (potential overflow risk).
 
-    **Multiplication/division** (calculating time):
+    **Multiplication/division** (calculating _time_):
 
     - Same units cancel: `Time at 50 km/h: 2 h` - clean result (km cancels)
     - Different units: `Time at 30 mi/h: 3.33333 h km/mi` - composite units!

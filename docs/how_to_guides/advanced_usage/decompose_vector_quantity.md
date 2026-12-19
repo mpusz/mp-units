@@ -484,5 +484,5 @@ get<isq::acceleration>(v);  // ❌ not one of the declared axes
 - [Representation Types](../../users_guide/advanced_topics/representation_types.md) -
   the requirements a representation must meet
 - [Using a Linear Algebra Library as the Representation](../../examples/linear_algebra.md) -
-  a runnable example that decomposes a drone velocity against four backends
+  a runnable example that decomposes a drone _velocity_ against four backends
 <!-- markdownlint-enable MD013 -->

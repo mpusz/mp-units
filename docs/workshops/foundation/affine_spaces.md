@@ -33,7 +33,7 @@ For this workshop, let's work with a simplified scenario:
 
 !!! Note
 
-    These are hypothetical height measurements used for this workshop to demonstrate
+    These are hypothetical _height_ measurements used for this workshop to demonstrate
     affine space concepts - they don't represent the actual elevations of the Hochrheinbrücke.
 
 ## Your task

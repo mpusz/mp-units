@@ -35,11 +35,12 @@ error analysis.
 ## Entities composability
 
 Many libraries assign strong types to every entity (e.g., each derived unit).
-`metre_per_second` may not look alarming, but units of angular momentum would yield a
+`metre_per_second` may not look alarming, but units of _angular momentum_ would yield a
 `kilogram_metre_sq_per_second` style type. How many scaled versions would you predefine?
 What is the maintenance and standardization cost?
 
-Therefore **mp-units** emphasizes composability. To create a speed quantity you can write:
+Therefore **mp-units** emphasizes composability. To create a _speed_ quantity you can
+write:
 
 ```cpp
 quantity<si::metre / si::second> q;
@@ -54,7 +55,7 @@ quantity<metre_per_second> q;
 
 or choose any shorter identifier of our choice.
 
-For angular momentum, composability lets a user write:
+For _angular momentum_, composability lets a user write:
 
 ```cpp
 // snippet-template: utility

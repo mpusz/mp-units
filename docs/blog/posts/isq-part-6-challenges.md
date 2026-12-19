@@ -49,7 +49,7 @@ orthogonal dimensions of the box, each of which will be a strong quantity that i
 convertible to others. But we've failed.
 
 When we look at the
-[tree of quantities of length](isq-part-4-implementing-isq.md#modeling-a-hierarchy-of-kind-length)
+[tree of quantities of _length_](isq-part-4-implementing-isq.md#modeling-a-hierarchy-of-kind-length)
 we immediately see that both _width_ and _height_ are special _lengths_, so they are
 convertible to it.
 
@@ -212,7 +212,7 @@ those results in a _displacement_ as we noted in the previous chapter. Adding or
 _displacement_ to/from _position vector_ results in another _position vector_, and subtracting
 _position vector_ from _displacement_ does not have physical sense. Again, those quantities
 perfectly model affine space. However, this time, those are defined as separate and independent
-quantities (i.e., displacement is not modeled as delta _position vector_ or _position vector_
+quantities (i.e., _displacement_ is not modeled as delta _position vector_ or _position vector_
 is not modeled as a _displacement_ from the origin of a coordinate system).
 
 !!! info
@@ -296,7 +296,7 @@ as a root for a quantity hierarchy tree.
 For example:
 
 - ISO 80000-4 "Mechanics" defines _power &lt;mechanics&gt;_ as $P = F\;v$ (scalar product
-  of force $F$ (item 4-9.1) acting to a body and its velocity $v$ (ISO 80000-3)),
+  of _force_ $F$ (item 4-9.1) acting to a body and its _velocity_ $v$ (ISO 80000-3)),
 - ISO 80000-6 "Electromagnetism" defines _power_ as $p = u\;i$ (scalar quantity given
     by the product of _instantaneous voltage_ $u$ (item 6-11.3) and _instantaneous
     electric current_ $i$ (item 6-1)).
@@ -340,7 +340,7 @@ Then ISO 80000-5 "Thermodynamics" defines _energy &lt;thermodynamics&gt;_ as:
 
     ability of a system to do work (ISO 80000-4).
 
-Next, _internal energy/thermodynamic energy_ is defined in terms of the change of heat.
+Next, _internal energy/thermodynamic energy_ is defined in terms of the change of _heat_.
 
 From the above, it seems that what is called _energy &lt;thermodynamics&gt;_ should
 actually be the root of our tree and probably be provided in Part 4 before the
@@ -490,7 +490,7 @@ quantities like _storage capacity_ with a similar property.
 Only when we look closer do we start to see differences. All dimensionless quantities, even
 if they have their own dedicated units, can also be measured in a unit of one (1). This is
 true for _storage capacity_ (also measured in bits), _angular measure_ (also measured in
-radians), _solid angular measure (also measured in steradians), and more.
+radians), _solid angular measure_ (also measured in steradians), and more.
 
 However, _traffic intensity_ can only be measured in erlangs (E), not in a unit one (1).
 Does it mean that it is a "hidden" 8-th base quantity in ISQ? If so, should it have its own

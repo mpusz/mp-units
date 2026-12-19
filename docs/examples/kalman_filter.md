@@ -31,7 +31,7 @@ tags:
 - [`kalman_filter-example_9.cpp`](https://github.com/mpusz/mp-units/blob/master/example/kalman_filter/kalman_filter-example_9.cpp) - the _position_ of a vehicle on a plane
 - [`kalman_filter-example_10.cpp`](https://github.com/mpusz/mp-units/blob/master/example/kalman_filter/kalman_filter-example_10.cpp) - the _altitude_ of a rocket, with an accelerometer as the control input
 - [`kalman_filter-example_11.cpp`](https://github.com/mpusz/mp-units/blob/master/example/kalman_filter/kalman_filter-example_11.cpp) - the vehicle of Example 9 seen by a radar (extended Kalman filter)
-- [`kalman_filter-example_12.cpp`](https://github.com/mpusz/mp-units/blob/master/example/kalman_filter/kalman_filter-example_12.cpp) - the angle of a pendulum (extended Kalman filter)
+- [`kalman_filter-example_12.cpp`](https://github.com/mpusz/mp-units/blob/master/example/kalman_filter/kalman_filter-example_12.cpp) - the _angle_ of a pendulum (extended Kalman filter)
 - [`kalman_filter-example_13.cpp`](https://github.com/mpusz/mp-units/blob/master/example/kalman_filter/kalman_filter-example_13.cpp) - the radar of Example 11 (unscented Kalman filter)
 - [`kalman_filter-example_14.cpp`](https://github.com/mpusz/mp-units/blob/master/example/kalman_filter/kalman_filter-example_14.cpp) - the pendulum of Example 12 (unscented Kalman filter)
 <!-- markdownlint-enable MD013 -->
@@ -225,14 +225,14 @@ other three equations are those of chapter 9.
 ### A radar
 
 Example 11 tracks the vehicle of Example 9 with a radar at the origin. The radar measures
-the range $r$ to the vehicle and its bearing $\varphi$, which aren't linear functions of
-the coordinates:
+the _range_ $r$ to the vehicle and its _bearing_ $\varphi$, which aren't linear functions
+of the coordinates:
 
 ```cpp title="kalman_filter-example_11.cpp" linenums="89"
 --8<-- "example/kalman_filter/kalman_filter-example_11.cpp:89:105"
 ```
 
-The second row of the Jacobian is the derivative of the bearing, in rad/m. A mistake in
+The second row of the Jacobian is the derivative of the _bearing_, in rad/m. A mistake in
 it changes its unit. With `range` in place of `pow<2>(range)` in the denominator, the
 element is in rad, the product $PH^T$ adds m²·rad to m·rad, and the program doesn't
 compile. On `double`, the same mistake compiles, and nothing reports it.
@@ -244,7 +244,7 @@ element of the covariance after the first step is then the book's 22.39 m². Wit
 
 ### A pendulum
 
-Example 12 estimates the angle of a pendulum and its angular _velocity_ from the
+Example 12 estimates the _angle_ of a pendulum and its angular _velocity_ from the
 horizontal _position_ of the bob, $L \sin\theta$. In Example 11, only the measurement
 model is nonlinear. Here both are. The angular _acceleration_ of the pendulum is
 $-(g/L)\sin\theta$:
@@ -255,7 +255,7 @@ $-(g/L)\sin\theta$:
 
 The library keeps the radian that the book's equations drop. $\sin\theta$ is a number, so
 $-(g/L)\sin\theta$ is in 1/s², and the program multiplies it by 1 rad to get an angular
-_acceleration_. The derivative of $L \sin\theta$ by the angle is $L\cos\theta$ per
+_acceleration_. The derivative of $L \sin\theta$ by the _angle_ is $L\cos\theta$ per
 radian, in m/rad. Without either radian, the program doesn't compile.
 
 ## Without derivatives (chapter 14)
@@ -297,7 +297,7 @@ and 12 use the Jacobians:
 
 Given the measurements of Tables 14.5 and 14.6, the book's Python code gives the same
 numbers as the programs. One number in the book has the wrong sign: in $\hat{x}_{2,2}$ of
-Example 13, the velocity on the X axis is −5.99 m/s in the book, and the book's Python
+Example 13, the _velocity_ on the X axis is −5.99 m/s in the book, and the book's Python
 code gives 5.99 m/s from the measurements it generates. From the measurements of the
 table, the program prints 5.96 m/s.
 
@@ -338,8 +338,9 @@ production needs more:
   Nothing checks that the covariance stays positive definite: if it doesn't,
   `kalman::cholesky` takes the square root of a negative number, and every estimate prints
   as NaN.
-- The bearings of the sigma points are averaged as plain numbers. A target at a bearing
-  near ±π, where `atan2` wraps around, needs an angular mean. Example 13 never gets there.
+- The _bearings_ of the sigma points are averaged as plain numbers. A target at a
+  _bearing_ near ±π, where `atan2` wraps around, needs an angular mean. Example 13 never
+  gets there.
 
 For a production filter with units, François Carouge's
 [Kalman](https://github.com/FrancoisCarouge/Kalman) library supports mp-units as one of
