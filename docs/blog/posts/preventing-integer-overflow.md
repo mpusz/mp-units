@@ -590,7 +590,7 @@ equally to the results of common-unit conversions:
 using namespace mp_units::yard_pound::unit_symbols;
 // Large volumes in different units
 quantity<m3, std::int64_t> vol_m3 = 4'800'000'000'000LL * m3;  // 4.8 trillion m³
-quantity<pow<3>(ft), std::int64_t> vol_ft3 = 169'000'000'000'000LL * pow<3>(ft);
+quantity<cubic(ft), std::int64_t> vol_ft3 = 169'000'000'000'000LL * cubic(ft);
 quantity total = vol_m3 + vol_ft3;
 
 // Common unit: m³/1953125 (or ft³/55306341)

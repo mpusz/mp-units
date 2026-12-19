@@ -52,6 +52,31 @@ import std;
 #endif  // MP_UNITS_IMPORT_STD
 #endif  // MP_UNITS_IN_MODULE_INTERFACE
 
+namespace mp_units::detail {
+
+// `base` raised to a positive integral power by repeated squaring: exact for an integral
+// representation type unless it overflows, and usable in a constant expression
+template<std::intmax_t N, typename Rep>
+  requires(N > 0)
+[[nodiscard]] constexpr Rep integral_power(const Rep& base)
+{
+  if constexpr (N == 1)
+    return base;
+  else {
+    // an unsigned type is multiplied unsigned: `std::uint16_t` promotes to `int`, where 65535²
+    // overflows
+    using product_type = std::conditional_t<std::is_unsigned_v<Rep>, std::common_type_t<Rep, unsigned>, Rep>;
+    const Rep half = ::mp_units::detail::integral_power<N / 2>(base);
+    const Rep square = static_cast<Rep>(static_cast<product_type>(half) * static_cast<product_type>(half));
+    if constexpr (N % 2 == 0)
+      return square;
+    else
+      return static_cast<Rep>(static_cast<product_type>(square) * static_cast<product_type>(base));
+  }
+}
+
+}  // namespace mp_units::detail
+
 MP_UNITS_EXPORT
 namespace mp_units {
 
@@ -111,8 +136,9 @@ template<auto R, typename Rep>
  * Raises a quantity to the `Num/Den` power
  *
  * The numerical value and the reference are both raised, so the cube of a quantity in `m` is a
- * quantity in `m³`. An integral power can be written as a product as well. A fractional one
- * needs this function:
+ * quantity in `m³`. A product such as `q * q` has the same dimension, but only `pow<2>(q)` knows
+ * that both factors are one value, so an even power of a real scalar quantity that isn't a kind
+ * is marked non-negative. A fractional power can't be written as a product at all:
  *
  * @code{.cpp}
  * quantity edge = 2. * m;
@@ -124,10 +150,15 @@ template<auto R, typename Rep>
  * quantity period = 2 * std::numbers::pi * pow<3, 2>(orbit_radius) / sqrt(earth_gm);  // ≈ 5829 s
  * @endcode
  *
- * The numerical value is computed with a floating-point exponent, also for an integral
- * representation type, and the result is converted back to `Rep`. An odd root of a negative
- * value is real, so `pow<1, 3>(-8. * m3)` is `-2 m`, and `pow<2, 3>(-8. * m3)` is `4 m²`. An even
- * root of a negative value, such as `pow<1, 2>`, has no real value and violates the precondition.
+ * An integral exponent is computed by repeated multiplication for a representation type that
+ * isn't floating-point and has no `pow` of its own. The result is then exact unless it overflows,
+ * a negative exponent divides and so truncates, and the call is usable in a constant expression
+ * when the arithmetic of the type is. Otherwise, and for a fractional exponent, the value is
+ * computed with the `pow` of the type, or `std::pow`, and converted back to `Rep`.
+ *
+ * An odd root of a negative value is real, so `pow<1, 3>(-8. * m3)` is `-2 m`, and
+ * `pow<2, 3>(-8. * m3)` is `4 m²`. An even root of a negative value, such as `pow<1, 2>`, has no
+ * real value and violates the precondition.
  *
  * @param q the base
  * @return `q` raised to the `Num/Den` power
@@ -162,6 +193,23 @@ template<std::intmax_t Num, std::intmax_t Den = 1, auto R, typename Rep>
     return {representation_values<Rep>::one(), detail::pow_reference<Num, Den, R>};
   } else if constexpr (Num == Den) {
     return {q.numerical_value_ref_in(q.unit), detail::pow_reference<Num, Den, R>};
+  } else if constexpr (detail::ratio{Num, Den}.den == 1 && !treat_as_floating_point<Rep> &&
+                       !requires(const Rep& number) { pow(number, 1.0); }) {
+    // An integral exponent multiplies, which a floating-point `pow` would round for a large integer
+    // and which is usable in a constant expression. A floating-point type keeps `std::pow`, which
+    // rounds once, and a type with a `pow` of its own keeps it: `uncertain` propagates its
+    // uncertainty there, while a product would count two independent factors.
+    constexpr std::intmax_t integral_exponent = detail::ratio{Num, Den}.num;
+    const Rep& base = q.numerical_value_ref_in(q.unit);
+    const Rep value = [&] {
+      if constexpr (integral_exponent > 0)
+        return ::mp_units::detail::integral_power<integral_exponent>(base);
+      else
+        return static_cast<Rep>(representation_values<Rep>::one() /
+                                ::mp_units::detail::integral_power<-integral_exponent>(base));
+    }();
+    MP_UNITS_POST_COMPAT(!(Num % Den == 0 && (Num / Den) % 2 == 0) || detail::value_is_non_negative(value));
+    return {value, detail::pow_reference<Num, Den, R>};
   } else {
 #if MP_UNITS_HOSTED
     using std::pow;
