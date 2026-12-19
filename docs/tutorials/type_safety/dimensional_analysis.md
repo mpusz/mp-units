@@ -28,7 +28,7 @@ int main()
   // Derived quantities are automatic!
   quantity speed = distance / time;                  // Automatically: m/s
   quantity acceleration = speed / time;              // Automatically: m/s²
-  quantity distance_sq = distance * distance;        // Automatically: m²
+  quantity distance_sq = pow<2>(distance);           // Automatically: m²
   quantity acceleration2 = distance / pow<2>(time);  // Also m/s²
 
   std::cout << "Distance: " << distance << "\n";

@@ -359,7 +359,7 @@ static_assert(!utility::implicitly_convertible(tailwind_component, crosswind_com
 static_assert(!utility::implicitly_convertible(true_airspeed, polar_airspeed));
 
 // the mass scale applied twice
-static_assert(!utility::implicitly_convertible(mass_scale * mass_scale * polar_airspeed, true_airspeed));
+static_assert(!utility::implicitly_convertible(pow<2>(mass_scale) * polar_airspeed, true_airspeed));
 
 // a thermal's radius copied where a height or a leg distance belongs, or the other way round
 static_assert(!utility::implicitly_convertible(isq::radius, isq::altitude));

@@ -102,10 +102,9 @@ int main()
   // iteration zero: the initialization and the prediction
   // we know nothing about the vehicle, so we start from zeros with a high uncertainty
   const state initial{position{0. * m}, 0. * m / s, 0. * m / s2, position{0. * m}, 0. * m / s, 0. * m / s2};  // x̂0,0
-  const kalman::matrix axis_initial_covariance{
-    kalman::vector{500. * m2, 0. * m2 / s, 0. * m2 / s2},
-    kalman::vector{0. * m2 / s, 500. * m2 / s2, 0. * (m2 / pow<3>(s))},
-    kalman::vector{0. * m2 / s2, 0. * (m2 / pow<3>(s)), 500. * (m2 / pow<4>(s))}};
+  const kalman::matrix axis_initial_covariance{kalman::vector{500. * m2, 0. * m2 / s, 0. * m2 / s2},
+                                               kalman::vector{0. * m2 / s, 500. * m2 / s2, 0. * (m2 / s3)},
+                                               kalman::vector{0. * m2 / s2, 0. * (m2 / s3), 500. * (m2 / pow<4>(s))}};
   const kalman::matrix initial_covariance =
     kalman::block_diagonal(axis_initial_covariance, axis_initial_covariance);  // P0,0
 

@@ -70,7 +70,7 @@ constexpr quantity<si::kilogram / square(si::metre)> surface_mass_density(quanti
 
 int main()
 {
-  constexpr Unit auto cm2 = cm * cm;
+  constexpr Unit auto cm2 = square(cm);
   quantity mass = 350. * g;         // e.g., snow load on a small roof patch
   quantity area = 5000. * cm2;      // 0.5 square meters
   quantity res = surface_mass_density(mass, area);
@@ -99,7 +99,7 @@ int main()
 
     int main()
     {
-      constexpr Unit auto cm2 = cm * cm;
+      constexpr Unit auto cm2 = square(cm);
       quantity mass = 350. * g;         // e.g., snow load on a small roof patch
       quantity area = 5000. * cm2;      // 0.5 square meters
       auto res = surface_mass_density(mass, area);
