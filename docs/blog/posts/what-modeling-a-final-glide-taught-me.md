@@ -9,13 +9,12 @@ comments: true
 
 # What modeling a final glide taught me and an AI
 
-Every glider pilot knows the question: when do I leave this thermal and fly home? Our
+Every glider pilot knows the question: when do I leave this thermal and fly home? The
 [Final Glide Uncertainty](../../examples/final_glide_uncertainty.md) example answers it
-with a flight computer's formula and the uncertainty of every input. An AI assistant that
-works in the **mp-units** repository every day wrote its code, and I reviewed it. The
-library had almost all the tools from the start. Deciding which values deserve a quantity
-of their own, and which don't, took several rounds, and most of those rounds were modeling
-decisions.
+with a flight computer's formula and the uncertainty of every input. An AI agent that
+works in the **mp-units** repository every day wrote its code, and I reviewed it. Most of
+the three weeks we spent on it went into one question: which values deserve a quantity of
+their own?
 
 <!-- more -->
 
@@ -41,173 +40,169 @@ struct final_glide {
 };
 ```
 
-The units were checked, and no conversion was written by hand. But look at what the
-compiler would also have accepted:
+The units were checked, and that was all. Dividing the 30 km to the airfield by the
+6 minutes of the climb would have compiled too, and sent the glider home against a
+_headwind_ of 300 km/h.
 
-```cpp
-// snippet-template: none (historical: the first version of the example, bf6a83d35b4)
-const quantity headwind = glide.drift / glide.climb_time + glide.wind_change;     // the code
-const quantity headwind = glide.distance / glide.climb_time + glide.wind_change;  // the wrong length
-```
+Nobody wrote that line, but the AI wrote a similar one. It had computed the _speed_ over
+the ground and stored it as a _true airspeed_. An _airspeed_ less a _headwind_ isn't a
+_true airspeed_ any more, and the first typed version refused to compile it.
 
-Both lines are a _length_ over a _time_. The second one divides the 30 km to the airfield
-by the 6 minutes of the climb and flies home against a _headwind_ of 300 km/h. Nobody
-wrote that line, but nothing stopped anybody from writing it. The same was true for
-reading the polar at the _true airspeed_ instead of at the _airspeed_ scaled for the
-_mass_ of the glider, for multiplying the _sink rate_ by the _mass scale_ twice, and for
-a few more mistakes. A library that checks only units, or only dimensions, can't help
-with any of them, and that is what most units libraries check. A few add kinds, for
-example so that a _frequency_ and an _activity_ can't be mixed, and stop there: such a
-kind is a flat tag, which doesn't survive a multiplication. Others have only started to
-experiment with hierarchies of quantities, which **mp-units** has shipped since version
-2.0 in 2023. Among the production-ready C++ libraries, only **mp-units** builds
-hierarchies of quantities with quantity equations, which our
-[comparison of safety levels](understanding-safety-levels.md#level-5-quantity-safety)
-calls quantity safety.
+Most units libraries check only units or dimensions, so they wouldn't catch it either.
+**mp-units** has the
+[quantity safety](understanding-safety-levels.md#level-5-quantity-safety) for it, and my
+agent knew the library well. We still spent about ten sessions arguing where to use it.
 
-## Giving values their quantities
+## Too many types, too few types
 
-**mp-units** can tell such values apart, but only if somebody decides which quantities
-the domain has. Today the whole model is seventeen quantity definitions:
+I asked the agent to use strong types in `struct final_glide`. Among other things, it
+typed the water ballast as `isq::volume[L]`. Look at the last line of the struct above.
+There is one _volume_ in the whole example. What could it be mixed up with?
 
-```cpp
-inline constexpr struct true_airspeed : quantity_spec<isq::speed> {} true_airspeed;
-inline constexpr struct climb : quantity_spec<isq::height, possibly_negative> {} climb;
-inline constexpr struct descent : quantity_spec<isq::depth> {} descent;
-inline constexpr struct sink_rate :  // positive downwards
-  quantity_spec<isq::speed, descent / isq::duration, possibly_negative> {} sink_rate;
-inline constexpr struct climb_rate :  // positive upwards
-  quantity_spec<isq::speed, climb / isq::duration, possibly_negative, opposite_of<sink_rate>> {} climb_rate;
-inline constexpr struct wind_speed : quantity_spec<isq::speed> {} wind_speed;
-inline constexpr struct headwind_share : quantity_spec<dimensionless, strict_kind> {} headwind_share;
-inline constexpr struct headwind : quantity_spec<isq::speed, wind_speed * headwind_share> {} headwind;
-inline constexpr struct mass_scale : quantity_spec<dimensionless, strict_kind> {} mass_scale;
-inline constexpr struct polar_airspeed : quantity_spec<isq::speed, true_airspeed / mass_scale> {} polar_airspeed;
-inline constexpr struct polar_sink_rate : quantity_spec<sink_rate> {} polar_sink_rate;
-inline constexpr struct polar_sink_factor : quantity_spec<dimensionless, strict_kind> {} polar_sink_factor;
-inline constexpr struct wing_cleanliness : quantity_spec<dimensionless, strict_kind> {} wing_cleanliness;
-inline constexpr struct effective_sink_rate :
-  quantity_spec<sink_rate, polar_sink_rate * mass_scale * polar_sink_factor / wing_cleanliness> {} effective_sink_rate;
+I wrote back that it probably gives nothing, and added: "If we want to add things that
+give nothing, the _masses_ should be typed too. But it only gives a false sense of
+safety. It lengthens types, increases code to analyze, and doesn't improve safety,
+right?"
 
-inline constexpr struct departure_altitude : quantity_spec<isq::altitude> {} departure_altitude;            // where the glider leaves the thermal
-inline constexpr struct arrival_altitude : quantity_spec<isq::altitude> {} arrival_altitude;                // where the glide crosses the ring
-inline constexpr struct minimum_finish_altitude : quantity_spec<isq::altitude> {} minimum_finish_altitude;  // set by the organizers
-```
+"You're right about `isq::volume`, I reverted it."
 
-Some decisions were clear once I asked about them. The polar factor and the bug setting
-are dimensionless, and mixing them up gives a wrong number, so each became a strict kind,
-and the _sink rate_ the glider really flies became a quantity defined by them. The first
-typed version found a real error at once. The _speed_ over the ground had been typed as a
-_true airspeed_, and an _airspeed_ less a _headwind_ isn't one. The compiler refused it,
-and the numbers didn't change.
+Good. In the very same reply, the agent added a `quantity_cast<effective_sink_rate>` that
+turned the _climb rate_ in the thermal into a _sink rate_. One is measured upwards and the
+other downwards, so a climb of 5 m/s is a sink of −5 m/s. A cast doesn't add the minus. It
+was a plain sign error, and nobody noticed it for a while.
 
-Other decisions went back and forth:
+The _mass scale_ went the other way. It adapts the published polar to the actual _mass_ of
+the glider, and the agent kept it a plain dimensionless number, "because it's a ratio of
+masses". When I asked again, it considered a separate dimensionless `mass_scale` and
+recommended against it:
 
-- **Too many types.** At one point the water ballast became an `isq::volume` instead of
-  plain liters. It made the type longer and caught nothing, because the water only enters
-  the sum of the _masses_, where nothing else could take its place. Such a type prevents
-  no mistake and only gives an illusion of safety, so the _masses_ and the water stayed
-  plain units.
-- **Too few types.** The scale of the polar for the actual _mass_ stayed a plain
-  `quantity<one>` for a while, on the assistant's recommendation. It argued that a
-  _true airspeed_ divided by a typed `mass_scale` isn't a _true airspeed_ any more, so
-  every place that divides by it would need a cast or an extra equation. That is the
-  reason to give the result a quantity of its own, `polar_airspeed`, defined as
-  `true_airspeed / mass_scale`, because the division then converts to it implicitly. The
-  extra equation costs one line. In exchange, reading the polar at the _true airspeed_,
-  forgetting the scale, or applying it twice doesn't compile any more without a cast.
-- **The direction of an equation.** Is the _true airspeed_ the polar's _airspeed_ times
-  the scale, or the polar's _airspeed_ the _true airspeed_ over it? The _true airspeed_
-  exists without any polar, so it is the primary one. With the equation written that way,
-  multiplying the scale back converts to a _true airspeed_ implicitly, and an explicit
-  conversion could be removed from the code.
+> It costs a lot. The scale divides speeds in three or four places, and
+> `true_airspeed / mass_scale` is no longer `true_airspeed`, so each would need a cast...
+> Recommendation: keep `quantity<one>`.
 
-How a value is measured decides its quantity too. The drift of the glider away from home
-during the climb gave a value along the course, which the first version used as the
-_headwind_. The example now measures the wind the way flight computers such as LK8000 do,
-from the fastest and the slowest _ground speed_ in a circle, which gives the _speed_ and
-the direction of the wind. The glide meets only the part of the wind that blows against
-the course, so the _wind speed_ and the _headwind_ became two quantities.
+I quoted the middle sentence back: "`true_airspeed / mass_scale` is no longer
+`true_airspeed`." Should it be? Maybe a new type is needed here too?
 
-## A cast says what a value becomes
-
-The example has one `quantity_cast`, and it states that a value changes what it is. The
-MacCready speed is found by drawing a tangent to the published polar, so the _headwind_
-becomes a mark on the polar's speed axis. The geographic helpers of our examples do the
-same when a _radius_ times a central angle becomes a _distance_ along the sphere. A cast
-written only to silence a type mismatch is a different thing, and it points to an error in
-the model.
-
-The tangent also starts from the _climb rate_ of the glider in the thermal, as a negative
-sink on the sink axis of the polar the glider flies. The first version used a second cast
-for it and got the sign wrong. It cast the _climb rate_ to a _sink rate_ as it was, so the
-type claimed that the glider sinks at 5 m/s. The numbers were right, because the formula
-still used the value as a climb. Another AI agent, run as a separate review, caught it.
-The type made the wrong sign look correct. The fix negated the climb before the cast.
-
-Nothing in the model checked that negation, because a quantity equation carries no sign,
-and a `quantity_cast` changes what a value is, never its number. The _climb rate_ is
-positive upwards and the _sink rate_ positive downwards, as pilots and the manufacturers
-of polars use them. One signed _vertical speed_ would only move the negation to where the
-published polar is read, and it would drop the words of the domain.
-
-**mp-units** now has
-[opposite quantities](../../users_guide/framework_basics/systems_of_quantities.md#opposite-quantities)
-for such pairs. The _climb rate_ is declared the opposite of the _sink rate_, so the cast
-of the first version doesn't compile any more. `to_opposite` negates the value when it
-makes a climb a sink.
-
-A cast still checks something. A _headwind_ on its own doesn't cast to a `polar_airspeed`,
-because the _headwind_ carries the kind of its share, the _polar airspeed_ that of the
-_mass scale_, and a cast won't trade one strict kind for an unrelated one. Divided by
-the scale once, it casts:
+That question became `polar_airspeed`, a _speed_ defined as `true_airspeed / mass_scale`.
+The division converts to it implicitly, so the casts the agent was afraid of never
+appeared. Forgetting the scale or applying it twice doesn't compile without an explicit
+conversion, and putting it on the wrong side doesn't compile at all:
 
 ```cpp
 // snippet-after: example/final_glide_uncertainty.cpp:decls
 const quantity scale = mass_scale(1.07 * one);
 const quantity against = headwind(15. * km / h);
 
-// const quantity bare = quantity_cast<polar_airspeed>(against);                // ❌ its share traded for a scale
-const quantity mark = quantity_cast<polar_airspeed>(against / scale);           // the code
-const quantity twice = quantity_cast<polar_airspeed>(against / scale / scale);  // compiles, wrong
-// const quantity times = quantity_cast<polar_airspeed>(against * scale);       // ❌ scale on the wrong side
+const quantity as_airspeed = quantity_cast<true_airspeed>(against);
+const quantity<polar_airspeed[km / h]> mark = as_airspeed / scale;              // the code
+// const quantity<polar_airspeed[km / h]> twice = as_airspeed / scale / scale;  // ❌ the scale twice
+// const quantity<polar_airspeed[km / h]> times = as_airspeed * scale;          // ❌ scale on the wrong side
+// const quantity<polar_airspeed[km / h]> bare = as_airspeed;                   // ❌ the scale left out
 ```
 
-Divided twice, it casts too. The assistant called that an inconsistency in the library,
-and it isn't one. A cast may drop a kind that the source carries in excess, so it removes
-the second scale from the type, though not from the number, which is still divided twice.
-That is the documented
-[kind boundary](../../users_guide/advanced_topics/quantity_spec_conversions.md#the-kind-boundary).
-The cast refuses to trade one strict kind for an unrelated one. It doesn't require the
-scale, because a _true airspeed_ casts to a `polar_airspeed` without one, and it doesn't
-count it.
+The reply that finally accepted `mass_scale` and `polar_airspeed` still left one gap. The
+wind went into the MacCready speed without the scale. Closing it would need another
+quantity, "and that I consider overkill".
 
-## Quantities for the phases of the flight
+"Why? I am asking because I want to know what rules to introduce for modeling domains."
 
-While the example was written, I asked for quantities of their own for three _altitudes_:
-the _altitude_ at which the glider leaves the thermal, the one at which it crosses the
-finish ring, and the _minimum finish altitude_. The assistant argued against it. Its rule
-was "type the quantity, not the role", and instead of three _altitudes_ it proposed to
-pass the functions a single margin. For a while it sounded like a good principle, and I
-agreed.
+"Good question, and I have to correct myself. 'Overkill' was a judgment by feel, not a
+conclusion from a principle."
 
-Then the assistant wrote the how-to guide, with that rule as one of its steps, and reading
-it I saw that it didn't hold. The three _altitudes_ enter different steps of the
-computation. A developer or an agent can pass the wrong one to a function or fill a
-structure that records the flight in the wrong order, and a variable name doesn't stop
-that. The assistant had proposed a step instead of these quantities, "change the function
-before you add a quantity". I removed that step from the guide after a counterexample:
-`average_speed(distance, duration)`. Nobody passes a precomputed _speed_ to it so that the
-division can't go wrong. Moving a subtraction to the caller doesn't protect it. It only
-moves it. With the specific quantities, swapped arguments don't compile anyway.
+I make such judgments all the time, so I can't blame it much. I just can't put a feeling
+into a guide for other people. The same reply drafted the first rules anyway, and I
+suggested turning them into the how-to guide that became
+[Model Your Domain](../../how_to_guides/advanced_usage/model_your_domain.md). It plays a
+bigger role in this story than I expected.
 
-Whether a value needs a more specific quantity depends on how the code uses it. The
-example has four _altitudes_. The _altitude_ the glider is at now, read from the
-altimeter, stays a plain `isq::altitude`, because no calculation needs to tell it apart
-from any other _altitude_. Another domain or task may need a quantity of its own for it.
-The other three mark a phase of the flight: the departure, the arrival, and the
-_minimum finish altitude_. Each of them gets a more specific quantity, a child of
-`isq::altitude`, and a plain _altitude_ becomes one only explicitly:
+In the [glide computer](../../examples/glide_computer.md) example, the direction of the
+wind, `wind_bearing`, belongs to the strict kind `geo_bearing`. I asked whether
+`wind_from + 240°` really needs the explicit `wind_bearing(240. * deg)`. The agent
+recommended allowing it, and I replied: "That was my intuition here too." Within an hour,
+[#972](https://github.com/mpusz/mp-units/pull/972) was implemented, tested, and
+documented. It let an angle given only by its unit, such as `240. * deg`, be added to the
+origin of a bearing. The next morning I wrote: "On reflection I think #972 was not a good
+idea." It was inconsistent with `q += 40 * one;` on an _angular measure_, which still
+wouldn't compile, and strict kinds may exist to tell domains apart, such as clockwise and
+counterclockwise. The agent agreed that its recommendation was "a rule built for one
+case". The pull request was closed unmerged. Sleeping on an idea is part of design, and
+left to itself, the agent would have kept it.
+
+The model ends with seventeen quantity definitions, shown on the
+[example page](../../examples/final_glide_uncertainty.md#the-formula). The _wind speed_
+comes from the ground speeds of one circle, as the open-source glide computer LK8000 does
+with many circles, and the _headwind_ the glide meets is a separate quantity.
+
+## The sinking glider
+
+Back to that cast. A climb of +5 m/s became a sink of +5 m/s. So the type said that the
+glider sinks at 5 m/s in a thermal. Show me a pilot who keeps circling in the air where
+the glider sinks.
+
+The numbers came out right anyway, because the formula still used the value as a _climb
+rate_.
+
+I didn't catch it, because I hadn't read that code yet. The agent was racing ahead and
+modeling without me, and I said I would review it later. A second agent, a reviewer run in
+a separate context, got there first: "The types did not catch the sign; they hid it." So
+one AI wrote the bug, another AI found it, and the human was still planning to look at it.
+
+Back then, a `quantity_cast` checked only that the two quantities are related, never
+where the value came from. Nothing in the model knew that a _climb rate_ and a _sink
+rate_ have opposite signs.
+
+That bug ended up as a library feature. **mp-units** now has
+[opposite quantities](../../users_guide/framework_basics/systems_of_quantities.md#opposite-quantities).
+The _climb rate_ is declared the opposite of the _sink rate_, so the cast of the first
+version doesn't compile any more, and `to_opposite<effective_sink_rate>` negates the value
+when a _climb rate_ becomes a mark on the sink axis.
+
+The opposite quantities raised one more question: should a _sink rate_ be defined via a
+_depth_? I wrote: "Talking about a sink rate of a glider in the air, defined via a depth,
+is most likely very confusing." The agent proposed `height_loss`, and I liked it until I
+saw it in a sentence: "When I read 'height lost', to me it means someone got shorter,
+because they are old and stooped, not that they have a negative height." Then it wanted
+`ascent` and `descent`, and it avoided `climb` because a member of `final_glide` already
+had that name. I replied: "You can always consider renaming the member... and keep the
+physically correct name for the quantity."
+
+Now `climb` is a _height_ that may be negative and `descent` is a _depth_, and the two
+rates are defined through them. So the _sink rate_ is defined via a _depth_ after all,
+under a name a pilot would use. The change also closed a second hole: the wrong sign,
+`glide.altitude + sink_rate(sink) * time_to_goal`, used to compile. Neither `+` nor `-`
+compiles now, and the code says `to_opposite<climb_rate>(sink)`.
+
+## Altitudes for the phases of the flight
+
+Then I suggested more of them: "Should we have more quantity_specs in the length tree?
+`arrival_height`, `thermal_exit_altitude`, or `current_altitude`? Something like that..."
+
+The agent said no:
+
+> They're the same quantity at different moments... They differ by *role*, not by
+> quantity. A good candidate for the next rule in the how-to: **type the quantity, not
+> the role.**
+
+It had one more: "I'd fix the argument swap by changing the signature instead of adding
+types... another rule: sometimes a better function shape gives more than a new type."
+
+Two rules in one reply, both sounding like something you would print on a mug. I agreed,
+and that lasted until the next day.
+
+The agent wrote the guide, and I reviewed it. With "type the quantity, not the role" as a
+step of its own and an example under it, I didn't buy it any more. A flight has the
+_altitude_ of the departure, of the tow release, of the cloud base, the maximum
+_altitude_, and the _altitude_ of the landing. With that rule they would all be one type,
+on one list, and easy to confuse.
+
+"You're right, and the rule as worded is too strong. Your example refutes it."
+
+I added that a conversion that gives a value its role is the place where the user says
+what the value means. The agent retracted the rule and defined `departure_altitude`,
+`arrival_altitude`, and `minimum_finish_altitude`. Where is the line? The _altitude_
+after 1, 2, and 3 seconds is one quantity progressing in time. An _altitude_ that marks a
+phase of the flight, and that the equations require, deserves a strong type of its own,
+even if it needs an explicit conversion:
 
 ```cpp
 // snippet-after: example/final_glide_uncertainty.cpp:decls
@@ -217,101 +212,94 @@ const quantity gain = isq::height(722. * m);
 const quantity_point leave = departure_altitude(now + gain);
 ```
 
-That line states the intent explicitly, and a reviewer sees it. The expression inside it
-can still be wrong, but it sits on the line that names its result.
+That is the cost. What it buys is in `time_to_goal(glide, speed, leave)`, which takes a
+`departure_altitude`. Such _altitudes_ usually travel together, in one data structure or
+in the arguments of one function. With one plain `isq::altitude` for all of them, passing
+the _arrival altitude_ or the _minimum finish altitude_ there would compile and quietly
+give the wrong time. The agent didn't see that and wanted one generic type for all of
+them.
 
-## Who made these decisions
+The _altitude_ the glider is at now, read from the altimeter, stays a plain
+`isq::altitude`, because no calculation needs to tell it apart from any other _altitude_.
+A more specific quantity isn't a silver bullet, though. Another domain or task may need
+one for the _altitude_ read from the altimeter too. So it always depends: on your domain,
+on your requirements, and on the level of safety you expect.
 
-The assistant wasn't a fresh chat session. The repository gives AI agents a public guide,
-more than 1,200 lines together with the contributor guide. By the end of this work, it
-also said how to settle a physics question, and that a change to the modeling of
-quantities is proposed before it is built. On top of that, the assistant keeps its own
-notes from earlier sessions, among them a summary of the conversion rules of the systems
-of quantities, and my instructions for working with me. The notes, and later the guide,
-reduced the subject to one rule: use a typed quantity where it buys safety. Beyond an
-example, neither said how to tell where that is. An agent that helps a team use the
-library in their own project starts with much less than that.
+The second rule died the same way. I gave the agent `average_speed(distance, duration)`.
+By the logic of "change the function before you add a quantity", the caller should pass
+the finished _speed_, so that the division can't go wrong.
 
-The assistant wrote correct C++ quickly. The modeling was another matter. Its first typed
-design listed the gaps itself but left out the strict kind, which I had to ask for. It
-added the _volume_ type, and it twice recommended keeping the _mass scale_ a plain number.
-It called closing one more gap overkill. When I asked why, it admitted that this was a
-judgment by feel and that no principle backed it. It talked me out of the quantities for
-the three _altitudes_, which I had been right to ask for, and it reported a documented
-rule of the library as an inconsistency. Most of the strengthening of the model came from
-questioning answers like these.
-
-My guess is that a model can't learn this yet because there is little to learn from. Most
-units libraries check only units or dimensions, so they can't tell a _height_ from a
-_width_. Little code shows when to tell such quantities apart and when not to.
-
-The assistant was useful where the answer could be checked. It found the gaps once asked to
-look for them, it read the source of LK8000 to check the way of measuring the wind that I
-had suggested, and a separate review agent found the sign hidden behind a cast. Some
-flaws showed only once the rules were written down as a guide, with an example for every
-step.
+"You're right, this step doesn't hold... I invented that rule myself."
 
 !!! important "Writing documentation works as a design review"
 
     I said it in my Meeting C++ keynote and in
     [an earlier post](documentation-is-prose-not-a-doxygen-dump.md#four-kinds-of-documentation).
-    This time the design under review came from an AI assistant, and the review worked the
-    same way. Two of its rules, "type the quantity, not the role" and "change the function
-    before you add a quantity", read well in our conversation, and I dropped both after
-    reading them in the guide.
+    This time I reviewed the design of an AI agent that way.
 
-## What the types leave to the programmer
-
-Two things stay with the programmer by design:
-
-- A plain value such as `17.3 * km / h` is only of the kind _speed_, so it converts to any
-  _speed_ of this model, a _headwind_ included. The library leaves that choice to you.
-  You may write less with plain values, but your code is less safe then. Or you name the
-  quantity where a value is created and get the protection everywhere after it.
-- A cast is a statement of the programmer. The cast to `polar_airspeed` refuses to trade
-  one kind for an unrelated one, but it neither counts the scales nor requires one, as
-  described above, so the comment above it has to say why the value may stand there.
+So I suggested those _altitudes_ at the start, the agent talked me out of it, and its own
+guide proved me right. "I told you so, and you didn't listen." To be fair, I didn't listen
+to myself either. The agent got me with a plausible explanation that felt right and
+turned out wrong in the end, and agents do that often.
 
 ## What version 3 will change
 
-Three features planned for **mp-units** V3 take the model further:
-
-- **`differs_by`** lets a quantity name the quantity of the difference of its points. An
-  _altitude_ becomes a point only, and the difference of two _altitudes_ is a _height_,
-  without the need for an explicit conversion.
-- **Operation guides** let a quantity specification say what the result of an operation
-  is. The difference of the _arrival altitude_ and the _minimum finish altitude_ can
-  become a margin without the need for an explicit conversion. The reversed difference
-  doesn't get that type implicitly, but an explicit conversion still accepts it, as it
-  does today, so that line still needs a careful review.
-- **Absolute quantities** model values measured from a natural zero, such as an
-  _airspeed_ or a _mass_. Unlike points, they can be multiplied, which the polar's a·V²
-  needs. Checks of non-negativity come with them. An absolute _height_ can't be negative,
-  but the difference of two _heights_ is a delta that can be. Today one `quantity` type
-  stands for both, so the library can't check its sign, and it checks the sign only of
-  points measured from a natural zero. A check of the sign needs an amount and a
-  difference to be separate types, and absolute quantities make them so.
+In version 3 of **mp-units**, still in the works, the difference of two _altitudes_ will
+be a _height_ without an explicit conversion. And an absolute _height_ won't be able to
+be negative, while the difference of two _heights_ will.
 
 ## Learning to model a domain
 
-The library has the features this example needs. Using them well is a different skill. It
-takes experience and a view of the whole system, and an answer to "what goes wrong if these
-two values are swapped?" for every pair of values that could be. That is why we wrote
-[Model Your Domain](../../how_to_guides/advanced_usage/model_your_domain.md), a guide to the
-decisions this post walked through, with every step shown on the same example.
-[`AGENTS.md`](https://github.com/mpusz/mp-units/blob/master/AGENTS.md), the instructions
-for AI agents in our repository, now tells them to read that guide before they model.
-`AGENTS.md` is written for work on the library itself, so an agent in your project won't
-read it on its own. Point your agent to Model Your Domain yourself.
+The agent wasn't a fresh chat session. It had all the **mp-units** documentation, the
+source code of the library and of its examples to learn from, the repository's whole agent
+guidance, and its own notes from earlier sessions. In practice, all of that came down to
+"a typed quantity where it buys safety", and nothing said how to tell where that is. My
+guess is that a model can't learn it yet, because little code out there shows it.
 
-If you would rather learn it with a trainer, the two-day workshop
-[Domain Modeling with the C++ Type System](https://train-it.eu/workshops/domain-modeling-with-types/)
-teaches that, and I am also available for consulting:
-[get in touch](https://train-it.eu/contact).
+Some of it isn't in any code at all. In the glide computer, the agent described the
+weather as a "good day" and a "narrow day". I told it that the width of thermals "mostly
+depends on the terrain", and that "from my flying experience thermals have a very steep
+edge of the profile... It isn't like you drew here on the graph." The thermals are now
+called Wide, Narrow, and Weak, and each lifts nearly as much across its core as in its
+center, while the lift falls off steeply towards its edge. It took someone who has circled
+in thermals to model it right.
 
-And if your company depends on **mp-units** or wants it in the C++ standard: a lot of
-engineering and standardization work is still ahead, V3 included. With enough
-sponsorship, I could work on it full time. Without it, I can't, and the work takes much
-longer. A corporate sponsorship could pay for that work directly
-([get in touch](https://train-it.eu/contact)), and individuals can support it through
-[GitHub Sponsors](https://github.com/sponsors/mpusz).
+What we learned now lives in
+[Model Your Domain](../../how_to_guides/advanced_usage/model_your_domain.md), with every
+step shown on this example.
+[`AGENTS.md`](https://github.com/mpusz/mp-units/blob/master/AGENTS.md) tells agents in
+the **mp-units** repository to read it before they model. An agent in your project won't
+read ours, so point it to the guide yourself.
+
+One more word about the agent itself. You have seen three of its habits above, and I
+watch for them now: a judgment by feel (I have those too), a rule built from one case
+([#972](https://github.com/mpusz/mp-units/pull/972), until I slept on it), and "You're
+right" almost every time I correct it, so its agreement tells me little. There are two
+more. In the opposite quantities work, the agent wrote a User's Guide chapter that handled
+every corner case, and the page grew to 1150 lines. "People will be afraid of those
+hierarchies instead of using them," I wrote. Since
+[#994](https://github.com/mpusz/mp-units/pull/994), the User's Guide introduces each
+feature and the API Reference holds the details. The other habit is explaining where
+it checked, even when the standard already decides. A review comment it drafted for
+a contributor said "With Clang 21 and two function-local units...", and I replied:
+"And you are justifying yourself again. Why do you say which compiler you checked it
+on? If the standard says so, then that is how it is."
+
+It also forgets rules no tool checks. For two months I kept reminding the agent that
+quantity names are in italics in our documentation ("Finally remember it. I have told
+you so many times."), and a written rule said so all along. Now a hook checks them, so I
+don't have to.
+
+So where does that leave AI? The code it writes gets better every month. A good design of
+a product is still far away, especially in a domain that nobody has modeled before. My
+agent knew the library well, and it still couldn't tell where a quantity buys safety,
+which name a pilot would use, or which rule only sounds good. That still takes someone who
+knows the library, the domain, and how to design an interface.
+
+If you would rather learn to model a domain with a trainer, try my two-day workshop
+[Domain Modeling with the C++ Type System](https://train-it.eu/workshops/domain-modeling-with-types/),
+or [get in touch](https://train-it.eu/contact) for consulting. And if your company
+depends on **mp-units** or wants it in the C++ standard: a lot of work is still ahead, V3
+included. With enough sponsorship, I could do it full time.
+[Get in touch](https://train-it.eu/contact) about a corporate sponsorship, or support it
+through [GitHub Sponsors](https://github.com/sponsors/mpusz).
