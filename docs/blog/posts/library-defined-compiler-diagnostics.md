@@ -1,6 +1,5 @@
 ---
 date: 2027-01-21
-draft: true
 authors:
  - mpusz
 categories:
