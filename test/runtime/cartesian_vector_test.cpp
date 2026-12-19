@@ -36,10 +36,13 @@ import std;
 #ifdef MP_UNITS_MODULES
 import mp_units;
 #else
+#include <mp-units/systems/isq/space_and_time.h>
+#include <mp-units/systems/si.h>
 #include <mp-units/utility/cartesian_vector.h>
 #endif
 
 using namespace mp_units;
+using namespace mp_units::si::unit_symbols;
 using namespace Catch::Matchers;
 using namespace std::complex_literals;
 
@@ -524,6 +527,39 @@ TEST_CASE("cartesian_vector text output", "[vector][fmt][ostream]")
 
     SECTION("iostream") { CHECK(os.str() == "[1.2, 2.3, 3.4]"); }
     SECTION("fmt with default format {}") { CHECK(MP_UNITS_STD_FMT::format("{}", v) == os.str()); }
+  }
+
+  SECTION("format spec applies to each element")
+  {
+    SECTION("precision")
+    {
+      CHECK(MP_UNITS_STD_FMT::format("{:.2f}", utility::cartesian_vector{1.234, 5.678, 9.1}) ==
+            "[1.23, 5.68, 9.10]");
+    }
+
+    SECTION("width with alignment")
+    {
+      CHECK(MP_UNITS_STD_FMT::format("{:>6}", utility::cartesian_vector{1, 22, 333}) == "[     1,     22,    333]");
+    }
+
+    SECTION("integer element with a sign")
+    {
+      CHECK(MP_UNITS_STD_FMT::format("{:+}", utility::cartesian_vector{1, -2, 3}) == "[+1, -2, +3]");
+    }
+
+    SECTION("invalid spec throws")
+    {
+      const utility::cartesian_vector vec{1, 2, 3};
+      CHECK_THROWS_AS(MP_UNITS_STD_FMT::vformat("{:Q}", MP_UNITS_STD_FMT::make_format_args(vec)),
+                      MP_UNITS_STD_FMT::format_error);
+    }
+
+    SECTION("quantity N[...] spec")
+    {
+      CHECK(MP_UNITS_STD_FMT::format("{::N[.2f]}",
+                                     isq::displacement(utility::cartesian_vector{1.234, 5.678, 9.1} * m)) ==
+            "[1.23, 5.68, 9.10] m");
+    }
   }
 }
 
