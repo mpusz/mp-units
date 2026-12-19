@@ -45,14 +45,14 @@ Many reasons make UDLs a poor choice for a physical units library:
    then it would not be possible to specify which one to use if both namespaces are
    "imported" with using directives.
 
-5. Another drawback of UDLs is that they do not compose. A coherent unit of angular momentum
-   would have a UDL specified as `_q_kg_m2_per_s`. Now imagine that we want to make every
-   possible user happy. How many variations of that unit would we need to predefine for
-   differently scaled versions of all unit ingredients?
+5. Another drawback of UDLs is that they do not compose. A coherent unit of
+   _angular momentum_ would have a UDL specified as `_q_kg_m2_per_s`. Now imagine that we
+   want to make every possible user happy. How many variations of that unit would we need
+   to predefine for differently scaled versions of all unit ingredients?
 
 6. UDLs are also expensive to define and maintain. Typically, for each unit, we need two
    definitions: one for integral and another for floating-point representation. Before the
-   V2 framework, the coherent unit of angular momentum was defined as:
+   V2 framework, the coherent unit of _angular momentum_ was defined as:
 
     ```cpp
     // snippet-template: none (historical: the pre-V2 UDL definitions quoted as the old design)
@@ -273,8 +273,8 @@ type with an uncertainty.
 `numerical_value_in(one)` doesn't compile for an integral representation in a scaled unit,
 such as `5 * percent`, as the conversion would truncate. Such a quantity is converted to a
 floating-point representation first. `numerical_value_in(one)` accepts a quantity of a
-strict kind under `dimensionless`, such as an angle or a storage capacity, and the function
-then treats its number as a plain number.
+strict kind under `dimensionless`, such as an angle or a _storage capacity_, and the
+function then treats its number as a plain number.
 
 
 ## Why Derived Units Order Is Not Preserved from the Multiplication

@@ -69,7 +69,7 @@ the three it needs, each with the value 1:
 
 ## A wavelength in vacuum
 
-The formula $\lambda = c/\nu$ holds in vacuum. In a medium with the refractive index $n$,
+The formula $\lambda = c/\nu$ holds in vacuum. In a medium with the _refractive index_ $n$,
 light of the same _frequency_ has the _wavelength_ $\lambda_0/n$, where $\lambda_0$ is the
 one in vacuum, and in air $n$ is about 1.0003. ISO 80000-7 gives both in its introduction:
 the _wavelength in vacuum_ $\lambda_0 = c_0/\nu$ and the _wavelength in a medium_
@@ -158,7 +158,7 @@ in the second table.
 
 ## Light in air
 
-The program ends with the same light in standard air, with the refractive index that
+The program ends with the same light in standard air, with the _refractive index_ that
 Edlén's formula gives at 1 µm:
 
 ```cpp

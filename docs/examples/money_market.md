@@ -55,7 +55,7 @@ const quantity act_365f = rate.in(percent / year_365);  // 3.2951 %/a₃₆₅
 
 ### An Interest Rate Is a Quantity per Time
 
-ISO 80000 doesn't define an interest rate, so the quantities take the names the domain
+ISO 80000 doesn't define an _interest rate_, so the quantities take the names the domain
 uses:
 
 ```cpp
@@ -63,7 +63,7 @@ uses:
 ```
 
 `interest_rate` is the inverse of a _duration_. `interest` is an amount of _currency_
-defined by the equation principal × interest rate × duration. The `static_assert`s show
+defined by the equation principal × _interest rate_ × duration. The `static_assert`s show
 what converts and what doesn't:
 
 - the product of a _principal_, an _interest rate_, and a _duration_ converts to
@@ -73,7 +73,7 @@ what converts and what doesn't:
 - a _principal_ isn't _interest_,
 - an _interest_ amount isn't a _principal_.
 
-The product `amount * rate * period` converts to a _principal_ too. An interest rate times
+The product `amount * rate * period` converts to a _principal_ too. An _interest rate_ times
 a duration is dimensionless, and a principal times a number stays a principal. The
 protection starts at the line that first types the product as `interest`, as the example
 does.
@@ -187,6 +187,6 @@ Curve +25 bp/a₃₆₅:
 
 ## Related Examples
 
-The [trade_execution](trade_execution.md) example derives a price and a trade value from
+The [trade_execution](trade_execution.md) example derives a price and a _trade value_ from
 _currency_ and _market quantity_. The [currency](currency.md) example converts between
 currencies.

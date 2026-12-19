@@ -630,8 +630,8 @@ The flag has these effects:
     ```
 
     The same holds when the equation is used the other way round: a principal times an
-    _interest ratio_ is an _interest_ only explicitly, as a radius times an angular
-    measure is an arc length:
+    _interest ratio_ is an _interest_ only explicitly, as a radius times an _angular
+    measure_ is an arc length:
 
     ```cpp
     // snippet-continues
@@ -705,7 +705,7 @@ constexpr QuantityOf<fluid_head> auto to_fluid_head(QuantityOf<water_head> auto 
 This pattern:
 
 - **Makes conversions explicit and visible** in the code
-- **Encodes the physics** (specific gravity conversion formula)
+- **Encodes the physics** (_specific gravity_ conversion formula)
 - **Provides type-safe boundaries** via `QuantityOf` constraints
 - **Documents the relationship** between different quantity kinds
 
@@ -901,9 +901,9 @@ Stating `non_negative` in the definition of such a quantity doesn't compile.
 ## Opposite quantities { #opposite-quantities }
 
 Some quantities measure the same thing in opposite directions. A glider pilot reads a
-climb rate on the variometer, positive upwards, while the manufacturer publishes the polar
-of the glider as sink rates, positive downwards. A climb of 2 m/s is a sink of −2 m/s, so
-a cast from one to the other would keep the sign while the meaning flips.
+_climb rate_ on the variometer, positive upwards, while the manufacturer publishes the
+polar of the glider as sink rates, positive downwards. A climb of 2 m/s is a sink of
+−2 m/s, so a cast from one to the other would keep the sign while the meaning flips.
 
 [`opposite_of`][mp_units::opposite_of] declares such a pair. Neither quantity of a
 pair may be non-negative, so a child of a non-negative quantity such as _speed_ states

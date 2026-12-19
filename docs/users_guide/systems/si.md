@@ -60,15 +60,15 @@ inline constexpr struct candela : named_unit<"cd", kind_of<isq::luminous_intensi
 }
 ```
 
-| Base Quantity             | SI Unit  | Symbol | **mp-units** Identifier |
-|---------------------------|----------|--------|-------------------------|
-| time                      | second   | s      | `si::second`            |
-| length                    | metre    | m      | `si::metre`             |
-| mass                      | kilogram | kg     | `si::kilogram`          |
-| electric current          | ampere   | A      | `si::ampere`            |
-| thermodynamic temperature | kelvin   | K      | `si::kelvin`            |
-| amount of substance       | mole     | mol    | `si::mole`              |
-| luminous intensity        | candela  | cd     | `si::candela`           |
+| Base Quantity               | SI Unit  | Symbol | **mp-units** Identifier |
+|-----------------------------|----------|--------|-------------------------|
+| _time_                      | second   | s      | `si::second`            |
+| _length_                    | metre    | m      | `si::metre`             |
+| _mass_                      | kilogram | kg     | `si::kilogram`          |
+| _electric current_          | ampere   | A      | `si::ampere`            |
+| _thermodynamic temperature_ | kelvin   | K      | `si::kelvin`            |
+| _amount of substance_       | mole     | mol    | `si::mole`              |
+| _luminous intensity_        | candela  | cd     | `si::candela`           |
 
 ### Special Case: kilogram vs gram
 

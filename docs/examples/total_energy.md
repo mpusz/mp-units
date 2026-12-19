@@ -41,7 +41,7 @@ is its hypotenuse. The example picks the numbers of the 3-4-5 triangle, and $E$ 
 ![The energy-momentum triangle](total_energy_triangle.svg){style="width:60%;display:block;margin:0 auto"}
 
 The triangle also gives the _speed_ of the particle. Its _speed_ divided by $c$ is $pc/E$,
-0.8, and its Lorentz factor $\gamma$ is $E/(mc^2)$, 5/3. A particle at rest has no
+0.8, and its _Lorentz factor_ $\gamma$ is $E/(mc^2)$, 5/3. A particle at rest has no
 _momentum_. Its triangle collapses to the horizontal leg, and $E = mc^2$.
 
 ## In the SI

@@ -51,7 +51,7 @@ Until now, **mp-units** modeled two fundamental abstractions:
     [the Affine Space chapter](../../users_guide/framework_basics/the_affine_space.md).
 
 This design works but is sometimes awkward. Users often misuse `quantity_point` to
-represent absolute magnitudes (e.g., total mass), which loses arithmetic and
+represent absolute magnitudes (e.g., _total mass_), which loses arithmetic and
 printability. Using deltas everywhere hides physical intent and allows nonsensical
 operations.
 
@@ -497,8 +497,8 @@ inherited by the subquantities in the quantity hierarchy tree of the same kind.
 Deriving non-negativity automatically from equation factors is explicitly not done.
 A defining equation captures only dimensional relationships, not the full sign domain
 of a physical quantity. Many physically signed quantities have equations where every
-factor is non-negative (e.g., thermal expansion coefficient, reactive power, Massieu
-function), so inferring sign from the equation would silently misclassify them.
+factor is non-negative (e.g., thermal expansion coefficient, _reactive power_, _Massieu
+function_), so inferring sign from the equation would silently misclassify them.
 Instead, every non-negative root derived quantity carries an explicit `non_negative`
 tag at its definition. Named children inherit the tag from their parent. Ad-hoc
 anonymous composed specs (e.g., `isq::length / isq::time`) are never non-negative
@@ -597,8 +597,8 @@ As we pointed out before, it will be possible to form absolute quantities of _te
 but only when the unit is (potentially prefixed) Kelvin. For offset units like degree
 Celsius, it will not be possible.
 
-Kelvin temperature encodes _thermodynamic energy content_: the mean molecular kinetic
-energy of an ideal gas is proportional to $k_B T$, where $T$ must be an absolute
+Kelvin temperature encodes _thermodynamic energy content_: the mean molecular _kinetic
+energy_ of an ideal gas is proportional to $k_B T$, where $T$ must be an absolute
 temperature. This makes Kelvin a
 **ratio scale** quantity. Ratios and products involving $T$ are physically meaningful
 ($T_h / T_c$ in the Carnot efficiency, $nRT$ in the ideal gas law). Degree Celsius, by
@@ -921,7 +921,7 @@ Two workaround approaches exist, each with its own caveat.
 
 `delta_from_zero()` returns the displacement of a quantity point from its unit's
 origin. For Kelvin this is `si::absolute_zero`, so the result is exactly the
-thermodynamic temperature:
+_thermodynamic temperature_:
 
 ```cpp
 point<K>(294.15).delta_from_zero();  // 294.15 K ✓
@@ -944,7 +944,7 @@ point<deg_C>(21.).in(K).delta_from_zero();  // 294.15 K ✓
 
 #### Approach 2: Subtract `si::absolute_zero`
 
-Subtracting the absolute-zero origin always gives the correct thermodynamic temperature
+Subtracting the absolute-zero origin always gives the correct _thermodynamic temperature_
 regardless of the unit the point was stored in:
 
 ```cpp

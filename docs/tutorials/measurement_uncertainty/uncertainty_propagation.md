@@ -58,8 +58,8 @@ propagation of GUM.
 
 ## The Problem: The Same Measurement Twice
 
-The kinetic energy of the cart is `½·m·v²`. You can write the square with `pow<2>`, or as
-`v * v`. Mathematically it is the same function:
+The _kinetic energy_ of the cart is `½·m·v²`. You can write the square with `pow<2>`, or
+as `v * v`. Mathematically it is the same function:
 
 ```cpp
 // ce-embed height=550 compiler=clang2310 flags="-std=c++23 -stdlib=libc++ -O0" mp-units=trunk

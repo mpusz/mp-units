@@ -137,7 +137,7 @@ into four classes, each with its own standard logarithmic ratio (clauses 5.2 and
 
 | Class             | Example linear quantity                   | Logarithmic ratio (standard) |
 |:------------------|:------------------------------------------|:-----------------------------|
-| power             | active/apparent power, energy             | $10\log_{10}(P_2/P_1)$ dB    |
+| power             | _active power_/_apparent power_, energy   | $10\log_{10}(P_2/P_1)$ dB    |
 | root-power        | RMS `isq::voltage`, `isq::sound_pressure` | $20\log_{10}(F_2/F_1)$ dB    |
 | amplitude         | a sinusoid's amplitude                    | $\ln(A_2/A_1)$ Np            |
 | transfer function | `isq::voltage / isq::sound_pressure`      | $20\log_{10}(M_2/M_1)$ dB    |
@@ -558,7 +558,7 @@ cross-kind conversion.
 Within one logarithmic quantity, IEC 80000-15 §4.2.2 allows any base ("any base can be
 used without detriment to coherence between SI units"). So a single quantity can have
 several units differing only in base: a power ratio in `dB` or `B`, a frequency ratio in
-`oct` or `dec`, information content in `Sh`, `nat`, or `Hart`. Whether two such units
+`oct` or `dec`, _information content_ in `Sh`, `nat`, or `Hart`. Whether two such units
 combine implicitly falls out of one rule.
 
 Every log unit reduces to a single log-domain scale factor $M / \ln B$. Converting between
@@ -617,7 +617,7 @@ compile-time error with no hand-written rules: _power_ and _voltage_ are differe
 A conformance note, about *where the reference value lives*. ISO 80000-8 (items 8-14 to
 8-16), following ISO 80000-1, states that the unit of a level is `dB` and that information
 about the reference "is not permitted" to be attached to the unit symbol: the reference
-belongs to the *quantity*. The standard writes a sound pressure level as
+belongs to the *quantity*. The standard writes a _sound pressure level_ as
 `L_p = 40 dB (re 20 µPa)`, with the unit `dB` and the reference in parentheses (or as a
 subscript on the quantity symbol). IEC 80000-15 §5.4.3 says the same. By that rule `dBm`,
 `dBW`, `dBV`, and `dB SPL` are industry shorthands, not standard units, because each folds
@@ -874,7 +874,7 @@ place.
 
 Logarithmic quantities do not force a floating-point representation. Integer log-domain
 values are common and must work: musical intervals and MIDI note numbers (`700 * cent`,
-`12 * semitone`), integer-dB power-control protocols, integer information content
+`12 * semitone`), integer-dB power-control protocols, integer _information content_
 (`3 * Sh`). The constraint sits on the *operation*, not the type, exactly as `math.h`
 already gates `sin` and `floor` on `treat_as_floating_point`. Storage, same-unit
 arithmetic, scaling, and comparison work for an integer representation. Only the
@@ -914,7 +914,7 @@ differently (`"10 dBm"` and `"-20 dBW"`), and that is correct, because the unit 
 carries the reference. Whether to keep that bundled spelling or print the standard
 `dB (re 1 mW)` form is [Open Question 5](#5-reference-in-the-unit-or-on-the-quantity).
 
-When one quantity has more than one conventional reference (sound pressure level uses 20
+When one quantity has more than one conventional reference (_sound pressure level_ uses 20
 µPa in air but 1 µPa in water), each reference gets its own level unit with a distinct
 symbol (`dB SPL` and `dB SPL (water)` in the catalog below), so they never format
 ambiguously.
@@ -940,15 +940,15 @@ for brevity, or the category for the domain-typed neper):
 | Power level             | `dBm`            | `power`                  | level | 1 mW              | 10         | 10   |
 | Power level             | `dBW`            | `power`                  | level | 1 W               | 10         | 10   |
 | Sound power level       | `L_W`            | `sound_power`            | level | 1 pW              | 10         | 10   |
-| Sound exposure level    | `L_E`            | `sound_exposure`         | level | 400 µPa²·s (air)  | 10         | 10   |
-| Sound exposure level    | `L_E (water)`    | `sound_exposure`         | level | 1 µPa²·s          | 10         | 10   |
+| _Sound exposure level_  | `L_E`            | `sound_exposure`         | level | 400 µPa²·s (air)  | 10         | 10   |
+| _Sound exposure level_  | `L_E (water)`    | `sound_exposure`         | level | 1 µPa²·s          | 10         | 10   |
 | Voltage level           | `dBu`            | `voltage`                | level | √(3/5) V          | 10         | 20   |
 | Voltage level           | `dBV`            | `voltage`                | level | 1 V               | 10         | 20   |
-| Sound pressure level    | `dB SPL`         | `sound_pressure`         | level | 20 µPa (air)      | 10         | 20   |
-| Sound pressure level    | `dB SPL (water)` | `sound_pressure`         | level | 1 µPa             | 10         | 20   |
-| Digital level (peak)    | `dBFS (peak)`    | `peak_sample_level`      | level | full scale        | 10         | 20   |
-| Digital level (RMS)     | `dBFS (RMS)`     | `rms_sample_level`       | level | full-scale sine   | 10         | 20   |
-| Digital level           | `dBov`           | `digital_level`          | level | full scale        | 10         | 20   |
+| _Sound pressure level_  | `dB SPL`         | `sound_pressure`         | level | 20 µPa (air)      | 10         | 20   |
+| _Sound pressure level_  | `dB SPL (water)` | `sound_pressure`         | level | 1 µPa             | 10         | 20   |
+| _Digital level (peak)_  | `dBFS (peak)`    | `peak_sample_level`      | level | full scale        | 10         | 20   |
+| _Digital level (RMS)_   | `dBFS (RMS)`     | `rms_sample_level`       | level | full-scale sine   | 10         | 20   |
+| _Digital level_         | `dBov`           | `digital_level`          | level | full scale        | 10         | 20   |
 | Transfer function level | `dB(V/Pa)`       | `voltage/sound_pressure` | level | 1 V/Pa            | 10         | 20   |
 | Antenna gain            | `dBi`            | `dimensionless`          | level | isotropic         | 10         | 10   |
 | Antenna gain            | `dBd`            | `dimensionless`          | level | dipole (2.15 dBi) | 10         | 10   |
@@ -958,9 +958,9 @@ for brevity, or the category for the domain-typed neper):
 | Frequency interval      | `dec`            | `frequency`              | gain  | none              | 10         | 1    |
 | Frequency interval      | `semitone`       | `frequency`              | gain  | none              | 2^(1/12)   | 1    |
 | Frequency interval      | `cent`           | `frequency`              | gain  | none              | 2^(1/1200) | 1    |
-| Information content     | `Sh`             | `information_content`    | gain  | none              | 2          | 1    |
-| Information content     | `nat`            | `information_content`    | gain  | none              | e          | 1    |
-| Information content     | `Hart`           | `information_content`    | gain  | none              | 10         | 1    |
+| _Information content_   | `Sh`             | `information_content`    | gain  | none              | 2          | 1    |
+| _Information content_   | `nat`            | `information_content`    | gain  | none              | e          | 1    |
+| _Information content_   | `Hart`           | `information_content`    | gain  | none              | 10         | 1    |
 | pH                      | `pH`             | `concentration`          | level | 1 mol/L           | 10         | −1   |
 | Stellar magnitude       | `mag`            | `irradiance`             | level | defined flux      | 10         | −2.5 |
 
@@ -1340,7 +1340,7 @@ hazard is real, and some users may prefer the library refuse to guess.
 
 ### 7. Chaining transfer functions in the log domain
 
-Applying a microphone sensitivity to a sound pressure level is a multiplication in the
+Applying a microphone sensitivity to a _sound pressure level_ is a multiplication in the
 linear domain, and the crossing shown under
 [transfer functions](#transfer-functions-microphone-sensitivity-transfer-impedance) does
 it correctly. The way the same calculation is written in an audio lab is a log-domain sum:
@@ -1405,7 +1405,7 @@ referenced to one over a length. Neither operation is in the design yet.
   compiles in the linear domain.
 
 The multiplier constraint matters, and the chains above pass it: every stage,
-digital level, both sensitivities, and _sound pressure_, is root-power, so all the
+_digital level_, both sensitivities, and _sound pressure_, is root-power, so all the
 multipliers are 20. A _voltage_ level plus a _current_ level does not pass:
 
 ```text

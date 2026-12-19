@@ -20,13 +20,14 @@ to size the motor properly:
 - **Lifting energy** (potential): $E_p = m \cdot g \cdot h$
 - **Acceleration energy** (kinetic): $E_k = \frac{1}{2} m v^2$
 - **Mechanical energy**: $E_{mech} = E_p + E_k$
-- **Motor input energy**: $E_{input} = E_{mech} / \eta$ (accounting for motor efficiency)
+- **Motor input energy**: $E_{input} = E_{mech} / \eta$ (accounting for
+  _motor efficiency_)
 
 All these are energies measured in joules, but they represent different physical concepts:
 
 - `gravitational_potential_energy` - energy stored by lifting mass against gravity
 - `kinetic_energy` - energy of motion
-- `mechanical_energy` - total mechanical work required
+- `mechanical_energy` - total _mechanical work_ required
 - `motor_energy` - actual energy the motor must provide (including losses)
 
 !!! info "Why separate types matter?"

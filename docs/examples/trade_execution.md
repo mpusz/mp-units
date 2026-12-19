@@ -123,7 +123,7 @@ the `// does not compile` comment shows what the type system prevents.
 `total_value / total_qty` is _trade value_ / _market quantity_, which converts to
 `price` implicitly. Dividing the `std::int64_t` values would truncate the quotient, and
 rounding a truncated quotient can land one unit too low, so `value_cast<double>` makes
-this one division a floating-point one. While the total trade value stays under 2⁵¹
+this one division a floating-point one. While the total _trade value_ stays under 2⁵¹
 `USD_8` (about $22 million), each rounding below gives the same result as rounding the
 exact quotient.
 

@@ -490,7 +490,7 @@ quantities like _storage capacity_ with a similar property.
 Only when we look closer do we start to see differences. All dimensionless quantities, even
 if they have their own dedicated units, can also be measured in a unit of one (1). This is
 true for _storage capacity_ (also measured in bits), _angular measure_ (also measured in
-radians), _solid angular measure (also measured in steradians), and more.
+radians), _solid angular measure_ (also measured in steradians), and more.
 
 However, _traffic intensity_ can only be measured in erlangs (E), not in a unit one (1).
 Does it mean that it is a "hidden" 8-th base quantity in ISQ? If so, should it have its own

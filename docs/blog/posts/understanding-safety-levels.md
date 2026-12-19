@@ -578,7 +578,7 @@ Many physical quantities share dimensions but are conceptually distinct:
 Quantity kind safety requires going beyond the seven base dimensions and recognizing that
 quantities sharing the same dimension can represent conceptually distinct physical concepts.
 This applies both to quantities with special unit names (Gy vs. Sv, Hz vs. Bq) and to
-those without (area vs. fuel consumption, various dimensionless counts and ratios).
+those without (area vs. _fuel consumption_, various dimensionless counts and ratios).
 **mp-units is the only C++ library implementing this level of safety fully.**
 
 ### Quantity Kind Correctness
@@ -634,7 +634,7 @@ kind safety, any library will silently allow assigning one to the other.
 In hydraulic engineering, [hydraulic head](https://en.wikipedia.org/wiki/Hydraulic_head)
 can be expressed in two distinct ways that both have the dimension of _length_ but must not
 be mixed: **_fluid head_** (expressed in terms of the actual fluid) and **_water head_**
-(normalized against specific gravity, expressed in equivalent meters of water). Mixing
+(normalized against _specific gravity_, expressed in equivalent meters of water). Mixing
 them silently produces results that look plausible but are physically meaningless. For
 example, 2 m of mercury _fluid head_ is equivalent to ~27.2 m of _water head_, not 2 m.
 

@@ -187,7 +187,7 @@ flowchart LR
 
 These hierarchies are essential for understanding how **mp-units** achieves strong type
 safety. `kinetic_energy` cannot be used where `potential_energy` is expected, even though
-both are forms of mechanical energy.
+both are forms of _mechanical energy_.
 
 
 ## Interactive and Linkified

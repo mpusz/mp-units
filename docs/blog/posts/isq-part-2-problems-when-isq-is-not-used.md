@@ -92,8 +92,8 @@ a set of units while trying to constrain them somehow, but it leads to even
 more problems with the unit definitions. For example, are `Hz` and `Bq` just
 scaled versions of `1/s`? If we constrain the interface to just prefixed units,
 then litre and a cubic metre or kilometre and mile will be incompatible. What
-about radian and steradian or a litre per 100 kilometre (popular unit of a fuel
-consumption) and a squared metre? Should those be compatible?
+about radian and steradian or a litre per 100 kilometre (popular unit of a _fuel
+consumption_) and a squared metre? Should those be compatible?
 
 
 ### Disjoint units of the same quantity type do not work

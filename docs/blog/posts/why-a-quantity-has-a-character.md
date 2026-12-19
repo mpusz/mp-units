@@ -136,9 +136,9 @@ separate, incompatible kinds living in different trees) and quantity _character_
 does two jobs:
 
 - **Rejecting a representation type that does not fit a strongly-typed quantity.** A plain
-  `double` for a complex quantity such as a voltage phasor (a real type has no room for its
-  phase), or a `cartesian_vector` where a scalar _speed_ is expected. That mismatch is easy
-  to introduce in a large codebase, and character turns it into a compile-time error.
+  `double` for a complex quantity such as a _voltage phasor_ (a real type has no room for
+  its phase), or a `cartesian_vector` where a scalar _speed_ is expected. That mismatch is
+  easy to introduce in a large codebase, and character turns it into a compile-time error.
 - **Governing which operations are legal, and which derived quantity comes out**, so a
   calculation cannot drift into nonsense. You can take the `magnitude()` of a _velocity_
   or a _stress_ tensor but not of a scalar _speed_, and you do not multiply two vectors,

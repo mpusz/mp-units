@@ -484,7 +484,7 @@ The rules say which operation applies when more than one could:
 
     A kind whose tree is rooted at a quantity with an equation is the exception.
     `kind_of<isq::frequency>`, the quantity specification of `Hz`, is one. We want `Hz`
-    never to measure an angular frequency, also when the target spells it out as
+    never to measure an _angular frequency_, also when the target spells it out as
     `isq::phase_angle * isq::frequency`. The problem is that canceling the _frequency_
     would leave `one` to `isq::phase_angle`, which converts. `phase_angle * frequency`
     converts implicitly to `isq::angular_frequency`, so `Hz` would reach it in two steps.
@@ -606,12 +606,12 @@ The rules say which operation applies when more than one could:
     tree, of the same dimension, times or over a dimensionless remainder:
     `isq::angular_frequency` is `phase_angle * frequency`, and `isq::luminous_flux` is
     `luminous_intensity * solid_angular_measure`. We want a frequency never to become an
-    angular frequency in one conversion with its number kept, because ω = 2π f, so
+    _angular frequency_ in one conversion with its number kept, because ω = 2π f, so
     `isq::frequency / isq::length` doesn't convert to
     `isq::angular_frequency / isq::width`. The problem is that the equation of _angular
     frequency_ reaches the tree of _frequency_.
     The conversion would expand the target, pair the two frequencies and gain the angle,
-    and the number of a frequency would become the number of an angular frequency. So a
+    and the number of a frequency would become the number of an _angular frequency_. So a
     twin is checked against a remaining quantity of the tree it is defined over. If the
     twin's side still carries a strict kind of the remainder and the other side doesn't,
     the conversion is `none`. The check doesn't apply when the other side brings the
@@ -695,16 +695,16 @@ A trade of related kinds goes on to the next questions, which rank it `explicit`
 question 2 or 3 applies, for the two quantities, their squares and their products alike
 (see [Special cases](#special-cases), case 8).
 
-We want `rad * rad` and `deg * deg` to measure a solid angle, and a single angle not to be
-one. Both are strict kinds of the `dimensionless` tree, so by their positions they pair
-as `none`. The library defines a solid angle as `area / pow<2>(radius)`, and
+We want `rad * rad` and `deg * deg` to measure a _solid angle_, and a single angle not to
+be one. Both are strict kinds of the `dimensionless` tree, so by their positions they pair
+as `none`. The library defines a _solid angle_ as `area / pow<2>(radius)`, and
 `pow<2>(arc_length / radius)`, the square of an angle, reaches that equation implicitly. So
 two declared
 kinds that define their own equations are compared through those equations instead of by
 position, and they are related when one equation, raised to its power, converts implicitly
 to the other and both have the same dimensions in their numerators and in their
 denominators. `arc_length / radius` alone is a ratio of lengths, not of areas, so a single
-angle is not related to a solid angle, and neither is the cube of an angle. A trade of
+angle is not related to a _solid angle_, and neither is the cube of an angle. A trade of
 kinds related this way goes on to the next questions as well. It ends `explicit`, except
 for the kind of a unit whose kind's equation reaches the other one implicitly, which
 measures it.
@@ -728,8 +728,8 @@ flowchart TD
 named factor of the source, either with a factor of that tree or through its equations.
 The quantity specification of `1 * Hz` is `kind_of<isq::frequency>`, and `quantity<rad / s>`
 gains an angle and has no _frequency_ in it, so the conversion would reuse the numerical
-value of a frequency as that of an angular frequency, whose value is 2π times larger.
-Multiplying the frequency by `2 * π * rad` gives the angular frequency. The same rule
+value of a frequency as that of an _angular frequency_, whose value is 2π times larger.
+Multiplying the frequency by `2 * π * rad` gives the _angular frequency_. The same rule
 decides which units a quantity specification accepts, so `Hz` isn't a unit of
 `isq::angular_measure / isq::time`. The quantity specification of `1 / s`,
 `kind_of<inverse(isq::time)>`, reaches the tree of _time_ in
@@ -1122,7 +1122,7 @@ The cases below are not obvious from the rules above.
 5. **`none` without "nothing in common".** `isq::angular_measure` to
     `inverse(isq::angular_measure)` and `isq::angular_measure` to
     `isq::solid_angular_measure` are `none` by design. A strict kind doesn't convert to
-    its inverse, and an angle reaches a solid angle only when squared:
+    its inverse, and an angle reaches a _solid angle_ only when squared:
 
     ```cpp
     static_assert(!utility::castable(isq::angular_measure, inverse(isq::angular_measure)));

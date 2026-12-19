@@ -52,7 +52,7 @@ Also, to shorten the definitions, we "import" all the symbols from the `mp_units
 ### Defining a Generic Speed Function
 
 Next, we define a simple function that calculates the average speed based on the provided
-arguments of path length and duration:
+arguments of _path length_ and duration:
 
 ```cpp title="hello_units.cpp" linenums="19"
 --8<-- "example/hello_units.cpp:46:49"

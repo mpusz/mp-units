@@ -16,11 +16,11 @@ you define and convert between origins that share the same absolute root — for
 
 But some real-world relationships **cannot** be expressed as a compile-time offset:
 
-| Relationship                | Why `relative_point_origin` fails                             |
-|:----------------------------|:--------------------------------------------------------------|
-| Altitude ↔ Depth            | Same magnitude, opposite sign — `depth = −altitude`           |
-| Geometric azimuth ↔ Bearing | `bearing = 90° − azimuth` involves negation, not a pure shift |
-| World frame ↔ Camera frame  | Transformation matrix known only at runtime                   |
+| Relationship                    | Why `relative_point_origin` fails                             |
+|:--------------------------------|:--------------------------------------------------------------|
+| _Altitude_ ↔ _Depth_            | Same magnitude, opposite sign — `depth = −altitude`           |
+| _Geometric azimuth_ ↔ _Bearing_ | `bearing = 90° − azimuth` involves negation, not a pure shift |
+| World frame ↔ Camera frame      | Transformation matrix known only at runtime                   |
 
 All three involve two **independent** `absolute_point_origin` types connected by a
 user-defined formula. This is what `frame_projection` is for.
@@ -206,8 +206,8 @@ runtime arguments must be forwarded to the functor.
 
 ## Challenges
 
-1. **Bearing ↔ Azimuth**: Define `north_cw` (bearing, N/CW+) and `east_ccw` (geometric
-   azimuth, E/CCW+) as independent absolute origins for `isq::angular_measure`. Implement
+1. **Bearing ↔ Azimuth**: Define `north_cw` (_bearing_, N/CW+) and `east_ccw` (_geometric
+   azimuth_, E/CCW+) as independent absolute origins for `isq::angular_measure`. Implement
    `frame_projection` for `bearing = 90° − azimuth` and verify that 0° azimuth maps to
    90° bearing.
 

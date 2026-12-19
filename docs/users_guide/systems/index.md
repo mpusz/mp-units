@@ -91,7 +91,7 @@ This User's Guide provides in-depth documentation for the following systems:
     - **[`isq_angle`][mp_units::isq_angle]** - ISQ amendment incorporating strong angular
       definitions
 - **[High Energy Physics (HEP)](hep.md)** - System of Quantities and Units for
-  particle physics with energy and electric charge as base quantities (unlike
+  particle physics with energy and _electric charge_ as base quantities (unlike
   ISQ), using mm, ns, MeV, eplus as base units; provides CODATA 2014/2018/2022
   physical constants for interoperability with CLHEP, Gaudi, Geant4, and ROOT
 - **[Natural Units](natural_units.md)** - High-energy physics system where fundamental constants
@@ -119,7 +119,7 @@ The choice of system depends on your application domain and requirements:
   constants (nominal solar/planetary values, CODATA masses); use **`astronomy`** utilities
   for common astronomy units like light-years, jansky, sidereal days not standardized by IAU
 - Use **HEP** for particle physics experiments and detector simulations that
-  need dimensional analysis with energy and electric charge as base quantities
+  need dimensional analysis with energy and _electric charge_ as base quantities
   (instead of mass and current); provides HEP-natural base units (mm, ns, MeV,
   eplus) and CODATA 2014/2018/2022 physical constants for compatibility with
   CLHEP, Gaudi, Geant4, and ROOT frameworks

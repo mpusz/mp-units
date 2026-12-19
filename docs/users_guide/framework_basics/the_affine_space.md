@@ -470,7 +470,7 @@ conversions cannot be expressed that way:
   but the axis direction flips (`depth = −altitude`). The two are
   [opposite quantities](systems_of_quantities.md#opposite-quantities), and `to_opposite`
   negates the value along with the change of the quantity.
-- **Formula-based conversions** — geometric azimuth ↔ bearing: `bearing = 90° − azimuth`
+- **Formula-based conversions** — _geometric azimuth_ ↔ bearing: `bearing = 90° − azimuth`
   involves negation, which is not a pure offset.
 - **Runtime-parameter conversions** — world frame ↔ camera frame: the transformation
   depends on calibration data that is not known at compile time.

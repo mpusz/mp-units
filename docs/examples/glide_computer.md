@@ -74,8 +74,8 @@ $$V_\text{ground} = \sqrt{V^2 - W_\text{cross}^2} + W_\text{tail}$$
 
 One way to decide when to leave the last thermal is to compare two numbers a flight
 computer such as LK8000 can show. The required _glide ratio_ is the _distance_ to the
-finish over the _height_ above it (LK8000 takes the _height_ above a safety arrival
-altitude there). The _glide ratio_ over the ground is what the glider makes on the way.
+finish over the _height_ above it (LK8000 takes the _height_ above a safety _arrival
+altitude_ there). The _glide ratio_ over the ground is what the glider makes on the way.
 While the first is the larger one, the glider keeps climbing.
 
 ## The quantities
@@ -87,7 +87,7 @@ Each quantity below catches a mistake:
 |---|---|---|
 | `rate_of_climb_speed` | a _speed_, _height_ / _duration_ | a vertical speed passed as a horizontal one |
 | `sink_rate` | a _speed_, _height_ / _duration_, opposite to `rate_of_climb_speed` | a sink used as a climb with the same sign |
-| `glide_ratio` | _speed_ / `sink_rate` | a glide ratio from two unrelated speeds |
+| `glide_ratio` | _speed_ / `sink_rate` | a _glide ratio_ from two unrelated speeds |
 | `polar_glide_ratio` | a `glide_ratio` | the manufacturer's ratio used as the one flown |
 | `polar_sink_factor`, `wing_cleanliness` | `strict_kind`s of _dimensionless_ | the two factors swapped, forgotten, or applied twice |
 | `effective_glide_ratio` | `polar_glide_ratio` × `wing_cleanliness` / `polar_sink_factor` | a ratio degraded the wrong way |
@@ -95,9 +95,9 @@ Each quantity below catches a mistake:
 | `ground_glide_ratio` | `effective_glide_ratio` × `ground_speed` / `true_airspeed` | the two speeds swapped |
 | `required_glide_ratio` | _distance_ / _height_ | a required ratio built from anything else |
 | `tailwind_component`, `crosswind_component` | `wind_speed` × `tailwind_share` (`crosswind_share`) | the whole wind used as a component |
-| `mass_scale` | a strict kind under _dimensionless_ | the mass scale forgotten or applied twice |
-| `polar_airspeed` | `true_airspeed` / `mass_scale` | the published polar read at the true airspeed |
-| `bank_angle` | a strict kind under _angular measure_ | a bank angle mixed up with a course |
+| `mass_scale` | a strict kind under _dimensionless_ | the _mass scale_ forgotten or applied twice |
+| `polar_airspeed` | `true_airspeed` / `mass_scale` | the published polar read at the _true airspeed_ |
+| `bank_angle` | a strict kind under _angular measure_ | a _bank angle_ mixed up with a course |
 <!-- markdownlint-enable MD013 -->
 
 ### Climb and sink
@@ -135,12 +135,12 @@ much faster this particular glider sinks than its polar says, and how clean its 
 
 Both factors are dimensionless numbers close to one, so with plain `quantity<one>` nothing
 would stop the code from swapping them, applying one twice, forgetting one, or using the
-polar glide ratio where the degraded one belongs. Here each factor is a strict kind under
+_polar glide ratio_ where the degraded one belongs. Here each factor is a strict kind under
 `dimensionless`, and the _effective glide ratio_ has an equation that names both of them:
 
 - `polar_sink_factor` and `wing_cleanliness` can't be added or compared, and a plain
   number becomes one of them only explicitly, as in `wing_cleanliness(90. * percent)`.
-- The polar glide ratio times the cleanliness over the sink factor converts implicitly to
+- The _polar glide ratio_ times the cleanliness over the sink factor converts implicitly to
   `effective_glide_ratio`. Without a factor, with the factors swapped, or with one of them
   applied twice, it doesn't.
 - An `effective_glide_ratio` doesn't convert to a `polar_glide_ratio`, and the other way
@@ -272,7 +272,7 @@ and in a narrow, strong one at more than 50°:
 
 ![The lift](glide_computer_thermal.svg){style="width:80%;display:block;margin:0 auto"}
 
-A thermal is given by its lift in the center and its radius, and the bank angle is a
+A thermal is given by its lift in the center and its radius, and the _bank angle_ is a
 `strict_kind`, so it can't be mixed up with a course:
 
 ```cpp title="glide_computer.cpp" linenums="214"
@@ -299,14 +299,14 @@ Krzysztof Kubrynski, the designer of the Diana 2, shows in his
 [analysis of its performance](https://sv.dianasailplanes-scandinavia.com/_files/ugd/dfc81f_0a8945205f574b15a1da899bc7c35116.pdf)
 that the higher the lift coefficient a glider can circle at, the better it climbs. So,
 within the margin the pilot keeps above the stall speed, the slower the circle, the better
-the climb. The code takes 1.1 times the stall speed for that margin, tries every bank
-angle from 15° to 70° in 1° steps, and keeps the one with the best climb:
+the climb. The code takes 1.1 times the stall speed for that margin, tries every _bank
+angle_ from 15° to 70° in 1° steps, and keeps the one with the best climb:
 
 ```cpp title="glide_computer.cpp" linenums="480"
 --8<-- "example/glide_computer.cpp:480:511"
 ```
 
-The trigonometric functions take every angle, so the bank angle goes to them as it is,
+The trigonometric functions take every angle, so the _bank angle_ goes to them as it is,
 although it is a strict kind. The standard acceleration of gravity
 is an exact constant, and `g0` gives it the short name a formula uses. The radius comes
 out in an unusual unit, the square of km/h over $g_0$, and the code asks for meters once,
@@ -332,7 +332,7 @@ circling model sets the speed to fly:
 ```
 
 The speed to fly comes from the manufacturer's polar, while the glider sinks faster by its
-sink factor over its cleanliness and by the mass scale. `fly_course` scales the expected
+sink factor over its cleanliness and by the _mass scale_. `fly_course` scales the expected
 climb by the inverse of both before the tangent, and the conversion to a _rate of climb_
 is explicit. The scaled expected climb carries the kinds of the two factors. The table
 of glide ratios in a wind, in the output below, uses no climb at all, so it shows the

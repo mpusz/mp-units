@@ -52,8 +52,8 @@ It needs these inputs, and the pilot knows each of them only to some degree:
 | dump rate                      | 72 ± 15 L/min  | how fast the dump valves let the water out                |
 | dump time                      | 58 ± 2 s       | the pilot's count while the valves were open              |
 
-The thermal gives the climb and the wind. The glider gained 600 m in two minutes, a climb
-rate of 5 m/s. While it circles at a steady airspeed, the GPS sees the ground speed rise
+The thermal gives the climb and the wind. The glider gained 600 m in two minutes, a _climb
+rate_ of 5 m/s. While it circles at a steady airspeed, the GPS sees the _ground speed_ rise
 and fall: 117.3 km/h with the wind and 82.7 km/h against it. The wind is half the
 difference, 17.3 km/h, and it blows where the glider flies at the fastest, toward 240°. The
 course to the airfield is 90°, so the wind blows 30° off the nose, and the glide meets a
@@ -76,16 +76,16 @@ only roughly, so the water left, 80.4 L, is uncertain by about 15 L.
 
 The bug setting is what the pilot enters in the flight computer, in percent: 100 % for a
 clean wing and 90 % for a wing with a few insects on it. The flight computer divides the
-sink rate by it, as LK8000, an open-source flight computer, does. A setting of 90 % means
+_sink rate_ by it, as LK8000, an open-source flight computer, does. A setting of 90 % means
 11 % more sink.
 
-The pilot wants to cross the ring no lower than the minimum finish altitude, and to get
+The pilot wants to cross the ring no lower than the _minimum finish altitude_, and to get
 there as fast as that allows. The question this example answers is at which altitude to
 leave the thermal.
 
 ## The formula
 
-The arrival altitude, the altitude over the finish ring, is the altitude at the departure
+The _arrival altitude_, the altitude over the finish ring, is the altitude at the departure
 minus the height lost on the way:
 
 $$
@@ -94,7 +94,7 @@ h_\text{arrival} = h - \frac{s\,r\,w(V/r)}{\beta}\,\frac{D - R}{V - W},
 \qquad r = \sqrt{\frac{m}{m_0}}
 $$
 
-$w(V)$ is the sink rate read from the glider's polar, $R$ is the radius of the finish
+$w(V)$ is the _sink rate_ read from the glider's polar, $R$ is the radius of the finish
 ring, and $(D - R)/(V - W)$ is the time the glide takes. The polar is published for one
 mass $m_0$, here 326 kg. The actual mass $m$ is the sum of the empty glider, the pilot with
 the equipment, and the water. The water is the full tanks minus the dump rate times the
@@ -102,10 +102,10 @@ dump time, counted as 1 kg per liter as LK8000 does. Every point of the polar of
 heavier glider moves along its line through the origin, by the factor $r$.
 
 The airspeed $V$ comes from the theory of Paul MacCready, which flight computers
-implement. Every meter of height lost on the glide has to be climbed first, at the climb
-rate $M$ of the thermal. A faster glide is shorter, but loses more height and so needs a
-longer climb. The speed that reaches the goal soonest is where the line from the climb
-rate marked above the headwind touches the polar the glider flies. For the quadratic polar
+implement. Every meter of height lost on the glide has to be climbed first, at the _climb
+rate_ $M$ of the thermal. A faster glide is shorter, but loses more height and so needs a
+longer climb. The speed that reaches the goal soonest is where the line from the _climb
+rate_ marked above the headwind touches the polar the glider flies. For the quadratic polar
 $w(V) = a V^2 + b V + c$ at the reference mass, it is
 
 $$
@@ -114,7 +114,7 @@ V = r\left(W' + \sqrt{W'^2 + \frac{c + M' + b\,W'}{a}}\right),
 \qquad M' = \frac{M\,\beta}{s\,r}
 $$
 
-The headwind and the climb rate are divided by the factors that turn the published polar
+The headwind and the _climb rate_ are divided by the factors that turn the published polar
 into the one the glider flies, so the tangent can be computed on the published polar.
 
 ![The polar](final_glide_polar.svg){style="width:80%;display:block;margin:0 auto"}
@@ -131,22 +131,22 @@ faster. On the 27 km glide against the 15 km/h headwind it sinks for 7.5 min ins
 Each input stays in the unit the pilot reads it in: the airspeed and the wind in km/h, the
 distance in km, the time of the climb in minutes, and the water in liters. The polar's
 sink rates are in m/s, as a variometer shows them. The program never converts any of these
-by hand. Where the units meet, the library finds a common unit, and the arrival altitude
+by hand. Where the units meet, the library finds a common unit, and the _arrival altitude_
 comes out in meters because the function returns it in meters.
 
-Some values need more than a unit. A speed in this example has many faces. The true
-airspeed is how fast the glider moves through the air. The airspeed on the polar is the
-speed at which the published polar is read: at another mass, the true airspeed over the
-mass scale $r$. The polar gives a sink rate, positive downwards, and the thermal a climb
-rate, positive upwards. The wind speed is how fast the air moves over the ground, and the
+Some values need more than a unit. A speed in this example has many faces. The _true
+airspeed_ is how fast the glider moves through the air. The airspeed on the polar is the
+speed at which the published polar is read: at another mass, the _true airspeed_ over the
+_mass scale_ $r$. The polar gives a _sink rate_, positive downwards, and the thermal a _climb
+rate_, positive upwards. The _wind speed_ is how fast the air moves over the ground, and the
 headwind only the share of it that blows against the course. All of them are speeds, often
 in the same unit, and passing one where the formula expects another is a bug that the unit
 doesn't reveal. A units library that checks only the dimension, as most do, accepts it.
 Here each of them is a quantity of its own, so the program can't pass one for another, and
-a wind speed used as the headwind, without the cosine that takes its share along the
-course, doesn't compile without a cast. The mass scale, the headwind share, the polar
+a _wind speed_ used as the headwind, without the cosine that takes its share along the
+course, doesn't compile without a cast. The _mass scale_, the _headwind share_, the polar
 factor $s$, and the bug setting $\beta$ are all dimensionless, and each is a quantity of
-its own too. The headwind and the sink rate the glider actually flies are defined by them:
+its own too. The headwind and the _sink rate_ the glider actually flies are defined by them:
 
 ```mermaid
 flowchart TD
@@ -190,13 +190,13 @@ added to or compared with the other quantities of its parent. In the program:
 --8<-- "example/final_glide_uncertainty.cpp:68:95"
 ```
 
-So `predict_arrival` compiles only when the sink rate is the polar sink rate times the mass
-scale and the polar factor over the bug setting. Dividing by a factor that multiplies,
-leaving one out, or applying one twice doesn't compile, and neither does reading the
-polar at the true airspeed instead of the true airspeed over the mass scale. A plain
-number doesn't become a factor implicitly, so `measure_inputs` names the polar factor and
-the bug setting, and `polar_scale` names the mass scale. The
-[Glide Computer](glide_computer.md) example degrades its glide ratio with the same polar
+So `predict_arrival` compiles only when the _sink rate_ is the _polar sink rate_ times
+the _mass scale_ and the polar factor over the bug setting. Dividing by a factor that
+multiplies, leaving one out, or applying one twice doesn't compile, and neither does
+reading the polar at the _true airspeed_ instead of the _true airspeed_ over the _mass
+scale_. A plain number doesn't become a factor implicitly, so `measure_inputs` names the
+polar factor and the bug setting, and `polar_scale` names the _mass scale_. The
+[Glide Computer](glide_computer.md) example degrades its _glide ratio_ with the same polar
 factor and bug setting.
 
 Why these values got quantities of their own, and the masses didn't, is the subject of
@@ -228,7 +228,7 @@ above the airfield is a point measured from the airfield, and two such points di
 altitude. A climb and a descent are opposite to each other. Two points can't be
 added, and a point can't be passed where a difference is expected. No calculation needs
 to tell the altitude now apart from any other altitude, so it stays a plain altitude. The
-altitudes of the departure, of the arrival, and the minimum finish altitude each enter
+altitudes of the departure, of the arrival, and the _minimum finish altitude_ each enter
 another step of the computation, so each has a quantity of its own, and code turns an
 altitude into one of them only explicitly. Most other members hold a quantity, not only a
 unit: the climb in the thermal is a climb, the distance a distance, the change of the
@@ -236,7 +236,7 @@ wind a headwind, and the time of the climb a duration. The track and the course 
 bearings, points measured clockwise from the north, as in the
 [Glide Computer](glide_computer.md) example; their difference is the angle between them.
 The masses and the water keep only their units: they enter nothing but the sum of the
-masses, where nothing else could take their place. The wind, the climb rate, and the scale
+masses, where nothing else could take their place. The wind, the _climb rate_, and the scale
 of the polar each have a function of their own, because more than one calculation needs
 them. The radius of the finish ring is a constant:
 
@@ -267,12 +267,12 @@ flowchart TD
 <!-- markdownlint-disable-next-line MD013 -->
 <!-- TODO V3: `altitude` becomes a point only and `height` its difference (`differs_by`); redraw this tree then. -->
 
-The MacCready speed is the formula above. The climb rate is marked on the sink axis of the
+The MacCready speed is the formula above. The _climb rate_ is marked on the sink axis of the
 polar the glider flies, above the speed axis, so the mark is a negative sink. The two rates
 are declared [opposite](../users_guide/framework_basics/systems_of_quantities.md#opposite-quantities),
 so `to_opposite` places the climb there and negates it, while marking the headwind on the
 speed axis of the published polar takes a `quantity_cast`. Both put the value on its
-axis: the bug setting, the polar factor, and the mass scale then turn the mark into a sink
+axis: the bug setting, the polar factor, and the _mass scale_ then turn the mark into a sink
 on the published polar, where it meets the constant of the polar:
 
 ```cpp title="final_glide_uncertainty.cpp"
@@ -281,12 +281,12 @@ on the published polar, where it meets the constant of the polar:
 
 The flight computer shows the speed, and the pilot holds it on the airspeed indicator, so
 the glider flies the commanded speed plus the error of the indicator. The glide ends at
-the finish ring. The sink rate times the time of the glide is a descent, which counts
+the finish ring. The _sink rate_ times the time of the glide is a descent, which counts
 downwards, so the library doesn't add it to or subtract it from an altitude, and the
 wrong sign, `glide.altitude + sink_rate(sink) * time_to_goal`, doesn't compile. The code
-turns the sink rate into a climb rate with `to_opposite`, which negates it. The headwind
+turns the _sink rate_ into a _climb rate_ with `to_opposite`, which negates it. The headwind
 carries the kinds of its factors, so it becomes a plain speed only explicitly. The
-altitude that remains at the ring becomes the arrival altitude explicitly too:
+altitude that remains at the ring becomes the _arrival altitude_ explicitly too:
 
 ```cpp title="final_glide_uncertainty.cpp"
 --8<-- "example/final_glide_uncertainty.cpp:222:242"
@@ -316,8 +316,8 @@ The dump is three more measurements, and the water left is computed from them:
 --8<-- "example/final_glide_uncertainty.cpp:280:289"
 ```
 
-There are seventeen measurements, but no value depends on all of them. The arrival altitude
-depends on fifteen, all but the climb and its duration: the climb rate sets the commanded
+There are seventeen measurements, but no value depends on all of them. The _arrival altitude_
+depends on fifteen, all but the climb and its duration: the _climb rate_ sets the commanded
 speed, and the speed is an exact value. The time to goal depends on ten. A tracked value
 needs room for the most sources any one value depends on:
 
@@ -377,13 +377,13 @@ the curvature of the formula, which a first-order propagation doesn't see.
 ## When to leave
 
 The glide costs the same height whatever altitude it starts from, about 1554 m. Leaving now,
-the glider would cross the ring 504 m below the minimum finish altitude, so to cross it at
-that altitude on average, it climbs 504 m higher. To be lower only once in twenty glides,
-it climbs another expanded uncertainty of the margin, if the arrival altitude is normally
-distributed. Its coverage factor is that of a one-sided 95 % interval, 1.645, which the
-program computes from the normal distribution. Both functions take the margin, the arrival
-altitude less the minimum finish altitude, as a height. The difference of two points is an
-altitude delta, so `main` converts it to a height explicitly:
+the glider would cross the ring 504 m below the _minimum finish altitude_, so to cross it
+at that altitude on average, it climbs 504 m higher. To be lower only once in twenty
+glides, it climbs another expanded uncertainty of the margin, if the _arrival altitude_ is
+normally distributed. Its coverage factor is that of a one-sided 95 % interval, 1.645,
+which the program computes from the normal distribution. Both functions take the margin,
+the _arrival altitude_ less the _minimum finish altitude_, as a height. The difference of
+two points is an altitude delta, so `main` converts it to a height explicitly:
 
 <!-- markdownlint-disable-next-line MD013 -->
 <!-- TODO with quantity_spec operation guides, `arrival - finish_altitude` should yield a dedicated margin quantity that `climb_for_*_arrival` require, so that the reversed difference `finish_altitude - arrival` doesn't compile -->
@@ -393,7 +393,7 @@ altitude delta, so `main` converts it to a height explicitly:
 ```
 
 `main` asks for both altitudes and for the time to goal from the higher one. The altitude
-now plus the climb is a plain altitude, and it becomes a departure altitude only
+now plus the climb is a plain altitude, and it becomes a _departure altitude_ only
 explicitly, because `time_to_goal` accepts nothing else:
 
 ```cpp title="final_glide_uncertainty.cpp"
@@ -406,15 +406,16 @@ leave at 1922 m to be lower at most once in twenty glides
 time to goal: 10.24 ± 0.23 min
 ```
 
-The expected arrival from 1704 m is the minimum finish altitude, so the glider would cross
-the ring lower in about every other glide. The departure 1.645 · 132.8 m = 218 m higher is
-at 1922 m. Climbing the 722 m from 1200 m at 5 m/s takes about 2.4 min, and the 27 km of
-the glide at 221.7 km/h against the 15 km/h headwind take 7.8 min more. The same Monte
-Carlo simulation crosses the ring lower from 1922 m in about 6 % of the glides rather than
-5 %. The arrival altitude has a longer tail on the low side than a normal distribution, and
-the division of the sink by the uncertain bug setting is half of the reason. The glider
-drifts away from home during the extra climb, about 0.6 km, which would add 35 m to the
-climb and about 17 s to the time to goal. The example leaves that out.
+The expected arrival from 1704 m is the _minimum finish altitude_, so the glider would
+cross the ring lower in about every other glide. The departure 1.645 · 132.8 m = 218 m
+higher is at 1922 m. Climbing the 722 m from 1200 m at 5 m/s takes about 2.4 min, and the
+27 km of the glide at 221.7 km/h against the 15 km/h headwind take 7.8 min more. The same
+Monte Carlo simulation crosses the ring lower from 1922 m in about 6 % of the glides
+rather than 5 %. The _arrival altitude_ has a longer tail on the low side than a normal
+distribution, and the division of the sink by the uncertain bug setting is half of the
+reason. The glider drifts away from home during the extra climb, about 0.6 km, which
+would add 35 m to the climb and about 17 s to the time to goal. The example leaves that
+out.
 
 A glide that goes a little worse than planned doesn't have to end with a penalty. The
 pilot sees it on the way and slows down. The glider then loses less height per kilometer
@@ -436,7 +437,7 @@ has speed to give up.
 A tracked value keeps one component per input,
 $\partial h_\text{arrival}/\partial x_i \cdot u(x_i)$, and `uncertainty_component` returns
 the one that comes from a given measurement, in the unit of the result. The same lambda
-prints the budget of the arrival altitude and of the time to goal:
+prints the budget of the _arrival altitude_ and of the time to goal:
 
 ```cpp title="final_glide_uncertainty.cpp"
 --8<-- "example/final_glide_uncertainty.cpp:377:405"
@@ -463,19 +464,19 @@ uncertainty budget of the arrival altitude
   dump time       -7.0 m    0.3 %
 ```
 
-A component is how much the arrival altitude changes when that input is one standard
+A component is how much the _arrival altitude_ changes when that input is one standard
 uncertainty higher than estimated. A positive component raises the arrival: a higher
 altitude now, a cleaner wing (a higher bug setting), or a heavier glider, which sinks less
 at this speed. A negative one lowers it: more headwind, more sink than the polar says, a
 faster dump, which leaves less water, or a higher airspeed than the commanded one. The
-percentage is the square of the component divided by the variance of the arrival altitude,
+percentage is the square of the component divided by the variance of the _arrival altitude_,
 so the percentages add up to 100 %.
 
 At 222 km/h the glider sinks more than 3 m/s, so the polar factor and the bug setting,
 each uncertain by about 5 %, scale a height loss of more than 1500 m. Together they give
 more than three quarters of the variance. The dump rate comes next, with 42.2 m, ahead of
 the change of the wind. The wind measured in the circle costs little: 6.5 m from each
-ground speed and 5.7 m from the track, against 37.6 m from a different wind along the
+_ground speed_ and 5.7 m from the track, against 37.6 m from a different wind along the
 glide. The climb and its duration don't change the arrival at all, because the commanded
 speed is an exact value.
 
@@ -540,9 +541,9 @@ The model follows what LK8000 computes, in a simpler form:
 - The MacCready setting comes from the pilot, or the flight computer sets it itself on the
   final glide, and the commanded speed follows it during the glide. The example measures
   the setting in the thermal and keeps the speed it commands at the departure.
-- The wind is split into a headwind and a crosswind component. The example uses only the
-  headwind: the crosswind of 8.7 km/h would change the ground speed by about 0.2 km/h.
-- The height the glider gains by slowing down can be added: the kinetic energy above a
+- The wind is split into a headwind and a _crosswind component_. The example uses only the
+  headwind: the crosswind of 8.7 km/h would change the _ground speed_ by about 0.2 km/h.
+- The height the glider gains by slowing down can be added: the _kinetic energy_ above a
   speed halfway between the speeds of the least sink and of the best glide, counted at
   80 %. This option is off by default, and the example leaves it out, because the finish
   rule is set in altitude, not in energy. The pilot uses the speed inside the ring, to slow
@@ -551,8 +552,8 @@ The model follows what LK8000 computes, in a simpler form:
   with its altitude and time. The wind used is the average of those within 1000 m of the
   current altitude and from the last hour, weighted by how close and how recent they are,
   and it applies to the whole glide, as in the example.
-- The default safety altitude for the arrival is 300 m. The example uses the minimum finish
-  altitude over the ring instead.
+- The default safety altitude for the arrival is 300 m. The example uses the _minimum finish
+  altitude_ over the ring instead.
 
 Each other difference is one more input or a different formula, and `tracked` propagates
 its uncertainty the same way.
