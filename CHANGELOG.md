@@ -8,6 +8,8 @@ This page documents the version history and changes for the **mp-units** library
 
 ### 2.6.0 <small>TBD</small> { id="2.6.0" }
 
+- fix: `pow()` raises an integral representation type to an integral power by
+  multiplication, so the result is exact and usable in a constant expression
 - fix: multiplying units or dimensions fails at compile time when distinct factors have
   the same type name (#875)
 - fix: `isq::energy / kind_of<isq::force>` converts explicitly to a strict kind below
