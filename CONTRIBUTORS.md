@@ -55,6 +55,7 @@ intended.
 - **[alex-tee](https://github.com/alex-tee)**
 - **[alexprabhat99](https://github.com/alexprabhat99)**
 - **[AndreyG](https://github.com/AndreyG)**
+- **[AnshulDesai](https://github.com/AnshulDesai)**
 - **[aostrowski](https://github.com/aostrowski)**
 - **[Asimmirzac](https://github.com/Asimmirzac)**
 - **[badbadc0ffee](https://github.com/badbadc0ffee)**
@@ -112,7 +113,7 @@ intended.
 - **[yasamoka](https://github.com/yasamoka)**
 - **[yucoder14](https://github.com/yucoder14)**
 
-_62 people, last updated 2026-12-16._
+_63 people, last updated 2026-12-19._
 
 <!-- CONTRIBUTORS_END -->
 
