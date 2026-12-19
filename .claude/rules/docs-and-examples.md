@@ -40,7 +40,7 @@ in headers follow the same sections. These are the traps agents fall into:
   that uses symbols, then `square(km)` and `cubic(km)`, as the unit is named, and
   `pow<N>(u)` only for other powers; a unit carries no sign, so there it is only
   spelling. A product stays where it is meant: two different values (`rad * rad` for a
-  solid angle), a representation without `pow`, or a sample that contrasts the two forms.
+  solid angle) or a sample that contrasts the two forms.
 - **Advanced examples model a real slice of a project.** Keep the hard parts of the domain
   (how a value is really measured, the method's bias, the design and API friction it causes)
   instead of simplifying them away so that the library looks neat. A simplification the

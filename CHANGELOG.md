@@ -22,6 +22,8 @@ This page documents the version history and changes for the **mp-units** library
   `price * count`, converts from that equation explicitly instead of not at all
 - (!) fix: `price / length` doesn't convert to `value / width` if `value` is a `currency`
   defined as `price * count`, `price` is `currency / count`, and `count` is a strict kind
+- feat: `pow()` takes an integral exponent for a representation type with no `pow`, such
+  as `safe_int`, and computes the power with its multiplication
 - feat: `opposite_of` declares a quantity measured in the opposite direction, such as a climb
   rate against a sink rate, and `to_opposite` converts between them by negating the value
 - feat: `utility::opposites_consistent` uses C++26 reflection to check that the `opposite_of`
