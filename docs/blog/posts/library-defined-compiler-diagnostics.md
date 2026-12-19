@@ -27,17 +27,17 @@ some lines left out):
         7 |   auto in_km = distance.in(km);
           |                ~~~~~~~~~^~
     ...
-    mp-units/framework/quantity.h:1095:58: note: candidate template ignored: constraints not satisfied [with ToU = kilo_<std::remove_cvref_t<decltype(struct metre{{{{}}}})>>]
-     1095 |   [[nodiscard]] constexpr QuantityOf<quantity_spec> auto in(ToU) const
+    mp-units/framework/quantity.h:1074:58: note: candidate template ignored: constraints not satisfied [with ToU = kilo_<std::remove_cvref_t<decltype(struct metre{{{{}}}})>>]
+     1074 |   [[nodiscard]] constexpr QuantityOf<quantity_spec> auto in(ToU) const
           |                                                          ^
-    mp-units/framework/quantity.h:1094:14: note: because 'detail::ImplicitScaling<unit, mp_units::si::kilo_<mp_units::si::metre>{}, rep>' evaluated to false
-     1094 |     requires detail::ImplicitScaling<unit, ToU{}, rep>
+    mp-units/framework/quantity.h:1073:14: note: because 'detail::ImplicitScaling<unit, mp_units::si::kilo_<mp_units::si::metre>{}, rep>' evaluated to false
+     1073 |     requires detail::ImplicitScaling<unit, ToU{}, rep>
           |              ^
-    mp-units/framework/quantity.h:137:72: note: because 'NonTruncatingScaling<struct metre{{{{}}}}, mp_units::si::kilo_<mp_units::si::metre>{{{{}}, {}}}, int>' evaluated to false
-      137 | concept ImplicitScaling = UnitChangeCastable<FromUnit, ToUnit, Rep> && NonTruncatingScaling<FromUnit, ToUnit, Rep>;
+    mp-units/framework/quantity.h:143:72: note: because 'NonTruncatingScaling<struct metre{{{{}}}}, mp_units::si::kilo_<mp_units::si::metre>{{{{}}, {}}}, int>' evaluated to false
+      143 | concept ImplicitScaling = UnitChangeCastable<FromUnit, ToUnit, Rep> && NonTruncatingScaling<FromUnit, ToUnit, Rep>;
           |                                                                        ^
-    mp-units/framework/quantity.h:134:3: note: because 'mp_units::implicitly_scalable<struct metre{{{{}}}}, int, mp_units::si::kilo_<mp_units::si::metre>{{{{}}, {}}}, int>' evaluated to false
-      134 |   mp_units::implicitly_scalable<FromUnit, Rep, ToUnit, Rep>;
+    mp-units/framework/quantity.h:140:3: note: because 'mp_units::implicitly_scalable<struct metre{{{{}}}}, int, mp_units::si::kilo_<mp_units::si::metre>{{{{}}, {}}}, int>' evaluated to false
+      140 |   mp_units::implicitly_scalable<FromUnit, Rep, ToUnit, Rep>;
           |   ^
     ...
     ```
@@ -51,8 +51,8 @@ some lines left out):
       • there are 6 candidates
     ...
         • candidate 1: ‘template<class ToU>  requires (UnitOf<ToU, mp_units::quantity<R, Rep>::quantity_spec>) && (ImplicitScaling<mp_units::quantity<R, Rep>::unit, {}, Rep>) constexpr auto [requires mp_units::QuantityOf<<placeholder>, mp_units::quantity<R, Rep>::quantity_spec>] mp_units::quantity<R, Rep>::in(ToU) const [with auto R = mp_units::reference<mp_units::isq::length, mp_units::si::metre>(); Rep = int]’
-          mp-units/framework/quantity.h:1095:58:
-           1095 |   [[nodiscard]] constexpr QuantityOf<quantity_spec> auto in(ToU) const
+          mp-units/framework/quantity.h:1074:58:
+           1074 |   [[nodiscard]] constexpr QuantityOf<quantity_spec> auto in(ToU) const
                 |                                                          ^~
           • template argument deduction/substitution failed:
             • constraints not satisfied
@@ -62,16 +62,16 @@ some lines left out):
                     7 |   auto in_km = distance.in(km);
                       |                ~~~~~~~~~~~^~~~
               • required for the satisfaction of ‘NonTruncatingScaling<FromUnit, ToUnit, Rep>’ [with FromUnit = mp_units::quantity<mp_units::reference<mp_units::isq::length, mp_units::si::metre>{}, int>::unit; ToUnit = {}; Rep = int]
-                mp-units/framework/quantity.h:133:9:
-                  133 | concept NonTruncatingScaling MP_UNITS_EXPLAIN(non_truncating_scaling_message) =
+                mp-units/framework/quantity.h:139:9:
+                  139 | concept NonTruncatingScaling MP_UNITS_EXPLAIN(non_truncating_scaling_message) =
                       |         ^~~~~~~~~~~~~~~~~~~~
               • required for the satisfaction of ‘ImplicitScaling<mp_units::quantity<R, Rep>::unit, ToU{}, Rep>’ [with R = mp_units::reference<mp_units::isq::length, mp_units::si::metre>{}; Rep = int; ToU = mp_units::si::kilo_<mp_units::si::metre>]
-                mp-units/framework/quantity.h:137:9:
-                  137 | concept ImplicitScaling = UnitChangeCastable<FromUnit, ToUnit, Rep> && NonTruncatingScaling<FromUnit, ToUnit, Rep>;
+                mp-units/framework/quantity.h:143:9:
+                  143 | concept ImplicitScaling = UnitChangeCastable<FromUnit, ToUnit, Rep> && NonTruncatingScaling<FromUnit, ToUnit, Rep>;
                       |         ^~~~~~~~~~~~~~~
               • the expression ‘implicitly_scalable<FromUnit, Rep, ToUnit, Rep> [with FromUnit = mp_units::quantity<mp_units::reference<mp_units::isq::length, mp_units::si::metre>{}, int>::unit; Rep = int; ToUnit = {}]’ evaluated to ‘false’
-                mp-units/framework/quantity.h:134:13:
-                  134 |   mp_units::implicitly_scalable<FromUnit, Rep, ToUnit, Rep>;
+                mp-units/framework/quantity.h:140:13:
+                  140 |   mp_units::implicitly_scalable<FromUnit, Rep, ToUnit, Rep>;
                       |   ~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     ...
     ```
@@ -232,13 +232,14 @@ short form, through Clang's `preferred_name` attribute.
 
 ## Before and after
 
-The cases below are real output of the same mp-units sources. "Before" is Clang 23 and
-GCC 16, which don't know the annotations, so mp-units doesn't use them. "After" is our
-Clang, on top of Bloomberg's [clang-p2996](https://github.com/bloomberg/clang-p2996)
-reflection fork, and our GCC, on top of GCC 17 trunk. Without the annotations, our
-compilers print what the stock ones do, except that the fork, based on Clang 21, spells
-the prefixed unit without `std::remove_cvref_t`. Paths are shortened, and some lines are
-left out where marked with `...`.
+The cases below are real output of the same mp-units sources, compiled with our
+compilers: Clang on top of Bloomberg's
+[clang-p2996](https://github.com/bloomberg/clang-p2996) reflection fork, which is based
+on Clang 21, and GCC on top of GCC 17 trunk. "Before" turns the annotations off with
+`-fno-diagnostics-explain -fno-diagnostics-display-as`, and "after" keeps them on.
+Clang 21 spells the prefixed unit without the `std::remove_cvref_t` that Clang 23 printed
+at the beginning of this post. Paths are shortened, and some lines are left out where
+marked with `...`.
 
 ### Kinetic energy without the square
 
@@ -255,11 +256,11 @@ void f(quantity<isq::mass[kg]> mass, quantity<isq::speed[m / s]> v)
     t2.cpp:6:36: error: no viable conversion from 'quantity<mp_units::reference<mp_units::derived_quantity_spec<mp_units::isq::mass, mp_units::isq::speed>, mp_units::derived_unit<mp_units::si::kilo_<mp_units::si::gram>, mp_units::si::metre, mp_units::per<mp_units::si::second>>>{{}}, [...]>' to 'quantity<reference<mp_units::isq::kinetic_energy, mp_units::si::joule>{{}}, [...]>'
         6 |   quantity<isq::kinetic_energy[J]> e = mass * v / 2;
           |                                    ^   ~~~~~~~~~~~~
-    mp-units/framework/quantity.h:913:57: note: candidate constructor (the implicit copy constructor) not viable: no known conversion from 'quantity<mp_units::reference<mp_units::derived_quantity_spec<mp_units::isq::mass, mp_units::isq::speed>, mp_units::derived_unit<mp_units::si::kilo_<mp_units::si::gram>, mp_units::si::metre, mp_units::per<mp_units::si::second>>>{}, double>' to 'const quantity<reference<mp_units::isq::kinetic_energy, mp_units::si::joule>{{}}> &' for 1st argument
-      913 | class MP_UNITS_DISPLAY_AS(detail::quantity_pretty_name) quantity : public detail::quantity_iface {
+    mp-units/framework/quantity.h:892:57: note: candidate constructor (the implicit copy constructor) not viable: no known conversion from 'quantity<mp_units::reference<mp_units::derived_quantity_spec<mp_units::isq::mass, mp_units::isq::speed>, mp_units::derived_unit<mp_units::si::kilo_<mp_units::si::gram>, mp_units::si::metre, mp_units::per<mp_units::si::second>>>{}, double>' to 'const quantity<reference<mp_units::isq::kinetic_energy, mp_units::si::joule>{{}}> &' for 1st argument
+      892 | class MP_UNITS_DISPLAY_AS(detail::quantity_pretty_name) quantity : public detail::quantity_iface {
           |                                                         ^~~~~~~~
-    mp-units/framework/quantity.h:913:57: note: candidate constructor (the implicit move constructor) not viable: no known conversion from 'quantity<mp_units::reference<mp_units::derived_quantity_spec<mp_units::isq::mass, mp_units::isq::speed>, mp_units::derived_unit<mp_units::si::kilo_<mp_units::si::gram>, mp_units::si::metre, mp_units::per<mp_units::si::second>>>{}, double>' to 'quantity<reference<mp_units::isq::kinetic_energy, mp_units::si::joule>{{}}> &&' for 1st argument
-      913 | class MP_UNITS_DISPLAY_AS(detail::quantity_pretty_name) quantity : public detail::quantity_iface {
+    mp-units/framework/quantity.h:892:57: note: candidate constructor (the implicit move constructor) not viable: no known conversion from 'quantity<mp_units::reference<mp_units::derived_quantity_spec<mp_units::isq::mass, mp_units::isq::speed>, mp_units::derived_unit<mp_units::si::kilo_<mp_units::si::gram>, mp_units::si::metre, mp_units::per<mp_units::si::second>>>{}, double>' to 'quantity<reference<mp_units::isq::kinetic_energy, mp_units::si::joule>{{}}> &&' for 1st argument
+      892 | class MP_UNITS_DISPLAY_AS(detail::quantity_pretty_name) quantity : public detail::quantity_iface {
           |                                                         ^~~~~~~~
     ...
     ```
@@ -270,11 +271,11 @@ void f(quantity<isq::mass[kg]> mass, quantity<isq::speed[m / s]> v)
     t2.cpp:6:36: error: no viable conversion from 'mp_units::quantity<(isq::mass * isq::speed)[si::kilo<si::gram> * si::metre / si::second]>' to 'mp_units::quantity<isq::kinetic_energy[si::joule]>'
         6 |   quantity<isq::kinetic_energy[J]> e = mass * v / 2;
           |                                    ^   ~~~~~~~~~~~~
-    mp-units/framework/quantity.h:913:57: note: candidate constructor (the implicit copy constructor) not viable: no known conversion from 'mp_units::quantity<(isq::mass * isq::speed)[si::kilo<si::gram> * si::metre / si::second]>' to 'const mp_units::quantity<isq::kinetic_energy[si::joule]> &' for 1st argument
-      913 | class MP_UNITS_DISPLAY_AS(detail::quantity_pretty_name) quantity : public detail::quantity_iface {
+    mp-units/framework/quantity.h:892:57: note: candidate constructor (the implicit copy constructor) not viable: no known conversion from 'mp_units::quantity<(isq::mass * isq::speed)[si::kilo<si::gram> * si::metre / si::second]>' to 'const mp_units::quantity<isq::kinetic_energy[si::joule]> &' for 1st argument
+      892 | class MP_UNITS_DISPLAY_AS(detail::quantity_pretty_name) quantity : public detail::quantity_iface {
           |                                                         ^~~~~~~~
-    mp-units/framework/quantity.h:913:57: note: candidate constructor (the implicit move constructor) not viable: no known conversion from 'mp_units::quantity<(isq::mass * isq::speed)[si::kilo<si::gram> * si::metre / si::second]>' to 'mp_units::quantity<isq::kinetic_energy[si::joule]> &&' for 1st argument
-      913 | class MP_UNITS_DISPLAY_AS(detail::quantity_pretty_name) quantity : public detail::quantity_iface {
+    mp-units/framework/quantity.h:892:57: note: candidate constructor (the implicit move constructor) not viable: no known conversion from 'mp_units::quantity<(isq::mass * isq::speed)[si::kilo<si::gram> * si::metre / si::second]>' to 'mp_units::quantity<isq::kinetic_energy[si::joule]> &&' for 1st argument
+      892 | class MP_UNITS_DISPLAY_AS(detail::quantity_pretty_name) quantity : public detail::quantity_iface {
           |                                                         ^~~~~~~~
     ...
     ```
@@ -297,6 +298,9 @@ void f(quantity<isq::mass[kg]> mass, quantity<isq::speed[m / s]> v)
           |                                        ~~~~~~~~~^~~
     ```
 
+[Try it with Clang](https://godbolt.org/z/fThjEeE3K){ .md-button }
+[Try it with GCC](https://godbolt.org/z/99zTGEM68){ .md-button }
+
 With the annotations, the mistake is visible in the type itself. The result of the
 expression is `isq::mass * isq::speed` in `si::kilo<si::gram> * si::metre / si::second`,
 and `isq::kinetic_energy` is defined as `isq::mass * pow<2>(isq::speed)`.
@@ -312,17 +316,17 @@ The truncating conversion from the beginning of this post:
         7 |   auto in_km = distance.in(km);
           |                ~~~~~~~~~^~
     ...
-    mp-units/framework/quantity.h:1095:58: note: candidate template ignored: constraints not satisfied [with ToU = kilo_<std::remove_cvref_t<decltype(struct metre{{{{}}}})>>]
-     1095 |   [[nodiscard]] constexpr QuantityOf<quantity_spec> auto in(ToU) const
+    mp-units/framework/quantity.h:1074:58: note: candidate template ignored: constraints not satisfied [with ToU = kilo_<decltype(struct metre{{{{}}}})>]
+     1074 |   [[nodiscard]] constexpr QuantityOf<quantity_spec> auto in(ToU) const
           |                                                          ^
-    mp-units/framework/quantity.h:1094:14: note: because 'detail::ImplicitScaling<unit, mp_units::si::kilo_<mp_units::si::metre>{}, rep>' evaluated to false
-     1094 |     requires detail::ImplicitScaling<unit, ToU{}, rep>
+    mp-units/framework/quantity.h:1073:14: note: because 'detail::ImplicitScaling<unit, mp_units::si::kilo_<mp_units::si::metre>{}, rep>' evaluated to false
+     1073 |     requires detail::ImplicitScaling<unit, ToU{}, rep>
           |              ^
-    mp-units/framework/quantity.h:137:72: note: because 'NonTruncatingScaling<struct metre{{{{}}}}, mp_units::si::kilo_<mp_units::si::metre>{{{{}}, {}}}, int>' evaluated to false
-      137 | concept ImplicitScaling = UnitChangeCastable<FromUnit, ToUnit, Rep> && NonTruncatingScaling<FromUnit, ToUnit, Rep>;
+    mp-units/framework/quantity.h:143:72: note: because 'NonTruncatingScaling<struct metre{{{{}}}}, mp_units::si::kilo_<mp_units::si::metre>{{{{}}, {}}}, int>' evaluated to false
+      143 | concept ImplicitScaling = UnitChangeCastable<FromUnit, ToUnit, Rep> && NonTruncatingScaling<FromUnit, ToUnit, Rep>;
           |                                                                        ^
-    mp-units/framework/quantity.h:134:3: note: because 'mp_units::implicitly_scalable<struct metre{{{{}}}}, int, mp_units::si::kilo_<mp_units::si::metre>{{{{}}, {}}}, int>' evaluated to false
-      134 |   mp_units::implicitly_scalable<FromUnit, Rep, ToUnit, Rep>;
+    mp-units/framework/quantity.h:140:3: note: because 'mp_units::implicitly_scalable<struct metre{{{{}}}}, int, mp_units::si::kilo_<mp_units::si::metre>{{{{}}, {}}}, int>' evaluated to false
+      140 |   mp_units::implicitly_scalable<FromUnit, Rep, ToUnit, Rep>;
           |   ^
     ...
     ```
@@ -334,11 +338,11 @@ The truncating conversion from the beginning of this post:
         7 |   auto in_km = distance.in(km);
           |                ~~~~~~~~~^~
     ...
-    mp-units/framework/quantity.h:1095:58: note: candidate template ignored: constraints not satisfied [with ToU = si::kilo<si::metre>]
-     1095 |   [[nodiscard]] constexpr QuantityOf<quantity_spec> auto in(ToU) const
+    mp-units/framework/quantity.h:1074:58: note: candidate template ignored: constraints not satisfied [with ToU = si::kilo<si::metre>]
+     1074 |   [[nodiscard]] constexpr QuantityOf<quantity_spec> auto in(ToU) const
           |                                                          ^
-    mp-units/framework/quantity.h:137:72: note: because scaling from 'si::metre' to 'si::kilo<si::metre>' is truncating for 'int' representation type; use a rounding policy such as 'truncated' or a floating-point representation type
-      137 | concept ImplicitScaling = UnitChangeCastable<FromUnit, ToUnit, Rep> && NonTruncatingScaling<FromUnit, ToUnit, Rep>;
+    mp-units/framework/quantity.h:143:72: note: because scaling from 'si::metre' to 'si::kilo<si::metre>' is truncating for 'int' representation type; use a rounding policy such as 'truncated' or a floating-point representation type
+      143 | concept ImplicitScaling = UnitChangeCastable<FromUnit, ToUnit, Rep> && NonTruncatingScaling<FromUnit, ToUnit, Rep>;
           |                                                                        ^
     ...
     ```
@@ -352,8 +356,8 @@ The truncating conversion from the beginning of this post:
       • there are 6 candidates
     ...
         • candidate 1: ‘template<class ToU>  requires (UnitOf<ToU, mp_units::quantity<R, Rep>::quantity_spec>) && (ImplicitScaling<mp_units::quantity<R, Rep>::unit, {}, Rep>) constexpr auto [requires mp_units::QuantityOf<<placeholder>, mp_units::quantity<R, Rep>::quantity_spec>] mp_units::quantity<R, Rep>::in(ToU) const [with auto R = mp_units::reference<mp_units::isq::length, mp_units::si::metre>(); Rep = int]’
-          mp-units/framework/quantity.h:1095:58:
-           1095 |   [[nodiscard]] constexpr QuantityOf<quantity_spec> auto in(ToU) const
+          mp-units/framework/quantity.h:1074:58:
+           1074 |   [[nodiscard]] constexpr QuantityOf<quantity_spec> auto in(ToU) const
                 |                                                          ^~
           • template argument deduction/substitution failed:
             • constraints not satisfied
@@ -363,16 +367,16 @@ The truncating conversion from the beginning of this post:
                     7 |   auto in_km = distance.in(km);
                       |                ~~~~~~~~~~~^~~~
               • required for the satisfaction of ‘NonTruncatingScaling<FromUnit, ToUnit, Rep>’ [with FromUnit = mp_units::quantity<mp_units::reference<mp_units::isq::length, mp_units::si::metre>{}, int>::unit; ToUnit = {}; Rep = int]
-                mp-units/framework/quantity.h:133:9:
-                  133 | concept NonTruncatingScaling MP_UNITS_EXPLAIN(non_truncating_scaling_message) =
+                mp-units/framework/quantity.h:139:9:
+                  139 | concept NonTruncatingScaling MP_UNITS_EXPLAIN(non_truncating_scaling_message) =
                       |         ^~~~~~~~~~~~~~~~~~~~
               • required for the satisfaction of ‘ImplicitScaling<mp_units::quantity<R, Rep>::unit, ToU{}, Rep>’ [with R = mp_units::reference<mp_units::isq::length, mp_units::si::metre>{}; Rep = int; ToU = mp_units::si::kilo_<mp_units::si::metre>]
-                mp-units/framework/quantity.h:137:9:
-                  137 | concept ImplicitScaling = UnitChangeCastable<FromUnit, ToUnit, Rep> && NonTruncatingScaling<FromUnit, ToUnit, Rep>;
+                mp-units/framework/quantity.h:143:9:
+                  143 | concept ImplicitScaling = UnitChangeCastable<FromUnit, ToUnit, Rep> && NonTruncatingScaling<FromUnit, ToUnit, Rep>;
                       |         ^~~~~~~~~~~~~~~
               • the expression ‘implicitly_scalable<FromUnit, Rep, ToUnit, Rep> [with FromUnit = mp_units::quantity<mp_units::reference<mp_units::isq::length, mp_units::si::metre>{}, int>::unit; Rep = int; ToUnit = {}]’ evaluated to ‘false’
-                mp-units/framework/quantity.h:134:13:
-                  134 |   mp_units::implicitly_scalable<FromUnit, Rep, ToUnit, Rep>;
+                mp-units/framework/quantity.h:140:13:
+                  140 |   mp_units::implicitly_scalable<FromUnit, Rep, ToUnit, Rep>;
                       |   ~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     ...
     ```
@@ -386,14 +390,17 @@ The truncating conversion from the beginning of this post:
       • there are 6 candidates
     ...
         • candidate 1: ‘template<class ToU>  requires (UnitOf<ToU, mp_units::quantity<R, Rep>::quantity_spec>) && (ImplicitScaling<mp_units::quantity<R, Rep>::unit, {}, Rep>) constexpr auto [requires mp_units::QuantityOf<<placeholder>, mp_units::quantity<R, Rep>::quantity_spec>] mp_units::quantity<R, Rep>::in(ToU) const [with auto R = isq::length[si::metre]; Rep = int]’
-          mp-units/framework/quantity.h:1095:58:
-           1095 |   [[nodiscard]] constexpr QuantityOf<quantity_spec> auto in(ToU) const
+          mp-units/framework/quantity.h:1074:58:
+           1074 |   [[nodiscard]] constexpr QuantityOf<quantity_spec> auto in(ToU) const
                 |                                                          ^~
           • template argument deduction/substitution failed:
             • constraints not satisfied
               • scaling from 'si::metre' to 'si::kilo<si::metre>' is truncating for 'int' representation type; use a rounding policy such as 'truncated' or a floating-point representation type
     ...
     ```
+
+[Try it with Clang](https://godbolt.org/z/qsEhc11WM){ .md-button }
+[Try it with GCC](https://godbolt.org/z/vYW3eoWET){ .md-button }
 
 Both compilers print the explanation in place of the trace of how the constraint was
 checked. The explanation covers the only failure of this candidate, so the chain of
@@ -420,20 +427,20 @@ void f(quantity<isq::height[m]> start, quantity<isq::speed[km / h]> climb,
     t3.cpp:7:20: error: invalid operands to binary expression ('quantity<isq::height[m]>' and 'quantity<mp_units::reference<mp_units::derived_quantity_spec<mp_units::isq::speed, mp_units::per<mp_units::isq::duration>>, mp_units::derived_unit<mp_units::si::kilo_<mp_units::si::metre>, mp_units::per<mp_units::non_si::hour, mp_units::non_si::minute>>>{}, double>')
         7 |   auto end = start + climb / elapsed;
           |              ~~~~~ ^ ~~~~~~~~~~~~~~~
-    mp-units/framework/quantity.h:493:48: note: candidate template ignored: constraints not satisfied [with R1 = reference<mp_units::isq::height, mp_units::si::metre>{{}}, Rep1 = double, R2 = mp_units::reference<mp_units::derived_quantity_spec<mp_units::isq::speed, mp_units::per<mp_units::isq::duration>>, mp_units::derived_unit<mp_units::si::kilo_<mp_units::si::metre>, mp_units::per<mp_units::non_si::hour, mp_units::non_si::minute>>>{{}}, Rep2 = double]
-      493 |   [[nodiscard]] friend constexpr Quantity auto operator+(const quantity<R1, Rep1>& lhs, const quantity<R2, Rep2>& rhs)
+    mp-units/framework/quantity.h:472:48: note: candidate template ignored: constraints not satisfied [with R1 = reference<mp_units::isq::height, mp_units::si::metre>{{}}, Rep1 = double, R2 = mp_units::reference<mp_units::derived_quantity_spec<mp_units::isq::speed, mp_units::per<mp_units::isq::duration>>, mp_units::derived_unit<mp_units::si::kilo_<mp_units::si::metre>, mp_units::per<mp_units::non_si::hour, mp_units::non_si::minute>>>{{}}, Rep2 = double]
+      472 |   [[nodiscard]] friend constexpr Quantity auto operator+(const quantity<R1, Rep1>& lhs, const quantity<R2, Rep2>& rhs)
           |                                                ^
-    mp-units/framework/quantity.h:492:14: note: because 'CommonlyInvocableQuantities<std::plus<>, quantity<reference<mp_units::isq::height, mp_units::si::metre>{{}}, double>, quantity<mp_units::reference<mp_units::derived_quantity_spec<mp_units::isq::speed, mp_units::per<mp_units::isq::duration> >, mp_units::derived_unit<mp_units::si::kilo_<mp_units::si::metre>, mp_units::per<mp_units::non_si::hour, mp_units::non_si::minute> > >{{}}, double>>' evaluated to false
-      492 |     requires CommonlyInvocableQuantities<std::plus<>, quantity<R1, Rep1>, quantity<R2, Rep2>>
+    mp-units/framework/quantity.h:471:14: note: because 'CommonlyInvocableQuantities<std::plus<>, quantity<reference<mp_units::isq::height, mp_units::si::metre>{{}}, double>, quantity<mp_units::reference<mp_units::derived_quantity_spec<mp_units::isq::speed, mp_units::per<mp_units::isq::duration>>, mp_units::derived_unit<mp_units::si::kilo_<mp_units::si::metre>, mp_units::per<mp_units::non_si::hour, mp_units::non_si::minute>>>{{}}, double>>' evaluated to false
+      471 |     requires CommonlyInvocableQuantities<std::plus<>, quantity<R1, Rep1>, quantity<R2, Rep2>>
           |              ^
-    mp-units/framework/quantity.h:319:3: note: because 'QuantitiesOfTheSameKind<mp_units::quantity<reference<mp_units::isq::height, mp_units::si::metre>{{}}>, mp_units::quantity<mp_units::reference<mp_units::derived_quantity_spec<mp_units::isq::speed, mp_units::per<mp_units::isq::duration> >, mp_units::derived_unit<mp_units::si::kilo_<mp_units::si::metre>, mp_units::per<mp_units::non_si::hour, mp_units::non_si::minute> > >{{}}>>' evaluated to false
-      319 |   QuantitiesOfTheSameKind<Q1, Q2> && HaveCommonReference<Q1::reference, Q2::reference> &&
+    mp-units/framework/quantity.h:325:3: note: because 'QuantitiesOfTheSameKind<mp_units::quantity<reference<mp_units::isq::height, mp_units::si::metre>{{}}>, mp_units::quantity<mp_units::reference<mp_units::derived_quantity_spec<mp_units::isq::speed, mp_units::per<mp_units::isq::duration>>, mp_units::derived_unit<mp_units::si::kilo_<mp_units::si::metre>, mp_units::per<mp_units::non_si::hour, mp_units::non_si::minute>>>{{}}>>' evaluated to false
+      325 |   QuantitiesOfTheSameKind<Q1, Q2> && HaveCommonReference<Q1::reference, Q2::reference> &&
           |   ^
-    mp-units/framework/quantity.h:282:35: note: because 'QuantitySpecsOfTheSameKind<mp_units::quantity<reference<mp_units::isq::height, mp_units::si::metre>{{}}>::quantity_spec, mp_units::quantity<mp_units::reference<mp_units::derived_quantity_spec<mp_units::isq::speed, mp_units::per<mp_units::isq::duration> >, mp_units::derived_unit<mp_units::si::kilo_<mp_units::si::metre>, mp_units::per<mp_units::non_si::hour, mp_units::non_si::minute> > >{{}}>::quantity_spec>' evaluated to false
-      282 |   Quantity<Q1> && Quantity<Q2> && QuantitySpecsOfTheSameKind<Q1::quantity_spec, Q2::quantity_spec>;
+    mp-units/framework/quantity.h:288:35: note: because 'QuantitySpecsOfTheSameKind<quantity<reference<mp_units::isq::height, mp_units::si::metre>{{}}>::quantity_spec, quantity<mp_units::reference<mp_units::derived_quantity_spec<mp_units::isq::speed, mp_units::per<mp_units::isq::duration>>, mp_units::derived_unit<mp_units::si::kilo_<mp_units::si::metre>, mp_units::per<mp_units::non_si::hour, mp_units::non_si::minute>>>{{}}>::quantity_spec>' evaluated to false
+      288 |   Quantity<Q1> && Quantity<Q2> && QuantitySpecsOfTheSameKind<Q1::quantity_spec, Q2::quantity_spec>;
           |                                   ^
-    mp-units/framework/quantity.h:278:3: note: because 'have_common_quantity_spec(mp_units::isq::height{{{{}, {}}, {{}}}}, std::invoke_result_t<std::divides<>, decltype((mp_units::isq::speed)(quantity<reference<mp_units::isq::speed, mp_units::derived_unit<mp_units::si::kilo_<mp_units::si::metre>, mp_units::per<mp_units::non_si::hour>>>{{}}, double>::quantity_spec)), decltype((mp_units::isq::duration)(quantity<reference<mp_units::isq::duration, mp_units::non_si::minute>{{}}, double>::quantity_spec))>{{{{}}, {}}})' evaluated to false
-      278 |   have_common_quantity_spec(QS1, QS2);
+    mp-units/framework/quantity.h:284:3: note: because 'have_common_quantity_spec(mp_units::isq::height{{{}, {}, {{}}}}, std::invoke_result_t<std::divides<>, decltype((mp_units::isq::speed)(quantity<reference<mp_units::isq::speed, mp_units::derived_unit<mp_units::si::kilo_<mp_units::si::metre>, mp_units::per<mp_units::non_si::hour>>>{{}}, double>::quantity_spec)), decltype((mp_units::isq::duration)(quantity<reference<mp_units::isq::duration, mp_units::non_si::minute>{{}}, double>::quantity_spec))>{{{{}}, {}}})' evaluated to false
+      284 |   have_common_quantity_spec(QS1, QS2);
           |   ^
     ...
     ```
@@ -444,11 +451,11 @@ void f(quantity<isq::height[m]> start, quantity<isq::speed[km / h]> climb,
     t3.cpp:7:20: error: invalid operands to binary expression ('mp_units::quantity<isq::height[si::metre]>' and 'mp_units::quantity<(isq::speed / isq::duration)[si::kilo<si::metre> / (non_si::hour * non_si::minute)]>')
         7 |   auto end = start + climb / elapsed;
           |              ~~~~~ ^ ~~~~~~~~~~~~~~~
-    mp-units/framework/quantity.h:493:48: note: candidate template ignored: constraints not satisfied [with R1 = isq::height[si::metre], Rep1 = double, R2 = (isq::speed / isq::duration)[si::kilo<si::metre> / (non_si::hour * non_si::minute)], Rep2 = double]
-      493 |   [[nodiscard]] friend constexpr Quantity auto operator+(const quantity<R1, Rep1>& lhs, const quantity<R2, Rep2>& rhs)
+    mp-units/framework/quantity.h:472:48: note: candidate template ignored: constraints not satisfied [with R1 = isq::height[si::metre], Rep1 = double, R2 = (isq::speed / isq::duration)[si::kilo<si::metre> / (non_si::hour * non_si::minute)], Rep2 = double]
+      472 |   [[nodiscard]] friend constexpr Quantity auto operator+(const quantity<R1, Rep1>& lhs, const quantity<R2, Rep2>& rhs)
           |                                                ^
-    mp-units/framework/quantity.h:282:35: note: because 'isq::height' and 'isq::speed / isq::duration' are quantities of different kinds and have no common quantity
-      282 |   Quantity<Q1> && Quantity<Q2> && QuantitySpecsOfTheSameKind<Q1::quantity_spec, Q2::quantity_spec>;
+    mp-units/framework/quantity.h:288:35: note: because 'isq::height' and 'isq::speed / isq::duration' are quantities of different kinds and have no common quantity
+      288 |   Quantity<Q1> && Quantity<Q2> && QuantitySpecsOfTheSameKind<Q1::quantity_spec, Q2::quantity_spec>;
           |                                   ^
     ...
     ```
@@ -465,8 +472,8 @@ void f(quantity<isq::height[m]> start, quantity<isq::speed[km / h]> climb,
       • there are 4 candidates
     ...
         • candidate 4: ‘template<auto R1, class Rep1, auto R2, class Rep2>  requires  CommonlyInvocableQuantities<std::plus<void>, mp_units::quantity<R, Rep>, mp_units::quantity<R2, Rep2> > constexpr auto [requires mp_units::Quantity<<placeholder>, >] mp_units::detail::operator+(const mp_units::quantity<R, Rep>&, const mp_units::quantity<R2, Rep2>&)’
-          mp-units/framework/quantity.h:493:48:
-            493 |   [[nodiscard]] friend constexpr Quantity auto operator+(const quantity<R1, Rep1>& lhs, const quantity<R2, Rep2>& rhs)
+          mp-units/framework/quantity.h:472:48:
+            472 |   [[nodiscard]] friend constexpr Quantity auto operator+(const quantity<R1, Rep1>& lhs, const quantity<R2, Rep2>& rhs)
                 |                                                ^~~~~~~~
           • template argument deduction/substitution failed:
             • constraints not satisfied
@@ -476,20 +483,20 @@ void f(quantity<isq::height[m]> start, quantity<isq::speed[km / h]> climb,
                     7 |   auto end = start + climb / elapsed;
                       |                              ^~~~~~~
               • required for the satisfaction of ‘QuantitySpecsOfTheSameKind<Q1::quantity_spec, Q2::quantity_spec>’ [with Q1 = mp_units::quantity<mp_units::reference<mp_units::isq::height, mp_units::si::metre>{}, double>; Q2 = mp_units::quantity<mp_units::reference<mp_units::derived_quantity_spec<mp_units::isq::speed, mp_units::per<mp_units::isq::duration> >, mp_units::derived_unit<mp_units::si::kilo_<mp_units::si::metre>, mp_units::per<mp_units::non_si::hour, mp_units::non_si::minute> > >{}, double>]
-                mp-units/framework/quantity.h:277:9:
-                  277 | concept QuantitySpecsOfTheSameKind MP_UNITS_EXPLAIN(quantity_specs_of_the_same_kind_message) =
+                mp-units/framework/quantity.h:283:9:
+                  283 | concept QuantitySpecsOfTheSameKind MP_UNITS_EXPLAIN(quantity_specs_of_the_same_kind_message) =
                       |         ^~~~~~~~~~~~~~~~~~~~~~~~~~
               • required for the satisfaction of ‘QuantitiesOfTheSameKind<Q1, Q2>’ [with Q1 = mp_units::quantity<mp_units::reference<mp_units::isq::height, mp_units::si::metre>{}, double>; Q2 = mp_units::quantity<mp_units::reference<mp_units::derived_quantity_spec<mp_units::isq::speed, mp_units::per<mp_units::isq::duration> >, mp_units::derived_unit<mp_units::si::kilo_<mp_units::si::metre>, mp_units::per<mp_units::non_si::hour, mp_units::non_si::minute> > >{}, double>]
-                mp-units/framework/quantity.h:281:9:
-                  281 | concept QuantitiesOfTheSameKind =
+                mp-units/framework/quantity.h:287:9:
+                  287 | concept QuantitiesOfTheSameKind =
                       |         ^~~~~~~~~~~~~~~~~~~~~~~
               • required for the satisfaction of ‘CommonlyInvocableQuantities<std::plus<void>, mp_units::quantity<R, Rep>, mp_units::quantity<R2, Rep2> >’ [with R1 = mp_units::reference<mp_units::isq::height, mp_units::si::metre>{}; Rep1 = double; R2 = mp_units::reference<mp_units::derived_quantity_spec<mp_units::isq::speed, mp_units::per<mp_units::isq::duration> >, mp_units::derived_unit<mp_units::si::kilo_<mp_units::si::metre>, mp_units::per<mp_units::non_si::hour, mp_units::non_si::minute> > >{}; Rep2 = double]
-                mp-units/framework/quantity.h:318:9:
-                  318 | concept CommonlyInvocableQuantities =
+                mp-units/framework/quantity.h:324:9:
+                  324 | concept CommonlyInvocableQuantities =
                       |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~
               • the expression ‘mp_units::detail::have_common_quantity_spec(QS1, QS2) [with QS1 = mp_units::quantity<mp_units::reference<mp_units::isq::height, mp_units::si::metre>{}, double>::quantity_spec; QS2 = mp_units::quantity<mp_units::reference<mp_units::derived_quantity_spec<mp_units::isq::speed, mp_units::per<mp_units::isq::duration> >, mp_units::derived_unit<mp_units::si::kilo_<mp_units::si::metre>, mp_units::per<mp_units::non_si::hour, mp_units::non_si::minute> > >{}, double>::quantity_spec]’ evaluated to ‘false’
-                mp-units/framework/quantity.h:278:28:
-                  278 |   have_common_quantity_spec(QS1, QS2);
+                mp-units/framework/quantity.h:284:28:
+                  284 |   have_common_quantity_spec(QS1, QS2);
                       |   ~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~
     ```
 
@@ -505,13 +512,16 @@ void f(quantity<isq::height[m]> start, quantity<isq::speed[km / h]> climb,
       • there are 4 candidates
     ...
         • candidate 4: ‘template<auto R1, class Rep1, auto R2, class Rep2>  requires  CommonlyInvocableQuantities<std::plus<void>, mp_units::quantity<R, Rep>, mp_units::quantity<R2, Rep2> > constexpr auto [requires mp_units::Quantity<<placeholder>, >] mp_units::detail::operator+(const mp_units::quantity<R, Rep>&, const mp_units::quantity<R2, Rep2>&)’
-          mp-units/framework/quantity.h:493:48:
-            493 |   [[nodiscard]] friend constexpr Quantity auto operator+(const quantity<R1, Rep1>& lhs, const quantity<R2, Rep2>& rhs)
+          mp-units/framework/quantity.h:472:48:
+            472 |   [[nodiscard]] friend constexpr Quantity auto operator+(const quantity<R1, Rep1>& lhs, const quantity<R2, Rep2>& rhs)
                 |                                                ^~~~~~~~
           • template argument deduction/substitution failed:
             • constraints not satisfied
               • 'isq::height' and 'isq::speed / isq::duration' are quantities of different kinds and have no common quantity
     ```
+
+[Try it with Clang](https://godbolt.org/z/c36zchfYc){ .md-button }
+[Try it with GCC](https://godbolt.org/z/Koq8bz3eh){ .md-button }
 
 Here the biggest change is the type of `climb / elapsed`. Clang printed its quantity
 specification as
@@ -540,35 +550,35 @@ void f(quantity<isq::length[m], int> distance)
         7 |   quantity<isq::length[km], int> d(distance);
           |                                  ^ ~~~~~~~~
     ...
-    mp-units/framework/quantity.h:1055:5: note: candidate template ignored: constraints not satisfied [with R2 = reference<mp_units::isq::length, mp_units::si::metre>{{}}, Rep2 = int]
-     1055 |     quantity(const quantity<R2, Rep2>& q) :
+    mp-units/framework/quantity.h:1034:5: note: candidate template ignored: constraints not satisfied [with R2 = reference<mp_units::isq::length, mp_units::si::metre>{{}}, Rep2 = int]
+     1034 |     quantity(const quantity<R2, Rep2>& q) :
           |     ^
-    mp-units/framework/quantity.h:1049:14: note: because 'detail::QuantityConstructibleFrom<quantity<reference<mp_units::isq::length, mp_units::si::kilo_<mp_units::si::metre> >{{}}, int>, quantity<reference<mp_units::isq::length, mp_units::si::metre>{{}}, int>>' evaluated to false
-     1049 |     requires detail::QuantityConstructibleFrom<quantity, quantity<R2, Rep2>> &&
+    mp-units/framework/quantity.h:1028:14: note: because 'detail::QuantityConstructibleFrom<quantity<reference<mp_units::isq::length, mp_units::si::kilo_<mp_units::si::metre>>{{}}, int>, quantity<reference<mp_units::isq::length, mp_units::si::metre>{{}}, int>>' evaluated to false
+     1028 |     requires detail::QuantityConstructibleFrom<quantity, quantity<R2, Rep2>> &&
           |              ^
-    mp-units/framework/quantity.h:168:3: note: because 'ImplicitConversion<mp_units::quantity<reference<mp_units::isq::length, mp_units::si::metre>{{}}, int>::unit, typename mp_units::quantity<reference<mp_units::isq::length, mp_units::si::metre>{{}}, int>::rep, mp_units::quantity<reference<mp_units::isq::length, mp_units::si::kilo_<mp_units::si::metre> >{{}}, int>::unit, typename mp_units::quantity<reference<mp_units::isq::length, mp_units::si::kilo_<mp_units::si::metre> >{{}}, int>::rep>' evaluated to false
-      168 |   ImplicitConversion<QFrom::unit, typename QFrom::rep, QTo::unit, typename QTo::rep>;
+    mp-units/framework/quantity.h:174:3: note: because 'ImplicitConversion<quantity<reference<mp_units::isq::length, mp_units::si::metre>{{}}, int>::unit, typename quantity<reference<mp_units::isq::length, mp_units::si::metre>{{}}, int>::rep, quantity<reference<mp_units::isq::length, mp_units::si::kilo_<mp_units::si::metre>>{{}}, int>::unit, typename quantity<reference<mp_units::isq::length, mp_units::si::kilo_<mp_units::si::metre>>{{}}, int>::rep>' evaluated to false
+      174 |   ImplicitConversion<QFrom::unit, typename QFrom::rep, QTo::unit, typename QTo::rep>;
           |   ^
-    mp-units/framework/quantity.h:161:50: note: because 'NonTruncatingConversion<struct metre{{{{}}}}, int, mp_units::si::kilo_<mp_units::si::metre>{{{{}}, {}}}, int>' evaluated to false
-      161 |   ExplicitlyCastable<FromUnit, ToUnit, ToRep> && NonTruncatingConversion<FromUnit, FromRep, ToUnit, ToRep>;
+    mp-units/framework/quantity.h:167:50: note: because 'NonTruncatingConversion<struct metre{{{{}}}}, int, mp_units::si::kilo_<mp_units::si::metre>{{{{}}, {}}}, int>' evaluated to false
+      167 |   ExplicitlyCastable<FromUnit, ToUnit, ToRep> && NonTruncatingConversion<FromUnit, FromRep, ToUnit, ToRep>;
           |                                                  ^
-    mp-units/framework/quantity.h:150:3: note: because 'mp_units::implicitly_scalable<struct metre{{{{}}}}, int, mp_units::si::kilo_<mp_units::si::metre>{{{{}}, {}}}, int>' evaluated to false
-      150 |   mp_units::implicitly_scalable<FromUnit, FromRep, ToUnit, ToRep>;
+    mp-units/framework/quantity.h:156:3: note: because 'mp_units::implicitly_scalable<struct metre{{{{}}}}, int, mp_units::si::kilo_<mp_units::si::metre>{{{{}}, {}}}, int>' evaluated to false
+      156 |   mp_units::implicitly_scalable<FromUnit, FromRep, ToUnit, ToRep>;
           |   ^
-    mp-units/framework/quantity.h:1071:5: note: candidate template ignored: constraints not satisfied [with R2 = reference<mp_units::isq::length, mp_units::si::metre>{{}}, Rep2 = int]
-     1071 |     quantity(const quantity<R2, Rep2>& q) :
+    mp-units/framework/quantity.h:1050:5: note: candidate template ignored: constraints not satisfied [with R2 = reference<mp_units::isq::length, mp_units::si::metre>{{}}, Rep2 = int]
+     1050 |     quantity(const quantity<R2, Rep2>& q) :
           |     ^
-    mp-units/framework/quantity.h:1065:14: note: because 'detail::QuantityConstructibleFrom<quantity<reference<mp_units::isq::length, mp_units::si::kilo_<mp_units::si::metre> >{{}}, int>, quantity<reference<mp_units::isq::length, mp_units::si::metre>{{}}, int>>' evaluated to false
-     1065 |     requires detail::QuantityConstructibleFrom<quantity, quantity<R2, Rep2>> &&
+    mp-units/framework/quantity.h:1044:14: note: because 'detail::QuantityConstructibleFrom<quantity<reference<mp_units::isq::length, mp_units::si::kilo_<mp_units::si::metre>>{{}}, int>, quantity<reference<mp_units::isq::length, mp_units::si::metre>{{}}, int>>' evaluated to false
+     1044 |     requires detail::QuantityConstructibleFrom<quantity, quantity<R2, Rep2>> &&
           |              ^
-    mp-units/framework/quantity.h:168:3: note: because 'ImplicitConversion<mp_units::quantity<reference<mp_units::isq::length, mp_units::si::metre>{{}}, int>::unit, typename mp_units::quantity<reference<mp_units::isq::length, mp_units::si::metre>{{}}, int>::rep, mp_units::quantity<reference<mp_units::isq::length, mp_units::si::kilo_<mp_units::si::metre> >{{}}, int>::unit, typename mp_units::quantity<reference<mp_units::isq::length, mp_units::si::kilo_<mp_units::si::metre> >{{}}, int>::rep>' evaluated to false
-      168 |   ImplicitConversion<QFrom::unit, typename QFrom::rep, QTo::unit, typename QTo::rep>;
+    mp-units/framework/quantity.h:174:3: note: because 'ImplicitConversion<quantity<reference<mp_units::isq::length, mp_units::si::metre>{{}}, int>::unit, typename quantity<reference<mp_units::isq::length, mp_units::si::metre>{{}}, int>::rep, quantity<reference<mp_units::isq::length, mp_units::si::kilo_<mp_units::si::metre>>{{}}, int>::unit, typename quantity<reference<mp_units::isq::length, mp_units::si::kilo_<mp_units::si::metre>>{{}}, int>::rep>' evaluated to false
+      174 |   ImplicitConversion<QFrom::unit, typename QFrom::rep, QTo::unit, typename QTo::rep>;
           |   ^
-    mp-units/framework/quantity.h:161:50: note: because 'NonTruncatingConversion<struct metre{{{{}}}}, int, mp_units::si::kilo_<mp_units::si::metre>{{{{}}, {}}}, int>' evaluated to false
-      161 |   ExplicitlyCastable<FromUnit, ToUnit, ToRep> && NonTruncatingConversion<FromUnit, FromRep, ToUnit, ToRep>;
+    mp-units/framework/quantity.h:167:50: note: because 'NonTruncatingConversion<struct metre{{{{}}}}, int, mp_units::si::kilo_<mp_units::si::metre>{{{{}}, {}}}, int>' evaluated to false
+      167 |   ExplicitlyCastable<FromUnit, ToUnit, ToRep> && NonTruncatingConversion<FromUnit, FromRep, ToUnit, ToRep>;
           |                                                  ^
-    mp-units/framework/quantity.h:150:3: note: because 'mp_units::implicitly_scalable<struct metre{{{{}}}}, int, mp_units::si::kilo_<mp_units::si::metre>{{{{}}, {}}}, int>' evaluated to false
-      150 |   mp_units::implicitly_scalable<FromUnit, FromRep, ToUnit, ToRep>;
+    mp-units/framework/quantity.h:156:3: note: because 'mp_units::implicitly_scalable<struct metre{{{{}}}}, int, mp_units::si::kilo_<mp_units::si::metre>{{{{}}, {}}}, int>' evaluated to false
+      156 |   mp_units::implicitly_scalable<FromUnit, FromRep, ToUnit, ToRep>;
           |   ^
     ...
     ```
@@ -580,17 +590,17 @@ void f(quantity<isq::length[m], int> distance)
         7 |   quantity<isq::length[km], int> d(distance);
           |                                  ^ ~~~~~~~~
     ...
-    mp-units/framework/quantity.h:1055:5: note: candidate template ignored: constraints not satisfied [with R2 = isq::length[si::metre], Rep2 = int]
-     1055 |     quantity(const quantity<R2, Rep2>& q) :
+    mp-units/framework/quantity.h:1034:5: note: candidate template ignored: constraints not satisfied [with R2 = isq::length[si::metre], Rep2 = int]
+     1034 |     quantity(const quantity<R2, Rep2>& q) :
           |     ^
-    mp-units/framework/quantity.h:161:50: note: because conversion from 'si::metre' as 'int' to 'si::kilo<si::metre>' as 'int' is truncating; use a rounding policy such as 'truncated' or a floating-point representation type
-      161 |   ExplicitlyCastable<FromUnit, ToUnit, ToRep> && NonTruncatingConversion<FromUnit, FromRep, ToUnit, ToRep>;
+    mp-units/framework/quantity.h:167:50: note: because conversion from 'si::metre' as 'int' to 'si::kilo<si::metre>' as 'int' is truncating; use a rounding policy such as 'truncated' or a floating-point representation type
+      167 |   ExplicitlyCastable<FromUnit, ToUnit, ToRep> && NonTruncatingConversion<FromUnit, FromRep, ToUnit, ToRep>;
           |                                                  ^
-    mp-units/framework/quantity.h:1071:5: note: candidate template ignored: constraints not satisfied [with R2 = isq::length[si::metre], Rep2 = int]
-     1071 |     quantity(const quantity<R2, Rep2>& q) :
+    mp-units/framework/quantity.h:1050:5: note: candidate template ignored: constraints not satisfied [with R2 = isq::length[si::metre], Rep2 = int]
+     1050 |     quantity(const quantity<R2, Rep2>& q) :
           |     ^
-    mp-units/framework/quantity.h:161:50: note: because conversion from 'si::metre' as 'int' to 'si::kilo<si::metre>' as 'int' is truncating; use a rounding policy such as 'truncated' or a floating-point representation type
-      161 |   ExplicitlyCastable<FromUnit, ToUnit, ToRep> && NonTruncatingConversion<FromUnit, FromRep, ToUnit, ToRep>;
+    mp-units/framework/quantity.h:167:50: note: because conversion from 'si::metre' as 'int' to 'si::kilo<si::metre>' as 'int' is truncating; use a rounding policy such as 'truncated' or a floating-point representation type
+      167 |   ExplicitlyCastable<FromUnit, ToUnit, ToRep> && NonTruncatingConversion<FromUnit, FromRep, ToUnit, ToRep>;
           |                                                  ^
     ...
     ```
@@ -604,8 +614,8 @@ void f(quantity<isq::length[m], int> distance)
       • there are 14 candidates
     ...
         • candidate 2: ‘template<auto R2, class Rep2>  requires (QuantityConstructibleFrom<mp_units::quantity<R, Rep>, mp_units::quantity<R2, Rep2> >) && !mp_units::utility::equivalent(mp_units::quantity<R, Rep>::unit, get_unit(R2)) constexpr mp_units::quantity<R, Rep>::quantity(const mp_units::quantity<R2, Rep2>&) [with auto R2 = R2; auto R = mp_units::reference<mp_units::isq::length, mp_units::si::kilo_<mp_units::si::metre> >(); Rep = int]’
-          mp-units/framework/quantity.h:1071:5:
-           1071 |     quantity(const quantity<R2, Rep2>& q) :
+          mp-units/framework/quantity.h:1050:5:
+           1050 |     quantity(const quantity<R2, Rep2>& q) :
                 |     ^~~~~~~~
           • template argument deduction/substitution failed:
             • constraints not satisfied
@@ -615,24 +625,24 @@ void f(quantity<isq::length[m], int> distance)
                     7 |   quantity<isq::length[km], int> d(distance);
                       |                                            ^
               • required for the satisfaction of ‘NonTruncatingConversion<FromUnit, FromRep, ToUnit, ToRep>’ [with FromUnit = mp_units::quantity<mp_units::reference<mp_units::isq::length, mp_units::si::metre>{}, int>::unit; FromRep = int; ToUnit = mp_units::quantity<mp_units::reference<mp_units::isq::length, mp_units::si::kilo_<mp_units::si::metre> >{}, int>::unit; ToRep = int]
-                mp-units/framework/quantity.h:149:9:
-                  149 | concept NonTruncatingConversion MP_UNITS_EXPLAIN(non_truncating_conversion_message) =
+                mp-units/framework/quantity.h:155:9:
+                  155 | concept NonTruncatingConversion MP_UNITS_EXPLAIN(non_truncating_conversion_message) =
                       |         ^~~~~~~~~~~~~~~~~~~~~~~
               • required for the satisfaction of ‘ImplicitConversion<QFrom::unit, typename QFrom::rep, QTo::unit, typename QTo::rep>’ [with QFrom = mp_units::quantity<mp_units::reference<mp_units::isq::length, mp_units::si::metre>{}, int>; QTo = mp_units::quantity<mp_units::reference<mp_units::isq::length, mp_units::si::kilo_<mp_units::si::metre> >{}, int>]
-                mp-units/framework/quantity.h:160:9:
-                  160 | concept ImplicitConversion =
+                mp-units/framework/quantity.h:166:9:
+                  166 | concept ImplicitConversion =
                       |         ^~~~~~~~~~~~~~~~~~
               • required for the satisfaction of ‘QuantityConstructibleFrom<mp_units::quantity<R, Rep>, mp_units::quantity<R2, Rep2> >’ [with R = mp_units::reference<mp_units::isq::length, mp_units::si::kilo_<mp_units::si::metre> >{}; Rep = int; R2 = mp_units::reference<mp_units::isq::length, mp_units::si::metre>{}; Rep2 = int]
-                mp-units/framework/quantity.h:164:9:
-                  164 | concept QuantityConstructibleFrom =
+                mp-units/framework/quantity.h:170:9:
+                  170 | concept QuantityConstructibleFrom =
                       |         ^~~~~~~~~~~~~~~~~~~~~~~~~
               • the expression ‘implicitly_scalable<FromUnit, FromRep, ToUnit, ToRep> [with FromUnit = mp_units::quantity<mp_units::reference<mp_units::isq::length, mp_units::si::metre>{}, int>::unit; FromRep = int; ToUnit = mp_units::quantity<mp_units::reference<mp_units::isq::length, mp_units::si::kilo_<mp_units::si::metre> >{}, int>::unit; ToRep = int]’ evaluated to ‘false’
-                mp-units/framework/quantity.h:150:13:
-                  150 |   mp_units::implicitly_scalable<FromUnit, FromRep, ToUnit, ToRep>;
+                mp-units/framework/quantity.h:156:13:
+                  156 |   mp_units::implicitly_scalable<FromUnit, FromRep, ToUnit, ToRep>;
                       |   ~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
         • candidate 3: ‘template<auto R2, class Rep2>  requires (QuantityConstructibleFrom<mp_units::quantity<R, Rep>, mp_units::quantity<R2, Rep2> >) && mp_units::utility::equivalent(mp_units::quantity<R, Rep>::unit, get_unit(R2)) constexpr mp_units::quantity<R, Rep>::quantity(const mp_units::quantity<R2, Rep2>&) [with auto R2 = R2; auto R = mp_units::reference<mp_units::isq::length, mp_units::si::kilo_<mp_units::si::metre> >(); Rep = int]’
-          mp-units/framework/quantity.h:1055:5:
-           1055 |     quantity(const quantity<R2, Rep2>& q) :
+          mp-units/framework/quantity.h:1034:5:
+           1034 |     quantity(const quantity<R2, Rep2>& q) :
                 |     ^~~~~~~~
           • template argument deduction/substitution failed:
             • constraints not satisfied
@@ -642,20 +652,20 @@ void f(quantity<isq::length[m], int> distance)
                     7 |   quantity<isq::length[km], int> d(distance);
                       |                                            ^
               • required for the satisfaction of ‘NonTruncatingConversion<FromUnit, FromRep, ToUnit, ToRep>’ [with FromUnit = mp_units::quantity<mp_units::reference<mp_units::isq::length, mp_units::si::metre>{}, int>::unit; FromRep = int; ToUnit = mp_units::quantity<mp_units::reference<mp_units::isq::length, mp_units::si::kilo_<mp_units::si::metre> >{}, int>::unit; ToRep = int]
-                mp-units/framework/quantity.h:149:9:
-                  149 | concept NonTruncatingConversion MP_UNITS_EXPLAIN(non_truncating_conversion_message) =
+                mp-units/framework/quantity.h:155:9:
+                  155 | concept NonTruncatingConversion MP_UNITS_EXPLAIN(non_truncating_conversion_message) =
                       |         ^~~~~~~~~~~~~~~~~~~~~~~
               • required for the satisfaction of ‘ImplicitConversion<QFrom::unit, typename QFrom::rep, QTo::unit, typename QTo::rep>’ [with QFrom = mp_units::quantity<mp_units::reference<mp_units::isq::length, mp_units::si::metre>{}, int>; QTo = mp_units::quantity<mp_units::reference<mp_units::isq::length, mp_units::si::kilo_<mp_units::si::metre> >{}, int>]
-                mp-units/framework/quantity.h:160:9:
-                  160 | concept ImplicitConversion =
+                mp-units/framework/quantity.h:166:9:
+                  166 | concept ImplicitConversion =
                       |         ^~~~~~~~~~~~~~~~~~
               • required for the satisfaction of ‘QuantityConstructibleFrom<mp_units::quantity<R, Rep>, mp_units::quantity<R2, Rep2> >’ [with R = mp_units::reference<mp_units::isq::length, mp_units::si::kilo_<mp_units::si::metre> >{}; Rep = int; R2 = mp_units::reference<mp_units::isq::length, mp_units::si::metre>{}; Rep2 = int]
-                mp-units/framework/quantity.h:164:9:
-                  164 | concept QuantityConstructibleFrom =
+                mp-units/framework/quantity.h:170:9:
+                  170 | concept QuantityConstructibleFrom =
                       |         ^~~~~~~~~~~~~~~~~~~~~~~~~
               • the expression ‘implicitly_scalable<FromUnit, FromRep, ToUnit, ToRep> [with FromUnit = mp_units::quantity<mp_units::reference<mp_units::isq::length, mp_units::si::metre>{}, int>::unit; FromRep = int; ToUnit = mp_units::quantity<mp_units::reference<mp_units::isq::length, mp_units::si::kilo_<mp_units::si::metre> >{}, int>::unit; ToRep = int]’ evaluated to ‘false’
-                mp-units/framework/quantity.h:150:13:
-                  150 |   mp_units::implicitly_scalable<FromUnit, FromRep, ToUnit, ToRep>;
+                mp-units/framework/quantity.h:156:13:
+                  156 |   mp_units::implicitly_scalable<FromUnit, FromRep, ToUnit, ToRep>;
                       |   ~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
     ...
     ```
@@ -669,21 +679,24 @@ void f(quantity<isq::length[m], int> distance)
       • there are 14 candidates
     ...
         • candidate 2: ‘template<auto R2, class Rep2>  requires (QuantityConstructibleFrom<mp_units::quantity<R, Rep>, mp_units::quantity<R2, Rep2> >) && !mp_units::utility::equivalent(mp_units::quantity<R, Rep>::unit, get_unit(R2)) constexpr mp_units::quantity<R, Rep>::quantity(const mp_units::quantity<R2, Rep2>&) [with auto R2 = R2; auto R = isq::length[si::kilo<si::metre>]; Rep = int]’
-          mp-units/framework/quantity.h:1071:5:
-           1071 |     quantity(const quantity<R2, Rep2>& q) :
+          mp-units/framework/quantity.h:1050:5:
+           1050 |     quantity(const quantity<R2, Rep2>& q) :
                 |     ^~~~~~~~
           • template argument deduction/substitution failed:
             • constraints not satisfied
               • conversion from 'si::metre' as 'int' to 'si::kilo<si::metre>' as 'int' is truncating; use a rounding policy such as 'truncated' or a floating-point representation type
         • candidate 3: ‘template<auto R2, class Rep2>  requires (QuantityConstructibleFrom<mp_units::quantity<R, Rep>, mp_units::quantity<R2, Rep2> >) && mp_units::utility::equivalent(mp_units::quantity<R, Rep>::unit, get_unit(R2)) constexpr mp_units::quantity<R, Rep>::quantity(const mp_units::quantity<R2, Rep2>&) [with auto R2 = R2; auto R = isq::length[si::kilo<si::metre>]; Rep = int]’
-          mp-units/framework/quantity.h:1055:5:
-           1055 |     quantity(const quantity<R2, Rep2>& q) :
+          mp-units/framework/quantity.h:1034:5:
+           1034 |     quantity(const quantity<R2, Rep2>& q) :
                 |     ^~~~~~~~
           • template argument deduction/substitution failed:
             • constraints not satisfied
               • conversion from 'si::metre' as 'int' to 'si::kilo<si::metre>' as 'int' is truncating; use a rounding policy such as 'truncated' or a floating-point representation type
     ...
     ```
+
+[Try it with Clang](https://godbolt.org/z/YbTbWhnbq){ .md-button }
+[Try it with GCC](https://godbolt.org/z/hT9esx5nY){ .md-button }
 
 Two constructors of `quantity` take another quantity, one for an equivalent unit and one
 for a different unit, and both fail on the same check, which comes first in their
@@ -692,8 +705,8 @@ with Clang, the 30 lines of these two candidates become 12, and with GCC, 54 lin
 14. The other candidates fail for reasons that the library doesn't explain, and their
 traces stay.
 
-With the paths shortened as above, the truncating example shrinks with Clang from 2,777 to
-2,284 bytes, and with GCC from 7,769 to 5,609 bytes.
+With the paths shortened as above, the truncating example shrinks with Clang from 2,756 to
+2,284 bytes, and with GCC from 7,944 to 5,784 bytes.
 
 Clang prints one line per step of the trace and leaves out the requires-clause of each
 candidate, so its log was short to begin with, and the annotations mostly fix the names
@@ -704,10 +717,12 @@ remove them.
 ## Try it
 
 Both annotations need reflection. mp-units also needs a `constexpr` `std::format` (or
-{fmt}) to build its texts.
+{fmt}) to build its texts. The libc++ of our Clang doesn't have one, so the Clang buttons
+of the mp-units examples select {fmt} with `-DMP_UNITS_API_STD_FORMAT=0`.
 
-Our GCC is on Compiler Explorer as "x86-64 gcc (experimental diagnostic annotations)".
-[This example](https://godbolt.org/z/8hYx9qohc) uses both annotations without mp-units:
+Our compilers are on Compiler Explorer as "x86-64 clang (experimental diagnostic
+annotations)" and "x86-64 gcc (experimental diagnostic annotations)". An example there
+uses both annotations without mp-units:
 a `Sendable` concept that explains why a type can't be sent as raw bytes, and a small
 expression template whose types print as the expression they hold:
 
@@ -717,6 +732,9 @@ error: could not convert ‘operator+<vec, (vec * vec)>(a, operator*<vec, vec>(b
 
 Without the annotation, which `-fno-diagnostics-display-as` shows, the same line names
 `expr<vec, '+', expr<vec, '*', vec> >`.
+
+[Try it with Clang](https://godbolt.org/z/a6vxsTa83){ .md-button }
+[Try it with GCC](https://godbolt.org/z/janYdG19W){ .md-button }
 
 ## What the language needs
 
