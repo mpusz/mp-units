@@ -502,7 +502,7 @@ void f(quantity<isq::height[m]> start, quantity<isq::speed[km / h]> climb,
 === "GCC: after"
 
     ```text
-    t3.cpp:7:20: error: no match for ‘operator+’ (operand types are ‘mp_units::quantity<mp_units::reference<mp_units::isq::height, mp_units::si::metre>()>’ and ‘mp_units::quantity<mp_units::reference<mp_units::derived_quantity_spec<mp_units::isq::speed, mp_units::per<mp_units::isq::duration> >, mp_units::derived_unit<mp_units::si::kilo_<mp_units::si::metre>, mp_units::per<mp_units::non_si::hour, mp_units::non_si::minute> > >(), double>’)
+    t3.cpp:7:20: error: no match for ‘operator+’ (operand types are ‘mp_units::quantity<isq::height[si::metre]>’ and ‘mp_units::quantity<(isq::speed / isq::duration)[si::kilo<si::metre> / (non_si::hour * non_si::minute)]>’)
         7 |   auto end = start + climb / elapsed;
           |              ~~~~~ ^ ~~~~~~~~~~~~~~~
           |              |             |
