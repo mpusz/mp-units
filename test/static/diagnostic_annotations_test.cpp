@@ -98,6 +98,10 @@ inline constexpr struct sea_level final : absolute_point_origin<isq::height> {
 } sea_level;
 inline constexpr struct ground_level final : absolute_point_origin<isq::height> {
 } ground_level;
+inline constexpr struct lab_zero final : absolute_point_origin<isq::thermodynamic_temperature> {
+} lab_zero;
+inline constexpr struct lab_degree final : named_unit<"K_lab", si::kelvin, lab_zero> {
+} lab_degree;
 
 using hot_origin_t = std::remove_const_t<decltype(hot_origin)>;
 using cold_origin_t = std::remove_const_t<decltype(cold_origin)>;
@@ -379,6 +383,15 @@ static_assert(detail::reference_of_origin_message<si::second, sea_level>() ==
 static_assert(!detail::MeasuredFromNaturalOrigin<si::degree_Celsius, si::absolute_zero>);
 static_assert(detail::measured_from_natural_origin_message<si::degree_Celsius, si::absolute_zero>() ==
               "'delta_from_zero()' needs a point measured from the natural origin, not from 'si::absolute_zero'");
+static_assert(!detail::UnitOriginReachable<si::degree_Celsius, si::ice_point, lab_degree>);
+static_assert(!detail::UnitOriginRelated<lab_degree, lab_zero, si::kelvin>);
+static_assert(detail::unit_origin_related_message<si::degree_Celsius, si::ice_point, lab_degree>() ==
+              "the origin 'diagnostic_annotations_test::lab_zero' of unit 'diagnostic_annotations_test::lab_degree' is "
+              "unrelated to the origin 'si::ice_point' of the point");
+static_assert(!detail::MeasuredFromUnitOrigin<si::degree_Celsius, si::absolute_zero>);
+static_assert(detail::measured_from_unit_origin_message<si::degree_Celsius, si::absolute_zero>() ==
+              "'numerical_value_in' needs a point measured from the default origin of its unit, not from "
+              "'si::absolute_zero'");
 static_assert(
   !detail::QuantitySpecArguments<isq::length, quantity_tensor_order::vector, quantity_tensor_order::scalar>);
 static_assert(detail::quantity_spec_arguments_message<isq::length, quantity_tensor_order::vector,

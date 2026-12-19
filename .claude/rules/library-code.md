@@ -68,9 +68,13 @@ The repository's own conventions for `src/`. None can be guessed from nearby cod
 
 - **Express preconditions as constraints, never as a hard `static_assert`.** A
   `static_assert` in an instantiation cannot be SFINAE-probed, so the misuse becomes
-  untestable. For a good diagnostic give the condition a concept of its own, annotated
-  with `MP_UNITS_EXPLAIN(message_function)` from `bits/diagnostic_annotations.h`
-  (`NonTruncatingScaling` in `framework/quantity.h` is the model).
+  untestable. A constraint that a user's mistake can fail gets its explanation in the
+  same change: give the condition a concept of its own, annotated with
+  `MP_UNITS_EXPLAIN(message_function)` from `bits/diagnostic_annotations.h`
+  (`NonTruncatingScaling` in `framework/quantity.h` is the model), and assert the message
+  in `test/static/diagnostic_annotations_test.cpp`. A negated concept cannot carry the
+  sentence, so name the positive condition (`UnitOriginReachable`, not
+  `!UnitOriginUnreachable`).
   Put such a sentence only where a false result is exactly the user's mistake: never on a
   constructor, a conversion operator, or a public `...Of` concept, which library code and
   tests probe. Keep its literal on one line; judge diagnostics on the newest compilers.
