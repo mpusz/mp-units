@@ -267,6 +267,19 @@ TEST_CASE("uncertain math functions", "[uncertain]")
     CHECK_THAT(res.numerical_value_in(m2).standard_uncertainty(), WithinRel(1'800.0));
   }
 
+  SECTION("pow of an integral value")
+  {
+    const auto res = pow(uncertain{300, 3}, 2);
+    CHECK(res.central_value() == 90'000);
+    CHECK(res.standard_uncertainty() == 1'800);
+    const quantity area = pow<2>(uncertain{300, 3} * m);
+    CHECK(area.numerical_value_in(m2).central_value() == 90'000);
+    CHECK(area.numerical_value_in(m2).standard_uncertainty() == 1'800);
+    // a fractional exponent isn't truncated to the integral value type
+    CHECK(pow(uncertain{16, 0}, 0.5).central_value() == 4);
+    CHECK(pow<1, 2>(uncertain{16, 0} * m2).numerical_value_in(m).central_value() == 4);
+  }
+
   SECTION("exp and log are inverse-consistent")
   {
     const uncertain arg{2.0, 0.02};
