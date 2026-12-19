@@ -10,14 +10,23 @@ comments: true
 # Library-Defined Compiler Diagnostics with Reflection
 
 mp-units is known for user-friendly compile-time errors and a good debugging experience.
-We work on that: our types are as short as we can make them, and the names of our
-concepts and checks say what is wrong. Most library authors pay little attention to
-that. Our errors are short and readable compared to what other libraries produce. They
-are still not ideal, and we want them to be.
+I work on that: the library's types are as short as I can make them, and the names of its
+concepts and checks say what is wrong. Most library authors pay little attention to that.
+The errors of mp-units are short and readable compared to what other libraries produce.
+They are still not ideal, and I want them to be.
 
 Converting an integer number of meters to kilometers can lose data, so mp-units refuses
-to do it implicitly. A user who tries it gets this from Clang and GCC (paths shortened,
-some lines left out):
+to do it implicitly. Both Clang and GCC report which check failed, but in that report
+they don't name the units well, and they don't say how to fix the call, although the
+library knows. I have been experimenting with two small language features that let the
+library put both in the diagnostic. They build on reflection, but C++26 can't express
+them without a change to the language and to the compilers. I implemented both in GCC
+and in Clang, and I plan to propose them in a WG21 paper.
+
+<!-- more -->
+
+This is what a user who tries the conversion gets from Clang and GCC today (paths
+shortened, some lines left out):
 
 === "Clang 23"
 
@@ -85,13 +94,7 @@ should be. Clang prints the unit as an empty object, `struct metre{{{{}}}}`
 ([llvm#88502](https://github.com/llvm/llvm-project/issues/88502)), and the prefixed unit
 as `kilo_<std::remove_cvref_t<decltype(struct metre{{{{}}}})>>`
 ([llvm#96638](https://github.com/llvm/llvm-project/issues/96638)). And neither log says
-how to fix the call, although the library knows. We have been experimenting with two
-small language features that let the library put both in the diagnostic. They build on
-reflection, but C++26 can't express them without a change to the language and to the
-compilers. We implemented both in GCC and in Clang, and we plan to propose them in a
-WG21 paper.
-
-<!-- more -->
+how to fix the call.
 
 ## How a failed constraint is reported today
 
@@ -122,7 +125,7 @@ interface as a constraint, and its users get error logs like the ones above.
 ## Two annotations
 
 C++26 adds annotations for reflection ([P3394](https://wg21.link/p3394)): a value
-attached to a declaration with `[[=expr]]`, which a program can read with reflection. Our
+attached to a declaration with `[[=expr]]`, which a program can read with reflection. My
 experiment adds two annotation types meant for the compiler instead. When the compiler
 prints a diagnostic that involves an annotated concept or class, it calls the function
 that the annotation names and prints its text instead of its own.
@@ -130,7 +133,7 @@ that the annotation names and prints its text instead of its own.
 For this to work, the language rules must be extended. `std::meta::explain` goes on a
 concept, and C++26 doesn't allow an annotation there:
 [[dcl.attr.annotation]](https://eel.is/c++draft/dcl.attr.annotation) doesn't list a
-concept among the declarations that can be annotated. So both our patches also allow
+concept among the declarations that can be annotated. So both my patches also allow
 annotations on concepts, and a proposal would need the same change in the core wording.
 
 ### `std::meta::explain` on a concept
@@ -231,7 +234,7 @@ short form, through Clang's `preferred_name` attribute.
 
 ## Before and after
 
-The cases below are real output of the same mp-units sources, compiled with our
+The cases below are real output of the same mp-units sources, compiled with my
 compilers: Clang on top of Bloomberg's
 [clang-p2996](https://github.com/bloomberg/clang-p2996) reflection fork, which is based
 on Clang 21, and GCC on top of GCC 17 trunk. "Before" turns the annotations off with
@@ -716,10 +719,10 @@ remove them.
 ## Try it
 
 Both annotations need reflection. mp-units also needs a `constexpr` `std::format` (or
-{fmt}) to build its texts. The libc++ of our Clang doesn't have one, so the Clang buttons
+{fmt}) to build its texts. The libc++ of my Clang doesn't have one, so the Clang buttons
 of the mp-units examples select {fmt} with `-DMP_UNITS_API_STD_FORMAT=0`.
 
-Our compilers are on Compiler Explorer as "x86-64 clang (experimental diagnostic
+My compilers are on Compiler Explorer as "x86-64 clang (experimental diagnostic
 annotations)" and "x86-64 gcc (experimental diagnostic annotations)". An example there
 uses both annotations without mp-units:
 a `Sendable` concept that explains why a type can't be sent as raw bytes, and a small
@@ -790,8 +793,8 @@ In standard wording, both features would be *recommended practice*, like the mes
 proposal wouldn't try to say more. The text doesn't have to be a type-id either. mp-units
 prints a unit as code names it, and `si::kilo<si::metre>` names a variable.
 
-We have annotated more than 50 concepts in mp-units, and it took some judgment to decide
+I have annotated more than 50 concepts in mp-units, and it took some judgment to decide
 where an explanation helps and where the plain trace is enough.
 
-We would love to hear from other library maintainers whether these two features would
+I would love to hear from other library maintainers whether these two features would
 help their users, and what they would need the features to do differently.
