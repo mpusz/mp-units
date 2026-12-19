@@ -217,10 +217,13 @@ const quantity against = headwind(15. * km / h);
 // const quantity<polar_airspeed[km / h]> mark = against / scale;  // ❌ a headwind isn't an airspeed
 // The MacCready tangent is drawn on the published polar, so the headwind is marked on its
 // speed axis, divided by the mass scale.
-const quantity mark = quantity_cast<polar_airspeed>(against / scale);
-const quantity no_share = quantity_cast<polar_airspeed>(wind / scale);          // compiles, wrong
-const quantity twice = quantity_cast<polar_airspeed>(against / scale / scale);  // compiles, wrong
+const quantity<polar_airspeed[km / h]> mark = quantity_cast<true_airspeed>(against) / scale;
+const quantity<polar_airspeed[km / h]> no_share = quantity_cast<true_airspeed>(wind) / scale;  // compiles, wrong
 ```
+
+The cast takes only the _headwind_, so the implicit conversion still checks the division
+by the _mass scale_. A cast of the whole `against / scale` would also accept the
+_headwind_ divided by the scale twice.
 
 The MacCready speed is found by marking the _headwind_ on the speed axis of the polar,
 so the example needs this cast, and the comment above it says why the _headwind_ may stand
@@ -240,8 +243,9 @@ to silence a type mismatch points to an error in the model.
 ### Step 7: Count the Conversions
 
 A quantity costs one line to define and a few to test, plus every explicit conversion and
-cast it forces on the code that uses it. `polar_airspeed` costs the one cast of Step 6,
-and in return a _true airspeed_ can't be passed to a function that reads the polar:
+cast it forces on the code that uses it. `polar_airspeed` forces none, as the division by
+the _mass scale_ converts to it implicitly, and in return a _true airspeed_ can't be passed
+to a function that reads the polar:
 
 ```cpp
 // snippet-after: example/final_glide_uncertainty.cpp:decls

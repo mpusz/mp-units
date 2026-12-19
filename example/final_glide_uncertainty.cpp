@@ -209,9 +209,9 @@ template<typename Rep>
 quantity<true_airspeed[km / h], Rep> macready_speed(const final_glide<Rep>& glide, const glide_polar& polar)
 {
   const quantity scale = polar_scale(glide, polar);
-  // Marked on the speed axis of the published polar. A headwind isn't an airspeed, so that takes a
-  // cast.
-  const quantity wind = quantity_cast<polar_airspeed>(headwind_of(glide) / scale);
+  // Marked on the speed axis of the published polar. A headwind isn't an airspeed, so a cast makes it
+  // one. The division by the mass scale stays outside it, where the implicit conversion checks it.
+  const quantity<polar_airspeed[km / h], Rep> wind = quantity_cast<true_airspeed>(headwind_of(glide)) / scale;
   // Marked on the sink axis of the polar the glider flies, above the speed axis: a climb is a
   // negative sink.
   const quantity climb_mark = to_opposite<effective_sink_rate>(climb_rate_of(glide));
