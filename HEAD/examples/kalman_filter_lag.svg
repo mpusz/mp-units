@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="kf-figure" viewBox="0 0 640 380" width="640" height="380" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="14">
+<title>Examples 7 and 8: the estimates of a heating liquid with a low and a high process noise</title>
+<style>
+  .kf-figure .ink { fill: #333333; stroke: none; }
+  .kf-figure .axis { stroke: #333333; stroke-width: 1.2; fill: none; }
+  .kf-figure .grid { stroke: #333333; stroke-width: 0.6; stroke-opacity: 0.25; fill: none; }
+  .kf-figure .truth { stroke: #2e7d32; stroke-width: 2; stroke-dasharray: 6 4; fill: none; }
+  .kf-figure .measure { fill: #c62828; stroke: none; }
+  .kf-figure .est-a { stroke: #e65100; stroke-width: 2.4; fill: none; }
+  .kf-figure .est-b { stroke: #1e88e5; stroke-width: 2.4; fill: none; }
+  .kf-figure .est-a-ink { fill: #e65100; stroke: none; }
+  .kf-figure .est-b-ink { fill: #1e88e5; stroke: none; }
+  .kf-figure .truth-ink { fill: #2e7d32; stroke: none; }
+  .kf-figure .measure-ink { fill: #c62828; stroke: none; }
+  .kf-figure .box { fill: #ffffff; stroke: #333333; stroke-width: 1.4; }
+  .kf-figure .predict { fill: #e3f2fd; stroke: #1e88e5; stroke-width: 1.6; }
+  .kf-figure .update { fill: #fff3e0; stroke: #e65100; stroke-width: 1.6; }
+  .kf-figure .measurebox { fill: #ffebee; stroke: #c62828; stroke-width: 1.6; }
+  .kf-figure .arrow { stroke: #333333; stroke-width: 1.6; fill: none; marker-end: url(#kf-arrow); }
+  .kf-figure .arrow-head { fill: #333333; }
+  @media (prefers-color-scheme: dark) {
+    .kf-figure .ink { fill: #dddddd; }
+    .kf-figure .axis, .kf-figure .arrow { stroke: #dddddd; }
+    .kf-figure .arrow-head { fill: #dddddd; }
+    .kf-figure .grid { stroke: #dddddd; }
+    .kf-figure .truth { stroke: #81c784; }
+    .kf-figure .measure { fill: #ef5350; }
+    .kf-figure .est-a { stroke: #ffa726; }
+    .kf-figure .est-b { stroke: #64b5f6; }
+    .kf-figure .box { fill: #1e2129; stroke: #dddddd; }
+    .kf-figure .predict { fill: #1e2129; stroke: #64b5f6; }
+    .kf-figure .update { fill: #1e2129; stroke: #ffa726; }
+    .kf-figure .measurebox { fill: #1e2129; stroke: #ef5350; }
+  }
+</style>
+<defs><marker id="kf-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+<line class="grid" x1="70" y1="320.0" x2="470" y2="320.0"/>
+<text class="ink" x="62" y="325.0" text-anchor="end">50</text>
+<line class="grid" x1="70" y1="267.3" x2="470" y2="267.3"/>
+<text class="ink" x="62" y="272.3" text-anchor="end">51</text>
+<line class="grid" x1="70" y1="214.5" x2="470" y2="214.5"/>
+<text class="ink" x="62" y="219.5" text-anchor="end">52</text>
+<line class="grid" x1="70" y1="161.8" x2="470" y2="161.8"/>
+<text class="ink" x="62" y="166.8" text-anchor="end">53</text>
+<line class="grid" x1="70" y1="109.1" x2="470" y2="109.1"/>
+<text class="ink" x="62" y="114.1" text-anchor="end">54</text>
+<line class="grid" x1="70" y1="56.4" x2="470" y2="56.4"/>
+<text class="ink" x="62" y="61.4" text-anchor="end">55</text>
+<text class="ink" x="70.0" y="340" text-anchor="middle">1</text>
+<text class="ink" x="114.4" y="340" text-anchor="middle">2</text>
+<text class="ink" x="158.9" y="340" text-anchor="middle">3</text>
+<text class="ink" x="203.3" y="340" text-anchor="middle">4</text>
+<text class="ink" x="247.8" y="340" text-anchor="middle">5</text>
+<text class="ink" x="292.2" y="340" text-anchor="middle">6</text>
+<text class="ink" x="336.7" y="340" text-anchor="middle">7</text>
+<text class="ink" x="381.1" y="340" text-anchor="middle">8</text>
+<text class="ink" x="425.6" y="340" text-anchor="middle">9</text>
+<text class="ink" x="470.0" y="340" text-anchor="middle">10</text>
+<line class="axis" x1="70" y1="320" x2="470" y2="320"/>
+<line class="axis" x1="70" y1="30" x2="70" y2="320"/>
+<text class="ink" x="270" y="366" text-anchor="middle">measurement n</text>
+<text class="ink" x="18" y="175" text-anchor="middle" transform="rotate(-90 18 175)">temperature [°C]</text>
+<polyline class="truth" points="70.0,293.4 114.4,267.6 158.9,241.3 203.3,214.5 247.8,187.9 292.2,161.9 336.7,134.3 381.1,108.8 425.6,82.7 470.0,56.5"/>
+<polyline class="est-a" points="70.0,294.4 114.4,281.7 158.9,266.2 203.3,252.8 247.8,238.9 292.2,224.5 336.7,210.7 381.1,196.9 425.6,181.8 470.0,165.2"/>
+<polyline class="est-b" points="70.0,294.4 114.4,270.7 158.9,237.9 203.3,215.9 247.8,188.9 292.2,160.9 336.7,140.0 381.1,117.9 425.6,86.5 470.0,52.5"/>
+<circle class="measure" cx="70.0" cy="294.4" r="3.5"/>
+<circle class="measure" cx="114.4" cy="269.2" r="3.5"/>
+<circle class="measure" cx="158.9" cy="235.8" r="3.5"/>
+<circle class="measure" cx="203.3" cy="214.5" r="3.5"/>
+<circle class="measure" cx="247.8" cy="187.2" r="3.5"/>
+<circle class="measure" cx="292.2" cy="159.2" r="3.5"/>
+<circle class="measure" cx="336.7" cy="138.7" r="3.5"/>
+<circle class="measure" cx="381.1" cy="116.6" r="3.5"/>
+<circle class="measure" cx="425.6" cy="84.6" r="3.5"/>
+<circle class="measure" cx="470.0" cy="50.4" r="3.5"/>
+<line class="truth" x1="488" y1="50" x2="512" y2="50"/>
+<text class="ink" x="518" y="55">true temperature</text>
+<circle class="measure" cx="500" cy="98" r="3.5"/>
+<text class="ink" x="518" y="103">measurements</text>
+<line class="est-a" x1="488" y1="146" x2="512" y2="146"/>
+<text class="ink" x="518" y="151">Example 7</text>
+<text class="ink" x="518" y="168">q = 0.0001 °C²</text>
+<line class="est-b" x1="488" y1="194" x2="512" y2="194"/>
+<text class="ink" x="518" y="199">Example 8</text>
+<text class="ink" x="518" y="216">q = 0.15 °C²</text>
+</svg>
