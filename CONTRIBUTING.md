@@ -135,12 +135,21 @@ review it as your work.
   behavior, not lock in whatever the code currently happens to do.
 3. **Keep the diff minimal:** No unrequested reformatting, renaming, or file-wide rewrites.
   Large, monolithic diffs for a small change will be rejected.
-4. **Watch for confident-but-wrong code:** Models are weakest exactly where this library
-  lives, on the newest language features, template metaprogramming, and compile-time
-  interfaces. Check for legacy patterns, needless template machinery, and subtly incorrect
-  metaprogramming.
+4. **Watch for confident-but-wrong design:** In our experience, models now handle the
+  newest C++ features and template metaprogramming much better than they used to. They are
+  weakest at high-level design and at modeling a domain in code, which take experience and
+  a detailed knowledge of the whole library, beyond the part you change. Check that your
+  change fits the existing design, and that new quantities and their relations follow
+  [Model Your Domain](https://mpusz.github.io/mp-units/latest/how_to_guides/advanced_usage/model_your_domain/).
 5. **Be transparent:** If a coding agent or an LLM did a significant part of the work,
   say so in the pull request, so reviewers know where to look hardest.
+6. **Claim the issue before your agent starts:** Comment `/take` on it yourself, as
+  described above. An agent that picks open issues and opens a pull request for each one
+  collides with other contributors, and we don't accept its pull requests.
+7. **Answer the review yourself:** Review comments are addressed to you, not to your agent.
+  Read them and reply in your own words. If an agent makes the requested changes, check
+  them before you push. Never post an agent's log as a reply, because it tells the reviewer
+  that nobody read the review.
 
 Low-effort, untested, or high-volume agent-generated pull requests, submitted faster than
 a human could have reviewed them, will be closed without a long back-and-forth. A contribution
