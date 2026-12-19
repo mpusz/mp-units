@@ -112,7 +112,6 @@ inline constexpr auto RBd = si::ronna<baud>;
 inline constexpr auto QBd = si::quetta<baud>;
 
 // erlang
-// TODO do we need prefixed versions of Erlang?
 inline constexpr auto E = erlang;
 
 }  // namespace mp_units::iec::unit_symbols

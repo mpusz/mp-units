@@ -63,7 +63,6 @@ inline constexpr auto zs = zepto<second>;
 inline constexpr auto cs = centi<second>;
 inline constexpr auto ds = deci<second>;
 
-// TODO Should the below multiples of second be provided?
 inline constexpr auto das = deca<second>;
 inline constexpr auto hs = hecto<second>;
 inline constexpr auto Ms = mega<second>;

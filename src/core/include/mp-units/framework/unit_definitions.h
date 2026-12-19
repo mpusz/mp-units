@@ -917,7 +917,8 @@ uncertainty(U) -> uncertainty<U>;
  * Named constant definition
  *
  * It is very similar to `named_unit` but:
- * - allows negative exponents in the unit definition (TODO )
+ * - allows a negative magnitude in the unit it is defined with (`codata::electron_g_factor` is
+ *   negative), which `named_unit` rejects
  * - does not allow the constant to be associated with a `quantity_spec`
  * - does not allow the constant to be prefixed
  *
