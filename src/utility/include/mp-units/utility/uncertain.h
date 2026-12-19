@@ -1783,20 +1783,23 @@ public:
    * @param exponent the exponent, which carries no uncertainty
    * @return `base` raised to the power `exponent`
    */
-  [[nodiscard]] friend constexpr uncertain pow(const uncertain& base, const value_type& exponent)
+  template<typename Exponent>
+  [[nodiscard]] friend constexpr uncertain pow(const uncertain& base, const Exponent& exponent)
     requires requires { pow(base.central_value(), exponent); } || requires { std::pow(base.central_value(), exponent); }
   {
     using std::pow;
-    const auto val = pow(base.central_value(), exponent);
-    const auto eval = [&](const value_type& sample) { return value_type(pow(sample, exponent)); };
+    // the exponent keeps its own type, so a fractional one isn't truncated for an integral value
+    // type, and the `double` that `std::pow` then returns is converted back to the value type
+    const auto val = static_cast<value_type>(pow(base.central_value(), exponent));
+    const auto eval = [&](const value_type& sample) { return static_cast<value_type>(pow(sample, exponent)); };
     // `n·f/x` is `0/0` at zero, so the derivative is computed directly there
     if (base.central_value() == representation_values<value_type>::zero()) {
-      const auto slope = exponent * pow(base.central_value(), exponent - value_type{1});
+      const auto slope = static_cast<value_type>(exponent * pow(base.central_value(), exponent - value_type{1}));
       return {val, model_traits::apply(base.central_value(), base.state_, eval,
-                                       [&](const value_type& term) { return slope * term; })};
+                                       [&](const value_type& term) { return static_cast<value_type>(slope * term); })};
     }
     return {val, model_traits::apply(base.central_value(), base.state_, eval, [&](const value_type& term) {
-              return exponent * val / base.central_value() * term;
+              return static_cast<value_type>(exponent * val / base.central_value() * term);
             })};
   }
 

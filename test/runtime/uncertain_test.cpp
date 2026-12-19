@@ -38,6 +38,7 @@ import std;
 #ifdef MP_UNITS_MODULES
 import mp_units;
 #else
+#include <mp-units/math.h>
 #include <mp-units/systems/codata.h>
 #include <mp-units/systems/hep.h>
 #include <mp-units/systems/iau.h>
@@ -257,6 +258,26 @@ TEST_CASE("uncertain math functions", "[uncertain]")
     const auto res = pow(uncertain{2.0, 0.1}, 3.0);
     CHECK(res.central_value() == 8.0);
     CHECK_THAT(res.standard_uncertainty(), WithinRel(3.0 * 8.0 / 2.0 * 0.1));
+  }
+
+  SECTION("pow of a quantity propagates the uncertainty of one value, not of a product")
+  {
+    const quantity res = pow<2>(uncertain{300.0, 3.0} * m);
+    CHECK(res.numerical_value_in(m2).central_value() == 90'000.0);
+    CHECK_THAT(res.numerical_value_in(m2).standard_uncertainty(), WithinRel(1'800.0));
+  }
+
+  SECTION("pow of an integral value")
+  {
+    const auto res = pow(uncertain{300, 3}, 2);
+    CHECK(res.central_value() == 90'000);
+    CHECK(res.standard_uncertainty() == 1'800);
+    const quantity area = pow<2>(uncertain{300, 3} * m);
+    CHECK(area.numerical_value_in(m2).central_value() == 90'000);
+    CHECK(area.numerical_value_in(m2).standard_uncertainty() == 1'800);
+    // a fractional exponent isn't truncated to the integral value type
+    CHECK(pow(uncertain{16, 0}, 0.5).central_value() == 4);
+    CHECK(pow<1, 2>(uncertain{16, 0} * m2).numerical_value_in(m).central_value() == 4);
   }
 
   SECTION("exp and log are inverse-consistent")

@@ -462,6 +462,19 @@ static_assert(compare(round<si::kilo<si::newton>>(-2.5 * (kg * km / s2)), -2. * 
 
 #endif
 
+// an integral type raised to an integral exponent multiplies: the result is exact, and is
+// constant-evaluated without a `constexpr` `std::pow`
+static_assert(compare(pow<2>(3 * m), 9 * m2));
+static_assert(compare(pow<3>(-2 * m), -8 * m3));
+static_assert(compare(pow<4, 2>(-3 * m), 9 * m2));
+static_assert(compare(pow<5>(std::int8_t{2} * m), std::int8_t{32} * pow<5>(m)));
+static_assert(compare(pow<-2>(1 * m), 1 / m2));
+static_assert(compare(pow<-1>(2 * m), 0 / m));
+// above 2^53, where a `double` can't hold every integer
+static_assert(pow<2>(std::int64_t{3'037'000'499} * m).numerical_value_in(m2) == 9'223'372'030'926'249'001);
+// an unsigned type wraps as it does, instead of overflowing the `int` it promotes to
+static_assert(compare(pow<2>(std::uint16_t{65'535} * m), std::uint16_t{1} * m2));
+
 // non-truncating
 static_assert(compare(kind_of<isq::duration>(inverse<us>(250 * Hz)), 4000 * us));
 static_assert(compare(kind_of<isq::duration>(inverse<us>(250 * kHz)), 4 * us));

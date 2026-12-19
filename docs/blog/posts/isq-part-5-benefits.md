@@ -201,8 +201,8 @@ static_assert(!utility::implicitly_convertible(isq::length, horizontal_length));
 static_assert(utility::implicitly_convertible(horizontal_area, isq::area));
 static_assert(!utility::implicitly_convertible(isq::area, horizontal_area));
 
-static_assert(utility::implicitly_convertible(isq::length * isq::length, isq::area));
-static_assert(!utility::implicitly_convertible(isq::length * isq::length, horizontal_area));
+static_assert(utility::implicitly_convertible(pow<2>(isq::length), isq::area));
+static_assert(!utility::implicitly_convertible(pow<2>(isq::length), horizontal_area));
 
 static_assert(utility::implicitly_convertible(horizontal_length * isq::width, isq::area));
 static_assert(utility::implicitly_convertible(horizontal_length * isq::width, horizontal_area));
@@ -300,7 +300,7 @@ inline constexpr struct SamplingRate : quantity_spec<isq::frequency, SampleCount
 
 inline constexpr auto Amplitude = UnitSampleAmount;
 inline constexpr auto Level = UnitSampleAmount;
-inline constexpr struct Power : quantity_spec<Level * Level> {} Power;
+inline constexpr struct Power : quantity_spec<pow<2>(Level)> {} Power;
 
 inline constexpr struct BeatDuration : quantity_spec<isq::period_duration> {} BeatDuration;
 inline constexpr struct Tempo : quantity_spec<isq::frequency, BeatCount / BeatDuration> {} Tempo;
@@ -414,8 +414,8 @@ We can also do a bit more advanced computations to get the following:
 // snippet-setup: namespace ni { quantity<MIDIPulsePerQuarter, int> GetPPQN(); }
 // snippet-setup: namespace ni { quantity<MIDIPulse, int> GetTransportPos(); }
 auto sampleValue = -0.4f * pcm;
-auto power1 = sampleValue * sampleValue;
-auto power2 = -0.2 * pow<2>(pcm);
+auto power1 = pow<2>(sampleValue);
+auto power2 = -0.2 * square(pcm);
 
 auto tempo = ni::GetTempo();
 auto reverbBeats = 1 * n_qd;
