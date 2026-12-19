@@ -347,33 +347,28 @@ struct flight_estimate {
 
 // The mistakes the quantities above catch: each conversion below gives a wrong number, and each is rejected. The last
 // check is the right recipe, which must convert.
-template<typename From, typename To>
-concept converts_implicitly = std::convertible_to<From, To>;
-using wind_component_speed = quantity<tailwind_component[airspeed::unit]>;
 
 // the whole wind used as one of its components, the cosine forgotten
-static_assert(
-  !converts_implicitly<decltype(quantity<wind_speed[airspeed::unit]>{} * quantity<one>{}), wind_component_speed>);
-static_assert(!converts_implicitly<quantity<wind_speed[airspeed::unit]>, wind_component_speed>);
+static_assert(!utility::implicitly_convertible(wind_speed * dimensionless, tailwind_component));
+static_assert(!utility::implicitly_convertible(wind_speed, tailwind_component));
 
 // the two components swapped
-static_assert(!converts_implicitly<wind_component_speed, quantity<crosswind_component[airspeed::unit]>>);
+static_assert(!utility::implicitly_convertible(tailwind_component, crosswind_component));
 
 // the published polar read at the true airspeed, the mass scale forgotten
-static_assert(!converts_implicitly<airspeed, polar_speed>);
+static_assert(!utility::implicitly_convertible(true_airspeed, polar_airspeed));
 
 // the mass scale applied twice
-static_assert(
-  !converts_implicitly<decltype(quantity<mass_scale[one]>{} * quantity<mass_scale[one]>{} * polar_speed{}), airspeed>);
+static_assert(!utility::implicitly_convertible(mass_scale * mass_scale * polar_airspeed, true_airspeed));
 
 // a thermal's radius copied where a height or a leg distance belongs, or the other way round
-static_assert(!converts_implicitly<decltype(thermal::radius), height>);
-static_assert(!converts_implicitly<height, decltype(thermal::radius)>);
-static_assert(!converts_implicitly<decltype(thermal::radius), distance>);
-static_assert(!converts_implicitly<distance, decltype(thermal::radius)>);
+static_assert(!utility::implicitly_convertible(isq::radius, isq::altitude));
+static_assert(!utility::implicitly_convertible(isq::altitude, isq::radius));
+static_assert(!utility::implicitly_convertible(isq::radius, isq::distance));
+static_assert(!utility::implicitly_convertible(isq::distance, isq::radius));
 
 // and the right recipe: the scale times the polar airspeed is the true airspeed
-static_assert(converts_implicitly<decltype(quantity<mass_scale[one]>{} * polar_speed{}), airspeed>);
+static_assert(utility::implicitly_convertible(mass_scale * polar_airspeed, true_airspeed));
 
 task::legs task::make_legs(const waypoints& wpts)
 {

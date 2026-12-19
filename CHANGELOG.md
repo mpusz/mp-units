@@ -322,6 +322,8 @@ This page documents the version history and changes for the **mp-units** library
 - fix: clang-18 workaround for pragmas not working in a C++ module build
 - fix: MSVC 19.52 workarounds added
 - fix: UAV and geographic examples corrected
+- feat(example): Kalman filter examples follow the book, and examples 9 to 14 add the
+  multivariate, extended, and unscented filters
 - fix: a strict kind under a parent that carries another strict kind converts to and from
   it explicitly also when squared, in a product, or in a quotient
 - fix: `rad * rad` and `deg * deg` measure `isq::solid_angular_measure`

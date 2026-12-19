@@ -124,9 +124,9 @@ int main()
                   .shellSpeed{2483. * ft / s},
                   .power{110'000 * hp}};
 
-  print_details("KMS Bismarck, defined in appropriate units from the SI system", bismarck);
+  print_details("KMS Bismarck, defined in appropriate units from the metric system", bismarck);
   std::cout << "\n\n";
-  print_details("USS Iowa, defined in appropriate units foot-pound-second system", iowa);
+  print_details("USS Iowa, defined in appropriate units from the foot-pound-second system", iowa);
   std::cout << "\n\n";
-  print_details("HMS King George V, defined in appropriate units foot-pound-second system", kgv);
+  print_details("HMS King George V, defined in appropriate units from the foot-pound-second system", kgv);
 }

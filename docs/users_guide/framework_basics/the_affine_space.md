@@ -543,6 +543,22 @@ quantity_point from_shallow = altitude.point_for(shallow_water);
 // Steps: sea_level → ocean_surface (depth 100 m), walk-down: 100 − 10 = 90 m from shallow_water
 ```
 
+#### Chaining projections
+
+`point_for` uses only a projection defined for the pair of absolute origins. A conversion
+through an intermediate origin is written as consecutive `point_for` calls, each with the
+arguments of its own step. In the
+[UAV example](../../examples/unmanned_aerial_vehicle.md), a GPS fix becomes a height above
+the launch site in two such steps, first to mean sea level with the position and the
+gravity model, then to the launch site.
+
+The library doesn't search for such a path. Several paths may connect two origins and
+give different results, and the best one doesn't have to pass through a common neighbor.
+With the GPS fix recorded at take-off, the height above the launch site follows from two
+ellipsoidal heights, and the geoid model is needed only for the small change of the geoid
+undulation between the two positions. When a pair is converted often, define a direct
+projection for it.
+
 #### Explicit constructor as an alternative
 
 When no runtime arguments are needed, the explicit `quantity_point` constructor is a compact

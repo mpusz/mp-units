@@ -1,505 +1,346 @@
 ---
 tags:
   - Level - Advanced
-  - System - SI
   - System - ISQ
+  - System - SI
   - Feature - Affine Space
+  - Feature - Custom Quantities
+  - Feature - Text Formatting
   - Domain - Aerospace
   - Domain - Embedded Systems
   - Domain - Robotics
 ---
 
+# Kalman Filter: the Examples of a Textbook
+
 <!-- markdownlint-disable MD013 -->
-# Kalman Filter Examples
+**Library:**
 
-[:material-file-code: `example/kalman_filter/`](https://github.com/mpusz/mp-units/blob/c54d18e4892d8b4c0173054750aca5507fbf8e2e/example/kalman_filter)
-
-**Framework:**
-
-- [`kalman.h`](https://github.com/mpusz/mp-units/blob/c54d18e4892d8b4c0173054750aca5507fbf8e2e/example/kalman_filter/kalman.h) - Type-safe Kalman filter abstractions
+- [`kalman.h`](https://github.com/mpusz/mp-units/blob/master/example/kalman_filter/kalman.h) - the equations of the filter, and vectors and matrices whose elements are different quantities
 
 **Examples:**
 
-- [`kalman_filter-example_1.cpp`](https://github.com/mpusz/mp-units/blob/c54d18e4892d8b4c0173054750aca5507fbf8e2e/example/kalman_filter/kalman_filter-example_1.cpp) - Golden bar weight estimation (α filter)
-- [`kalman_filter-example_2.cpp`](https://github.com/mpusz/mp-units/blob/c54d18e4892d8b4c0173054750aca5507fbf8e2e/example/kalman_filter/kalman_filter-example_2.cpp) - Vehicle position tracking (α-β filter)
-- [`kalman_filter-example_3.cpp`](https://github.com/mpusz/mp-units/blob/c54d18e4892d8b4c0173054750aca5507fbf8e2e/example/kalman_filter/kalman_filter-example_3.cpp) - Vehicle tracking with acceleration (α-β filter)
-- [`kalman_filter-example_4.cpp`](https://github.com/mpusz/mp-units/blob/c54d18e4892d8b4c0173054750aca5507fbf8e2e/example/kalman_filter/kalman_filter-example_4.cpp) - Full α-β-γ filter
-- [`kalman_filter-example_5.cpp`](https://github.com/mpusz/mp-units/blob/c54d18e4892d8b4c0173054750aca5507fbf8e2e/example/kalman_filter/kalman_filter-example_5.cpp) - Building height (Kalman filter)
-- [`kalman_filter-example_6.cpp`](https://github.com/mpusz/mp-units/blob/c54d18e4892d8b4c0173054750aca5507fbf8e2e/example/kalman_filter/kalman_filter-example_6.cpp) - Constant liquid temperature (Kalman filter)
-- [`kalman_filter-example_7.cpp`](https://github.com/mpusz/mp-units/blob/c54d18e4892d8b4c0173054750aca5507fbf8e2e/example/kalman_filter/kalman_filter-example_7.cpp) - Liquid temperature (Kalman filter)
-- [`kalman_filter-example_8.cpp`](https://github.com/mpusz/mp-units/blob/c54d18e4892d8b4c0173054750aca5507fbf8e2e/example/kalman_filter/kalman_filter-example_8.cpp) - Warming liquid (Kalman filter)
+- [`kalman_filter-example_1.cpp`](https://github.com/mpusz/mp-units/blob/master/example/kalman_filter/kalman_filter-example_1.cpp) - weighing a gold bar
+- [`kalman_filter-example_2.cpp`](https://github.com/mpusz/mp-units/blob/master/example/kalman_filter/kalman_filter-example_2.cpp) - tracking an aircraft that flies at a constant _velocity_ (α-β filter)
+- [`kalman_filter-example_3.cpp`](https://github.com/mpusz/mp-units/blob/master/example/kalman_filter/kalman_filter-example_3.cpp) - tracking an accelerating aircraft with the same filter
+- [`kalman_filter-example_4.cpp`](https://github.com/mpusz/mp-units/blob/master/example/kalman_filter/kalman_filter-example_4.cpp) - tracking an accelerating aircraft (α-β-γ filter)
+- [`kalman_filter-example_5.cpp`](https://github.com/mpusz/mp-units/blob/master/example/kalman_filter/kalman_filter-example_5.cpp) - estimating the _height_ of a building
+- [`kalman_filter-example_6.cpp`](https://github.com/mpusz/mp-units/blob/master/example/kalman_filter/kalman_filter-example_6.cpp) - the _temperature_ of a liquid in a tank
+- [`kalman_filter-example_7.cpp`](https://github.com/mpusz/mp-units/blob/master/example/kalman_filter/kalman_filter-example_7.cpp) - the _temperature_ of a heating liquid
+- [`kalman_filter-example_8.cpp`](https://github.com/mpusz/mp-units/blob/master/example/kalman_filter/kalman_filter-example_8.cpp) - the same, with a higher process noise
+- [`kalman_filter-example_9.cpp`](https://github.com/mpusz/mp-units/blob/master/example/kalman_filter/kalman_filter-example_9.cpp) - the _position_ of a vehicle on a plane
+- [`kalman_filter-example_10.cpp`](https://github.com/mpusz/mp-units/blob/master/example/kalman_filter/kalman_filter-example_10.cpp) - the _altitude_ of a rocket, with an accelerometer as the control input
+- [`kalman_filter-example_11.cpp`](https://github.com/mpusz/mp-units/blob/master/example/kalman_filter/kalman_filter-example_11.cpp) - the vehicle of Example 9 seen by a radar (extended Kalman filter)
+- [`kalman_filter-example_12.cpp`](https://github.com/mpusz/mp-units/blob/master/example/kalman_filter/kalman_filter-example_12.cpp) - the angle of a pendulum (extended Kalman filter)
+- [`kalman_filter-example_13.cpp`](https://github.com/mpusz/mp-units/blob/master/example/kalman_filter/kalman_filter-example_13.cpp) - the radar of Example 11 (unscented Kalman filter)
+- [`kalman_filter-example_14.cpp`](https://github.com/mpusz/mp-units/blob/master/example/kalman_filter/kalman_filter-example_14.cpp) - the pendulum of Example 12 (unscented Kalman filter)
 <!-- markdownlint-enable MD013 -->
 
-These examples demonstrate implementing Kalman filtering algorithms with **mp-units**,
-showcasing how physical quantities and units integrate naturally into state estimation
-systems. The examples progress from simple α-β filters to full Kalman filters with
-process noise, covering common scenarios in aerospace, navigation, and sensor fusion
-applications.
+A Kalman filter estimates the state of a system, such as the _position_ and the
+_velocity_ of an aircraft, from measurements that are never exact. In each step it
+predicts the state from a model of the system, measures, and combines the two, trusting
+each in proportion to how uncertain it is. Every variable of the filter has a unit: the
+state, the measurement, the uncertainty of both (a _variance_ in m², m²/s², or °C²), and
+the gain that weighs them.
 
-## The Problem: State Estimation with Units
+The fourteen examples are the numerical examples 1 to 14 of Alex Becker's book [Kalman
+Filter from the Ground Up](https://www.kalmanfilter.net/) (2nd edition), in the book's
+order. Examples 1 to 10 are also on [kalmanfilter.net](https://www.kalmanfilter.net/).
+For Examples 1 to 8, the site gives all the numbers. Each program uses the book's inputs,
+prints the values the book tabulates, and names each equation by its number in the book,
+so a reader can step through a chapter and the program side by side.
 
-Kalman filtering estimates the true state of a system from noisy measurements.
-In real-world applications:
+## Reading the code next to the book
 
-- System states have **physical dimensions**: _position_ (_length_),
-  _velocity_ (_length_/_time_), _acceleration_ (_length_/_time²_), _temperature_
-- Measurements include **uncertainties** expressed in physical units (meters, m/s, degrees)
-- **Process noise** and **measurement noise** have covariance matrices with appropriate units
-- Kalman gains are **dimensionless** quantities resulting from variance ratios
-- Different state variables have **time-derivative relationships**:
-  _position_ → _velocity_ → _acceleration_
+The book uses one-letter symbols. The code uses full names:
 
-Common issues in traditional implementations:
+| Book                                     | Code                                                  | Meaning                                  |
+|------------------------------------------|-------------------------------------------------------|------------------------------------------|
+| $\hat{x}_{n,n}$                          | `estimate`                                            | the estimate of the state at step $n$    |
+| $\hat{x}_{n+1,n}$                        | `prediction`                                          | the prediction of the next state         |
+| $p_{n,n}$, $P_{n,n}$        | `estimate_variance`, `estimate_covariance`            | the uncertainty of the estimate          |
+| $p_{n+1,n}$, $P_{n+1,n}$    | `prediction_variance`, `prediction_covariance`        | the uncertainty of the prediction        |
+| $z_n$                                    | `measurement`, `measured`                             | the measurement                          |
+| $r_n$, $R_n$                | `measurement_variance`, `measurement_covariance`      | the uncertainty of the measurement       |
+| $K_n$                                    | `gain`                                                | the Kalman gain                          |
+| $q$, $Q$                    | `process_noise_variance`, `process_noise`             | the uncertainty of the model             |
+| $F$, $f$                    | `transition`, `dynamic_model`                         | the model of the system                  |
+| $G$, $u_n$                  | `control`, `input`                                    | a known input, such as a measured _acceleration_ |
+| $H$, $h$                    | `observation`, `measurement_model`                    | what the sensor sees of the state        |
 
-- Mixing incompatible physical quantities (e.g., adding _position_ and _velocity_)
-- Incorrect unit conversions in measurement updates
-- Dimensionality mismatches in covariance extrapolation
-- Loss of physical meaning in intermediate calculations
+Every program follows the book's cycle. Iteration zero initializes the estimate and
+predicts the first state from it. Then each iteration measures, updates the estimate with
+the measurement, and predicts the next state:
 
-## Type-Safe Kalman Filter Framework
+<!-- markdownlint-disable-next-line MD013 -->
+![The cycle of a Kalman filter](kalman_filter_cycle.svg){style="width:90%;display:block;margin:0 auto"}
 
-The [`kalman.h`](https://github.com/mpusz/mp-units/blob/c54d18e4892d8b4c0173054750aca5507fbf8e2e/example/kalman_filter/kalman.h#L1)
-header provides generic, type-safe abstractions for Kalman filtering:
+[`kalman.h`](https://github.com/mpusz/mp-units/blob/master/example/kalman_filter/kalman.h)
+implements the equations under the book's names: `state_extrapolation`,
+`covariance_extrapolation`, `kalman_gain`, `state_update`, and `covariance_update`.
 
-### System State Representation
+## One variable at a time (chapters 3 to 5)
 
-```cpp
---8<-- "example/kalman_filter/kalman.h:61:80"
+The first part of the book estimates one variable and its uncertainty with scalar
+equations. Example 1 weighs a gold bar ten times. The bar doesn't change, so the
+prediction is the last estimate, and the State Update Equation (3.3) with the gain
+$\alpha_n = 1/n$ makes the estimate the average of the measurements so far:
+
+```cpp title="kalman_filter-example_1.cpp" linenums="61"
+--8<-- "example/kalman_filter/kalman_filter-example_1.cpp:61:74"
 ```
 
-The `system_state` class template:
+Examples 2 to 4 track an aircraft with the α-β and α-β-γ filters. The state has two or
+three variables, and the book writes an equation for each, as the code does. The
+_position_ is a point, and the _velocity_ is a delta:
 
-- Stores a **quantity point** (a value on a measurement scale) followed by up to two of
-  its time derivatives, which are **deltas**
-- Enforces **time-derivative relationships** via concept constraints
-- Supports: _position_-only, _position-velocity_, or _position-velocity-acceleration_ states
-
-### State Estimation with Uncertainty
-
-```cpp
---8<-- "example/kalman_filter/kalman.h:87:107"
+```cpp title="kalman_filter-example_2.cpp" linenums="81"
+--8<-- "example/kalman_filter/kalman_filter-example_2.cpp:81:96"
 ```
 
-The `system_state_estimate` combines:
-
-- System state (_position_, _velocity_, etc.)
-- **Variance** with correct units (e.g., m² for _position_ uncertainty)
-- Automatic conversion between variance and standard deviation
-
-### Core Kalman Operations
-
-All operations preserve dimensional correctness:
-
-=== "Kalman Gain"
-
-    ```cpp
-    template<Quantity Q1, Quantity Q2>
-      requires requires(Q1 lhs, Q2 rhs) { lhs + rhs; }
-    [[nodiscard]] constexpr quantity<dimensionless[one]> kalman_gain(Q1 variance_in_estimate,
-                                                                     Q2 variance_in_measurement)
-    {
-      return variance_in_estimate / (variance_in_estimate + variance_in_measurement);
-    }
-    ```
-
-    The Kalman gain is **dimensionless** (variance ratio), enabling:
-
-    - Type-safe blending between prediction and measurement
-    - Automatic unit cancellation in variance division
-
-    The gain lies between 0 and 1 because both variances are non-negative.
-
-=== "State Update"
-
-    ```cpp
-    --8<-- "example/kalman_filter/kalman.h:119:123"
-    ```
-
-    State update computes: **state_new = state_pred + K × (measurement − state_pred)**
-
-    - Dimensionless gain `K` scales the innovation (measurement residual)
-    - Quantity point arithmetic ensures dimensional correctness
-    - Innovation `(measured - predicted)` is a relative quantity
-
-=== "State Extrapolation"
-
-    ```cpp
-    --8<-- "example/kalman_filter/kalman.h:163:169"
-    ```
-
-    Projects state forward in time using physics:
-
-    - **position_new = position + velocity × Δt**
-    - For 3-state systems, includes **½ × acceleration × Δt²** term
-
-=== "Covariance Update"
-
-    ```cpp
-    template<Quantity Q, QuantityOf<dimensionless> K>
-    [[nodiscard]] constexpr Q covariance_update(Q uncertainty, K gain)
-    {
-      return (1 - gain) * uncertainty;
-    }
-    ```
-
-    Updates uncertainty after measurement: **P_new = (1 − K) × P_pred**
-
-=== "Covariance Extrapolation"
-
-    ```cpp
-    template<Quantity Q1, Quantity Q2>
-      requires requires(Q1 lhs, Q2 rhs) { lhs + rhs; }
-    [[nodiscard]] constexpr Quantity auto covariance_extrapolation(Q1 uncertainty, Q2 process_noise_variance)
-    {
-      return uncertainty + process_noise_variance;
-    }
-    ```
-
-    Projects uncertainty forward: **P_pred = P + Q**
-
-    - Requires compatible quantity types (same physical dimension)
-    - Process noise `Q` accounts for model imperfections
-
-## Example Progression
-
-The 8 examples demonstrate increasing complexity:
-
-### Examples 1-4: α-β(-γ) Filters
-
-Simple fixed-gain filters with manually tuned gains:
-
-| Example                                                                                                                                    | Description                                     | State Variables                        | Fixed Gains               | Measurement   |
-|--------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------|----------------------------------------|---------------------------|---------------|
-| [**1**](https://github.com/mpusz/mp-units/blob/c54d18e4892d8b4c0173054750aca5507fbf8e2e/example/kalman_filter/kalman_filter-example_1.cpp) | Golden bar _weight_ estimation                  | _mass_                                 | α = 1/n (dynamic)         | 1D _mass_     |
-| [**2**](https://github.com/mpusz/mp-units/blob/c54d18e4892d8b4c0173054750aca5507fbf8e2e/example/kalman_filter/kalman_filter-example_2.cpp) | Vehicle _position_ tracking (constant velocity) | _position_, velocity                   | α = 0.2, β = 0.1          | 1D _position_ |
-| [**3**](https://github.com/mpusz/mp-units/blob/c54d18e4892d8b4c0173054750aca5507fbf8e2e/example/kalman_filter/kalman_filter-example_3.cpp) | Vehicle tracking with _acceleration_            | _position_, velocity                   | α = 0.2, β = 0.1          | 1D _position_ |
-| [**4**](https://github.com/mpusz/mp-units/blob/c54d18e4892d8b4c0173054750aca5507fbf8e2e/example/kalman_filter/kalman_filter-example_4.cpp) | Full α-β-γ filter (constant _acceleration_)     | _position_, _velocity_, _acceleration_ | α = 0.5, β = 0.4, γ = 0.1 | 1D _position_ |
-
-**Key Feature**: Examples 2-4 demonstrate multi-state tracking where:
-
-- Only **_position_ is measured** (e.g., GPS coordinates)
-- **_Velocity_ and _acceleration_ are estimated** from position innovations
-- Gains distributed across state variables: α for _position_, β for _velocity_, γ for _acceleration_
-
-=== "Example 1: Simple α Filter"
-
-    ```cpp
-    // snippet-after: example/kalman_filter/kalman_filter-example_1.cpp
-    using qp = quantity_point<isq::mass[g]>;
-    using state = kalman::system_state<
-      qp
-    >;
-
-    const state initial_guess{qp{1 * kg}};
-    state next = initial_guess;
-
-    for (int index = 1; const auto& measurement : measurements) {
-      const quantity gain = 1. / index;  // Decreasing gain over time
-      const state current = state_update(next, measurement, gain);
-      next = current;
-    }
-    ```
-
-    Estimates golden bar _mass_ from 10 noisy measurements. The gain **1/n** gives equal
-    weight to all measurements, computing a running average. No state extrapolation
-    (static system).
-
-=== "Example 2: α-β Filter"
-
-    ```cpp
-    // snippet-after: example/kalman_filter/kalman_filter-example_2.cpp
-    using qp = quantity_point<isq::displacement[m]>;
-    using state = kalman::system_state<
-      qp,
-      quantity<isq::velocity[m/s]>
-    >;
-
-    const quantity interval = 5 * s;
-    const state initial{qp{30 * km}, 40 * m/s};
-    std::array gain = {0.2 * one, 0.1 * one};  // α and β
-
-    state next = state_extrapolation(initial, interval);
-    for (const auto& measurement : measurements) {
-      const state current = state_update(next, measurement, gain, interval);
-      next = state_extrapolation(current, interval);
-    }
-    ```
-
-    Tracks vehicle with constant _velocity_ (40 m/s). The α-β filter:
-
-    - **α = 0.2**: Updates _position_ estimate from measurement innovation
-    - **β = 0.1**: Updates _velocity_ estimate from same innovation
-    - Measurement interval: 5 seconds between GPS readings
-
-=== "Example 4: α-β-γ Filter"
-
-    ```cpp
-    // snippet-after: example/kalman_filter/kalman_filter-example_4.cpp
-    using qp = quantity_point<isq::displacement[m]>;
-    using state = kalman::system_state<
-      qp,
-      quantity<isq::velocity[m/s]>,
-      quantity<isq::acceleration[m/s2]>
-    >;
-
-    const quantity interval = 5. * s;
-    const state initial{qp{30 * km}, 50 * m/s, 0 * m/s2};
-    std::array gain = {0.5 * one, 0.4 * one, 0.1 * one};  // α, β, γ
-
-    state next = state_extrapolation(initial, interval);
-    for (const auto& measurement : measurements) {
-      const state current = state_update(next, measurement, gain, interval);
-      next = state_extrapolation(current, interval);
-    }
-    ```
-
-    Full 3-state filter for _accelerating_ vehicle. The γ gain estimates _acceleration_
-    from the same _position_ measurements that update _position_ (α) and _velocity_ (β).
-
-### Examples 5-8: Full Kalman Filters
-
-Adaptive-gain filters that compute Kalman gain from measurement and process uncertainty:
-
-| Example                                                                                                                                    | Description                       | Measurement               | Process Noise | Initial Uncertainty |
-|--------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------|---------------------------|---------------|---------------------|
-| [**5**](https://github.com/mpusz/mp-units/blob/c54d18e4892d8b4c0173054750aca5507fbf8e2e/example/kalman_filter/kalman_filter-example_5.cpp) | Building _height_ (static)        | _height_ (σ = 5 m)        | None          | 15 m                |
-| [**6**](https://github.com/mpusz/mp-units/blob/c54d18e4892d8b4c0173054750aca5507fbf8e2e/example/kalman_filter/kalman_filter-example_6.cpp) | Liquid _temperature_ (stable)     | _temperature_ (σ = 0.1°C) | 0.0001 °C²    | 100°C               |
-| [**7**](https://github.com/mpusz/mp-units/blob/c54d18e4892d8b4c0173054750aca5507fbf8e2e/example/kalman_filter/kalman_filter-example_7.cpp) | Liquid _temperature_ (changing)   | _temperature_ (σ = 0.1°C) | 0.0001 °C²    | 100°C               |
-| [**8**](https://github.com/mpusz/mp-units/blob/c54d18e4892d8b4c0173054750aca5507fbf8e2e/example/kalman_filter/kalman_filter-example_8.cpp) | Liquid _temperature_ (high-noise) | _temperature_ (σ = 0.1°C) | 0.15 °C²      | 100°C               |
-
-**Key Feature**: The Kalman gain is **computed dynamically** from uncertainty estimates:
-
-$$K_k = \frac{P_{k|k-1}}{P_{k|k-1} + R}$$
-
-Where:
-
-- $P_{k|k-1}$: Predicted estimate covariance
-- $R$: Measurement noise covariance
-- Both have units of **variance** (e.g., m², °C²)
-- $K_k$: Dimensionless Kalman gain (0 to 1)
-
-=== "Example 5: Static System"
-
-    ```cpp
-    // snippet-after: example/kalman_filter/kalman_filter-example_5.cpp:decls
-    using qp = quantity_point<isq::height[m]>;
-    using estimate = kalman::system_state_estimate<qp>;
-    // snippet-setup: using state = estimate::state_type;
-    // snippet-setup: const std::array measurements = {qp{49.03 * m}, qp{48.44 * m}};
-
-    const estimate initial{state{qp{60. * m}}, 15. * m};              // 60m ± 15m
-    const quantity measurement_error = isq::height(5. * m);
-    const quantity measurement_variance = pow<2>(measurement_error);  // 25 m²
-
-    auto predict = [](const estimate& current) {
-      return current;  // No state change (static system)
-    };
-
-    estimate next = predict(initial);
-    for (const auto& measurement : measurements) {
-      const quantity gain = kalman::kalman_gain(next.variance(), measurement_variance);
-      const estimate current = state_estimate_update(next, measurement, gain);
-      next = predict(current);
-    }
-    ```
-
-    Estimates building _height_ (60 m true value) from 10 noisy measurements:
-
-    - Initial uncertainty: **15 m standard deviation** (225 m² variance)
-    - Measurement noise: **5 m standard deviation** (25 m² variance)
-    - No process noise (building height doesn't change)
-    - Uncertainty **decreases** with each measurement
-
-=== "Example 8: Dynamic System"
-
-    ```cpp
-    // snippet-after: example/kalman_filter/kalman_filter-example_8.cpp:decls
-    using qp = quantity_point<deg_C>;
-    using estimate = kalman::system_state_estimate<qp>;
-    // snippet-setup: using state = estimate::state_type;
-    // snippet-setup: const std::array measurements = {point<deg_C>(50.486), point<deg_C>(50.963)};
-
-    const quantity process_noise_variance = delta<pow<2>(deg_C)>(0.15);
-    const estimate initial{state{point<deg_C>(10.)}, delta<deg_C>(100.)};  // 10°C ± 100°C
-    const quantity measurement_error = delta<deg_C>(0.1);
-    const quantity measurement_variance = pow<2>(measurement_error);
-
-    auto predict = [=](const estimate& current) {
-      return estimate{
-        current.state(),
-        kalman::covariance_extrapolation(current.variance(), process_noise_variance)
-      };
-    };
-
-    estimate next = predict(initial);
-    for (const auto& measurement : measurements) {
-      const quantity gain = kalman::kalman_gain(next.variance(), measurement_variance);
-      const estimate current = state_estimate_update(next, measurement, gain);
-      next = predict(current);
-    }
-    ```
-
-    Tracks warming liquid _temperature_ (true value increasing):
-
-    - Initial uncertainty: **100°C standard deviation** (very uncertain)
-    - Measurement noise: **0.1°C** (precise sensor)
-    - Process noise: **0.15 °C²** variance (_temperature_ rising unpredictably)
-    - Uncertainty **converges** to balance process and measurement noise
-
-## Key Features Demonstrated
-
-### 1. Quantity Point Semantics
-
-```cpp
-// snippet-template: none (pseudo-code: illustrates point vs delta with never-declared names (measured_position, predicted_position, old_position))
-quantity_point<isq::displacement[m]> position;  // Absolute position
-quantity<isq::displacement[m]> distance;        // Relative distance
-
-auto innovation = measured_position - predicted_position;  // quantity
-auto new_position = old_position + innovation;             // quantity_point
+The _velocity_ update (3.6) divides the residual, the measured minus the predicted
+_position_, by the track-to-track interval. Without the division by `interval`, the sum
+would add a _length_ to a _velocity_, and the program wouldn't compile.
+
+Examples 5 to 8 are the one-dimensional Kalman filter, which computes the gain from the
+two uncertainties instead of fixing it. These four equations are the book's Tables 4.2 and
+5.1:
+
+```cpp title="kalman.h" linenums="58"
+--8<-- "example/kalman_filter/kalman.h:58:93"
 ```
 
-**Quantity points** represent absolute values (points on a scale), while **quantities**
-are relative (differences or deltas). The type system prevents mixing them incorrectly.
+In Examples 6 to 8, the state is the _temperature_ of a liquid in °C, a point on the
+Celsius scale. Its _variance_, in °C², is the square of a _temperature_ difference,
+because a point can't be squared. The residual $z_n - \hat{x}_{n,n-1}$ is a difference of
+two points, which the gain scales and the State Update Equation adds back to a point:
 
-### 2. Dimensional Analysis in Filtering
-
-```cpp
-// snippet-after: example/kalman_filter/kalman.h
-// snippet-setup: const quantity_point position_qp = point<m>(30'000.);
-// snippet-setup: const quantity velocity = 40. * m / s;
-// snippet-setup: const quantity acceleration = 2. * m / s2;
-// snippet-setup: const quantity time_interval = 5. * s;
-// State extrapolation: position_new = position + velocity × time
-auto qp1 = fma(velocity, time_interval, position_qp);
-//         ↑   ↑         ↑              ↑
-//         |   |         quantity<s>    quantity_point<m>
-//         |   quantity<m/s>
-//         |   └──── quantity<m> ────┘
-//         quantity_point<m>
-
-// Acceleration contribution: ½ × acceleration × time²
-auto term = acceleration * pow<2>(time_interval) / 2;
-//          ↑              ↑
-//          quantity<m/s²> quantity<s²>
-//          └────────── quantity<m> ───────────┘
+```cpp title="kalman_filter-example_6.cpp" linenums="64"
+--8<-- "example/kalman_filter/kalman_filter-example_6.cpp:64:85"
 ```
 
-Every operation preserves physical dimensions, caught at **compile time**.
+Examples 7 and 8 measure a liquid that heats up, with a model that assumes a constant
+_temperature_. With the small process noise of Example 7, the filter trusts the model too
+much, and the estimate lags behind the true _temperature_. Example 8 raises the process
+noise from 0.0001 °C² to 0.15 °C², and the estimate follows the measurements:
 
-### 3. Variance and Standard Deviation
+![Examples 7 and 8](kalman_filter_lag.svg){style="width:90%;display:block;margin:0 auto"}
 
-```cpp
-// snippet-template: none (pseudo-code: class skeleton with a ... placeholder in the variance_type spelling)
-class system_state_estimate {
-  using standard_deviation_type = QP::quantity_type;  // e.g., quantity<isq::height[m]>
-  using variance_type = quantity<pow<2>(standard_deviation_type::reference), ...>;
-  //                                    ↑
-  //                              e.g., quantity<pow<2>(isq::height[m])> = quantity<m²>
+## Vectors and matrices (chapter 9)
 
-  variance_type variance_;
+From chapter 9 on, the equations take vectors and matrices whose elements are different
+quantities. `kalman::vector` holds a point or a delta for each state variable, and
+`kalman::matrix` a `kalman::vector` for each row.
 
-  [[nodiscard]] constexpr standard_deviation_type standard_deviation() const
-  { return sqrt(variance_); }  // √(m²) = m
-};
+In a covariance matrix, the unit of an element is the product of the units of its row and
+column variables. For a state $x$ of a _position_ in m and a _velocity_ in m/s, with
+$[\,\cdot\,]$ standing for the units of the elements:
+
+$$
+[x] = \begin{bmatrix} \mathsf{m} \\ \mathsf{m/s} \end{bmatrix}
+\qquad
+[P] = \begin{bmatrix} \mathsf{m^2} & \mathsf{m^2/s} \\ \mathsf{m^2/s} & \mathsf{m^2/s^2} \end{bmatrix}
+$$
+
+The state transition matrix $F$ maps the state to the next state, so the unit of its
+element is the unit of its row variable divided by the unit of its column variable. The
+Kalman gain $K$ maps a measured _position_ to the state in the same way:
+
+$$
+F = \begin{bmatrix} 1 & \Delta t \\ 0 & 1 \end{bmatrix}
+\qquad
+[F] = \begin{bmatrix} 1 & \mathsf{s} \\ \mathsf{1/s} & 1 \end{bmatrix}
+\qquad
+[K] = \begin{bmatrix} 1 \\ \mathsf{1/s} \end{bmatrix}
+$$
+
+Each element of these matrices gets its type from the expression that computes it, so a
+matrix product that would add m² to m²/s doesn't compile.
+
+The five equations of chapter 9 take these vectors and matrices:
+
+```cpp title="kalman.h" linenums="351"
+--8<-- "example/kalman_filter/kalman.h:351:404"
 ```
 
-The type system enforces the relationship between variance (σ²) and standard deviation (σ),
-preventing errors like adding standard deviations instead of variances in covariance matrices.
+The Kalman Gain Equation inverts $HPH^T + R$, a square matrix with one row for each
+measured variable.
 
-### 4. Generic State Sizes
+### A vehicle on a plane
 
-The framework handles 1, 2, or 3 state variables:
+Example 9 estimates the _position_, the _velocity_, and the _acceleration_ of a vehicle on
+the X and Y axes, six state variables, from a sensor that measures both coordinates. The
+model is the same on both axes, so the program builds each 6×6 matrix from one 3×3 block
+with `kalman::block_diagonal`. The off-diagonal blocks are zeros in the units of the
+block, which works because both axes use the same units:
 
-```cpp
-// snippet-template: none (pseudo-code: a bare list of system_state<...> type spellings, not declarations)
-// 1-state (position only)
-system_state<quantity_point<isq::mass[g]>>
-
-// 2-state (position + velocity)
-system_state<quantity_point<isq::displacement[m]>,
-             quantity<isq::velocity[m/s]>>
-
-// 3-state (position + velocity + acceleration)
-system_state<quantity_point<isq::displacement[m]>,
-             quantity<isq::velocity[m/s]>,
-             quantity<isq::acceleration[m/s2]>>
+```cpp title="kalman_filter-example_9.cpp" linenums="75"
+--8<-- "example/kalman_filter/kalman_filter-example_9.cpp:75:90"
 ```
 
-The constraint `are_time_derivatives<QP::quantity_spec, Qs::quantity_spec...>` checks
-that the quantity of each state variable divided by _duration_ converts implicitly to the
-quantity of the next one: _displacement_ divided by _duration_ converts to _velocity_, and
-_velocity_ divided by _duration_ to _acceleration_.
+The loop is the cycle of the figure above, one function for each equation:
 
-### 5. Measurement Unit Flexibility
-
-```cpp
-// snippet-after: example/kalman_filter/kalman_filter-example_2.cpp:decls
-// snippet-setup: using qp = quantity_point<isq::displacement[m]>;
-// Distance measurements in different units
-const std::array measurements = {
-  qp{30'171 * m}, qp{30'353 * m}, qp{30'756 * m}  // meters
-};
-
-// Or kilometers
-const qp initial_position{30 * km};  // Automatically converts to base unit
-
-// Temperature measurements
-const std::array temps = {
-  point<deg_C>(50.486),  // Celsius
-  point<deg_C>(50.963)
-};
+```cpp title="kalman_filter-example_9.cpp" linenums="112"
+--8<-- "example/kalman_filter/kalman_filter-example_9.cpp:112:129"
 ```
 
-Measurements can use any compatible unit. The framework handles conversions automatically
-while preserving dimensional correctness.
+The vehicle drives straight and then turns. The estimate starts at the origin with a
+large uncertainty, so the first estimate is close to the first measurement:
 
-### 6. Custom Formatting for System States
+![Example 9](kalman_filter_vehicle.svg){style="width:60%;display:block;margin:0 auto"}
 
-```cpp
-// snippet-after: example/kalman_filter/kalman_filter-example_2.cpp:decls
-// snippet-setup: using qp = quantity_point<isq::displacement[m]>;
-// snippet-setup: using state = kalman::system_state<qp, quantity<isq::velocity[m / s]>>;
-// snippet-setup: const int iteration = 1;
-// snippet-setup: const qp measured{30'221 * m};
-// snippet-setup: const state current_state{qp{30'244.2 * m}, 49.42 * m / s};
-// snippet-setup: const state next_state{qp{30'491.3 * m}, 49.42 * m / s};
-std::cout << MP_UNITS_STD_FMT::format(
-  "{:2} | {:8} | {:23:0[:N[.2f]]1[:N[.2f]]} | {:23:0[:N[.2f]]1[:N[.2f]]}\n",
-  iteration, measured, current_state, next_state
-);
-// Output:
-//  N | Measured |          Curr. Estimate |           Next Estimate
-//  1 |  30221 m |    30244.20 m 49.42 m/s |    30491.30 m 49.42 m/s
-//                ↑                          ↑
-//            position, velocity (current)   position, velocity (next)
+### A rocket
+
+Example 10 estimates the _altitude_ and the vertical _velocity_ of a rocket from an
+altimeter. An accelerometer measures the rocket's _acceleration_ minus the gravitational
+_acceleration_ $g$, and the filter takes its reading as the control input $u_n$, a known
+input to the model instead of a measurement. At rest, the accelerometer reads 9.8 m/s²
+upward, so the book adds $g = -9.8$ m/s² to its reading. The program defines the vertical
+_velocity_ and _acceleration_ as rates of `isq::altitude`, so that $\Delta t$ times a
+_velocity_ is an _altitude_ difference:
+
+```cpp title="kalman_filter-example_10.cpp" linenums="46"
+--8<-- "example/kalman_filter/kalman_filter-example_10.cpp:46:48"
 ```
 
-The custom `formatter` for `system_state`:
+The parameters of the filter use them:
 
-- Formats each component with individual specifications: `0[...]` for first state, `1[...]`
-  for second, etc.
-- Aligns multi-component states in tabular output
-- Preserves unit symbols in formatted output
+```cpp title="kalman_filter-example_10.cpp" linenums="72"
+--8<-- "example/kalman_filter/kalman_filter-example_10.cpp:72:85"
+```
 
-## Real-World Applications
+The control matrix $G$ is the vector that maps the _acceleration_ to a change of the
+_altitude_ and of the _velocity_ over one time step: $\Delta t^2/2$ in s² and $\Delta t$
+in s.
 
-These examples apply to:
+## Nonlinear models (chapter 13)
 
-- **Aerospace**: Aircraft/spacecraft _position_ and _velocity_ tracking from GPS/INS
-- **Robotics**: Mobile robot localization and navigation with noisy sensors
-- **Embedded Systems**: Sensor fusion in resource-constrained environments (IMU, odometry)
-- **Process Control**: _Temperature_, _pressure_, _flow rate_ estimation in industrial systems
-- **Weather Forecasting**: Atmospheric state estimation from satellite/ground observations
+The extended Kalman filter handles a model that isn't linear. The State Extrapolation
+Equation calls the dynamic model $f(x)$, and the State Update Equation calls the
+measurement model $h(x)$. In the covariance and gain equations, the Jacobians of $f$ and
+$h$, their derivatives by the state, take the places of $F$ and $H$. In `kalman.h`,
+`state_extrapolation` and `state_update` take a function in place of the matrix, and the
+other three equations are those of chapter 9.
 
-The type-safe approach prevents common bugs:
+### A radar
 
-- ❌ Mixing meters with meters/second in state updates
-- ❌ Adding variance and standard deviation incorrectly
-- ❌ Incorrect time derivative relationships (e.g., _position_ → _acceleration_ without _velocity_)
-- ❌ Dimensionally inconsistent Kalman gain computations
-- ✅ All caught at **compile time** with clear error messages
+Example 11 tracks the vehicle of Example 9 with a radar at the origin. The radar measures
+the range $r$ to the vehicle and its bearing $\varphi$, which aren't linear functions of
+the coordinates:
 
-## Learn More
+```cpp title="kalman_filter-example_11.cpp" linenums="89"
+--8<-- "example/kalman_filter/kalman_filter-example_11.cpp:89:105"
+```
 
-- [Kalman Filter Tutorial](https://www.kalmanfilter.net/) - Source of example scenarios
+The second row of the Jacobian is the derivative of the bearing, in rad/m. A mistake in
+it changes its unit. With `range` in place of `pow<2>(range)` in the denominator, the
+element is in rad, the product $PH^T$ adds m²·rad to m·rad, and the program doesn't
+compile. On `double`, the same mistake compiles, and nothing reports it.
+
+The book gives the bearing error as 0.0087 rad. The book's Python code, which computed
+its numbers, uses 0.5°, and the program does too: `(0.5 * deg).in(rad)`. The first
+element of the covariance after the first step is then the book's 22.39 m². With
+0.0087 rad, it would be 22.35 m².
+
+### A pendulum
+
+Example 12 estimates the angle of a pendulum and its angular _velocity_ from the
+horizontal _position_ of the bob, $L \sin\theta$. In Example 11, only the measurement
+model is nonlinear. Here both are. The angular _acceleration_ of the pendulum is
+$-(g/L)\sin\theta$:
+
+```cpp title="kalman_filter-example_12.cpp" linenums="74"
+--8<-- "example/kalman_filter/kalman_filter-example_12.cpp:74:96"
+```
+
+The library keeps the radian that the book's equations drop. $\sin\theta$ is a number, so
+$-(g/L)\sin\theta$ is in 1/s², and the program multiplies it by 1 rad to get an angular
+_acceleration_. The derivative of $L \sin\theta$ by the angle is $L\cos\theta$ per
+radian, in m/rad. Without either radian, the program doesn't compile.
+
+## Without derivatives (chapter 14)
+
+The unscented Kalman filter doesn't differentiate the models. For $N$ state variables, it
+picks $2N + 1$ sigma points around the estimate, passes each of them through the model,
+and takes the weighted mean and covariance of the results. The sigma points are the
+estimate, and the estimate plus and minus each column of $\sqrt{(N + \kappa) P}$, or of
+$\sqrt{(N + \lambda) P}$ in the modified algorithm:
+
+```cpp title="kalman.h" linenums="506"
+--8<-- "example/kalman_filter/kalman.h:506:518"
+```
+
+The square root is the matrix $L$ of the Cholesky decomposition $(N + \kappa) P = LL^T$.
+Its element in row $i$ is in the unit of the state variable $i$, so a column of $L$ has
+the units of the state vector, and the estimate plus a column is a state. For the radar of
+Example 11, each column is in m, m/s, m/s², m, m/s, and m/s². `kalman::cholesky` converts
+every element of the covariance to the unit of its row variable times the unit of its
+column variable, so a covariance with m² where m²/s belongs doesn't compile.
+
+The mean needs one more step, because the positions are points:
+
+```cpp title="kalman.h" linenums="547"
+--8<-- "example/kalman_filter/kalman.h:547:560"
+```
+
+Example 13 runs the radar of Example 11 with the book's original algorithm,
+$N + \kappa = 3$, which gives the first of the 13 sigma points the weight −1. Example 14
+runs the pendulum of Example 12 with the modified algorithm of section 14.8, with
+$\alpha = 0.1$, $\beta = 2$, and $\kappa = 0$. Its first sigma point weighs −99 in the
+mean and −96.01 in the covariance, and each of the other four weighs 25. The loop has the
+book's measure, update, and predict steps, with the Unscented Transform where Examples 11
+and 12 use the Jacobians:
+
+```cpp title="kalman_filter-example_13.cpp" linenums="122"
+--8<-- "example/kalman_filter/kalman_filter-example_13.cpp:122:146"
+```
+
+Given the measurements of Tables 14.5 and 14.6, the book's Python code gives the same
+numbers as the programs. One number in the book has the wrong sign: in $\hat{x}_{2,2}$ of
+Example 13, the velocity on the X axis is −5.99 m/s in the book, and the book's Python
+code gives 5.99 m/s from the measurements it generates. From the measurements of the
+table, the program prints 5.96 m/s.
+
+## The output against the book
+
+Each program prints a table with a row for each iteration. Example 10 prints the
+measurement, the measured _acceleration_, the estimate, the gain, and the uncertainty of
+the estimate:
+
+```text
+ n |       zn |          an |                  x̂n,n |              Kn |                Pn,n (px, pxv, pv)
+ 1 |   6.43 m |  39.81 m/s² |       3.67 m 0.86 m/s | 0.57  0.134 1/s |  228.2 m²   53.7 m²/s 483.2 m²/s²
+ 2 |    1.3 m |  39.67 m/s² |       3.36 m 7.47 m/s | 0.42  0.255 1/s |  166.5 m²  101.9 m²/s 438.8 m²/s²
+...
+30 | 787.22 m |  39.94 m/s² |   797.07 m 215.67 m/s | 0.12  0.024 1/s |   49.3 m²    9.7 m²/s   2.6 m²/s²
+```
+
+The numbers of Examples 1 to 10 are those of the book's tables and iterations, up to the
+rounding of the last digit. The numbers of Examples 11 to 14 come from the book's Python
+code, which computes them from measurements it generates. The programs read the
+measurements printed in the book's tables. Their gains and covariances agree with the
+book's to within a unit in the last printed digit, apart from a misprint in Example 11,
+where the book repeats the upper-left block of P1,1 in the lower-right one. Their
+estimates can differ from the book's from the second significant digit on.
+
+## What the examples leave out
+
+The book teaches the filter on small systems, and the examples follow it. A filter in
+production needs more:
+
+- `kalman.h` inverts only a 1×1 or a 2×2 matrix, so a filter can process at most two
+  measurements at a time.
+- The examples use a fixed time step, and the size of every vector and matrix is fixed at
+  compile time.
+- Numerical care, such as a covariance kept in factorized form, is left out. The
+  covariance update of Examples 9 to 12 uses the Joseph form, as the book does. In exact
+  arithmetic, it keeps the covariance symmetric and positive semidefinite for any gain.
+  Nothing checks that the covariance stays positive definite: if it doesn't,
+  `kalman::cholesky` takes the square root of a negative number, and every estimate prints
+  as NaN.
+- The bearings of the sigma points are averaged as plain numbers. A target at a bearing
+  near ±π, where `atan2` wraps around, needs an angular mean. Example 13 never gets there.
+
+For a production filter with units, François Carouge's
+[Kalman](https://github.com/FrancoisCarouge/Kalman) library supports mp-units as one of
+its backends.

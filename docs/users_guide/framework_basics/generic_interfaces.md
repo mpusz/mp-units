@@ -15,7 +15,7 @@ class StorageTank {
   quantity<isq::height[m]> height_;
   quantity<isq::mass_density[kg / m3]> density_ = air_density;
 public:
-  constexpr StorageTank(const quantity<horizontal_area[m2]>& base, const quantity<isq::height[m]>& height) :
+  constexpr StorageTank(quantity<horizontal_area[m2]> base, quantity<isq::height[m]> height) :
       base_(base), height_(height)
   {
   }
