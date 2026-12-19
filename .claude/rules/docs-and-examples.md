@@ -31,7 +31,16 @@ in headers follow the same sections. These are the traps agents fall into:
   `interval * interval / 2`. It reads as the formula, and it carries what a product can't:
   the square of one value is never negative, so `pow<2>(charge)` is `non_negative`, while
   `charge * charge` multiplies two operands the type system can't tell apart from any
-  others and stays possibly negative.
+  others and stays possibly negative. A representation with uncertainty sees the same:
+  `pow<2>(x)` is one measurement squared, while `x * x` counts two independent ones and
+  underestimates the uncertainty. The same holds for a `QuantitySpec`:
+  `pow<2>(isq::electric_charge)` is `non_negative`, while
+  `isq::electric_charge * isq::electric_charge` is not, as the `q₁ q₂` of Coulomb's law
+  needs. For a unit, prefer a predefined symbol (`m2`, `m3`, `m4`, `s2`, `s3`) in code
+  that uses symbols, then `square(km)` and `cubic(km)`, as the unit is named, and
+  `pow<N>(u)` only for other powers; a unit carries no sign, so there it is only
+  spelling. A product stays where it is meant: two different values (`rad * rad` for a
+  solid angle), a representation without `pow`, or a sample that contrasts the two forms.
 - **Advanced examples model a real slice of a project.** Keep the hard parts of the domain
   (how a value is really measured, the method's bias, the design and API friction it causes)
   instead of simplifying them away so that the library looks neat. A simplification the
