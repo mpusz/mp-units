@@ -171,7 +171,7 @@ std::println("1 parsec = {::N[.4e]}", distance.in(km));
 ## Measured Constants
 
 While nominal values are exact by definition, some physical constants must be measured.
-IAU 2015 Resolution B3 fixes the nominal mass *parameters* exactly and leaves the mass
+IAU 2015 Resolution B3 fixes the nominal mass *parameters* exactly and leaves the _mass_
 itself to follow from the current best estimate of G, so [`iau`][mp_units::iau] does not
 define G at all. It imports it from the [CODATA system](codata.md), which means the value
 tracks whichever adjustment is current there:

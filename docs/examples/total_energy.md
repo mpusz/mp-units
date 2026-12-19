@@ -18,7 +18,7 @@ tags:
 ## Overview
 
 A particle flies through the tracker of a collider experiment. The tracker sits in a
-magnetic field, and the curvature of the track, with its angle to the field, gives the
+magnetic field, and the _curvature_ of the track, with its _angle_ to the field, gives the
 particle's _momentum_, 4 GeV/c. Other detectors identify the particle, so its _mass_ is
 known too, 3 GeV/c². What is its total _energy_?
 

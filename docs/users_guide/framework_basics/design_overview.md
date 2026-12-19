@@ -228,10 +228,10 @@ For example:
 
 - `si::second`, `si::metre`, `si::kilogram`, `si::ampere`, `si::kelvin`, `si::mole`, and `si::candela`
   are the base units of the [SI](../../reference/glossary.md#si).
-- `si::kilo<si::metre>` is a prefixed unit of length.
+- `si::kilo<si::metre>` is a prefixed unit of _length_.
 - `si::radian`, `si::newton`, and `si::watt` are examples of named derived units within the
   [SI](../../reference/glossary.md#si).
-- `non_si::minute` is an example of a scaled unit of time.
+- `non_si::minute` is an example of a scaled unit of _time_.
 - `si::si2019::speed_of_light_in_vacuum` is a physical constant standardized by the SI in
   2019.
 
@@ -316,7 +316,7 @@ In the library, we have two different ways to provide a reference:
 For example:
 
 - `si::metre` is defined in the [SI](../../reference/glossary.md#si) as a unit of `isq::length`
-  and thus can be used as a reference to instantiate a quantity of length (e.g., `42 * m`).
+  and thus can be used as a reference to instantiate a quantity of _length_ (e.g., `42 * m`).
 - The expression `isq::height[m]` results with `reference<isq::height, si::metre>`,
   which can be used to instantiate a quantity of `isq::height` with a unit of `si::metre`
   (e.g., `42 * isq::height[m]`).

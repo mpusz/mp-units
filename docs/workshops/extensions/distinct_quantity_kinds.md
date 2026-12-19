@@ -97,7 +97,7 @@ Here's how different approaches handle (or fail to handle) this scenario:
     ```
 
     **Problem**: Boost.Units checks dimensional compatibility (both are lengths), but cannot
-    distinguish between physically incompatible types of length.
+    distinguish between physically incompatible types of _length_.
 
 === "Pint (Python)"
 

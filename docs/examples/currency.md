@@ -79,7 +79,7 @@ Two overloads are provided: one for plain quantities (_holdings_, amounts) and o
 
 The example uses both types deliberately:
 
-- **`quantity_point`** for _prices_ — a price of $100 is an absolute reference; $0 is
+- **`quantity_point`** for _prices_ — a _price_ of $100 is an absolute reference; $0 is
   meaningful. Two points **can't be added** at all, so the first form below is rejected
   whatever the currencies; the second, which adds the underlying quantities, is rejected
   because the currencies differ:
@@ -165,7 +165,7 @@ _Currency_ conversions differ from typical physical unit conversions:
 
 - **Multiple independent units of the same quantity** — `USD`, `EUR`, `GBP`, and `JPY`
   are all units of `currency`, so they participate correctly in quantity equations (e.g.,
-  `volume = currency × market_quantity` holds for any currency unit). Yet they carry no
+  `volume = currency × market_quantity` holds for any _currency_ unit). Yet they carry no
   compile-time conversion factor between them. Most units libraries cannot model this:
   either all units of a quantity are mutually convertible via a fixed ratio (impossible
   for FX), or they are defined as separate dimensions — which breaks dimensional equations

@@ -34,9 +34,9 @@ inline constexpr auto second = si::second;                 // 1 s
 
 | Base Quantity | CGS Unit   | Symbol | Relation to SI |
 |---------------|------------|--------|----------------|
-| length        | centimetre | cm     | 1 cm = 0.01 m  |
-| mass          | gram       | g      | 1 g = 0.001 kg |
-| time          | second     | s      | 1 s = 1 s      |
+| _length_      | centimetre | cm     | 1 cm = 0.01 m  |
+| _mass_        | gram       | g      | 1 g = 0.001 kg |
+| _time_        | second     | s      | 1 s = 1 s      |
 
 !!! note "Base Unit: Gram vs Kilogram"
 

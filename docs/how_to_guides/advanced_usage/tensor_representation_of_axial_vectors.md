@@ -86,8 +86,8 @@ full reasoning.
 
 ## Define the Tensor Quantity
 
-Declare a quantity with the same defining equation as _angular velocity_ (angle over
-duration, hence the same dimension) but **tensor** character. It is a sibling of
+Declare a quantity with the same defining equation as _angular velocity_ (_angle_ over
+_duration_, hence the same dimension) but **tensor** character. It is a sibling of
 `isq::angular_velocity` by construction, not a child of it:
 
 ```cpp

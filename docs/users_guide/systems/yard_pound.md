@@ -185,12 +185,13 @@ quantity shipping = 3 * usc::short_ton;                       // Short ton (2000
     [`poundal`][mp_units::yard_pound::poundal] (`pdl`) as the absolute FPS force unit.
     This is a deliberate choice, because the name "pound" is genuinely ambiguous across
     systems: US customary engineering practice routinely uses "pound" to mean a _force_
-    (which is why pounds per square inch is a pressure and foot-pounds a torque), while
-    the avoirdupois system anchored to SI treats it as a _mass_.
+    (which is why pounds per square inch is a _pressure_ and foot-pounds a _torque_),
+    while the avoirdupois system anchored to SI treats it as a _mass_.
 
-    If you work in a domain where "pound" means force, reach for `pound_force` explicitly. The
-    type system backs you up either way: `pound` and `pound_force` carry different dimensions, so
-    using one where the other is expected is a compile-time error, not a silent wrong result.
+    If you work in a domain where "pound" means _force_, reach for `pound_force`
+    explicitly. The type system backs you up either way: `pound` and `pound_force` carry
+    different dimensions, so using one where the other is expected is a compile-time
+    error, not a silent wrong result.
 
 ```cpp
 #include <mp-units/systems/yard_pound.h>

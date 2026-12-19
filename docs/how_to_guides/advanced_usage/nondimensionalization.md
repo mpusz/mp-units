@@ -47,8 +47,8 @@ The goals:
 ??? info "What is an ODE/PDE solver?"
 
     An **Ordinary Differential Equation (ODE)** relates a function to its derivatives
-    with respect to a _single_ independent variable — typically time.  The gravity system
-    $\dot{x} = v$, $\dot{v} = -GM/x^2$ is a classic two-variable ODE.
+    with respect to a _single_ independent variable — typically _time_.  The gravity
+    system $\dot{x} = v$, $\dot{v} = -GM/x^2$ is a classic two-variable ODE.
 
     A **Partial Differential Equation (PDE)** involves derivatives with respect to
     _multiple_ independent variables (e.g., both space and time in fluid dynamics or heat
@@ -120,7 +120,7 @@ natural choice is $X = R$ (the initial position), so that $x_*(0) = 1$.
 The dimensionless system is what you actually hand to your ODE solver.
 It has no awkward constants, all variables start near order 1,
 and the same equations describe
-_any_ central-body problem regardless of the actual mass or distance — only the scales
+_any_ central-body problem regardless of the actual _mass_ or _distance_ — only the scales
 $X$, $T$, $V$ differ between problems.
 
 <figure markdown>
@@ -250,8 +250,9 @@ std::println("t = {::N[.1f]}, x = {::N[.0f]}, v = {::N[.2f]}", t_phys.in(s), x_p
 ```
 
 The `QuantityOf` constraints guard against **dimension mismatches**: multiplying `x_result`
-by `T` (duration) instead of `X` (position) would yield a `quantity<isq::duration>` where
-`quantity<isq::position_vector>` is expected — a compile error, not a silent wrong answer.
+by `T` (_duration_) instead of `X` (_position_) would yield a `quantity<isq::duration>`
+where `quantity<isq::position_vector>` is expected — a compile error, not a silent wrong
+answer.
 
 !!! warning "Undetectable swap of dimensionless scalars"
 
@@ -569,9 +570,10 @@ The same pattern applies to any domain that has a standardized compile-time refe
 scale:
 
 - **Quantum chemistry** uses *atomic units*: the Bohr radius
-  ($a_0 \approx 52.9\,\text{pm}$) for length, the Hartree ($E_h \approx 27.2\,\text{eV}$)
-  for energy.  Defining `named_unit<"a₀", ...>` preserves `isq::length` through a DFT
-  solver exactly as `R_EARTH_E_N` preserves `isq::position_vector` here.
+  ($a_0 \approx 52.9\,\text{pm}$) for _length_, the Hartree
+  ($E_h \approx 27.2\,\text{eV}$) for _energy_.  Defining `named_unit<"a₀", ...>`
+  preserves `isq::length` through a DFT solver exactly as `R_EARTH_E_N` preserves
+  `isq::position_vector` here.
 - **General relativity** uses *geometric units* ($G = c = 1$), collapsing _mass_, _length_,
   and _time_ to a single scale.
 - **Particle physics** uses natural units ($\hbar = c = 1$); the library's built-in
@@ -579,7 +581,7 @@ scale:
 
 The key requirement is that the reference scale must be a **compile-time constant** —
 a defined standard value fixed at the problem-class level, not a quantity that varies
-with runtime conditions.  A scale that depends on, say, local temperature or altitude
+with runtime conditions.  A scale that depends on, say, local _temperature_ or _altitude_
 cannot be encoded in a `named_unit`; it must be treated as a typed runtime quantity, as
 in the Traditional Approach.
 
@@ -592,8 +594,8 @@ Each approach can be evaluated along five axes:
   scale at entry (e.g., position by a time scale) or multiplying by the wrong-dimensioned
   scale at exit is a compile error.
 - **Argument order at call site** — whether swapping arguments of different physical
-  meaning when calling the solver (e.g., passing velocity where position is expected) is
-  a compile error.  In the Strong Dimensionless Types approach this is enforced by the
+  meaning when calling the solver (e.g., passing _velocity_ where _position_ is expected)
+  is a compile error.  In the Strong Dimensionless Types approach this is enforced by the
   *wrapper's* typed signature; the solver body itself still operates on plain `double`s.
 - **Exit scalar identity** — whether using the wrong dimensionless result at the exit
   boundary (e.g., scaling the position characteristic by the velocity result) is a compile

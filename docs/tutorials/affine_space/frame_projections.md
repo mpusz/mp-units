@@ -208,18 +208,18 @@ runtime arguments must be forwarded to the functor.
 
 1. **Bearing ↔ Azimuth**: Define `north_cw` (_bearing_, N/CW+) and `east_ccw` (_geometric
    azimuth_, E/CCW+) as independent absolute origins for `isq::angular_measure`. Implement
-   `frame_projection` for `bearing = 90° − azimuth` and verify that 0° azimuth maps to
-   90° bearing.
+   `frame_projection` for `bearing = 90° − azimuth` and verify that 0° _azimuth_ maps to
+   90° _bearing_.
 
 2. **QNH altitude**: In aviation, _pressure altitude_ is computed from the barometric sensor
-   alone; _MSL altitude_ (QNH altitude) corrects for the current altimeter setting (QNH —
-   barometric pressure normalized to mean sea level).
+   alone; _MSL altitude_ (_QNH altitude_) corrects for the current altimeter setting
+   (QNH — _barometric pressure_ normalized to mean sea level).
    Define `pressure_altitude` and `msl_altitude` as independent absolute origins for
    `isq::altitude`. Specialize `frame_projection` so that the conversion accepts a runtime
    QNH value (in hPa) and applies the simplified correction
    `msl_alt ≈ pressure_alt + (qnh − 1013.25 hPa) × 8.5 m/hPa`. Verify that with
-   QNH = 1023.25 hPa a pressure altitude of 1000 m reads 1085 m MSL. Could this have been
-   implemented as a `relative_point_origin`? Why not?
+   QNH = 1023.25 hPa a _pressure altitude_ of 1000 m reads 1085 m MSL. Could this have
+   been implemented as a `relative_point_origin`? Why not?
 
 3. **Walk-down chain**: Starting from challenge 2, define `circuit_height` as a
    `relative_point_origin<msl_altitude + 300 * m>` (traffic pattern altitude). Use

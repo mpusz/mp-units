@@ -217,7 +217,7 @@ and _solid angular measure_ quantities that are defined in the [ISQ](../../refer
 to be the result of a division of $arc\; length / radius$ and $area / radius^2$ respectively.
 Moreover, [ISQ](../../reference/glossary.md#isq) also explicitly states that both can be
 expressed in the unit `one`. This means that both _angular measure_ and _solid angular measure_
-should be of a [kind](../../reference/glossary.md#kind) dimensionless.
+should be of a [kind](../../reference/glossary.md#kind) _dimensionless_.
 
 On the other hand, [ISQ](../../reference/glossary.md#isq) also specifies that a unit radian
 can be used for _angular measure_, and a unit steradian can be used for _solid angular measure_.
@@ -227,9 +227,10 @@ means that both _angular measure_ and _solid angular measure_ should also be
 
 !!! note
 
-    Many people claim that angle being a dimensionless quantity is a bad idea. There are
-    proposals submitted to make an angle a base quantity and `rad` to become a base unit. More on this
-    topic can be found in the ["Strong Angular System" chapter](../systems/strong_angular_system.md).
+    Many people claim that _angle_ being a dimensionless quantity is a bad idea. There
+    are proposals submitted to make an _angle_ a base quantity and `rad` to become a base
+    unit. More on this topic can be found in the
+    ["Strong Angular System" chapter](../systems/strong_angular_system.md).
 
 ### Radians and degrees support
 
@@ -373,8 +374,9 @@ but still allow the usage of `one` and its scaled versions for such quantities.
     quantity<dimensionless[one]> q2 = dimensionless(q1.in(one));
     ```
 
-    Converting a number to an angle is explicit too. `one` measures an _angular measure_,
-    but `0.5 * one` is a number, and an explicit conversion makes it an angle:
+    Converting a number to an _angle_ is explicit too. `one` measures an
+    _angular measure_, but `0.5 * one` is a number, and an explicit conversion makes it an
+    _angle_:
 
     ```cpp
     quantity q3 = isq::angular_measure(0.5 * one);  // OK

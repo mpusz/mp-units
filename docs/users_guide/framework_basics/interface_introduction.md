@@ -39,7 +39,8 @@ Many libraries assign strong types to every entity (e.g., each derived unit).
 `kilogram_metre_sq_per_second` style type. How many scaled versions would you predefine?
 What is the maintenance and standardization cost?
 
-Therefore **mp-units** emphasizes composability. To create a speed quantity you can write:
+Therefore **mp-units** emphasizes composability. To create a _speed_ quantity you can
+write:
 
 ```cpp
 quantity<si::metre / si::second> q;

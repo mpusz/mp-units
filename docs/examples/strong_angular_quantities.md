@@ -27,8 +27,8 @@ a _torque_ turning through an _angle_ comes out in joules without a cast.
 ## Torque on a wrench
 
 A _force_ on the handle turns the nut only with its part at right angles to the handle.
-When the hand pushes at an angle θ to the handle, that part is F sin θ, and the _torque_ is
-the lever arm times it, in the SI τ = r F sin θ. At right angles, the 120 N m from the
+When the hand pushes at an _angle_ θ to the handle, that part is F sin θ, and the _torque_
+is the lever arm times it, in the SI τ = r F sin θ. At right angles, the 120 N m from the
 handbook takes 300 N on a 40 cm lever arm. At 70° to the handle, it takes about 6% more.
 
 <!-- markdownlint-disable-next-line MD013 -->
@@ -67,7 +67,7 @@ unit and the dimension of a result and leaves the number as it is.
 
 A _force_ at the grip moves its point of application along an arc. When the wrench turns
 through φ, the arc is $s = r \varphi / \theta_\text{C}$, and the _work_ is the _force_
-along the arc times its length, $W = F \sin\theta \cdot r \varphi / \theta_\text{C}$.
+along the arc times its _length_, $W = F \sin\theta \cdot r \varphi / \theta_\text{C}$.
 For W = τ φ to hold, the _torque_ has to be
 
 $$\tau = \frac{r F \sin\theta}{\theta_\text{C}}$$

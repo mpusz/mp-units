@@ -20,7 +20,7 @@ double kinetic_energy_j(double mass_kg, double speed_mps)
 ## Your task
 
 Refactor the legacy function, and arguments passed to it from `main()` to use strongly
-typed quantities (e.g., quantity of mass in kilograms, quantity of speed in metre
+typed quantities (e.g., quantity of _mass_ in kilograms, quantity of _speed_ in metre
 per second). Print the result in J and kJ.
 
 When you are done, make a few intentional mistakes and check error messages.

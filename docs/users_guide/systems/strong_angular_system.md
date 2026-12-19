@@ -1,7 +1,7 @@
 # Strong Angular System
 
 As per today's SI, both radian and steradian are dimensionless. This forces the convention
-to set the angle `1 radian` equal to the number `1` within equations (similar to what
+to set the _angle_ `1 radian` equal to the number `1` within equations (similar to what
 natural units system does for `c` constant).
 
 Following [Wikipedia](https://en.wikipedia.org/wiki/Radian#Dimensional_analysis):
@@ -72,7 +72,7 @@ Paul Quincey summarizes that with the above in action:
 
 ## Angular quantities in the SI
 
-Even though the SI somehow ignores the dimensionality of angle:
+Even though the SI somehow ignores the dimensionality of _angle_:
 
 !!! quote "SI Brochure"
 
@@ -108,7 +108,7 @@ It also explicitly states:
 ## Strong Angular extensions in the library
 
 The mp-units library strives to define physically-correct quantities and their units to
-provide maximum help to its users. As treating angle as a dimensional quantity can lead
+provide maximum help to its users. As treating _angle_ as a dimensional quantity can lead
 to many "trivial" mistakes in dimensional analysis and calculation, it was decided to
 provide additional experimental systems of quantities and units that follow the above
 approach and treat _angle_ as a base quantity with a base unit of radian and
@@ -120,7 +120,7 @@ The library provides two related but distinct Strong Angular Systems:
 
 This is a standalone system that provides:
 
-- A strong dimension for angle (distinct from dimensionless)
+- A strong dimension for _angle_ (distinct from dimensionless)
 - Base quantities: _angle_ and derived _solid angle_
 - Units: radian (`rad`), degree (`deg`), and other angular units
 - Trigonometric functions working with angular quantities
@@ -149,8 +149,8 @@ In the library, an _angular measure_ is a quantity kind of its own, and a quanti
 kind never turns into a quantity without that kind implicitly (see
 [Quantity Specification Conversions](../advanced_topics/quantity_spec_conversions.md)).
 Plain [`isq`][mp_units::isq] follows ISO 80000 in defining _torque_ and
-_angular momentum_ without an angle while _angular velocity_ carries one, so the
-rotational formulas lose an angle on the way and need an explicit conversion:
+_angular momentum_ without an _angle_ while _angular velocity_ carries one, so the
+rotational formulas lose an _angle_ on the way and need an explicit conversion:
 
 ```cpp
 // snippet-setup: quantity torque = isq::torque(10.0 * N * m);
@@ -160,8 +160,8 @@ const quantity power = isq::power((torque * omega).in(W));                      
 const quantity energy = isq::kinetic_energy((inertia * pow<2>(magnitude(omega))).in(J));  // E = ½Iω²
 ```
 
-In [`isq_angle`][mp_units::isq_angle], _torque_ and _angular momentum_ carry the angle as
-the physics requires, so both formulas convert implicitly:
+In [`isq_angle`][mp_units::isq_angle], _torque_ and _angular momentum_ carry the _angle_
+as the physics requires, so both formulas convert implicitly:
 
 ```cpp
 // snippet-template: systems
@@ -205,7 +205,7 @@ Applying a perpendicular force of 500 N to a 20 cm long lever results in 100 m N
 !!! note
 
     [`cotes_angle`][mp_units::isq_angle::cotes_angle] is a constant which represents an
-    angle with the value of exactly `1 radian`.
+    _angle_ with the value of exactly `1 radian`.
     You can find more information about this constant in [Quincey](../../reference/bibliography.md#Quincey).
 
 [Try it live on Compiler Explorer](https://godbolt.org/z/dEaqY43Ge){ .md-button }

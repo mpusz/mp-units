@@ -10,9 +10,9 @@ them in action.
 
 A **quantity** combines a numerical value with its unit. For example:
 
-- 120 kilometers (distance)
-- 2 hours (time)
-- 75 kilograms (mass)
+- 120 kilometers (_distance_)
+- 2 hours (_time_)
+- 75 kilograms (_mass_)
 
 **mp-units** ensures the value and unit always stay together, preventing unit errors.
 

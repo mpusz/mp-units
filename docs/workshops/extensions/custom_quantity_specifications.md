@@ -14,7 +14,7 @@ compile time.
 
 ## Problem statement
 
-Consider designing an elevator system. Engineers must calculate energy requirements
+Consider designing an elevator system. Engineers must calculate _energy_ requirements
 to size the motor properly:
 
 - **Lifting energy** (potential): $E_p = m \cdot g \cdot h$
@@ -25,10 +25,10 @@ to size the motor properly:
 
 All these are energies measured in joules, but they represent different physical concepts:
 
-- `gravitational_potential_energy` - energy stored by lifting mass against gravity
-- `kinetic_energy` - energy of motion
+- `gravitational_potential_energy` - _energy_ stored by lifting _mass_ against gravity
+- `kinetic_energy` - _energy_ of motion
 - `mechanical_energy` - total _mechanical work_ required
-- `motor_energy` - actual energy the motor must provide (including losses)
+- `motor_energy` - actual _energy_ the motor must provide (including losses)
 
 !!! info "Why separate types matter?"
 
@@ -439,8 +439,8 @@ int main()
   `isq::mass * isq::acceleration_of_free_fall * isq::height` for `gravitational_potential_energy`
   makes the physics explicit in the type system and requires correct ingredients
   to be used in a quantity equation to get the desired outcome
-- **Practical applications**: Valuable in motor sizing (cabin/passenger/total mass),
-  energy calculations (potential, kinetic, mechanical, input), structural analysis
-  (live load, dead load, total load), and thermal systems (sensible heat, latent heat,
-  total heat), where mixing up semantically different quantities could lead to incorrect
+- **Practical applications**: Valuable in motor sizing (cabin/passenger/total _mass_),
+  _energy_ calculations (potential, kinetic, mechanical, input), structural analysis
+  (live load, dead load, total load), and thermal systems (sensible _heat_, latent _heat_,
+  total _heat_), where mixing up semantically different quantities could lead to incorrect
   or unsafe designs

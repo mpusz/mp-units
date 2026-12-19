@@ -74,7 +74,7 @@ inline constexpr struct candela : named_unit<"cd", kind_of<isq::luminous_intensi
 
 !!! note
 
-    Although `kilogram` is the SI base unit of mass, the library defines both `gram` and
+    Although `kilogram` is the SI base unit of _mass_, the library defines both `gram` and
     `kilogram`, with `kilogram` being a [`prefixed_unit`][mp_units::prefixed_unit] based
     on `gram`. This is necessary for proper handling of SI prefixes, as prefixes are
     applied to gram, not kilogram (e.g., milligram, not microkilogram).
@@ -160,7 +160,7 @@ std::cout << power.in(N * m / s) << "\n";     // 42 m N/s
 std::cout << power.in(kg * m2 / s3) << "\n";  // 42 kg m²/s³
 ```
 
-All four expressions represent exactly the same quantity of power.
+All four expressions represent exactly the same quantity of _power_.
 
 
 ## SI Prefixes

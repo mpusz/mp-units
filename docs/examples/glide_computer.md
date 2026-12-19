@@ -85,13 +85,13 @@ Each quantity below catches a mistake:
 <!-- markdownlint-disable MD013 -->
 | Quantity | Defined as | The mistake it catches |
 |---|---|---|
-| `rate_of_climb_speed` | a _speed_, _height_ / _duration_ | a vertical speed passed as a horizontal one |
+| `rate_of_climb_speed` | a _speed_, _height_ / _duration_ | a _vertical speed_ passed as a horizontal one |
 | `sink_rate` | a _speed_, _height_ / _duration_, opposite to `rate_of_climb_speed` | a sink used as a climb with the same sign |
 | `glide_ratio` | _speed_ / `sink_rate` | a _glide ratio_ from two unrelated speeds |
 | `polar_glide_ratio` | a `glide_ratio` | the manufacturer's ratio used as the one flown |
 | `polar_sink_factor`, `wing_cleanliness` | `strict_kind`s of _dimensionless_ | the two factors swapped, forgotten, or applied twice |
 | `effective_glide_ratio` | `polar_glide_ratio` × `wing_cleanliness` / `polar_sink_factor` | a ratio degraded the wrong way |
-| `true_airspeed`, `wind_speed`, `ground_speed` | _speeds_ | one speed passed for another |
+| `true_airspeed`, `wind_speed`, `ground_speed` | _speeds_ | one _speed_ passed for another |
 | `ground_glide_ratio` | `effective_glide_ratio` × `ground_speed` / `true_airspeed` | the two speeds swapped |
 | `required_glide_ratio` | _distance_ / _height_ | a required ratio built from anything else |
 | `tailwind_component`, `crosswind_component` | `wind_speed` × `tailwind_share` (`crosswind_share`) | the whole wind used as a component |
@@ -111,8 +111,8 @@ _length_/_time_:
 ```
 
 The _rate of climb_ is negative while the glider sinks, so it is `possibly_negative`. The
-_glide ratio_ divides the _airspeed_ by the _sink rate_, the same vertical speed measured
-downwards. With `opposite_of`, the two are
+_glide ratio_ divides the _airspeed_ by the _sink rate_, the same _vertical speed_
+measured downwards. With `opposite_of`, the two are
 [opposite quantities](../users_guide/framework_basics/systems_of_quantities.md#opposite-quantities).
 A cast between them doesn't compile, and `to_opposite` converts one to the other by
 negating its value.
@@ -157,7 +157,7 @@ The function computing it states the recipe only in its return type:
 ![The polars](glide_computer_polars.svg){style="width:80%;display:block;margin:0 auto"}
 
 The polar of each glider is given by three of its points, as LK8000 stores it, published
-for one mass, and the example fits a parabola through them. Its _airspeed_ is a _polar
+for one _mass_, and the example fits a parabola through them. Its _airspeed_ is a _polar
 airspeed_, which the section on water ballast below explains. The coefficients come out in
 mixed units, such as (m/s)/(km/h)², and the library converts them:
 
@@ -165,13 +165,13 @@ mixed units, such as (m/s)/(km/h)², and the library converts them:
 --8<-- "example/glide_computer.cpp:187:193"
 ```
 
-Two speeds come from the parabola: the _airspeed_ of the least sink, and the speed to fly
-between thermals. The latter is where a line from a point given by the headwind and the
-climb expected in the next thermal touches the polar, as the section on how fast to glide
-below explains. In still air, with no climb to expect, that is the speed of the best
-_glide ratio_, the square root of the constant term over the quadratic one. That quotient
-is a _speed_ squared, so `sqrt` returns a _speed_. Into a headwind the glider flies
-faster, and with a tailwind slower:
+Two _speeds_ come from the parabola: the _airspeed_ of the least sink, and the _speed_ to
+fly between thermals. The latter is where a line from a point given by the headwind and
+the climb expected in the next thermal touches the polar, as the section on how fast to
+glide below explains. In still air, with no climb to expect, that is the _speed_ of the
+best _glide ratio_, the square root of the constant term over the quadratic one. That
+quotient is a _speed_ squared, so `sqrt` returns a _speed_. Into a headwind the glider
+flies faster, and with a tailwind slower:
 
 ```cpp title="glide_computer.cpp" linenums="414"
 --8<-- "example/glide_computer.cpp:414:446"
@@ -190,7 +190,7 @@ without any sign of it. Each one is a quantity of its own:
 
 None of the three converts to another one without `quantity_cast`, so a _wind speed_ or a
 _ground speed_ passed where the _airspeed_ is expected doesn't compile. For the _glide
-ratio over the ground_, the glider loses the same _height_ per unit of time, and the
+ratio over the ground_, the glider loses the same _height_ per unit of _time_, and the
 _ground speed_ over the _airspeed_ scales the _distance_:
 
 - `effective_glide_ratio * ground_speed / true_airspeed` converts implicitly to
@@ -205,12 +205,12 @@ The _required glide ratio_ has its own equation, a _distance_ over a _height_.
 
 Pilots give the wind as the direction it blows from: "20 km/h from 240°". Every formula
 needs the direction it blows to, and a wind entered the wrong way round still compiles as
-an angle and turns a headwind into a tailwind. The example keeps the number the pilot
+an _angle_ and turns a headwind into a tailwind. The example keeps the number the pilot
 enters and makes `wind_from` the origin it is measured from. The origin lies half a turn
 from the north, so a wind entered as 240° is the point 60° from the north, the direction
 it blows to. The direction is a `quantity_point` of `wind_bearing` measured from it. The
 course of a leg is a `course_bearing`. Both are bearings, so their difference is
-an angle, but neither may be passed for the other:
+an _angle_, but neither may be passed for the other:
 
 ```cpp title="glide_computer.cpp" linenums="195"
 --8<-- "example/glide_computer.cpp:195:212"
@@ -228,7 +228,7 @@ thermals are depends more on the terrain below. They are written as a pilot read
 point itself is the direction 60°. A plain `240. * deg` doesn't say which way and from
 where it is measured, so it doesn't convert implicitly to a `wind_bearing`, and the
 conversion is where the pilot's reading is stated. Subtracting the course of a leg from
-it gives the angle between the course and the direction the wind blows to. Adding two
+it gives the _angle_ between the course and the direction the wind blows to. Adding two
 wind directions doesn't compile. A course passed for a wind direction, or the other way
 round, doesn't compile either, not even explicitly, unless it is first made a plain
 `bearing`. The half turn of the origin is a `wind_bearing` too, so the point, read from
@@ -247,7 +247,7 @@ The components of the wind and the _ground speed_ on a leg follow the wind trian
 ```
 
 The tailwind and the crosswind are each the wind times its share, the cosine or the sine
-of the angle between the course and the wind, so the whole wind used as a component
+of the _angle_ between the course and the wind, so the whole wind used as a component
 doesn't compile. The components carry the kind of their share, so wherever one meets
 another _speed_, in the comparison with the _airspeed_, under `asin` and `sqrt`, and in
 the sum for the _ground speed_, it does so as an explicit `isq::speed(...)`.
@@ -264,15 +264,15 @@ over the ground_ comes out of its recipe without a conversion.
 A thermal lifts nearly as much across its core as in its center, and the lift falls off
 steeply towards its edge. To stay in the core, the glider banks, and the steeper the
 bank, the tighter the circle. A steep bank costs climb. The wings have to carry more than
-the weight of the glider, by the load factor $n = 1/\cos\varphi$, so the glider behaves as
-if it were heavier: it has to fly faster by $\sqrt{n}$, its stall speed grows by the same
-factor, and it sinks faster by $n^{3/2}$. The radius of the circle is
+the _weight_ of the glider, by the load factor $n = 1/\cos\varphi$, so the glider behaves
+as if it were heavier: it has to fly faster by $\sqrt{n}$, its stall speed grows by the
+same factor, and it sinks faster by $n^{3/2}$. The _radius_ of the circle is
 $r = V^2 / (g \tan\varphi)$. Here, in a wide thermal the best climb comes at about 30°,
 and in a narrow, strong one at more than 50°:
 
 ![The lift](glide_computer_thermal.svg){style="width:80%;display:block;margin:0 auto"}
 
-A thermal is given by its lift in the center and its radius, and the _bank angle_ is a
+A thermal is given by its lift in the center and its _radius_, and the _bank angle_ is a
 `strict_kind`, so it can't be mixed up with a course:
 
 ```cpp title="glide_computer.cpp" linenums="214"
@@ -288,9 +288,9 @@ data of the glider type, different for each one, so they are members of `glider`
 bounds of a type: a bound on a point origin holds for every point on it, and the speed
 range differs from glider to glider. `std::max` and `std::min` apply them. The stall speed
 is given at the reference mass, so it moves with the polar, and `fly_course` caps the
-speed to fly at the never-exceed speed.
+_speed_ to fly at the never-exceed speed.
 
-The pilot picks the speed of the circle as well as the bank. Flying slower than the
+The pilot picks the _speed_ of the circle as well as the bank. Flying slower than the
 minimum sink speed tightens the circle, closer to the stronger lift, at the cost of more
 sink. The cost is small. A polar stays nearly flat almost down to the stall. The
 [flight manual of the Pirat](https://web.archive.org/web/20240214193219/https://www.psgc.co.uk/pdf/Pirat-SZD-30-Flight-Manual.pdf)
@@ -306,11 +306,11 @@ angle_ from 15° to 70° in 1° steps, and keeps the one with the best climb:
 --8<-- "example/glide_computer.cpp:480:511"
 ```
 
-The trigonometric functions take every angle, so the _bank angle_ goes to them as it is,
+The trigonometric functions take every _angle_, so the _bank angle_ goes to them as it is,
 although it is a strict kind. The standard acceleration of gravity
-is an exact constant, and `g0` gives it the short name a formula uses. The radius comes
+is an exact constant, and `g0` gives it the short name a formula uses. The _radius_ comes
 out in an unusual unit, the square of km/h over $g_0$, and the code asks for meters once,
-where the radius is defined.
+where the _radius_ is defined.
 
 ### How fast to glide
 
@@ -320,23 +320,23 @@ sooner but lower, and has to climb back what it lost. Which one wins depends on 
 it will climb: in strong thermals the lost _height_ is quickly climbed back, so it pays to
 fly faster. Paul MacCready's answer is a tangent again, now from the climb expected in the
 next thermal, marked above the speed axis. In still air, where that tangent crosses the
-speed axis is the average speed over the glide and the climb:
+speed axis is the average _speed_ over the glide and the climb:
 
 ![MacCready](glide_computer_maccready.svg){style="width:80%;display:block;margin:0 auto"}
 
 The example sets the expected climb to the climb `circle_in` finds in the thermals, so the
-circling model sets the speed to fly:
+circling model sets the _speed_ to fly:
 
 ```cpp title="glide_computer.cpp" linenums="595"
 --8<-- "example/glide_computer.cpp:595:599"
 ```
 
-The speed to fly comes from the manufacturer's polar, while the glider sinks faster by its
-sink factor over its cleanliness and by the _mass scale_. `fly_course` scales the expected
-climb by the inverse of both before the tangent, and the conversion to a _rate of climb_
-is explicit. The scaled expected climb carries the kinds of the two factors. The table
-of glide ratios in a wind, in the output below, uses no climb at all, so it shows the
-speed of the best _glide ratio_ over the ground.
+The _speed_ to fly comes from the manufacturer's polar, while the glider sinks faster by
+its sink factor over its cleanliness and by the _mass scale_. `fly_course` scales the
+expected climb by the inverse of both before the tangent, and the conversion to a _rate of
+climb_ is explicit. The scaled expected climb carries the kinds of the two factors. The
+table of glide ratios in a wind, in the output below, uses no climb at all, so it shows
+the _speed_ of the best _glide ratio_ over the ground.
 
 ### Water ballast
 
@@ -499,9 +499,9 @@ Gliders (sinking 1.05 times faster than the polar, wings 90 % clean):
 
 The table of gliders has no wind and no weather in it. The _effective glide ratio_ is the
 polar one times 0.9 over 1.05, at the same _airspeed_. A factor that scales the _sink
-rate_ doesn't move the speed of the best _glide ratio_. The least sink is taken within the
-speed range: the parabola of the Junior has its minimum at 59 km/h, below its stall speed
-of 60 km/h.
+rate_ doesn't move the _speed_ of the best _glide ratio_. The least sink is taken within
+the speed range: the parabola of the Junior has its minimum at 59 km/h, below its stall
+speed of 60 km/h.
 
 The conditions of each kind of thermal, and the task every glider flies in them:
 
@@ -533,8 +533,8 @@ Glide ratio over the ground (airspeed to fly in km/h) in a wind of so many km/h:
 
 The table of glide ratios in a wind changes only the wind, on one course, and expects no
 climb. A headwind hurts a slow glider proportionally more. 30 km/h is more than a third of
-the Pirat's best speed of 86 km/h and takes its _glide ratio over the ground_ from 26.8 to
-17.9, even though it flies faster, at 94 km/h. The Diana 2 keeps 30.4 of its 43.0. A
+the Pirat's best _speed_ of 86 km/h and takes its _glide ratio over the ground_ from 26.8
+to 17.9, even though it flies faster, at 94 km/h. The Diana 2 keeps 30.4 of its 43.0. A
 crosswind of 20 km/h costs each glider less than one unit of _glide ratio_.
 
 ```text
@@ -559,7 +559,7 @@ Circling in each kind of thermal:
 The table of circling shows how each glider circles in each kind of thermal. The banks
 are 27° to 32° in the wide thermals, 51° to 58° in the narrow ones, and 29° to 35° in the
 weak ones. The Junior and the Diana 2 turn the tightest circles in the narrow thermals,
-43 m, and climb 3.7 m/s and 3.9 m/s there. The Jantar stalls at the highest speed, so it
+43 m, and climb 3.7 m/s and 3.9 m/s there. The Jantar stalls at the highest _speed_, so it
 circles the fastest, at 103 km/h. Its circle is the widest, 52 m, and it climbs only
 2.2 m/s there, against 3.9 m/s in the wide thermals.
 
@@ -576,7 +576,7 @@ Task time and average speed:
 
 The table of task times runs the whole algorithm for every glider in all conditions, and
 each glider glides at the MacCready speed for the climb it gets in the thermals. The
-Junior, which sinks less than the Pirat at every speed, beats it in all conditions. The
+Junior, which sinks less than the Pirat at every _speed_, beats it in all conditions. The
 narrow thermals cost the Jantar 23 minutes over the wide ones, and the others 5 to 8. The
 Diana 2 is the fastest in all conditions, from 113.0 km/h in the wide thermals down to
 80.0 km/h in the weak ones.
@@ -595,8 +595,8 @@ Water ballast (task time, climb):
 The table of water ballast flies the Jantar and the Diana 2 dry and with full tanks. In
 the wide thermals the water saves the Diana 2 10 minutes and the Jantar 5, although they
 climb 3.4 m/s and 3.3 m/s instead of 4.2 m/s and 3.9 m/s. Kubrynski finds the same for
-the Diana 2, where the mass changes the climb a lot, and heavy ballast pays in strong,
-wide thermals, while near the best mass the average speed changes very little. A full
+the Diana 2, where the _mass_ changes the climb a lot, and heavy ballast pays in strong,
+wide thermals, while near the best _mass_ the average _speed_ changes very little. A full
 glider circles faster and so wider. In the narrow thermals that takes it out of the core
 into the steep edge, where it sinks, so with full tanks the gliders can't climb in them.
 The example has the pilot dump it in a climb under 0.5 m/s, and the table shows no time
@@ -658,10 +658,10 @@ The model follows what LK8000 and XCSoar compute, in a much simpler form:
   the course while circling is ignored.
 - Like a flight computer, the example flies the MacCready speed, faster into a headwind.
   The glider also drifts with the air while it climbs, so the wind adds the same to the
-  average speed at any speed flown, and between thermals the speed to fly shouldn't depend
-  on the wind. Faster into a headwind holds on the final glide. The example sets the
-  expected climb to the climb it gets in the thermals of the day, while a pilot usually
-  sets it lower, and lower still on the final glide.
+  average _speed_ at any _speed_ flown, and between thermals the _speed_ to fly shouldn't
+  depend on the wind. Faster into a headwind holds on the final glide. The example sets
+  the expected climb to the climb it gets in the thermals of the day, while a pilot
+  usually sets it lower, and lower still on the final glide.
 - The final glide arrives at the finish with no margin, while a flight computer adds a
   safety _height_ there as well.
 

@@ -322,7 +322,7 @@ int main()
 The C++ Standard Library provides two types for handling time in the affine space:
 
 <!-- markdownlint-disable MD013 -->
-- [`std::chrono::duration`](https://en.cppreference.com/w/cpp/chrono/duration) - quantities of time
+- [`std::chrono::duration`](https://en.cppreference.com/w/cpp/chrono/duration) - quantities of _time_
 - [`std::chrono::time_point`](https://en.cppreference.com/w/cpp/chrono/time_point) - points in time
 <!-- markdownlint-enable MD013 -->
 

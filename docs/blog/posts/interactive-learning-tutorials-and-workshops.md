@@ -67,7 +67,7 @@ while you read about it.
 
 Try the embedded editor above:
 
-- Change `distance` to `200 * m` and watch the speed update
+- Change `distance` to `200 * m` and watch the _speed_ update
 - Try adding an invalid operation like `distance + time` and see the compiler error instantly
 - Experiment with different units: `distance = 100 * km` still works perfectly
 

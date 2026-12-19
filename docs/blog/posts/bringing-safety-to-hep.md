@@ -64,11 +64,11 @@ TGeoMedium(const char *name, Int_t numed, TGeoMaterial *mat,
 Six `Double_t` parameters after the material:
 
 - `fieldm`: _magnetic field_ (Gauss)
-- `tmaxfd`: angle (degrees)
-- `stemax`: length (cm)
+- `tmaxfd`: _angle_ (degrees)
+- `stemax`: _length_ (cm)
 - `deemax`: energy ratio (dimensionless)
 - `epsil`: (dimensionless)
-- `stmin`: length (cm)
+- `stmin`: _length_ (cm)
 
 All silently convertible to each other!
 

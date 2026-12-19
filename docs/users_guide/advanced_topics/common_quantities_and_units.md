@@ -217,10 +217,10 @@ static_assert(std::common_type_t<quantity<isq::area[m2] * pow<3>(isq::length[m])
 ```
 
 When the packagings are incompatible, folding can't make the sides equal. `area * speed`
-packs one length with the time and the other two into an area, `volume / time` packs all
-three lengths together. Then the more composed operand is taken: the greater sum of factor
-depths (`area` and `speed` have one each, `volume` one and `time` none), then the fewer
-factors. Only if both tie, the expansion of either side is the result:
+packs one _length_ with the _time_ and the other two into an _area_, `volume / time` packs
+all three _lengths_ together. Then the more composed operand is taken: the greater sum of
+factor depths (`area` and `speed` have one each, `volume` one and `time` none), then the
+fewer factors. Only if both tie, the expansion of either side is the result:
 
 ```cpp
 static_assert(std::common_type_t<quantity<isq::area[m2] * isq::speed[m / s]>,
@@ -318,9 +318,9 @@ static_assert(std::common_type_t<quantity<m * isq::mass[kg]>, quantity<m * kg>>:
 ??? example "`phase_coefficient * path_length + propagation_coefficient * length`: ill-formed"
 
     `isq::phase_coefficient` is a child of `isq::propagation_coefficient` whose equation,
-    `phase_angle / path_length`, carries an angle. The kind roots of both operands are
+    `phase_angle / path_length`, carries an _angle_. The kind roots of both operands are
     `propagation_coefficient * length`, and the second operand is that candidate, but the first
-    one converts to it only explicitly: converting it drops the angle. A candidate one operand
+    one converts to it only explicitly: converting it drops the _angle_. A candidate one operand
     converts to only explicitly is never returned, so the two have no common specification,
     and a sum of the two needs an explicit conversion first. A _propagation coefficient_ is
     a complex quantity, which is why the second operand has a complex representation.

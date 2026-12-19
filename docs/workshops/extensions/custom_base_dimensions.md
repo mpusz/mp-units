@@ -11,7 +11,7 @@ quantities that need complete type separation.
 When tracking a stock portfolio, we work with two fundamentally different quantities:
 
 - **_Shares_**: The number of stock shares you own (e.g., 100 shares of AAPL)
-- **_Currency_**: Money in dollars (e.g., $15,000 portfolio value)
+- **_Currency_**: _Money_ in dollars (e.g., $15,000 portfolio value)
 
 These are **completely different types** that should never be mixed:
 
@@ -36,7 +36,7 @@ currency / shares = (currency/share)    // ✅ Average share price
 **Option 1: Dimensionless quantities** ([Workshop: Strongly-Typed Counts](../advanced/strongly_typed_counts.md)
 approach)
 
-- ❌ Shares aren't dimensionless — they have a distinct dimension
+- ❌ _Shares_ aren't dimensionless — they have a distinct dimension
 - ❌ Using `one` as a unit doesn't make sense ("100 one" is not "100 shares")
 - ❌ Mixing _shares_ and _currency_ is as wrong as mixing _length_ and _time_
 
@@ -404,14 +404,14 @@ int main()
 ## Takeaways
 
 - **Custom base dimensions** create completely isolated type systems for incommensurable quantities
-    - Use them when quantities represent fundamentally different concepts (shares ≠ currency)
+    - Use them when quantities represent fundamentally different concepts (_shares_ ≠ _currency_)
 - **Different from dimensionless**: Custom dimensions cannot use `one` or convert to dimensionless
 - **Natural dimensional algebra**: Custom dimensions support derived quantities (`currency/share`,
   `share × price = value`)
 - **Complete type safety**: Prevents mixing incompatible types at compile time
-  (shares + currency ❌)
+  (_shares_ + _currency_ ❌)
 - **When to choose custom dimensions**:
-    - No meaningful direct conversion exists (shares ↔ currency needs price)
+    - No meaningful direct conversion exists (_shares_ ↔ _currency_ needs _price_)
     - Unit `one` doesn't apply to the quantity
     - Quantities combine through multiplication/division, not addition
 - **Real-world domains**: Finance (shares, bonds, currencies), telecommunications

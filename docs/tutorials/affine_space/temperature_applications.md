@@ -58,11 +58,11 @@ int main()
 - `lerp(a, b, ratio)` performs linear interpolation: $a + \text{ratio} \times (b - a)$
   for any ratio
 
-**Key insight**: `midpoint` and `lerp` correctly handle affine space arithmetic for temperature
-points. They compute results using the underlying absolute scale (working with differences
-between points), which gives the correct answer of 15 °C when interpolating between 10 °C
-and 20 °C. Without these functions, you'd need to manually compute differences and ensure
-proper handling of the point vs quantity distinction.
+**Key insight**: `midpoint` and `lerp` correctly handle affine space arithmetic for
+_temperature_ points. They compute results using the underlying absolute scale (working
+with differences between points), which gives the correct answer of 15 °C when
+interpolating between 10 °C and 20 °C. Without these functions, you'd need to manually
+compute differences and ensure proper handling of the point vs quantity distinction.
 
 ## Real-World: Ideal Gas Law
 
@@ -107,7 +107,7 @@ directly in formulas like $PV = nRT$.
 
 ## Challenges
 
-1. **Interpolation**: Find the temperature at 30% between 10 °C and 30 °C using `lerp`
+1. **Interpolation**: Find the _temperature_ at 30% between 10 °C and 30 °C using `lerp`
 2. **Heat capacity**: Implement the formula $\Delta Q = mc\Delta T$ where a 2 kg object with
    _specific heat capacity_ $c = 4.18 \, \text{kJ/(kg·K)}$ is heated from 20 °C to 80 °C.
    Calculate the _energy_ required. (Hint: subtract the _temperature_ points to get
@@ -116,10 +116,10 @@ directly in formulas like $PV = nRT$.
 
 ## What You Learned
 
-✅ `midpoint()` finds the exact middle between two temperature points  
+✅ `midpoint()` finds the exact middle between two _temperature_ points  
 ✅ `lerp()` performs linear interpolation and extrapolation  
 ✅ Celsius and Kelvin differences are equivalent in magnitude  
-✅ Scientific calculations require absolute temperature (Kelvin)  
+✅ Scientific calculations require absolute _temperature_ (Kelvin)  
 
 ---
 

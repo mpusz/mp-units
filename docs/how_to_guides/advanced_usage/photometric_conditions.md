@@ -124,13 +124,13 @@ luminances with empirical coefficients that depend on the adaptation level.
 
 ISO 80000-7 names two different quantities "luminous efficacy": _of radiation_ (item 7-11.1,
 $K = \Phi_\mathrm{v} / \Phi_\mathrm{e}$) and _of a source_ (item 7-11.4,
-$\eta_\mathrm{v} = \Phi_\mathrm{v} / P$, with $P$ the power the source consumes). Both are
-lm/W, and mixing them silently overstates or understates a lamp's performance, so they are
-distinct strict kinds under a common `isq::luminous_efficacy` parent, in the same way
+$\eta_\mathrm{v} = \Phi_\mathrm{v} / P$, with $P$ the _power_ the source consumes). Both
+are lm/W, and mixing them silently overstates or understates a lamp's performance, so they
+are distinct strict kinds under a common `isq::luminous_efficacy` parent, in the same way
 _fluid head_ and _water head_ are distinct strict kinds under _height_.
 
 Crossing between them is real physics, $\eta_\mathrm{v} = K \eta_\mathrm{e}$ with
-$\eta_\mathrm{e}$ the radiant efficiency of the source, so write it as a function that
+$\eta_\mathrm{e}$ the _radiant efficiency_ of the source, so write it as a function that
 states the formula:
 
 ```cpp

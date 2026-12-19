@@ -252,8 +252,8 @@ double time = unsafe_travel_time_in_s(road, 50. * km / h);  // OK
 ```
 
 This provides powerful compile-time checking that enforces the semantic meaning of quantities,
-not just their dimensions. A width cannot be used where a height is required, even though
-both are lengths.
+not just their dimensions. A _width_ cannot be used where a _height_ is required, even
+though both are _lengths_.
 
 
 ## Photometric Conditions

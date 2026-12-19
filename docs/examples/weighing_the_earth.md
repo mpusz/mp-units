@@ -17,10 +17,10 @@ tags:
 
 ## Overview
 
-This example determines the mass of the Earth from two benchtop measurements, the way the
-quantity was first obtained after Cavendish measured `G`. A pendulum is timed to get the
-local gravitational acceleration, which is then combined with the Earth's radius and the
-gravitational constant:
+This example determines the _mass_ of the Earth from two benchtop measurements, the way
+the quantity was first obtained after Cavendish measured `G`. A pendulum is timed to get
+the local gravitational _acceleration_, which is then combined with the Earth's _radius_
+and the gravitational constant:
 
 $$g = \frac{4\pi^2 L}{T^2} \qquad M = \frac{g R^2}{G}$$
 
@@ -32,7 +32,7 @@ which propagates uncertainty through arithmetic automatically.
 ## Measuring the local gravity
 
 A pendulum is timed over many swings so that the reaction-time error is divided by their
-count. Solving $T = 2\pi\sqrt{L/g}$ for the acceleration gives the first stage:
+count. Solving $T = 2\pi\sqrt{L/g}$ for the _acceleration_ gives the first stage:
 
 ```cpp title="weighing_the_earth.cpp"
 --8<-- "example/weighing_the_earth.cpp:59:70"
@@ -44,19 +44,19 @@ so it is exact and contributes nothing to the uncertainty of the result. Only th
 measurements do.
 
 Note the quantity being defined. `isq::acceleration` is a *vector* quantity in ISO 80000-3,
-just as `isq::velocity` is, while a pendulum measures the *magnitude* of the local free-fall
-acceleration, which is a scalar. ISQ names no scalar counterpart to `acceleration` the way
-`speed` is the one for `velocity`, and the magnitude of a vector quantity is not modelled
-yet (it is planned for V3), so the example defines what it means. Being honest about the
-character is not pedantry here: it is what lets the second stage reduce to `isq::mass` on
-its own. Had `g` been left a vector, the framework would have refused to convert the result
-to a scalar quantity, and rightly so.
+just as `isq::velocity` is, while a pendulum measures the *magnitude* of the local
+free-fall _acceleration_, which is a scalar. ISQ names no scalar counterpart to
+`acceleration` the way `speed` is the one for `velocity`, and the magnitude of a vector
+quantity is not modelled yet (it is planned for V3), so the example defines what it means.
+Being honest about the character is not pedantry here: it is what lets the second stage
+reduce to `isq::mass` on its own. Had `g` been left a vector, the framework would have
+refused to convert the result to a scalar quantity, and rightly so.
 
 ## Weighing the planet
 
-The second stage asks what mass a sphere must have to produce the observed surface gravity.
-The function divides by `G` as a unit, so the result is expressed in a unit that still
-contains `G`. `G` is a *measured* constant, and the
+The second stage asks what _mass_ a sphere must have to produce the observed surface
+gravity. The function divides by `G` as a unit, so the result is expressed in a unit that
+still contains `G`. `G` is a *measured* constant, and the
 [conversion](../how_to_guides/advanced_usage/working_with_measurement_uncertainty.md#conversions-materialize-the-uncertainty)
 of the `uncertain` result to kilograms adds its CODATA uncertainty:
 
@@ -122,7 +122,7 @@ relative uncertainty contributions
 | this experiment                     | 5.9663 × 10²⁴ ± 7.7399 × 10²¹ kg |
 | published (`iau::terrestrial_mass`) | 5.9722 × 10²⁴ ± 1.3422 × 10²⁰ kg |
 
-The gap between the two central values is 0.099% of the published mass:
+The gap between the two central values is 0.099% of the published _mass_:
 
 $$\Delta = 5.9722 \times 10^{24}\,\mathrm{kg} - 5.9663 \times 10^{24}\,\mathrm{kg}
          = 5.9 \times 10^{21}\,\mathrm{kg}$$
@@ -148,9 +148,9 @@ Note where those two uncertainties come from. `iau::terrestrial_mass` is defined
 opts into reporting that with `.in<uncertain<double>>(kg)`. The standard free-fall
 acceleration, by contrast, prints without a `±`, because `codata::standard_gravity` is an
 exact *conventional* value fixed by the CGPM rather than a measured one. It is a reference
-point, not the true local value: real free-fall acceleration ranges from about 9.78 m/s² at
-the
-equator to 9.83 m/s² at the poles, a spread far wider than this experiment's uncertainty.
+point, not the true local value: real free-fall _acceleration_ ranges from about
+9.78 m/s² at the equator to 9.83 m/s² at the poles, a spread far wider than this
+experiment's uncertainty.
 
 **The budget reconciles with the result.** The contributions are independent, so they
 combine in *quadrature* rather than by addition: adding the four numbers would give
@@ -172,10 +172,10 @@ assume it, is why the constant carries its published uncertainty in its definiti
 !!! warning "The agreement is partly luck, and the numbers show it"
 
     Everything above is *random* uncertainty. The model carries a systematic error too:
-    treating the Earth as a uniform sphere with its mean radius ignores oblateness and
+    treating the Earth as a uniform sphere with its mean _radius_ ignores oblateness and
     rotation. That bias can be measured. Putting the exact standard gravity and the same mean
-    radius through the same formula gives 5.9639 × 10²⁴ kg, which is 0.139% below the
-    published mass.
+    _radius_ through the same formula gives 5.9639 × 10²⁴ kg, which is 0.139% below the
+    published _mass_.
 
     Compare that with the experiment's own precision. The printed
     `reported by the result = 1.2973e-03` is 0.130% relative, so **the modelling bias is

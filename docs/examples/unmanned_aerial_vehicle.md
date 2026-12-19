@@ -57,7 +57,7 @@ controlled airspace, which in this story starts at 1500 ft above mean sea level.
 Satellite navigation uses a reference ellipsoid for the shape of the Earth, a smooth,
 slightly flattened surface. GPS uses the ellipsoid of the WGS84 system. A GPS receiver
 computes its position in that system, so the _altitude_ it computes is measured from the
-ellipsoid: the _ellipsoidal height_ $h$, or the height above the ellipsoid (HAE).
+ellipsoid: the _ellipsoidal height_ $h$, or the _height_ above the ellipsoid (HAE).
 
 Maps, aeronautical charts, and air traffic control measure from mean sea level instead.
 The geoid is the equipotential surface of the Earth's gravity field that best fits the

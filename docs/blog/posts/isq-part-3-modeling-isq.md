@@ -143,7 +143,7 @@ ISO/IEC 80000 specifies hundreds of different quantities. Plenty of various
 kinds are provided, and often, each kind contains more than one quantity. It
 turns out that such quantities form a hierarchy of quantities of the same kind.
 
-For example, here are all quantities of the kind length provided in the
+For example, here are all quantities of the kind _length_ provided in the
 ISO 80000-3:
 
 ```mermaid

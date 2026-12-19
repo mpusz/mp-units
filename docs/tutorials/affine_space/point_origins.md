@@ -142,7 +142,7 @@ All origins branching from the same absolute origin share the same affine space,
 
 2. **Relative origin conversion**: Define `sea_level` as absolute origin and `airport_ground`
    as relative origin (`sea_level + 500 * si::metre`). Create a point for aircraft at
-   2000 m above airport ground, then use `.delta_from(sea_level)` to get the altitude
+   2000 m above airport ground, then use `.delta_from(sea_level)` to get the _altitude_
    above sea level.
 
 3. **Practice arithmetic**: Create two _altitude_ points from different relative origins

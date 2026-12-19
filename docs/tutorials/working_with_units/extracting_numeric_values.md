@@ -203,8 +203,9 @@ code type-safe while providing flexible formatting.
 
 ## Challenges
 
-1. **Database storage**: Extract mass in kg, volume in L, temperature in K for storage
-2. **Plotting**: Create 5 time values (0-100 s) and 5 distance values, extract for plotting
+1. **Database storage**: Extract _mass_ in kg, _volume_ in L, _temperature_ in K for
+   storage
+2. **Plotting**: Create 5 _time_ values (0-100 s) and 5 _distance_ values, extract for plotting
 3. **User input**: Read a number as mph, create quantity, extract as km/h for display
 
 ## What You Learned

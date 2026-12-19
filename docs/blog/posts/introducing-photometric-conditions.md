@@ -169,9 +169,9 @@ hand-written check. The quantity kinds of the two lumens do the work.
 Separating the conditions is only half of the safety. Within a single condition, ISO 80000-7
 names two different quantities "luminous efficacy": *of radiation* (item 7-11.1,
 $K = \Phi_\mathrm{v} / \Phi_\mathrm{e}$) and *of a source* (item 7-11.4,
-$\eta_\mathrm{v} = \Phi_\mathrm{v} / P$, against the power the source consumes). Both are
-lm/W. A lamp quoted at 400 lm/W of radiation and 120 lm/W as a device reports two different
-quantities, and code that adds or compares them is wrong.
+$\eta_\mathrm{v} = \Phi_\mathrm{v} / P$, against the _power_ the source consumes). Both
+are lm/W. A lamp quoted at 400 lm/W of radiation and 120 lm/W as a device reports two
+different quantities, and code that adds or compares them is wrong.
 
 We model them the way the library already models *fluid head* and *water head*: distinct
 strict kinds under a common parent, sharing its unit but isolated from each other, with the

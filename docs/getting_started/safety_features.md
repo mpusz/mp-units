@@ -322,7 +322,7 @@ quantity total_change = temp_change + temp_change;  // ✅ OK: delta + delta = 2
 
 Key operations:
 
-- **Point - Point** → Delta (temperature difference)
+- **Point - Point** → Delta (_temperature_ difference)
 - **Point + Delta** → Point (apply change to position)
 - **Delta + Delta** → Delta (combine changes)
 - **Point + Point** → ❌ Error (meaningless operation)
@@ -333,7 +333,8 @@ Examples where mathematical space safety prevents errors:
 - **Temperature**: Cannot add 20 °C + 10 °C (meaningless), but can compute difference (10
   K)
 - **Time**: Cannot add two _timestamps_, but can subtract them to get _duration_
-- **Position**: Cannot add two GPS coordinates, but can compute displacement between them
+- **Position**: Cannot add two GPS coordinates, but can compute _displacement_ between
+  them
 - **Altitude**: Cannot add two _altitudes_ above sea level, but can compute _height_ difference
 
 **mp-units** implements mathematical space safety using `quantity_point` for positions and

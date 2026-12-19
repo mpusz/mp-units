@@ -304,7 +304,7 @@ if (q1 / q2 != 0 * m / s)
   // ...
 ```
 
-The above would work (assuming we are dealing with the quantity of speed) but could be
+The above would work (assuming we are dealing with the quantity of _speed_) but could be
 suboptimal if the result of `q1 / q2` is not expressed in `m / s`. The library would
 need to rescale the arguments to the common unit before comparing if the value is zero.
 

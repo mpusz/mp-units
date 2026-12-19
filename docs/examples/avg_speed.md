@@ -46,9 +46,9 @@ Then, we import all the identifiers from the `mp_units` namespace:
 
 ### Function Definitions
 
-Next, we define two functions calculating average speed based on quantities of fixed units
-and integral and floating-point representation types, respectively, and a third function
-that we introduced in the [previous example](hello_units.md):
+Next, we define two functions calculating average _speed_ based on quantities of fixed
+units and integral and floating-point representation types, respectively, and a third
+function that we introduced in the [previous example](hello_units.md):
 
 ```cpp title="avg_speed.cpp" linenums="20"
 --8<-- "example/avg_speed.cpp:47:61"
@@ -81,12 +81,12 @@ Average speed of a car that makes 220 km in 2 h is 110 km/h.
 Average speed of a car that makes 220 km in 2 h is 110 km/h.
 ```
 
-Please note that in the first two cases, we must convert length from `km` to `m` and
-time from `h` to `s`. The converted values are used to calculate speed in `m/s` which
+Please note that in the first two cases, we must convert _length_ from `km` to `m` and
+_time_ from `h` to `s`. The converted values are used to calculate _speed_ in `m/s` which
 is then again converted to the one in `km/h`. Those conversions not only impact the
 application's runtime performance but may also affect the precision of the final result.
 Such truncation can be easily observed in the first case where we deal with integral
-representation types (the resulting speed is $108\ \mathrm{km/h}$).
+representation types (the resulting _speed_ is $108\ \mathrm{km/h}$).
 
 The second scenario is really similar to the previous one, but this time, function arguments
 have floating-point representation types:

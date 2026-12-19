@@ -117,7 +117,7 @@ fire shells at       :           2483.00 ft/s,        1692.95 mi/h,        2724.
 volume underwater    :         1516487.18 ft³,         42942.13 m³,       42942134.82 L
 ```
 
-The first column is what the structure stores, except for the volume, which is computed.
+The first column is what the structure stores, except for the _volume_, which is computed.
 The Bismarck's 251 m became 823.49 ft and its 50,300 t became 110,892,517.88 lb. A
-horsepower is about 17,700 ft pdl/s, so the power in foot-poundals per second has ten
+horsepower is about 17,700 ft pdl/s, so the _power_ in foot-poundals per second has ten
 digits.

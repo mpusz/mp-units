@@ -297,7 +297,8 @@ si::invoke_with_prefixed([](auto q) { std::cout << q << '\n'; }, length, m, si::
 #### Practical Example: Capacitor Discharge
 
 A real-world example from [capacitor_time_curve.cpp](../../examples/capacitor_time_curve.md)
-demonstrates automatic prefix selection for displaying voltage values that decay exponentially:
+demonstrates automatic prefix selection for displaying _voltage_ values that decay
+exponentially:
 
 ```cpp
 // snippet-after: example/capacitor_time_curve.cpp
@@ -309,7 +310,7 @@ for (auto tt = 0 * ms; tt <= 50 * ms; ++tt) {
 }
 ```
 
-This automatically transitions between appropriate prefixes as the voltage decays:
+This automatically transitions between appropriate prefixes as the _voltage_ decays:
 
 ```text
 - at 0 ms voltage is 5.000 V
@@ -485,9 +486,9 @@ quantity q2 = 1. * rad + 1. * deg; // quantity<common_unit<si::degree, si::radia
 ```
 
 The units of a common unit may measure quantities of different kinds, as long as one of
-them measures the other's quantity too. [`one`][mp_units::one] measures an angle, so the
+them measures the other's quantity too. [`one`][mp_units::one] measures an _angle_, so the
 common unit of `deg` and [`percent`][mp_units::percent] measures an _angular measure_, and
-two angles in those units add. A plain number and a plain angle are still of different
+two _angles_ in those units add. A plain number and a plain _angle_ are still of different
 kinds and don't:
 
 ```cpp

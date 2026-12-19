@@ -8,7 +8,7 @@ as a magnitude and a direction.
 
 `mp_units::utility::polar_vector` and `mp_units::utility::spherical_vector` bridge that
 gap. They are **conversion facades**, not quantity representations: you build one from
-native parts (a radius and typed angles) or from a `cartesian_vector`, read the parts
+native parts (a _radius_ and typed _angles_) or from a `cartesian_vector`, read the parts
 back, and convert to Cartesian for any actual math. They deliberately do not define `+`,
 `-`, dot, or cross: none of those are component-wise in polar or spherical coordinates, so
 the only correct implementation would convert to Cartesian and back on every call. Rather
@@ -32,17 +32,17 @@ A `quantity`'s representation has to support addition and subtraction (it must b
 cannot add two radii and two angles and get the sum of the vectors. Implementing them
 correctly would mean hiding a Cartesian round-trip behind every `+`, and we would rather
 keep that conversion explicit. Scaling is *not* the obstacle: it only needs to touch the
-radius and leave the angle alone, which is perfectly well-defined, so a unit conversion on
-such a representation would behave correctly. It is the additive structure that is missing.
-So quantities stay `cartesian_vector`-backed, and polar/spherical live one layer out as
-explicit converters.
+_radius_ and leave the _angle_ alone, which is perfectly well-defined, so a unit conversion
+on such a representation would behave correctly. It is the additive structure that is
+missing. So quantities stay `cartesian_vector`-backed, and polar/spherical live one layer
+out as explicit converters.
 
 The _radius_ is a scalar `quantity` and each _angle_ is an angular `quantity`, so a value
 is fully typed and `to_cartesian()` hands back an ordinary vector quantity.
 
 ## 2-D: combining displacements given in polar form
 
-Two legs of a path are each given as a distance and a direction. The sum is not a polar
+Two legs of a path are each given as a _distance_ and a direction. The sum is not a polar
 operation, so you convert both to Cartesian, add there, and convert the resultant back.
 
 ```cpp
@@ -67,14 +67,14 @@ std::cout << "distance " << total.radius()             // quantity<m>
 
 Both the _radius_ (`quantity<m>`) and the _angle_ are typed, so units are explicit on every
 side and there is no chance of feeding degrees where radians are expected. `deg` here is
-`si::degree`, the angle unit defaults to `si::radian`, and SI's `degree`, `arcminute`, and
-`arcsecond` share that kind, so they interconvert freely.
+`si::degree`, the _angle_ unit defaults to `si::radian`, and SI's `degree`, `arcminute`,
+and `arcsecond` share that kind, so they interconvert freely.
 
 Constructing from a cartesian vector quantity deduces the _radius_ unit from that quantity
-(`m` here) and the angle unit as the default `si::radian`: the Cartesian value carries no
-_angle_, so the legs' `degree` unit does not survive the round-trip. That is why the _angle_
-is read back with an explicit `.in(deg)`. To *store* the result in degrees, name the type
-instead of relying on class template argument deduction:
+(`m` here) and the _angle_ unit as the default `si::radian`: the Cartesian value carries
+no _angle_, so the legs' `degree` unit does not survive the round-trip. That is why the
+_angle_ is read back with an explicit `.in(deg)`. To *store* the result in degrees, name
+the type instead of relying on class template argument deduction:
 `polar_vector<si::metre, si::degree> total{resultant};`.
 
 ## 3-D: a _launch velocity_ from _speed_ and _angles_, used as a quantity
@@ -106,7 +106,7 @@ quantity xyz = displacement.to_cartesian();  // convert only when you need x/y/z
 
 !!! note "Scalar radius in, vector quantity out"
 
-    The radius is a *scalar* quantity (a _speed_, a _length_, …) and `to_cartesian()` returns a
+    The _radius_ is a *scalar* quantity (a _speed_, a _length_, …) and `to_cartesian()` returns a
     *vector* quantity. That crosses the tensor-order axis of the [quantity
     character](../../users_guide/framework_basics/character_of_a_quantity.md), and the two
     directions are not symmetric. Going from a vector to its scalar magnitude is well defined (it
@@ -128,10 +128,10 @@ quantity xyz = displacement.to_cartesian();  // convert only when you need x/y/z
     ```
 
     The reverse direction is better off, because it *is* a magnitude. When a facade is deduced from
-    a vector quantity its radius is taken from that vector's own `magnitude()`: in V2 that is a
+    a vector quantity its _radius_ is taken from that vector's own `magnitude()`: in V2 that is a
     `kind_of<…>` scalar over the unit, and in V3 - once `magnitude()` names the strong scalar (e.g.
-    `isq::speed` for an `isq::velocity` vector, or a `magnitude<…>` expression) - the deduced radius
-    upgrades to it automatically, with no change here. You can always pin a specific scalar radius
+    `isq::speed` for an `isq::velocity` vector, or a `magnitude<…>` expression) - the deduced _radius_
+    upgrades to it automatically, with no change here. You can always pin a specific scalar _radius_
     spec yourself (e.g. `spherical_vector<isq::speed[m/s]>`).
 
 ## Rotating and scaling without leaving the coordinate system
@@ -180,20 +180,21 @@ utility::polar_vector c{2.0 * m, 30.0 * arcmin};            // ... si::arcminute
 utility::polar_vector d{2.0 * m, 90.0 * angular::degree};   // opt-in strong angular system
 ```
 
-`radius()` (also `magnitude()`) returns the radius `quantity`, and `theta()` / `phi()` return
-the typed angles.
+`radius()` (also `magnitude()`) returns the _radius_ `quantity`, and `theta()` / `phi()` return
+the typed _angles_.
 
 ## Using your own angle system
 
 To convert to and from Cartesian, the facades need one system-specific fact: which unit is
 a *radian* in the angle system you are using. That cannot be discovered generically, because
 a from-scratch angle system defines its own radian, and the number of angle systems is open.
-So the facades look it up through a small customization point, `mp_units::utility::radian_of`,
-keyed on the angle *kind* (a `kind_of<…>`, i.e. what `get_quantity_spec` of a bare angle unit
-yields). The two built-in angle kinds are registered by the library: SI's dimensionless angle
-and the strong `angular` system. A unit whose kind is not registered is rejected at compile
-time rather than silently mis-scaled, and the customization point itself only accepts a *kind*
-as its key, so keying it on a concrete quantity spec by mistake is also a compile error.
+So the facades look it up through a small customization point,
+`mp_units::utility::radian_of`, keyed on the _angle_ *kind* (a `kind_of<…>`, i.e. what
+`get_quantity_spec` of a bare _angle_ unit yields). The two built-in _angle_ kinds are
+registered by the library: SI's dimensionless _angle_ and the strong `angular` system. A
+unit whose kind is not registered is rejected at compile time rather than silently
+mis-scaled, and the customization point itself only accepts a *kind* as its key, so keying
+it on a concrete quantity spec by mistake is also a compile error.
 
 If you define an angle system of your own, register its radian with a single specialization
 keyed on its kind. The facades then work with it just like the built-in ones:

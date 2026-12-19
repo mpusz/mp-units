@@ -70,7 +70,7 @@ flowchart TD
     energy --- acceleration["<b>acceleration</b><br><i>(velocity / duration)</i>"]
 ```
 
-`mass` is a child of `energy` — it IS energy, just a more specific kind. Functions accepting
+`mass` is a child of `energy` — it IS _energy_, just a more specific kind. Functions accepting
 `energy` will accept `mass` implicitly, but functions accepting `mass` will reject
 raw `energy` (requires explicit conversion). `momentum` and `acceleration` also live here
 via their defining equations ($E_0 = mc^2$ → with $c = 1$: $m = E$; $p = mv$; $a = dv/dt$).
@@ -328,15 +328,15 @@ std::cout << "1 GeV⁻¹ = " << to_isq(natural::length(1. / GeV)) << '\n';      
 
 Standard conversion factors between natural and SI units:
 
-| Quantity | Natural unit         | SI equivalent                          |
-|----------|----------------------|----------------------------------------|
-| energy   | $1\,\text{GeV}$      | $1.602 \times 10^{-10}\,\text{J}$      |
-| mass     | $1\,\text{GeV}$      | $1.783 \times 10^{-27}\,\text{kg}$     |
-| momentum | $1\,\text{GeV}$      | $5.344 \times 10^{-19}\,\text{kg·m/s}$ |
-| duration | $1\,\text{GeV}^{-1}$ | $6.582 \times 10^{-25}\,\text{s}$      |
-| length   | $1\,\text{GeV}^{-1}$ | $1.973 \times 10^{-16}\,\text{m}$      |
-| area     | $1\,\text{GeV}^{-2}$ | $3.894 \times 10^{-32}\,\text{m}^2$    |
-| velocity | $1$                  | $2.998 \times 10^{8}\,\text{m/s}$      |
+| Quantity   | Natural unit         | SI equivalent                          |
+|------------|----------------------|----------------------------------------|
+| _energy_   | $1\,\text{GeV}$      | $1.602 \times 10^{-10}\,\text{J}$      |
+| _mass_     | $1\,\text{GeV}$      | $1.783 \times 10^{-27}\,\text{kg}$     |
+| _momentum_ | $1\,\text{GeV}$      | $5.344 \times 10^{-19}\,\text{kg·m/s}$ |
+| _duration_ | $1\,\text{GeV}^{-1}$ | $6.582 \times 10^{-25}\,\text{s}$      |
+| _length_   | $1\,\text{GeV}^{-1}$ | $1.973 \times 10^{-16}\,\text{m}$      |
+| _area_     | $1\,\text{GeV}^{-2}$ | $3.894 \times 10^{-32}\,\text{m}^2$    |
+| _velocity_ | $1$                  | $2.998 \times 10^{8}\,\text{m/s}$      |
 
 ## Comparison with SI Units
 
