@@ -101,7 +101,8 @@ QUANTITY_SPEC(electromagnetic_energy_density, energy_density, electric_field_str
 QUANTITY_SPEC(Poynting_vector, electric_field_strength* magnetic_field_strength);  // vector
 QUANTITY_SPEC(source_voltage, voltage);
 inline constexpr auto source_tension = source_voltage;
-QUANTITY_SPEC(magnetic_potential, electric_current);  // TODO what is a correct equation here?
+QUANTITY_SPEC(magnetic_potential, electric_current, magnetic_field_strength* position_vector,
+              quantity_tensor_order::scalar);  // 6-37.1  // H = –grad V_m
 QUANTITY_SPEC(magnetic_tension, electric_current, magnetic_field_strength* position_vector,
               quantity_tensor_order::scalar);
 QUANTITY_SPEC(magnetomotive_force, electric_current, magnetic_field_strength* position_vector,
