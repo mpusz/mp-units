@@ -210,6 +210,13 @@ static_assert(scale_by_magnitude<std::int64_t>(mag_ratio<8'212'439'646'337'500, 
 static_assert(scale_by_magnitude<std::int64_t>(mag_ratio<8'212'439'646'337'500, 1397>, -1'000'000, rounded) ==
               -5'878'625'373'183'607'731);
 
+// A 64-bit denominator above 2^63 divides the exact 128-bit product: 7 / 3^40 applied to 3^40 is 7, and to
+// -9000000000000000000 is -5.18...
+inline constexpr auto seven_per_3_40 = mag<7> / mag_power<3, 40>;
+static_assert(scale_by_magnitude<std::uint64_t>(seven_per_3_40, std::uint64_t{12'157'665'459'056'928'801u}) == 7u);
+static_assert(scale_by_magnitude<std::uint64_t>(seven_per_3_40, std::uint64_t{12'157'665'459'056'928'800u}) == 6u);
+static_assert(scale_by_magnitude<std::int64_t>(seven_per_3_40, std::int64_t{-9'000'000'000'000'000'000}) == -5);
+
 // A denominator too large for 64 bits divides the exact product in 128 bits: 3^39 / 10^19 is
 // 0.40525551530189762..., so 1000 is 405.255...
 inline constexpr auto three_39_per_ten_19 = mag_power<3, 39> / mag_power<10, 19>;

@@ -204,12 +204,14 @@ struct double_width_int {
       Tl rem_lo = lhs.lo_;
       Tl res_lo = 0;
       for (std::size_t i = 0; i < base_width; ++i) {
-        // shift in one bit
+        // shift in one bit; the bit shifted out of `rem_hi` makes the remainder at least `rhs`, and the
+        // subtraction below wraps to the right value, as the remainder before the shift is below `rhs`
+        const bool carry = (rem_hi >> (base_width - 1)) != 0;
         rem_hi = (rem_hi << 1u) | (rem_lo >> (base_width - 1));
         rem_lo <<= 1u;
         res_lo <<= 1u;
         // perform one bit of long division
-        if (rem_hi >= rhs) {
+        if (carry || rem_hi >= rhs) {
           rem_hi -= rhs;
           res_lo |= 1u;
         }

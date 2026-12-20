@@ -67,6 +67,12 @@ static_assert(u128{1, 0} / u128{0, 2} == u128{0, std::uint64_t{1} << 63u});     
 static_assert(i128{0, 100} / i128{-1, ~std::uint64_t{0} - 6} == i128{-1, ~std::uint64_t{0} - 13});  // 100 / -7 == -14
 static_assert(u128{1, 5} / u128{2, 0} == u128{0, 0});  // divisor wider than dividend → 0
 
+// / by a divisor with its top bit set: the bit shifted out of the remainder is not lost
+constexpr std::uint64_t pow_3_40 = 12'157'665'459'056'928'801u;                // 3^40, above 2^63
+static_assert(u128{4, 11'316'681'918'560'295'143u} / pow_3_40 == u128{0, 7});  // 7 * 3^40 / 3^40
+static_assert(u128{4, 11'316'681'918'560'295'143u} / u128{0, pow_3_40} == u128{0, 7});
+static_assert(i128{4, 11'316'681'918'560'295'143u} / i128{0, pow_3_40} == i128{0, 7});
+
 // Bitwise operators
 static_assert(~u128{0, 0} == u128{~std::uint64_t{0}, ~std::uint64_t{0}});
 static_assert(~u128{~std::uint64_t{0}, ~std::uint64_t{0}} == u128{0, 0});
