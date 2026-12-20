@@ -1245,6 +1245,14 @@ static_assert(mm_1567.in(si::metre, rounded_up).numerical_value_in(si::metre) ==
 static_assert((-mm_1567).in(si::metre, truncated).numerical_value_in(si::metre) == safe_int<int>{-1});
 static_assert((-mm_1567).in(si::metre, rounded_down).numerical_value_in(si::metre) == safe_int<int>{-2});
 
+// A factor whose denominator is too large for the wider factor type: 1 m is 10^-30 Qm
+inline constexpr quantity<isq::length[si::metre], safe_int<int>> m_1{safe_int<int>{1} * si::metre};
+static_assert(m_1.in(si::quetta<si::metre>, truncated).numerical_value_in(si::quetta<si::metre>) == safe_int<int>{0});
+static_assert(m_1.in(si::quetta<si::metre>, rounded).numerical_value_in(si::quetta<si::metre>) == safe_int<int>{0});
+static_assert(m_1.in(si::quetta<si::metre>, rounded_up).numerical_value_in(si::quetta<si::metre>) == safe_int<int>{1});
+static_assert((-m_1).in(si::quetta<si::metre>, rounded_down).numerical_value_in(si::quetta<si::metre>) ==
+              safe_int<int>{-1});
+
 // Rounding a floating-point value to an integral one works on the value's integral part, which the
 // engine can only do for a standard floating-point source.
 template<typename Policy>

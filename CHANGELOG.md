@@ -8,6 +8,8 @@ This page documents the version history and changes for the **mp-units** library
 
 ### 2.6.0 <small>TBD</small> { id="2.6.0" }
 
+- fix: an integral value converts explicitly by a factor with a huge denominator, such
+  as from `h` to `J s` or from `m` to `Qm`, instead of failing with a hard error
 - fix: `pow()` raises an integral representation type to an integral power by
   multiplication, so the result is exact and usable in a constant expression
 - fix: multiplying units or dimensions fails at compile time when distinct factors have
