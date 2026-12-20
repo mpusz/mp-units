@@ -14,7 +14,7 @@ flowchart LR
     isq_electric_current --- isq_displacement_current
     isq_electric_current_phasor["<b><a href="../../systems/isq/#electric_current_phasor" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::electric_current_phasor</a></b>"]
     isq_electric_current --- isq_electric_current_phasor
-    isq_magnetic_potential["<b><a href="../../systems/isq/#magnetic_potential" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::magnetic_potential</a></b>"]
+    isq_magnetic_potential["<b><a href="../../systems/isq/#magnetic_potential" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::magnetic_potential</a></b><br><i>(<a href="../../systems/isq/#magnetic_field_strength" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">magnetic_field_strength</a> * <a href="../../systems/isq/#position_vector" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">position_vector</a>)</i>"]
     isq_electric_current --- isq_magnetic_potential
     isq_magnetic_tension["<b><a href="../../systems/isq/#magnetic_tension" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::magnetic_tension</a></b><br><i>(<a href="../../systems/isq/#magnetic_field_strength" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">magnetic_field_strength</a> * <a href="../../systems/isq/#position_vector" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">position_vector</a>)</i>"]
     isq_electric_current --- isq_magnetic_tension

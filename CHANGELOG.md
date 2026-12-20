@@ -8,6 +8,10 @@ This page documents the version history and changes for the **mp-units** library
 
 ### 2.6.0 <small>TBD</small> { id="2.6.0" }
 
+- fix: `isq::surface_tension` and `isq::rolling_resistance_factor` are non-negative, as
+  ISO 80000-4 defines both through magnitudes
+- feat: `isq::magnetic_field_strength * isq::position_vector` converts implicitly to
+  `isq::magnetic_potential`
 - fix: `pow()` raises an integral representation type to an integral power by
   multiplication, so the result is exact and usable in a constant expression
 - fix: multiplying units or dimensions fails at compile time when distinct factors have
