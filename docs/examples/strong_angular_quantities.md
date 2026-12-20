@@ -40,8 +40,10 @@ stud and the parts it clamps stretch and compress by an eighth of a millimeter o
 a thread pitch of 1.5 mm makes that a turn of about 30°. While the _torque_ grows from
 about zero at snug to 120 N m, the hand does _work_. A constant _torque_ turning through an
 _angle_ φ does the _work_ W = τ φ, and a _torque_ that grows linearly from zero does half
-of it. Most of that _work_ is lost to friction under the nut and in the threads. A
-commonly quoted figure is that only about a tenth of it stretches the stud.
+of it. Most of that _work_ is lost to friction under the nut and in the threads.
+According to [Bolt Science](https://www.boltscience.com/pages/tighten.htm), friction
+usually takes 85 to 95 percent of the applied _torque_, so only the remaining 5 to 15
+percent of the _work_, about a tenth, stretches the stud.
 
 ## Torque or energy?
 
@@ -60,8 +62,10 @@ equation θ = s / r needs a constant that turns that ratio into an _angle_:
 
 $$\theta = \theta_\text{C} \, \frac{s}{r}, \qquad \theta_\text{C} = 1\ \text{rad}$$
 
-The constant $\theta_\text{C}$ is the _angle_ of one radian, named after Roger Cotes, who
-described the radian measure in the early 18th century. The library calls it
+The constant $\theta_\text{C}$ is the _angle_ of one radian.
+[Quincey](../reference/bibliography.md#Quincey) calls it the Cotes angle, after Roger
+Cotes, who seems to have been the first to see this _angle_ as a natural unit, in work
+published after his death, in 1722. The library calls it
 `isq_angle::cotes_angle`. It stands for exactly 1 rad, so multiplying by it changes the
 unit and the dimension of a result and leaves the number as it is.
 

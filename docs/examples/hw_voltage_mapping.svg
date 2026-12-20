@@ -54,14 +54,14 @@
 <text class="ink" x="80" y="204" text-anchor="middle">−10 V</text>
 <text class="ink" x="220" y="204" text-anchor="middle">−5 V</text>
 <text class="ink" x="360" y="204" text-anchor="middle">0 V</text>
-<text class="ink" x="500" y="204" text-anchor="middle">5 V</text>
-<text class="ink" x="640" y="204" text-anchor="middle">10 V</text>
+<text class="ink" x="500" y="204" text-anchor="middle">+5 V</text>
+<text class="ink" x="640" y="204" text-anchor="middle">+10 V</text>
 <circle class="origin" cx="80" cy="100" r="5"/>
 <circle class="origin" cx="80" cy="180" r="5"/>
 <text class="origin-ink" x="80" y="236">origin of the hardware scale</text>
 <text class="origin-ink" x="80" y="254">count 0 is −10 V</text>
 <line class="reading" x1="80" y1="44" x2="500" y2="44" marker-end="url(#head)"/>
-<text class="reading-ink" x="290" y="34" text-anchor="middle">49151 hwV from the hardware origin</text>
+<text class="reading-ink" x="290" y="34" text-anchor="middle">49151 counts from the hardware origin</text>
 <line class="reading" x1="360" y1="236" x2="500" y2="236" marker-end="url(#head)"/>
 <text class="reading-ink" x="510" y="241">≈ 5 V from 0 V</text>
 <line class="guide" x1="500" y1="44" x2="500" y2="236"/>

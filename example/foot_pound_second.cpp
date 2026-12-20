@@ -114,9 +114,9 @@ int main()
                    .power{212'000 * hp}};
 
   // HMS King George V, using units from the foot-pound-second system
-  auto kgv = Ship{.length{745.1 * ft},
+  auto kgv = Ship{.length{745. * ft + 1. * in},
                   .draft{33. * ft + 7.5 * in},
-                  .beam{103.2 * ft + 2.5 * in},
+                  .beam{103. * ft + 2.5 * in},
                   .speed{28.3 * kt},
                   .mass{42'245 * imperial::long_ton},
                   .mainGuns{14 * in},
