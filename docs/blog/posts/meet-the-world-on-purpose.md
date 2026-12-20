@@ -140,8 +140,9 @@ I often find that a design doesn't make sense, or needs fixing, only when I writ
 documentation. So I now prefer to write the documentation first: a blog post, an example,
 or a how-to. It shows me how a user will use the feature, and only then do I design and
 implement it. I call it documentation-driven design, DocDD for short (because DDD was
-already taken by domain-driven design 😉). It came up several times in my Meeting C++
-keynote and again on the closing panel. The
+already taken by domain-driven design 😉). It came up several times in my
+[Meeting C++ keynote](https://www.youtube.com/watch?v=BgAnBrGb5Lw) and again on the
+closing panel. The
 [documentation post](documentation-is-prose-not-a-doxygen-dump.md) of this series shows how
 writing the docs changed the design of mp-units. A detailed design written into an issue
 skips that step.
@@ -286,6 +287,6 @@ C++ libraries fail to get adopted, and how to fix it. You can
 using std::cpp 2026, and read
 [the slides](https://github.com/train-it-eu/conf-slides/tree/master/2026.03%20-%20using%20std_cpp).
 I gave an updated version of it at CppCon 2026, and the full, extended two-hour keynote at
-Meeting C++ 2026, whose
-[slides](https://github.com/train-it-eu/conf-slides/tree/master/2026.11%20-%20Meeting%20C%2B%2B)
-are available too.
+Meeting C++ 2026. You can
+[watch that recording](https://www.youtube.com/watch?v=BgAnBrGb5Lw) too, and read its
+[slides](https://github.com/train-it-eu/conf-slides/tree/master/2026.11%20-%20Meeting%20C%2B%2B).
