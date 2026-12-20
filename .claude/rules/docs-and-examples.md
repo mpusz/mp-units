@@ -45,6 +45,10 @@ in headers follow the same sections. These are the traps agents fall into:
   (how a value is really measured, the method's bias, the design and API friction it causes)
   instead of simplifying them away so that the library looks neat. A simplification the
   example keeps is named on the page.
+- **The data in an example has to be plausible, not research-grade.** An example shows how
+  to use the library, not an encyclopedia entry: a ship's beam or a hill's height only has
+  to be believable and agree with the printed output. Fix a value that is clearly wrong,
+  but don't chase primary sources or add citations for the numbers that set the scene.
 - **Show the latest interface only.** No workaround spelling for an old compiler and no
   macro: those are not the API. A "how to define" page is the exception and shows each
   variant.
