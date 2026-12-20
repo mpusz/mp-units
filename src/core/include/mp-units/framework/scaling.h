@@ -577,6 +577,59 @@ template<auto M, rounding_mode Mode, typename To, typename T>
   return scale_by_fixed_point<Mode, ratio.mantissa(), ratio.shift()>(static_cast<compute_t>(as_element(v)));
 }
 
+// `product / d` rounded according to `Mode`, where `|product| < d`: the quotient is zero, and the result is
+// zero or a step towards `product`. Rounding to the nearest takes the step when `2 * |product| > d`, that is
+// when `|product|` exceeds `half`, the floor of `d / 2`, and never when `half` is beyond the type of `product`.
+template<rounding_mode Mode, typename X, typename H>
+[[nodiscard]] constexpr X round_zero_quotient(const X& product, [[maybe_unused]] const std::optional<H>& half)
+{
+  const X nil = get_zero(product);
+  if constexpr (Mode == rounding_mode::truncated)
+    return nil;
+  else {
+    constexpr bool is_signed = std::numeric_limits<value_type_t<X>>::is_signed;
+    bool up = false;
+    bool down = false;
+    if constexpr (Mode == rounding_mode::rounded_up)
+      up = product > nil;
+    else if constexpr (Mode == rounding_mode::rounded_down) {
+      if constexpr (is_signed) down = product < nil;
+    } else if (half.has_value()) {  // rounding_mode::rounded
+      up = product > *half;
+      if constexpr (is_signed) down = product < -*half;
+    }
+    if (up) return get_one(product);
+    if (down) return nil - get_one(product);
+    return nil;
+  }
+}
+
+// M is rational, and its numerator or its denominator is too large for the type the other paths of
+// `scale_int` read it in. A standard integer is scaled in 128 bits, where its product with a numerator
+// below 2^64 is exact, and a wrapper by its own operators with a factor of `wider_int_for` its element
+// type. A denominator beyond that type exceeds `|value * numerator|`, so the quotient is zero. The product
+// reaches the lowest value of a signed type, one further from zero than the highest, only with a
+// numerator that is a power of two above one, as `value` is narrower: the denominator is then odd and
+// still above it.
+template<auto M, rounding_mode Mode, typename T>
+[[nodiscard]] constexpr auto scale_int_by_large_terms(const T& value)
+{
+  using work_t = conditional<NarrowStdInteger<T>, conditional<std::is_signed_v<T>, int128_t, uint128_t>,
+                             wider_int_for<value_type_t<T>>>;
+  constexpr work_t num = get_value<work_t>(numerator(M));
+  const auto product = [&] {
+    if constexpr (NarrowStdInteger<T>)
+      return static_cast<work_t>(value) * num;
+    else
+      return value * num;
+  }();
+  constexpr auto den = try_get_value<work_t>(denominator(M));
+  if constexpr (den.has_value())
+    return div_round<Mode>(product, *den);
+  else
+    return round_zero_quotient<Mode>(product, half_value_of<work_t, decltype(denominator(M))>);
+}
+
 template<auto M, rounding_mode Mode, typename To, typename T>
 [[nodiscard]] constexpr auto scale_int(const T& v)
 {
@@ -595,7 +648,7 @@ template<auto M, rounding_mode Mode, typename To, typename T>
       if constexpr (num.has_value() && den.has_value())
         return scale_affine_integer<*num, 0, *den, Mode, To>(v);
       else
-        return div_round<Mode>(v * get_value<wider_t>(numerator(M)), get_value<wider_t>(denominator(M)));
+        return scale_int_by_large_terms<M, Mode>(v);
     }
   }
   // The terms of the factor are read in `wider_t`, here at most 64 bits, as the value of M itself, of
@@ -603,6 +656,8 @@ template<auto M, rounding_mode Mode, typename To, typename T>
   // integers pays for splitting M.
   else if constexpr (is_integral(M))
     return scale_affine_integer<static_cast<std::uintmax_t>(get_value<wider_t>(M)), 0, 1, Mode, To>(v);
+  else if constexpr (is_rational(M) && !magnitude_value_representable<wider_t, decltype(denominator(M))>)
+    return scale_int_by_large_terms<M, Mode>(v);
   else if constexpr (is_integral(pow<-1>(M)))
     return scale_affine_integer<1, 0, static_cast<std::uintmax_t>(get_value<wider_t>(pow<-1>(M))), Mode, To>(v);
   else if constexpr (is_rational(M))

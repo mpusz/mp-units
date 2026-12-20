@@ -817,7 +817,9 @@ template<typename T, std::size_t N>
     if constexpr (std::numeric_limits<T>::digits < std::numeric_limits<std::intmax_t>::digits) {
       if (term.prime > static_cast<std::intmax_t>(std::numeric_limits<T>::max())) return std::nullopt;
     }
-    const auto prime = static_cast<T>(term.prime);
+    // through `std::uintmax_t`: an unsigned `double_width_int` (MSVC) converts from no signed integer
+    // and would take its `long double` constructor, which can round a prime
+    const auto prime = static_cast<T>(static_cast<std::uintmax_t>(term.prime));
     for (std::intmax_t step = 0; step < term.num; ++step) {
       if (desc.negative) {
         if (result < std::numeric_limits<T>::min() / prime) return std::nullopt;
@@ -829,11 +831,37 @@ template<typename T, std::size_t N>
   return result;
 }
 
+// `floor(d / 2)` for a positive integral magnitude `d` in the integral type `T`, if it is representable,
+// also where `d` itself is not. It is built a prime at a time: with `a = 2 * h + r`, `floor(a * p / 2)` is
+// `h * p + r * floor(p / 2)`, and `a * p` is odd only when both `a` and `p` are.
+template<typename T, std::size_t N>
+[[nodiscard]] consteval std::optional<T> magnitude_half_value(const mag_desc<N>& desc)
+{
+  constexpr T max = std::numeric_limits<T>::max();
+  T half = static_cast<T>(0);
+  bool odd = true;
+  for (std::size_t pos = 0; pos < desc.size; ++pos) {
+    const mag_term& term = desc.terms[pos];
+    if (term.kind == term_kind::sign) continue;
+    const auto prime = static_cast<T>(static_cast<std::uintmax_t>(term.prime));
+    for (std::intmax_t step = 0; step < term.num; ++step) {
+      const T carry = odd ? static_cast<T>(prime / static_cast<T>(2)) : static_cast<T>(0);
+      if (half > (max - carry) / prime) return std::nullopt;
+      half = half * prime + carry;
+      odd = odd && term.prime % 2 != 0;
+    }
+  }
+  return half;
+}
+
 template<typename M>
 constexpr std::optional<long double> fp_value_of = detail::magnitude_value(desc_of<M>);
 
 template<typename T, typename M>
 constexpr std::optional<T> int_value_of = detail::magnitude_int_value<T>(desc_of<M>);
+
+template<typename T, typename M>
+constexpr std::optional<T> half_value_of = detail::magnitude_half_value<T>(desc_of<M>);
 
 template<typename T, typename M>
 [[nodiscard]] consteval bool value_is_representable()

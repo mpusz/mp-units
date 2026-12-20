@@ -210,6 +210,58 @@ static_assert(scale_by_magnitude<std::int64_t>(mag_ratio<8'212'439'646'337'500, 
 static_assert(scale_by_magnitude<std::int64_t>(mag_ratio<8'212'439'646'337'500, 1397>, -1'000'000, rounded) ==
               -5'878'625'373'183'607'731);
 
+// A denominator too large for 64 bits divides the exact product in 128 bits: 3^39 / 10^19 is
+// 0.40525551530189762..., so 1000 is 405.255...
+inline constexpr auto three_39_per_ten_19 = mag_power<3, 39> / mag_power<10, 19>;
+static_assert(scale_by_magnitude<int>(three_39_per_ten_19, 1000) == 405);
+static_assert(scale_by_magnitude<int>(three_39_per_ten_19, 1000, rounded_up) == 406);
+static_assert(scale_by_magnitude<int>(three_39_per_ten_19, -1000, rounded_down) == -406);
+
+// A denominator beyond 128 bits exceeds the product of any value and the numerator, so the quotient
+// is zero and only the rounding can step away from it: the Planck constant is 6.62607015e-34 J s
+static_assert(
+  (1 * si::si2019::planck_constant).in(si::joule * si::second, truncated).numerical_value_in(si::joule * si::second) ==
+  0);
+static_assert(value_cast<si::joule * si::second>(std::numeric_limits<int>::max() * si::si2019::planck_constant)
+                .numerical_value_in(si::joule * si::second) == 0);
+static_assert(
+  (1 * si::si2019::planck_constant).in(si::joule * si::second, rounded_up).numerical_value_in(si::joule * si::second) ==
+  1);
+static_assert((-1 * si::si2019::planck_constant)
+                .in(si::joule * si::second, rounded_down)
+                .numerical_value_in(si::joule * si::second) == -1);
+static_assert((std::int64_t{-1} * si::si2019::planck_constant)
+                .in(si::joule * si::second, rounded)
+                .numerical_value_in(si::joule * si::second) == 0);
+static_assert((std::uint64_t{1} * si::si2019::planck_constant)
+                .in(si::joule * si::second, rounded_up)
+                .numerical_value_in(si::joule * si::second) == 1u);
+static_assert((1 * si::metre).in(si::quetta<si::metre>, truncated).numerical_value_in(si::quetta<si::metre>) == 0);
+static_assert((-1 * si::metre).in(si::quetta<si::metre>, rounded_down).numerical_value_in(si::quetta<si::metre>) == -1);
+
+// ... and rounding to the nearest steps when twice the product exceeds the denominator, which it can
+// only when the numerator is at least 2^63: 3^40 / 2^128, 2 * 5^27 / 3^81 with an odd denominator
+// between 2^128 and 2^129, then 4 * 3^39 / 5^55 with one between 2^127 and 2^128
+inline constexpr auto three_40_per_2_128 = mag_power<3, 40> / mag_power<2, 128>;
+static_assert(scale_by_magnitude<std::uint64_t>(three_40_per_2_128, std::uint64_t{13'994'560'389'365'007'135u},
+                                                rounded) == 1u);
+static_assert(scale_by_magnitude<std::uint64_t>(three_40_per_2_128, std::uint64_t{13'994'560'389'365'007'134u},
+                                                rounded) == 0u);
+inline constexpr auto two_5_27_per_3_81 = mag<2> * mag_power<5, 27> / mag_power<3, 81>;
+static_assert(scale_by_magnitude<std::uint64_t>(two_5_27_per_3_81, std::uint64_t{14'878'923'946'749'810'326u},
+                                                rounded) == 1u);
+static_assert(scale_by_magnitude<std::uint64_t>(two_5_27_per_3_81, std::uint64_t{14'878'923'946'749'810'325u},
+                                                rounded) == 0u);
+inline constexpr auto four_3_39_per_5_55 = mag<4> * mag_power<3, 39> / mag_power<5, 55>;
+static_assert(scale_by_magnitude<std::int64_t>(four_3_39_per_5_55, std::int64_t{8'561'134'447'162'373'639}, rounded) ==
+              1);
+static_assert(scale_by_magnitude<std::int64_t>(four_3_39_per_5_55, std::int64_t{8'561'134'447'162'373'638}, rounded) ==
+              0);
+static_assert(scale_by_magnitude<std::int64_t>(four_3_39_per_5_55, std::int64_t{-8'561'134'447'162'373'639}, rounded) ==
+              -1);
+static_assert(scale_by_magnitude<std::int64_t>(four_3_39_per_5_55, std::int64_t{-8'561'134'447'162'373'638}, rounded) ==
+              0);
+
 // A floating-point rational factor that is neither a whole number nor the inverse of one is applied
 // as `v * p / q`, which is correctly rounded wherever `v * p` is exact: 1609344 m are exactly 1000 mi
 // (125/201168)
