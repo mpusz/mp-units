@@ -167,12 +167,12 @@ static_assert(verify(isq::static_friction_factor, scalar, non_negative, one));
 static_assert(verify(isq::coefficient_of_static_friction, scalar, non_negative, one));
 static_assert(verify(isq::kinetic_friction_factor, scalar, non_negative, one));
 static_assert(verify(isq::dynamic_friction_factor, scalar, non_negative, one));
-static_assert(verify(isq::rolling_resistance_factor, scalar, one));
+static_assert(verify(isq::rolling_resistance_factor, scalar, non_negative, one));
 static_assert(verify(isq::drag_coefficient, scalar, non_negative, one));
 static_assert(verify(isq::drag_factor, scalar, non_negative, one));
 static_assert(verify(isq::dynamic_viscosity, scalar, Pa* s, kg / m / s));
 static_assert(verify(isq::kinematic_viscosity, scalar, m2 / s));
-static_assert(verify(isq::surface_tension, scalar, N / m, kg / s2));
+static_assert(verify(isq::surface_tension, scalar, non_negative, N / m, kg / s2));
 static_assert(verify(isq::power, scalar, W, N* m / s, kg* m2 / s3));
 static_assert(verify(isq::potential_energy, scalar, J, kg* m2 / s2));
 static_assert(verify(isq::kinetic_energy, scalar, non_negative, J, kg* m2 / s2));
@@ -591,6 +591,14 @@ static_assert(verify(isq::upper_critical_magnetic_flux_density, scalar, T));
 static_assert(verify(isq::superconductor_energy_gap, scalar, non_negative, J));
 static_assert(verify(isq::London_penetration_depth, scalar, non_negative, m));
 static_assert(verify(isq::coherence_length, scalar, non_negative, m));
+
+// electromagnetism hierarchy relations
+// U_i = –dΨ_p/dt, or –dΦ/dt along a closed path (IEC 80000-6, item 6-11.4)
+static_assert(utility::explicitly_convertible(isq::protoflux / isq::time, isq::induced_voltage));
+static_assert(utility::explicitly_convertible(isq::magnetic_flux / isq::time, isq::induced_voltage));
+// H = –grad V_m (IEC 80000-6, item 6-37.1)
+static_assert(utility::implicitly_convertible(isq::magnetic_field_strength * isq::position_vector,
+                                              isq::magnetic_potential));
 
 // light and radiation hierarchy relations
 // attenuation is caused by absorption and scattering (ISO 80000-7, items 7-35 and 7-36), so an

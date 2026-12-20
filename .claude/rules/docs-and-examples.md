@@ -70,6 +70,9 @@ in headers follow the same sections. These are the traps agents fall into:
   a bare 0" about a design that never shipped), no FAQ entry that justifies your own
   change, no unshipped or experimental feature advertised. History goes to the CHANGELOG;
   an FAQ entry answers a wall a real user hits.
+- **A blog post speaks as its author: "I", not "we".** The experiment, the patches, the
+  compilers, and the plans in a post by one author are that person's; "we" is left for a
+  reader-inclusive statement ("C++26 gives us").
 - **One fact, every copy.** When an algorithm or rule changes, update every page that
   states it in the same change; a design doc once showed a conversion algorithm wrong in
   three places, and docs once kept a rule a paper had already dropped.

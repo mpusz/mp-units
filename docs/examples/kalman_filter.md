@@ -46,9 +46,10 @@ the gain that weighs them.
 The fourteen examples are the numerical examples 1 to 14 of Alex Becker's book [Kalman
 Filter from the Ground Up](https://www.kalmanfilter.net/) (2nd edition), in the book's
 order. Examples 1 to 10 are also on [kalmanfilter.net](https://www.kalmanfilter.net/).
-For Examples 1 to 8, the site gives all the numbers. Each program uses the book's inputs,
-prints the values the book tabulates, and names each equation by its number in the book,
-so a reader can step through a chapter and the program side by side.
+The site gives the numbers of Examples 1 to 3 and 5 to 8, and leaves the full solutions
+of Examples 4, 9, and 10 to the book. Each program uses the book's inputs, prints, for
+each iteration, the quantities the book reports, and names each equation by its number in
+the book, so a reader can step through a chapter and the program side by side.
 
 ## Reading the code next to the book
 
@@ -343,5 +344,5 @@ production needs more:
   gets there.
 
 For a production filter with units, François Carouge's
-[Kalman](https://github.com/FrancoisCarouge/Kalman) library supports mp-units as one of
-its backends.
+[Kalman](https://github.com/FrancoisCarouge/Kalman) library comes with example
+backends for mp-units.

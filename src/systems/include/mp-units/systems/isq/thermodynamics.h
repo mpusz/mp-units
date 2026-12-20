@@ -47,16 +47,16 @@ QUANTITY_SPEC(cubic_expansion_coefficient, inverse(volume) * (volume / thermodyn
 QUANTITY_SPEC(relative_pressure_coefficient, inverse(pressure) * (pressure / thermodynamic_temperature));  // 5-3.3
 QUANTITY_SPEC(pressure_coefficient, pressure / thermodynamic_temperature);                                 // 5-4
 QUANTITY_SPEC(isothermal_compressibility, compressibility,
-              inverse(volume) * (volume / pressure));  // 5-5.1  // TODO how to handle "negative" part
+              inverse(volume) * (volume / pressure));  // 5-5.1
 QUANTITY_SPEC(isentropic_compressibility, compressibility,
-              inverse(volume) * (volume / pressure));  // 5-5.2  // TODO how to handle "negative" part
+              inverse(volume) * (volume / pressure));  // 5-5.2
 // energy definition moved to mechanics
 QUANTITY_SPEC(internal_energy, energy);  // 5-20.2  // differs from ISO 80000
 QUANTITY_SPEC(heat, internal_energy);    // 5-6.1
 inline constexpr auto amount_of_heat = heat;
-QUANTITY_SPEC(latent_heat, heat);                                 // 5-6.2  // TODO what is a correct equation here?
-QUANTITY_SPEC(heat_flow_rate, heat / time, non_negative);         // 5-7
-QUANTITY_SPEC(density_of_heat_flow_rate, heat_flow_rate / area);  // 5-8
+QUANTITY_SPEC(latent_heat, heat);                                                                            // 5-6.2
+QUANTITY_SPEC(heat_flow_rate, heat / time, non_negative);                                                    // 5-7
+QUANTITY_SPEC(density_of_heat_flow_rate, heat_flow_rate / area);                                             // 5-8
 QUANTITY_SPEC(thermal_conductivity, density_of_heat_flow_rate*(length / thermodynamic_temperature));         // 5-9
 QUANTITY_SPEC(coefficient_of_heat_transfer, density_of_heat_flow_rate / thermodynamic_temperature);          // 5-10.1
 QUANTITY_SPEC(surface_coefficient_of_heat_transfer, density_of_heat_flow_rate / thermodynamic_temperature);  // 5-10.2
@@ -75,7 +75,7 @@ QUANTITY_SPEC(ratio_of_specific_heat_capacities, dimensionless,
               specific_heat_capacity_at_constant_pressure / specific_heat_capacity_at_constant_volume,
               non_negative);  // 5-17.1
 QUANTITY_SPEC(isentropic_exponent,
-              volume / pressure * (pressure / volume));  // 5-17.2  // TODO how to handle "negative" part
+              volume / pressure * (pressure / volume));  // 5-17.2
 inline constexpr auto isentropic_expansion_factor = isentropic_exponent;
 QUANTITY_SPEC(entropy, heat / thermodynamic_temperature, non_negative);  // 5-18
 QUANTITY_SPEC(specific_entropy, entropy / mass);                         // 5-19

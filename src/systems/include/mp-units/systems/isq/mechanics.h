@@ -88,16 +88,15 @@ inline constexpr auto coefficient_of_static_friction = static_friction_coefficie
 QUANTITY_SPEC(kinetic_friction_factor, dimensionless, kinetic_friction_force / force, quantity_tensor_order::scalar,
               non_negative);  // 4-23.2
 inline constexpr auto dynamic_friction_factor = kinetic_friction_factor;
-QUANTITY_SPEC(rolling_resistance_factor, force / force, quantity_tensor_order::scalar);  // 4-23.3
+QUANTITY_SPEC(rolling_resistance_factor, force / force, quantity_tensor_order::scalar, non_negative);  // 4-23.3
 QUANTITY_SPEC(drag_coefficient, dimensionless, drag_force / (mass_density * pow<2>(speed) * area),
               quantity_tensor_order::scalar, non_negative);  // 4-23.4
 inline constexpr auto drag_factor = drag_coefficient;
 QUANTITY_SPEC(dynamic_viscosity, shear_stress* length / velocity, quantity_tensor_order::scalar);  // 4-24
 QUANTITY_SPEC(kinematic_viscosity, dynamic_viscosity / mass_density);                              // 4-25
-QUANTITY_SPEC(surface_tension, force / length,
-              quantity_tensor_order::scalar);  // 4-26  // TODO what is a correct equation here?
-QUANTITY_SPEC(mechanical_power, power, force* velocity, quantity_tensor_order::scalar);      // 4-27
-QUANTITY_SPEC(mechanical_work, energy, force* displacement, quantity_tensor_order::scalar);  // 4-28.4
+QUANTITY_SPEC(surface_tension, force / length, quantity_tensor_order::scalar, non_negative);       // 4-26
+QUANTITY_SPEC(mechanical_power, power, force* velocity, quantity_tensor_order::scalar);            // 4-27
+QUANTITY_SPEC(mechanical_work, energy, force* displacement, quantity_tensor_order::scalar);        // 4-28.4
 inline constexpr auto work = mechanical_work;
 QUANTITY_SPEC(mechanical_energy, mechanical_work,
               mass* pow<2>(length) / pow<2>(time));  // 4-28.3  // differs from ISO 80000
