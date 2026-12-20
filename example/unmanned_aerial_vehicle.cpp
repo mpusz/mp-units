@@ -46,7 +46,7 @@ using namespace geographic;
 
 // A GPS receiver measures the height above the WGS84 ellipsoid (HAE). The altitude above mean
 // sea level (MSL) is measured from the geoid instead, and the geoid is known only through a model,
-// so converting between the two needs one: h = H + N, where N is the geoid undulation, the height
+// so converting between the two needs one: h ≈ H + N, where N is the geoid undulation, the height
 // of the geoid above the ellipsoid at the given position.
 
 // clang-format off
@@ -101,13 +101,13 @@ quantity<isq::altitude[si::metre]> geoid_undulation(position<double> /* pos */, 
 template<>
 inline constexpr auto mp_units::frame_projection<mean_sea_level, height_above_ellipsoid> =
   [](QuantityPointOf<isq::altitude> auto msl, position<double> pos, earth_gravity_model egm) {
-    return height_above_ellipsoid + (msl.delta_from(mean_sea_level) + geoid_undulation(pos, egm));  // h = H + N
+    return height_above_ellipsoid + (msl.delta_from(mean_sea_level) + geoid_undulation(pos, egm));  // h ≈ H + N
   };
 
 template<>
 inline constexpr auto mp_units::frame_projection<height_above_ellipsoid, mean_sea_level> =
   [](QuantityPointOf<isq::altitude> auto hae, position<double> pos, earth_gravity_model egm) {
-    return mean_sea_level + (hae.delta_from(height_above_ellipsoid) - geoid_undulation(pos, egm));  // H = h - N
+    return mean_sea_level + (hae.delta_from(height_above_ellipsoid) - geoid_undulation(pos, egm));  // H ≈ h - N
   };
 
 // **** HAL ****

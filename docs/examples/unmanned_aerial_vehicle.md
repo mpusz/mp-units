@@ -70,8 +70,11 @@ models give slightly different values for the same place. The _altitude_ above m
 level (AMSL), the _orthometric height_ $H$, follows from
 
 $$
-h = H + N
+h \approx H + N
 $$
+
+The two heights are measured along different lines, the normal to the ellipsoid and the
+curved plumb line, and the approximation neglects the difference, at most about a millimetre.
 
 For the drone in this story the four references give different numbers at the same
 moment:

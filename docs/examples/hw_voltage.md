@@ -30,12 +30,11 @@ One count is 20 V / 65534, about 305 µV. A count is a position on the ADC's sca
 origin is at −10 V, so the program models a reading as a `quantity_point`, as
 [The Affine Space](../users_guide/framework_basics/the_affine_space.md) explains.
 
-A _voltage_ as such can be added. It is a difference of two _electric potentials_, and the
-_voltages_ of two batteries in series add. Two readings of this ADC can't be added.
-0 counts plus 0 counts is 0 counts on the ADC's scale, but −10 V plus −10 V is −20 V. The
-answer depends on where the scale puts its zero, so the library doesn't add two points. The
-difference of two readings has a meaning on both scales. 65534 counts above count 0 is
-20 V above −10 V. Such a difference is a delta. It converts to volts by the scaling alone.
+Two readings of this ADC can't be added: count 0 plus count 0 is count 0 on the ADC's
+scale, but −10 V plus −10 V is −20 V. The sum depends on where the scale puts its zero, so
+the library doesn't add two points. Their difference, a delta, means the same on both
+scales (65534 counts above count 0 is 20 V above −10 V) and converts to volts by the
+scaling alone.
 
 ## The scale
 

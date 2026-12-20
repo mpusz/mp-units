@@ -18,10 +18,8 @@ tags:
 ## Overview
 
 A chemist measures an infrared spectrum and finds the strong absorption of a C=O bond,
-typical of ketones such as acetone, near 1715 cm⁻¹. An astronomer would give the same
-light as a _wavelength_ of 5.83 µm, a plasma physicist as an _energy_ of 0.213 eV, and the
-engineer who builds the detector as a _frequency_ of 51.4 THz. Each of them has to
-translate the others' numbers before comparing results.
+typical of ketones such as acetone, near 1715 cm⁻¹. The same light is a _wavelength_ of
+5.83 µm, an _energy_ of 0.213 eV, or a _frequency_ of 51.4 THz, depending on who quotes it.
 
 This example prints the translation table. It takes one value in each of five units, eV,
 cm⁻¹, THz, K, and µm, and converts it to the other four, using the constants that define
@@ -103,7 +101,10 @@ Most formulas give a plain quantity, and the code says what it is:
   `isq::energy(h * c * q2)` converts the product back to an _energy_.
 - `q1 / h` divides an `isq::energy` by `h`, which gives an inverse _duration_. ISO 80000-3
   defines _frequency_ as the inverse of a _period duration_, so the example converts the
-  result to `isq::frequency` explicitly.
+  result to `isq::frequency` explicitly. `kb * q4 / h` in the fourth row needs no
+  conversion: the _temperature_ in `q4` cancels against the one in `kb`, and what is left,
+  from the units of the constants, says no more than "an inverse _duration_ of some
+  kind", so it converts to a _frequency_ implicitly.
 - The library models a _thermodynamic temperature_ such as $T = E/k$ as a
   [point](../users_guide/framework_basics/the_affine_space.md) measured from absolute zero.
   It can't multiply a point by `kb`, so the fourth row stores its input

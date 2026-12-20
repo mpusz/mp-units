@@ -296,12 +296,6 @@ and 12 use the Jacobians:
 --8<-- "example/kalman_filter/kalman_filter-example_13.cpp:122:146"
 ```
 
-Given the measurements of Tables 14.5 and 14.6, the book's Python code gives the same
-numbers as the programs. One number in the book has the wrong sign: in $\hat{x}_{2,2}$ of
-Example 13, the _velocity_ on the X axis is −5.99 m/s in the book, and the book's Python
-code gives 5.99 m/s from the measurements it generates. From the measurements of the
-table, the program prints 5.96 m/s.
-
 ## The output against the book
 
 Each program prints a table with a row for each iteration. Example 10 prints the
@@ -319,10 +313,14 @@ the estimate:
 The numbers of Examples 1 to 10 are those of the book's tables and iterations, up to the
 rounding of the last digit. The numbers of Examples 11 to 14 come from the book's Python
 code, which computes them from measurements it generates. The programs read the
-measurements printed in the book's tables. Their gains and covariances agree with the
-book's to within a unit in the last printed digit, apart from a misprint in Example 11,
-where the book repeats the upper-left block of P1,1 in the lower-right one. Their
-estimates can differ from the book's from the second significant digit on.
+measurements printed in the book's tables. Given the measurements of Tables 14.5 and 14.6,
+the book's Python code for Examples 13 and 14 gives the programs' numbers. Against the
+book's printed numbers, the gains and covariances agree to within a unit in the last
+printed digit, and the estimates can differ from the second significant digit on. The
+book has two misprints in these examples. In Example 11, the lower-right block of P1,1
+repeats the upper-left one. In $\hat{x}_{2,2}$ of Example 13, the _velocity_ on the X axis
+is −5.99 m/s, where the book's Python code gives 5.99 m/s from the measurements it
+generates. From the measurements of the table, the program prints 5.96 m/s.
 
 ## What the examples leave out
 
