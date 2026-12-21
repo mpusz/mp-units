@@ -637,9 +637,9 @@ template<auto M, rounding_mode Mode, typename To, typename T>
   static_assert(treat_as_integral<element_t>);
   using wider_t = wider_int_for<element_t>;
   if constexpr (sizeof(wider_t) > sizeof(std::uintmax_t)) {
-    // A 64-bit value: `wider_t` has 128 bits, and where `__int128` is missing (MSVC) it is a
-    // `double_width_int`, in which `get_value` fails for an unsigned element. The terms are read in
-    // `std::uintmax_t`, which holds them for any factor below 2^64, and only a larger one in `wider_t`.
+    // A 64-bit value, with a 128-bit `wider_t`. `scale_affine_integer` takes the terms of the factor as
+    // `std::uintmax_t`, so they are read in that type, and a factor with a term that does not fit it goes
+    // to `scale_int_by_large_terms`.
     if constexpr (!is_rational(M))
       return scale_int_irrationally<M, Mode, To>(v);
     else {
