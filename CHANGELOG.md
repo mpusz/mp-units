@@ -57,6 +57,8 @@ This page documents the version history and changes for the **mp-units** library
 - (!) fix: a quantity format spec that repeats `N[...]`, `U[...]`, or `D[...]` is an error
 - (!) fix: with a runtime format string, a nested replacement field without an argument index
   in `N[...]`, `U[...]`, or `D[...]` read the wrong argument, and is an error now
+- (!) fix: `usc::acre` and `usc::section` are based on the international foot, as NIST
+  defines them (about 4 ppm smaller); the survey values are in `usc::survey1893`
 - (!) feat: rounding policies (`truncated`, `rounded`, `rounded_down`, `rounded_up`) added
   for truncating conversions; a floating-point destination accepts only `truncated` (#534)
 - (!) feat: quantity character split into `quantity_tensor_order` and `quantity_field` axes
