@@ -8,6 +8,7 @@ Alphabetical list of all units.
 - [`Julian_year` (astronomy)](systems/astronomy.md#Julian_year)
 - [`acre` (imperial)](systems/imperial.md#acre)
 - [`acre` (usc)](systems/usc.md#acre)
+- [`acre` (usc::survey1893)](systems/usc.md#survey1893-acre)
 - [`ampere` (hep)](systems/hep.md#ampere)
 - [`ampere` (si)](systems/si.md#ampere)
 - [`angstrom` (hep)](systems/hep.md#angstrom)
@@ -216,6 +217,7 @@ Alphabetical list of all units.
 - [`second` (hep)](systems/hep.md#second)
 - [`second` (si)](systems/si.md#second)
 - [`section` (usc)](systems/usc.md#section)
+- [`section` (usc::survey1893)](systems/usc.md#survey1893-section)
 - [`short_hundredweight` (usc)](systems/usc.md#short_hundredweight)
 - [`short_ton` (usc)](systems/usc.md#short_ton)
 - [`shot` (usc)](systems/usc.md#shot)
@@ -258,4 +260,4 @@ Alphabetical list of all units.
 - [`weber` (si)](systems/si.md#weber)
 - [`yard` (yard_pound)](systems/yard_pound.md#yard)
 
-**Total units:** 252
+**Total units:** 254
