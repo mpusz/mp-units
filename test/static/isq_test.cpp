@@ -434,6 +434,9 @@ static_assert(verify(isq::volume_velocity, scalar, m3 / s));
 static_assert(verify(isq::sound_energy_density, scalar, non_negative, J / m3, kg / m / s2));
 static_assert(verify(isq::sound_energy, scalar, non_negative, J, kg* m2 / s2));
 static_assert(verify(isq::sound_intensity, vector, W / m2, kg / s3));
+static_assert(verify(isq::sound_power, scalar, W, kg* m2 / s3));
+static_assert(verify(isq::characteristic_impedance_of_a_medium, scalar, non_negative, Pa* s / m, kg / (m2 * s)));
+static_assert(verify(isq::acoustic_impedance, scalar, non_negative, Pa* s / m3, kg / (m4 * s)));
 static_assert(verify(isq::sound_exposure, scalar, non_negative, square(Pa) * s, square(kg) / m2 / s3));
 static_assert(verify(isq::reverberation_time, scalar, non_negative, s));
 
@@ -625,6 +628,13 @@ template<typename First, typename Second>
 concept can_add_quantities = requires(First first, Second second) { first + second; };
 
 static_assert(can_add_quantities<decltype(isq::static_pressure(1. * Pa)), decltype(isq::sound_pressure(1. * Pa))>);
+static_assert(utility::implicitly_convertible(isq::sound_intensity * isq::area, isq::sound_power));
+static_assert(utility::implicitly_convertible(isq::sound_power, isq::power));
+static_assert(utility::implicitly_convertible(isq::sound_pressure / isq::volume_velocity, isq::acoustic_impedance));
+static_assert(utility::explicitly_convertible(isq::mass_density * isq::speed,
+                                              isq::characteristic_impedance_of_a_medium));
+static_assert(!utility::implicitly_convertible(isq::mass_density * isq::speed,
+                                               isq::characteristic_impedance_of_a_medium));
 
 // ISO 80000-1 calls mutually comparable quantities quantities of the same kind. ISO 80000-10 equates
 // the mean specific energy imparted in a small domain with the absorbed dose (item 10-81.1), and a

@@ -57,6 +57,7 @@ Alphabetical list of all quantities.
 - [`acceleration` (natural)](systems/natural.md#acceleration)
 - [`acceleration_of_free_fall` (isq)](systems/isq.md#acceleration_of_free_fall)
 - [`acceptor_density` (isq)](systems/isq.md#acceptor_density)
+- [`acoustic_impedance` (isq)](systems/isq.md#acoustic_impedance)
 - [`action` (isq)](systems/isq.md#action)
 - [`active_energy` (isq)](systems/isq.md#active_energy)
 - [`active_power` (isq)](systems/isq.md#active_power)
@@ -126,6 +127,7 @@ Alphabetical list of all quantities.
 - [`carrier_power` (isq)](systems/isq.md#carrier_power)
 - [`catalytic_activity` (isq)](systems/isq.md#catalytic_activity)
 - [`center_of_mass_energy` (hep)](systems/hep.md#center_of_mass_energy)
+- [`characteristic_impedance_of_a_medium` (isq)](systems/isq.md#characteristic_impedance_of_a_medium)
 - [`clock_frequency` (iec)](systems/iec.md#clock_frequency)
 - [`clock_frequency` (isq)](systems/isq.md#clock_frequency)
 - [`clock_rate` (iec)](systems/iec.md#clock_rate)
@@ -569,6 +571,7 @@ Alphabetical list of all quantities.
 - [`sound_particle_acceleration` (isq)](systems/isq.md#sound_particle_acceleration)
 - [`sound_particle_displacement` (isq)](systems/isq.md#sound_particle_displacement)
 - [`sound_particle_velocity` (isq)](systems/isq.md#sound_particle_velocity)
+- [`sound_power` (isq)](systems/isq.md#sound_power)
 - [`sound_pressure` (isq)](systems/isq.md#sound_pressure)
 - [`source_tension` (isq)](systems/isq.md#source_tension)
 - [`source_voltage` (isq)](systems/isq.md#source_voltage)
@@ -698,4 +701,4 @@ Alphabetical list of all quantities.
 - [`work` (isq)](systems/isq.md#work)
 - [`work_function` (isq)](systems/isq.md#work_function)
 
-**Total quantities:** 692
+**Total quantities:** 695

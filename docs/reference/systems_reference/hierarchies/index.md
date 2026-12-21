@@ -380,7 +380,7 @@ This section contains all quantity hierarchy trees across all systems, grouped b
 
 - [`isq::complex_power`](complex_power.md) (3 quantities)
 - [`isq::heat_flow_rate`](heat_flow_rate.md) (1 quantity)
-- [`isq::power`](power_isq.md) (7 quantities)
+- [`isq::power`](power_isq.md) (8 quantities)
 - [`isq::radiant_intensity`](radiant_intensity_isq.md) (1 quantity)
 - [`isq::reactive_power`](reactive_power.md) (1 quantity)
 
@@ -443,6 +443,7 @@ This section contains all quantity hierarchy trees across all systems, grouped b
 
 ## Dimension: ML⁻²T⁻¹
 
+- [`isq::characteristic_impedance_of_a_medium`](characteristic_impedance_of_a_medium.md) (1 quantity)
 - [`isq::mass_flow`](mass_flow.md) (1 quantity)
 
 ## Dimension: ML⁻¹T⁻²
@@ -460,6 +461,10 @@ This section contains all quantity hierarchy trees across all systems, grouped b
 ## Dimension: ML⁻¹T⁻¹
 
 - [`isq::dynamic_viscosity`](dynamic_viscosity.md) (1 quantity)
+
+## Dimension: ML⁻⁴T⁻¹
+
+- [`isq::acoustic_impedance`](acoustic_impedance.md) (1 quantity)
 
 ## Dimension: MΘ⁻¹T⁻³
 
@@ -621,4 +626,4 @@ This section contains all quantity hierarchy trees across all systems, grouped b
 
 - [`isq::Lorenz_coefficient`](Lorenz_coefficient.md) (1 quantity)
 
-**Total hierarchies:** 214
+**Total hierarchies:** 216
