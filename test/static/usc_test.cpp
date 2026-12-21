@@ -88,8 +88,9 @@ static_assert(isq::area(1 * square(survey1893::chain)) == isq::area(4356 * squar
 static_assert(isq::area(1 * survey1893::acre) == isq::area(43'560 * square(survey1893::us_survey_foot)));
 static_assert(isq::area(1 * survey1893::section) == isq::area(1 * square(survey1893::us_survey_mile)));
 
-// The international and survey acres are the same unit with different values
+// usc::acre and imperial::acre have the same value
 static_assert(utility::equivalent(usc::acre, imperial::acre));
+// the survey acre is about 4 ppm larger
 static_assert(isq::area(1. * usc::acre) != isq::area(1. * survey1893::acre));
 
 // Volume
