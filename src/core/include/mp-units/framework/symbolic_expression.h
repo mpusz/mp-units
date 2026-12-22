@@ -1051,7 +1051,7 @@ struct expr_map_plan<Proj, To, OneType, Pred, false, type_list<Ns...>, type_list
  * @tparam To the template of a derived entity of the target domain
  * @tparam OneType the identity of the target domain
  * @tparam Pred the order of the atoms of the target domain
- * @param x anything with `_num_` and `_den_`
+ * @tparam T a type with `_num_` and `_den_` members
  */
 template<template<typename> typename Proj, template<typename...> typename To, typename OneType,
          template<typename, typename> typename Pred = type_list_name_less, typename T>
