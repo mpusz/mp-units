@@ -241,7 +241,7 @@ public:
   public:
     // NOLINTNEXTLINE(bugprone-easily-swappable-parameters)
     leg(const waypoint& from, const waypoint& to) noexcept : begin_(&from), end_(&to) {}
-    [[nodiscard]] constexpr const waypoint& begin() const { return *begin_; };
+    [[nodiscard]] constexpr const waypoint& begin() const { return *begin_; }
     [[nodiscard]] constexpr const waypoint& end() const { return *end_; }
     [[nodiscard]] constexpr distance get_distance() const { return length_; }
     [[nodiscard]] constexpr course_direction get_course() const { return course_; }

@@ -325,7 +325,7 @@ struct base_dimension : detail::dimension_interface {
  *       are done on the objects. Contrarily, the dimension types are the only one visible in the compilation
  *       errors. Having them of the same names improves user experience and somehow blurs those separate domains.
  *
- * @tparam Ds a parameter pack consisting tokens allowed in the dimension specification
+ * @tparam Expr a parameter pack consisting tokens allowed in the dimension specification
  *         (base dimensions, `dimension_one`, `power<Dim, Num, Den>`, `per<...>`)
  *
  * @note User should not instantiate this type! It is not exported from the C++ module. The library will
