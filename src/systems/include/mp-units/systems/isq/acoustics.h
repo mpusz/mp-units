@@ -51,7 +51,11 @@ QUANTITY_SPEC(volume_velocity, volume_flow_rate, sound_particle_velocity* area, 
 QUANTITY_SPEC(sound_energy_density, energy_density, non_negative);                                               // 8-7
 QUANTITY_SPEC(sound_energy, energy, sound_energy_density* volume, non_negative);                                 // 8-8
 QUANTITY_SPEC(sound_intensity, sound_pressure* sound_particle_velocity);                                         // 8-10
+QUANTITY_SPEC(sound_power, power, sound_intensity* area, quantity_tensor_order::scalar);                         // 8-9
 QUANTITY_SPEC(sound_exposure, pow<2>(sound_pressure) * duration);                                                // 8-11
-QUANTITY_SPEC(reverberation_time, duration);                                                                     // 8-17
+QUANTITY_SPEC(characteristic_impedance_of_a_medium, sound_pressure / sound_particle_velocity,
+              quantity_tensor_order::scalar, non_negative);                         // 8-12
+QUANTITY_SPEC(acoustic_impedance, sound_pressure / volume_velocity, non_negative);  // 8-13
+QUANTITY_SPEC(reverberation_time, duration);                                        // 8-17
 
 }  // namespace mp_units::isq

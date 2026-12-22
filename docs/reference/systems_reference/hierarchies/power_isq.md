@@ -20,4 +20,6 @@ flowchart LR
     isq_power --- isq_quantizing_distortion_power
     isq_radiant_flux["<b><a href="../../systems/isq/#radiant_flux" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::radiant_flux</a> | <a href="../../systems/isq/#radiant_power" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::radiant_power</a></b><br><i>(<a href="../../systems/isq/#radiant_energy" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">radiant_energy</a> / <a href="../../systems/isq/#time" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">time</a>)</i>"]
     isq_power --- isq_radiant_flux
+    isq_sound_power["<b><a href="../../systems/isq/#sound_power" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::sound_power</a></b><br><i>(<a href="../../systems/isq/#sound_intensity" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">sound_intensity</a> * <a href="../../systems/isq/#area" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">area</a>)</i>"]
+    isq_power --- isq_sound_power
 ```
