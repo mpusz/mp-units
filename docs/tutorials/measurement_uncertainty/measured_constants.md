@@ -147,7 +147,7 @@ int main()
   const quantity sun = (tracked_uncertain{1.0} * iau::solar_mass).in(kg);
   const quantity earth = (tracked_uncertain{1.0} * iau::terrestrial_mass).in(kg);
   std::println("{:.3f}", correlation(sun, earth));                    // 1.000
-  std::println("{:.3}", relative_standard_uncertainty(sun / earth));  // 0
+  std::println("{:.3f}", relative_standard_uncertainty(sun / earth) / relative_standard_uncertainty(sun));  // 0.000
 }
 ```
 
@@ -160,8 +160,8 @@ than `3.01e-10` because the published uncertainties are rounded to two digits.
 
 `G` works the same way. Each mass was converted to kilograms on its own, yet both take all
 of their uncertainty from `G`, so they are fully correlated and `G` cancels in their
-ratio. The `independent` model would report `3.18e-05` there, the uncertainty of `G`
-counted twice, in quadrature.
+ratio. The `independent` model would report `1.414` there, because it counts the
+uncertainty of `G` twice, in quadrature.
 
 **Key insight**: A tracked value keeps the sources of uncertainty that the CODATA
 constants share.
