@@ -576,11 +576,11 @@ using measured = utility::tracked_uncertain<>;
 const quantity sun = (measured{1.0} * iau::solar_mass).in(kg);
 const quantity earth = (measured{1.0} * iau::terrestrial_mass).in(kg);
 std::println("{:.3}", relative_standard_uncertainty(sun));          // 2.25e-05
-std::println("{:.3}", relative_standard_uncertainty(sun / earth));  // 0
+std::println("{:.3f}", relative_standard_uncertainty(sun / earth) / relative_standard_uncertainty(sun));  // 0.000
 ```
 
-With the `independent` model the second line would print `3.18e-05`, the uncertainty of
-`G` counted twice.
+With the `independent` model the second line would print `1.414`, because the uncertainty
+of `G` is counted twice.
 
 ## Using your own uncertainty type
 

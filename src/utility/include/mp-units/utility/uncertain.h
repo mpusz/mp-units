@@ -2470,13 +2470,13 @@ MP_UNITS_EXPORT template<typename Model = tracked<>, typename T, std::size_t K>
  *
  * We want a value that knows which sources its uncertainty comes from, so that one source met in
  * two places cancels. The masses of the Sun and of the Earth are both defined through `G`, and
- * converting each of them to kilograms on its own still leaves their ratio exact:
+ * converting each of them to kilograms on its own still cancels `G` in their ratio:
  *
  * @code{.cpp}
  * // snippet-template: codata
  * const quantity sun = (utility::tracked_uncertain{1.0} * iau::solar_mass).in(kg);
  * const quantity earth = (utility::tracked_uncertain{1.0} * iau::terrestrial_mass).in(kg);
- * std::println("{:.3}", relative_standard_uncertainty(sun / earth));  // 0
+ * std::println("{:.3f}", relative_standard_uncertainty(sun / earth) / relative_standard_uncertainty(sun));  // 0.000
  * @endcode
  *
  * @tparam T the element type
