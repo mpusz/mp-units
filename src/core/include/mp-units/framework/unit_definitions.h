@@ -746,7 +746,7 @@ constexpr bool space_before_symbol_property =
  *       the `cgs::centimetre` that is a base unit for `isq::length` in the CGS system.
  *
  * @tparam Symbol a short text representation of the unit
- * @tparam QuantitySpec a specification of a base quantity to be measured with this unit
+ * @tparam QS a specification of a base quantity to be measured with this unit
  * @tparam Props optionally, in any order, a point origin and @ref no_space_before_unit_symbol
  */
 template<symbol_text Symbol, detail::QuantityKindSpec auto QS, detail::NamedUnitProperty auto Prop,
@@ -780,7 +780,7 @@ struct named_unit<Symbol, QS> : detail::unit_interface {
  * Allows assigning a special name to another scaled or derived unit (e.g. `hour`, `joule`).
  *
  * @tparam Symbol a short text representation of the unit
- * @tparam Unit a unit for which we provide a special name
+ * @tparam U a unit for which we provide a special name
  * @tparam Props optionally, in any order, a point origin and @ref no_space_before_unit_symbol
  */
 template<symbol_text Symbol, Unit auto U, detail::NamedUnitProperty auto Prop, detail::NamedUnitProperty auto... Props>
@@ -806,8 +806,8 @@ struct named_unit<Symbol, U> : decltype(U)::_base_type_ {
  * The same as the above but additionally limits the usage of this unit to provided quantities.
  *
  * @tparam Symbol a short text representation of the unit
- * @tparam Unit a unit for which we provide a special name
- * @tparam QuantitySpec a specification of a quantity to be measured with this unit
+ * @tparam U a unit for which we provide a special name
+ * @tparam QS a specification of a quantity to be measured with this unit
  * @tparam Props optionally, in any order, a point origin and @ref no_space_before_unit_symbol
  */
 template<symbol_text Symbol, Unit auto U, detail::QuantityKindSpec auto QS, detail::NamedUnitProperty auto Prop,
@@ -923,7 +923,7 @@ uncertainty(U) -> uncertainty<U>;
  * - does not allow the constant to be prefixed
  *
  * @tparam Symbol a short text representation of the constant
- * @tparam Unit a unit that we use to define a constant
+ * @tparam U a unit that we use to define a constant
  */
 template<symbol_text Symbol, Unit auto U>
   requires(!Symbol.empty())
@@ -941,7 +941,7 @@ struct named_constant<Symbol, U> : decltype(U)::_base_type_ {
  * the source metrology table (e.g., CODATA).
  *
  * @tparam Symbol a short text representation of the constant
- * @tparam Unit a unit that we use to define a constant
+ * @tparam U a unit that we use to define a constant
  * @tparam RSU the relative standard uncertainty of the measured value
  */
 // The magnitude is deduced from the wrapper's type instead of being read from the `RSU` value
@@ -1000,7 +1000,7 @@ constexpr bool same_unscaled_unit =
  * form derives on demand as an exact ratio of canonical magnitudes.
  *
  * @tparam Symbol a short text representation of the constant
- * @tparam Unit a unit that we use to define a constant
+ * @tparam U a unit that we use to define a constant
  * @tparam SU the standard uncertainty of the measured value
  */
 template<symbol_text Symbol, Unit auto U, typename SUU, uncertainty<SUU> SU>
@@ -1155,7 +1155,7 @@ struct derived_unit_impl : detail::unit_interface, detail::expr_fractions<one, E
  *
  * @note This also means that units like `hertz` and `becquerel` are also considered convertible and equal.
  *
- * @tparam Us a parameter pack consisting tokens allowed in the unit specification
+ * @tparam Expr a parameter pack consisting tokens allowed in the unit specification
  *            (units, `power<U, Num, Den>`, `per<...>`)
  *
  * @note User should not instantiate this type! It is not exported from the C++ module. The library will
