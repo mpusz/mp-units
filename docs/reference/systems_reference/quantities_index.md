@@ -5,6 +5,7 @@
 
 Alphabetical list of all quantities.
 
+- [`Bohr_magneton` (isq)](systems/isq.md#Bohr_magneton)
 - [`Bohr_radius` (isq)](systems/isq.md#Bohr_radius)
 - [`Bragg_angle` (isq)](systems/isq.md#Bragg_angle)
 - [`Bragg_angle` (isq_angle)](systems/isq_angle.md#Bragg_angle)
@@ -35,6 +36,9 @@ Alphabetical list of all quantities.
 - [`Helmholtz_energy` (isq)](systems/isq.md#Helmholtz_energy)
 - [`Helmholtz_function` (isq)](systems/isq.md#Helmholtz_function)
 - [`Joule_Thomson_coefficient` (isq)](systems/isq.md#Joule_Thomson_coefficient)
+- [`Larmor_angular_frequency` (isq)](systems/isq.md#Larmor_angular_frequency)
+- [`Larmor_frequency` (isq)](systems/isq.md#Larmor_frequency)
+- [`Larmor_radius` (isq)](systems/isq.md#Larmor_radius)
 - [`London_penetration_depth` (isq)](systems/isq.md#London_penetration_depth)
 - [`Lorenz_coefficient` (isq)](systems/isq.md#Lorenz_coefficient)
 - [`Massieu_function` (isq)](systems/isq.md#Massieu_function)
@@ -158,6 +162,7 @@ Alphabetical list of all quantities.
 - [`cross_section` (isq)](systems/isq.md#cross_section)
 - [`cubic_expansion_coefficient` (isq)](systems/isq.md#cubic_expansion_coefficient)
 - [`curvature` (isq)](systems/isq.md#curvature)
+- [`cyclotron_angular_frequency` (isq)](systems/isq.md#cyclotron_angular_frequency)
 - [`damping_coefficient` (isq)](systems/isq.md#damping_coefficient)
 - [`decay_constant` (hep)](systems/hep.md#decay_constant)
 - [`decay_constant` (isq)](systems/isq.md#decay_constant)
@@ -257,6 +262,11 @@ Alphabetical list of all quantities.
 - [`gauge_pressure` (isq)](systems/isq.md#gauge_pressure)
 - [`group_speed` (isq)](systems/isq.md#group_speed)
 - [`group_speed` (isq_angle)](systems/isq_angle.md#group_speed)
+- [`gyromagnetic_coefficient` (isq)](systems/isq.md#gyromagnetic_coefficient)
+- [`gyromagnetic_coefficient_of_the_electron` (isq)](systems/isq.md#gyromagnetic_coefficient_of_the_electron)
+- [`gyromagnetic_ratio` (isq)](systems/isq.md#gyromagnetic_ratio)
+- [`gyromagnetic_ratio_of_the_electron` (isq)](systems/isq.md#gyromagnetic_ratio_of_the_electron)
+- [`gyroradius` (isq)](systems/isq.md#gyroradius)
 - [`half_life` (hep)](systems/hep.md#half_life)
 - [`half_life` (isq)](systems/isq.md#half_life)
 - [`heat` (isq)](systems/isq.md#heat)
@@ -374,6 +384,8 @@ Alphabetical list of all quantities.
 - [`magnetic_vector_potential` (isq)](systems/isq.md#magnetic_vector_potential)
 - [`magnetization` (isq)](systems/isq.md#magnetization)
 - [`magnetizing_field` (isq)](systems/isq.md#magnetizing_field)
+- [`magnetogyric_ratio` (isq)](systems/isq.md#magnetogyric_ratio)
+- [`magnetogyric_ratio_of_the_electron` (isq)](systems/isq.md#magnetogyric_ratio_of_the_electron)
 - [`magnetomotive_force` (isq)](systems/isq.md#magnetomotive_force)
 - [`mass` (hep)](systems/hep.md#mass)
 - [`mass` (isq)](systems/isq.md#mass)
@@ -429,6 +441,8 @@ Alphabetical list of all quantities.
 - [`non_active_power` (isq)](systems/isq.md#non_active_power)
 - [`normal_stress` (isq)](systems/isq.md#normal_stress)
 - [`nuclear_interaction_length` (hep)](systems/hep.md#nuclear_interaction_length)
+- [`nuclear_magneton` (isq)](systems/isq.md#nuclear_magneton)
+- [`nuclear_precession_angular_frequency` (isq)](systems/isq.md#nuclear_precession_angular_frequency)
 - [`nuclear_radius` (isq)](systems/isq.md#nuclear_radius)
 - [`number_density` (hep)](systems/hep.md#number_density)
 - [`number_density` (isq)](systems/isq.md#number_density)
@@ -614,6 +628,7 @@ Alphabetical list of all quantities.
 - [`speed` (natural)](systems/natural.md#speed)
 - [`speed_of_light_in_a_medium` (isq)](systems/isq.md#speed_of_light_in_a_medium)
 - [`speed_of_light_in_vacuum` (isq)](systems/isq.md#speed_of_light_in_vacuum)
+- [`spin` (isq)](systems/isq.md#spin)
 - [`static_friction` (isq)](systems/isq.md#static_friction)
 - [`static_friction_coefficient` (isq)](systems/isq.md#static_friction_coefficient)
 - [`static_friction_factor` (isq)](systems/isq.md#static_friction_factor)
@@ -655,6 +670,7 @@ Alphabetical list of all quantities.
 - [`time_of_flight` (hep)](systems/hep.md#time_of_flight)
 - [`torque` (isq)](systems/isq.md#torque)
 - [`torque` (isq_angle)](systems/isq_angle.md#torque)
+- [`total_angular_momentum` (isq)](systems/isq.md#total_angular_momentum)
 - [`total_cross_section` (isq)](systems/isq.md#total_cross_section)
 - [`total_current` (isq)](systems/isq.md#total_current)
 - [`total_current_density` (isq)](systems/isq.md#total_current_density)
@@ -701,4 +717,4 @@ Alphabetical list of all quantities.
 - [`work` (isq)](systems/isq.md#work)
 - [`work_function` (isq)](systems/isq.md#work_function)
 
-**Total quantities:** 695
+**Total quantities:** 711
