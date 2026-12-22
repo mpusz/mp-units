@@ -36,6 +36,8 @@ import std;
 #ifdef MP_UNITS_MODULES
 import mp_units;
 #else
+#include <mp-units/systems/isq/space_and_time.h>
+#include <mp-units/systems/si.h>
 #include <mp-units/utility/cartesian_vector.h>
 #endif
 
@@ -524,6 +526,30 @@ TEST_CASE("cartesian_vector text output", "[vector][fmt][ostream]")
 
     SECTION("iostream") { CHECK(os.str() == "[1.2, 2.3, 3.4]"); }
     SECTION("fmt with default format {}") { CHECK(MP_UNITS_STD_FMT::format("{}", v) == os.str()); }
+  }
+
+  SECTION("floating-point format specifiers")
+  {
+    utility::cartesian_vector vector{1.2, 2.3, 3.4};
+
+    CHECK(MP_UNITS_STD_FMT::format("{:>6}", vector) == "[   1.2,    2.3,    3.4]");
+    CHECK(MP_UNITS_STD_FMT::format("{:.2f}", vector) == "[1.20, 2.30, 3.40]");
+  }
+
+  SECTION("integer format specifiers")
+  {
+    utility::cartesian_vector vector{1, -22, 333};
+
+    CHECK(MP_UNITS_STD_FMT::format("{:+}", vector) == "[+1, -22, +333]");
+    CHECK_THROWS_AS(MP_UNITS_STD_FMT::vformat("{:s}", MP_UNITS_STD_FMT::make_format_args(vector)),
+                    MP_UNITS_STD_FMT::format_error);
+  }
+
+  SECTION("quantity number format specifier")
+  {
+    const auto displacement = isq::displacement(utility::cartesian_vector{1.234, 5.678, 9.1} * si::metre);
+
+    CHECK(MP_UNITS_STD_FMT::format("{::N[.2f]}", displacement) == "[1.23, 5.68, 9.10] m");
   }
 }
 
