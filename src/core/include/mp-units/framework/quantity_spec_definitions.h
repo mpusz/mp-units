@@ -390,8 +390,6 @@ struct MP_UNITS_DISPLAY_AS_INHERITED(quantity_spec_pretty_name) quantity_spec_in
    * };
    * @endcode
    *
-   * @param qs the quantity specification
-   *
    * @tparam QS the type of the quantity specification
    *
    * @see @ref get_kind for the kind of a quantity specification

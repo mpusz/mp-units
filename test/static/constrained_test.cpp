@@ -28,6 +28,7 @@
 #ifdef MP_UNITS_IMPORT_STD
 import std;
 #else
+#include <compare>
 #include <concepts>
 #include <cstdint>
 #include <limits>
@@ -116,7 +117,10 @@ static_assert(constrained<int, test_policy>{1} < constrained<int, test_policy>{2
 static_assert(constrained<int, test_policy>{2} > constrained<int, test_policy>{1});
 static_assert(constrained<int, test_policy>{1} <= constrained<int, test_policy>{1});
 static_assert(constrained<int, test_policy>{1} >= constrained<int, test_policy>{1});
-static_assert((constrained<int, test_policy>{1} <=> constrained<int, test_policy>{2}) < 0);
+// `std::is_lt` and its siblings, not `< 0`: under `-Wzero-as-null-pointer-constant`, GCC 12 to 15 warn
+// about the null pointer that libstdc++ makes of the literal 0 compared with an ordering.
+// UPSTREAM(gcc 12..15, gcc#96278, fixed in 16)
+static_assert(std::is_lt(constrained<int, test_policy>{1} <=> constrained<int, test_policy>{2}));
 
 static_assert(constrained<double, test_policy>{1.0} < constrained<double, test_policy>{2.0});
 
@@ -330,9 +334,9 @@ static_assert(constrained<int, test_policy>{10} % constrained<long, test_policy>
 // Heterogeneous comparison (operator== and operator<=>)
 static_assert(constrained<int, test_policy>{3} == constrained<long, test_policy>{3L});
 static_assert(constrained<int, test_policy>{2} != constrained<long, test_policy>{3L});
-static_assert((constrained<int, test_policy>{2} <=> constrained<long, test_policy>{3L}) < 0);
-static_assert((constrained<int, test_policy>{3} <=> constrained<long, test_policy>{3L}) == 0);
-static_assert((constrained<int, test_policy>{4} <=> constrained<long, test_policy>{3L}) > 0);
+static_assert(std::is_lt(constrained<int, test_policy>{2} <=> constrained<long, test_policy>{3L}));
+static_assert(std::is_eq(constrained<int, test_policy>{3} <=> constrained<long, test_policy>{3L}));
+static_assert(std::is_gt(constrained<int, test_policy>{4} <=> constrained<long, test_policy>{3L}));
 
 // EP is preserved: result carries the same error policy as the operands
 static_assert(std::is_same_v<decltype(constrained<int, test_policy>{} + constrained<long, test_policy>{})::error_policy,
