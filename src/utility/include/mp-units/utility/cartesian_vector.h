@@ -679,15 +679,25 @@ struct std::tuple_element<Idx, mp_units::utility::cartesian_vector<T, N>> {
 };
 
 #if MP_UNITS_HOSTED
-// TODO use parse and use formatter for the underlying type
 template<typename T, std::size_t N, typename Char>
-struct MP_UNITS_STD_FMT::formatter<mp_units::utility::cartesian_vector<T, N>, Char> :
-    formatter<std::basic_string_view<Char>, Char> {
+struct MP_UNITS_STD_FMT::formatter<mp_units::utility::cartesian_vector<T, N>, Char> {
+  formatter<T, Char> element_formatter;
+
+  template<typename ParseContext>
+  constexpr auto parse(ParseContext& ctx)
+  {
+    return element_formatter.parse(ctx);
+  }
+
   template<typename FormatContext>
   auto format(const mp_units::utility::cartesian_vector<T, N>& vec, FormatContext& ctx) const
   {
     auto out = format_to(ctx.out(), "[");
-    for (std::size_t i = 0; i < N; ++i) out = format_to(out, "{}{}", i == 0 ? "" : ", ", vec[i]);
+    for (std::size_t index = 0; index < N; ++index) {
+      if (index != 0) out = format_to(out, ", ");
+      ctx.advance_to(out);
+      out = element_formatter.format(vec[index], ctx);
+    }
     return format_to(out, "]");
   }
 };
