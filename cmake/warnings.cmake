@@ -71,9 +71,23 @@ macro(set_flags)
         -Wnull-dereference # warn if a null dereference is detected
         -Wformat=2 # warn on security issues around functions that format output (ie printf)
         -Wdangling-else # warn about constructions where there may be confusion to which if statement an else branch belongs
+        -Wzero-as-null-pointer-constant # warn when a literal `0` is used as a null pointer (our headers must stay clean for users who enable it)
+        -Wextra-semi # warn about redundant semicolons outside function bodies
+        -Wimplicit-fallthrough # warn when a switch case falls through without `[[fallthrough]]`
+        -Wsuggest-override # warn when an overriding virtual function is not marked `override`
+        -Wmismatched-tags # warn when a class is declared with `struct` and `class` inconsistently
     )
 
-    set(CLANG_WARNINGS ${GCC_COMMON_WARNINGS})
+    set(CLANG_WARNINGS
+        ${GCC_COMMON_WARNINGS}
+        -Wshadow-all # Clang's `-Wshadow` leaves out fields, uncaptured locals, and constructor parameters
+        -Wextra-semi-stmt # warn about empty statements such as `;;`, or a `;` after a macro that brings its own
+        -Wdeprecated # warn about deprecated language features (e.g. implicit copy with a user-declared destructor)
+        -Wunreachable-code-aggressive # warn about code the compiler can tell never runs
+        -Wconditional-uninitialized # warn about a variable that may be used uninitialized on some path
+        -Wloop-analysis # warn about loop variables that are never modified or copied needlessly
+        -Winconsistent-missing-destructor-override # warn when a destructor lacks `override` while other members have it
+    )
 
     set(GCC_WARNINGS
         ${GCC_COMMON_WARNINGS}
@@ -82,8 +96,10 @@ macro(set_flags)
         -Wduplicated-cond # warn if if / else chain has duplicated conditions
         -Wduplicated-branches # warn if if / else branches have duplicated code
         -Wlogical-op # warn about logical operations being used where bitwise were probably wanted
-        -Wduplicated-branches # warn when an if-else has identical branches
-        -Wduplicated-cond # warn about duplicated conditions in an if-else-if chain
+        -Wcast-align=strict # warn about casts that increase the alignment, also on targets that tolerate it
+        -Warith-conversion # warn when an arithmetic result is narrowed, even when each operand fits in the target type
+        -Wredundant-decls # warn about a declaration repeated in the same scope
+        -Wdeprecated-copy-dtor # warn about the implicit copy of a class with a user-provided destructor
     )
 
     if(MSVC)

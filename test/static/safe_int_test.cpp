@@ -32,6 +32,7 @@
 #ifdef MP_UNITS_IMPORT_STD
 import std;
 #else
+#include <compare>
 #include <concepts>
 #include <cstdint>
 #include <limits>
@@ -389,7 +390,10 @@ static_assert(safe_int<int>{1} < safe_int<int>{2});
 static_assert(safe_int<int>{2} > safe_int<int>{1});
 static_assert(safe_int<int>{1} <= safe_int<int>{1});
 static_assert(safe_int<int>{1} >= safe_int<int>{1});
-static_assert((safe_int<int>{1} <=> safe_int<int>{2}) < 0);
+// `std::is_lt` and its siblings, not `< 0`: under `-Wzero-as-null-pointer-constant`, GCC 12 to 15 warn
+// about the null pointer that libstdc++ makes of the literal 0 compared with an ordering.
+// UPSTREAM(gcc 12..15, gcc#96278, fixed in 16)
+static_assert(std::is_lt(safe_int<int>{1} <=> safe_int<int>{2}));
 
 // ============================================================================
 // Unary operators
@@ -855,9 +859,9 @@ static_assert(safe_int<int>{std::numeric_limits<int>::max()} + safe_int<long lon
 // Heterogeneous comparison (operator== and operator<=>)
 static_assert(safe_int<int>{3} == safe_int<long>{3L});
 static_assert(safe_int<int>{2} != safe_int<long>{3L});
-static_assert((safe_int<int>{2} <=> safe_int<long>{3L}) < 0);
-static_assert((safe_int<int>{3} <=> safe_int<long>{3L}) == 0);
-static_assert((safe_int<int>{4} <=> safe_int<long>{3L}) > 0);
+static_assert(std::is_lt(safe_int<int>{2} <=> safe_int<long>{3L}));
+static_assert(std::is_eq(safe_int<int>{3} <=> safe_int<long>{3L}));
+static_assert(std::is_gt(safe_int<int>{4} <=> safe_int<long>{3L}));
 
 // Scalar comparison — integral
 static_assert(safe_int<int>{3} == 3);
@@ -866,39 +870,39 @@ static_assert(safe_int<int>{2} != 3);
 static_assert(2 != safe_int<int>{3});
 static_assert(safe_int<int>{2} < 3);
 static_assert(2 < safe_int<int>{3});
-static_assert((safe_int<int>{2} <=> 3) < 0);
-static_assert((2 <=> safe_int<int>{3}) < 0);
-static_assert((safe_int<int>{3} <=> 3) == 0);
-static_assert((safe_int<int>{4} <=> 3) > 0);
+static_assert(std::is_lt(safe_int<int>{2} <=> 3));
+static_assert(std::is_lt(2 <=> safe_int<int>{3}));
+static_assert(std::is_eq(safe_int<int>{3} <=> 3));
+static_assert(std::is_gt(safe_int<int>{4} <=> 3));
 
 // Scalar comparison — floating-point
 static_assert(safe_int<int>{3} == 3.0);
 static_assert(3.0 == safe_int<int>{3});
 static_assert(safe_int<int>{2} < 2.5);
 static_assert(2.5 > safe_int<int>{2});
-static_assert((safe_int<int>{2} <=> 2.5) < 0);
+static_assert(std::is_lt(safe_int<int>{2} <=> 2.5));
 
 // Mixed-signedness safe_int × safe_int comparisons use std::cmp_* — correct and allowed.
 static_assert(safe_int<int>{-1} < safe_int<unsigned>{0u});
 static_assert(!(safe_int<int>{-1} == safe_int<unsigned>{0u}));
 static_assert(safe_int<int>{-1} != safe_int<unsigned>{0u});
-static_assert((safe_int<int>{-1} <=> safe_int<unsigned>{0u}) < 0);
+static_assert(std::is_lt(safe_int<int>{-1} <=> safe_int<unsigned>{0u}));
 static_assert(safe_int<unsigned>{0u} > safe_int<int>{-1});
-static_assert((safe_int<unsigned>{0u} <=> safe_int<int>{-1}) > 0);
+static_assert(std::is_gt(safe_int<unsigned>{0u} <=> safe_int<int>{-1}));
 static_assert(safe_int<int>{42} == safe_int<unsigned>{42u});
-static_assert((safe_int<int>{42} <=> safe_int<unsigned>{42u}) == 0);
+static_assert(std::is_eq(safe_int<int>{42} <=> safe_int<unsigned>{42u}));
 // Different EP is also fine for cross-sign comparisons:
 static_assert(safe_int<int, safe_int_terminate_policy>{-1} < safe_int<unsigned>{0u});
 // Same-sign, different EP comparisons are also allowed — bool result needs no policy:
 static_assert(safe_int<int, safe_int_terminate_policy>{1} == safe_int<int>{1});
 static_assert(safe_int<int, safe_int_terminate_policy>{1} < safe_int<int>{2});
-static_assert((safe_int<int, safe_int_terminate_policy>{1} <=> safe_int<int>{2}) < 0);
+static_assert(std::is_lt(safe_int<int, safe_int_terminate_policy>{1} <=> safe_int<int>{2}));
 static_assert(safe_int<int, safe_int_terminate_policy>{-1} < safe_int<long>{0});
 
 // Mixed signedness scalar comparisons
 static_assert(safe_int<int>{-1} < 0u);
 static_assert(safe_int<unsigned>{0u} > -1);
-static_assert((safe_int<int>{-1} <=> 0u) < 0);
+static_assert(std::is_lt(safe_int<int>{-1} <=> 0u));
 static_assert(safe_int<int>{42} == 42u);
 
 // Cross-wrapper comparison — safe_int vs constrained
@@ -906,9 +910,9 @@ static_assert(safe_int<int>{3} == constrained<int>{3});
 static_assert(constrained<int>{3} == safe_int<int>{3});
 static_assert(safe_int<int>{2} < constrained<int>{3});
 static_assert(constrained<int>{2} < safe_int<int>{3});
-static_assert((safe_int<int>{2} <=> constrained<int>{3}) < 0);
-static_assert((constrained<int>{2} <=> safe_int<int>{3}) < 0);
-static_assert((safe_int<int>{3} <=> constrained<long>{3L}) == 0);
+static_assert(std::is_lt(safe_int<int>{2} <=> constrained<int>{3}));
+static_assert(std::is_lt(constrained<int>{2} <=> safe_int<int>{3}));
+static_assert(std::is_eq(safe_int<int>{3} <=> constrained<long>{3L}));
 
 // A constrained integer of the opposite signedness compares by value, as a plain one does:
 // `-1 == UINT_MAX` is true for the built-in types.
