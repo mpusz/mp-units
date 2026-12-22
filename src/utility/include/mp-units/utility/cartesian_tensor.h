@@ -601,17 +601,27 @@ struct std::common_type<mp_units::utility::cartesian_tensor<T, N>, mp_units::uti
 };
 
 #if MP_UNITS_HOSTED
-// TODO use parse and use formatter for the underlying type
 template<typename T, std::size_t N, typename Char>
-struct MP_UNITS_STD_FMT::formatter<mp_units::utility::cartesian_tensor<T, N>, Char> :
-    formatter<std::basic_string_view<Char>, Char> {
+struct MP_UNITS_STD_FMT::formatter<mp_units::utility::cartesian_tensor<T, N>, Char> {
+  formatter<T, Char> element_formatter;
+
+  template<typename ParseContext>
+  constexpr auto parse(ParseContext& ctx)
+  {
+    return element_formatter.parse(ctx);
+  }
+
   template<typename FormatContext>
   auto format(const mp_units::utility::cartesian_tensor<T, N>& tensor, FormatContext& ctx) const
   {
     auto out = format_to(ctx.out(), "[");
     for (std::size_t row = 0; row < N; ++row) {
       out = format_to(out, "{}[", row == 0 ? "" : ", ");
-      for (std::size_t col = 0; col < N; ++col) out = format_to(out, "{}{}", col == 0 ? "" : ", ", tensor(row, col));
+      for (std::size_t col = 0; col < N; ++col) {
+        if (col != 0) out = format_to(out, ", ");
+        ctx.advance_to(out);
+        out = element_formatter.format(tensor(row, col), ctx);
+      }
       out = format_to(out, "]");
     }
     return format_to(out, "]");

@@ -8,6 +8,8 @@ This page documents the version history and changes for the **mp-units** library
 
 ### 2.6.0 <small>TBD</small> { id="2.6.0" }
 
+- fix: `cartesian_vector` and `cartesian_tensor` apply format specs to each element,
+  including `N[...]` when formatting a quantity
 - fix: an integral value converts explicitly by a factor with a huge denominator, such
   as from `h` to `J s` or from `m` to `Qm`, instead of failing with a hard error
 - fix: `isq::surface_tension` and `isq::rolling_resistance_factor` are non-negative, as
