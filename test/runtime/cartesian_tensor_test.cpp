@@ -34,6 +34,8 @@ import std;
 #ifdef MP_UNITS_MODULES
 import mp_units;
 #else
+#include <mp-units/systems/isq/mechanics.h>
+#include <mp-units/systems/si.h>
 #include <mp-units/utility/cartesian_tensor.h>
 #endif
 
@@ -366,6 +368,31 @@ TEST_CASE("cartesian_tensor text output", "[tensor][fmt][ostream]")
     SECTION("iostream") { CHECK(os.str() == "[[1.5, 2, 3], [4, 5, 6], [7, 8, 9]]"); }
 
     SECTION("fmt with default format {}") { CHECK(MP_UNITS_STD_FMT::format("{}", t) == os.str()); }
+  }
+
+  SECTION("floating-point format specifiers")
+  {
+    utility::cartesian_tensor tensor{1.2, 2.3, 3.4, 4.5, 5.6, 6.7, 7.8, 8.9, 9.0};
+
+    CHECK(MP_UNITS_STD_FMT::format("{:>6}", tensor) ==
+          "[[   1.2,    2.3,    3.4], [   4.5,    5.6,    6.7], [   7.8,    8.9,      9]]");
+    CHECK(MP_UNITS_STD_FMT::format("{:.2f}", tensor) == "[[1.20, 2.30, 3.40], [4.50, 5.60, 6.70], [7.80, 8.90, 9.00]]");
+  }
+
+  SECTION("integer format specifiers")
+  {
+    utility::cartesian_tensor tensor{1, -22, 333, 0};
+
+    CHECK(MP_UNITS_STD_FMT::format("{:+}", tensor) == "[[+1, -22], [+333, +0]]");
+    CHECK_THROWS_AS(MP_UNITS_STD_FMT::vformat("{:s}", MP_UNITS_STD_FMT::make_format_args(tensor)),
+                    MP_UNITS_STD_FMT::format_error);
+  }
+
+  SECTION("quantity number format specifier")
+  {
+    const auto stress = isq::stress(utility::cartesian_tensor{1.234, 5.678, 9.1, 2.0} * si::pascal);
+
+    CHECK(MP_UNITS_STD_FMT::format("{::N[.2f]}", stress) == "[[1.23, 5.68], [9.10, 2.00]] Pa");
   }
 }
 
