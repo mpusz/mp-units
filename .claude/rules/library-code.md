@@ -14,6 +14,16 @@ The repository's own conventions for `src/`. None can be guessed from nearby cod
   overload, while a `std::` alternative fails SFINAE on an mp-units argument. The
   framework fully qualifies every call, which shortens lookup and compile time. A hidden
   friend is the exception both ways: only ADL can find it.
+- **Non-member functions of library types are hidden friends by default**, named functions
+  as well as operators (`relative_standard_uncertainty`, `correlation`, and `covariance`
+  of `utility::uncertain`): they stay out of ordinary lookup, which keeps overload sets
+  and error messages small. **The exception is a function that users call from inside
+  their own class**, for example from the `operator*(T, UnitMagnitude)` a representation
+  type writes. A member of the same name in that class is found first and switches ADL
+  off, so a hidden friend can't be called there at all, qualified or not. Make such a
+  function an ordinary namespace function and show the qualified call in its docs, as
+  `mp_units::relative_standard_uncertainty(factor)` in `framework/measured_constants.h`
+  does.
 - **No new local, parameter, or capture may be named after a unit symbol or be one
   lowercase letter.** `using namespace` brings over 900 unit symbols into tests and user
   code, and MSVC reports the shadowing (C4456 to C4459) where GCC and Clang never do.
