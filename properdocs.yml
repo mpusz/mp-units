@@ -451,6 +451,7 @@ nav:
               - force (isq): reference/systems_reference/hierarchies/force_isq.md
               - frequency (hep): reference/systems_reference/hierarchies/frequency_hep.md
               - frequency (isq): reference/systems_reference/hierarchies/frequency_isq.md
+              - gyromagnetic_ratio: reference/systems_reference/hierarchies/gyromagnetic_ratio.md
               - heat_capacity: reference/systems_reference/hierarchies/heat_capacity.md
               - heat_flow_rate: reference/systems_reference/hierarchies/heat_flow_rate.md
               - illuminance (hep): reference/systems_reference/hierarchies/illuminance_hep.md

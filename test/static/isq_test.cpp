@@ -456,6 +456,22 @@ static_assert(verify(isq::rest_energy, scalar, non_negative, J, eV, kg* m2 / s2)
 static_assert(verify(isq::Bohr_radius, scalar, non_negative, m));
 static_assert(verify(isq::Rydberg_constant, scalar, non_negative, one / m));
 static_assert(verify(isq::Hartree_energy, scalar, non_negative, J, eV, kg* m2 / s2));
+static_assert(verify(isq::Bohr_magneton, scalar, non_negative, m2* A));
+static_assert(verify(isq::nuclear_magneton, scalar, non_negative, m2* A));
+static_assert(verify(isq::spin, vector, kg* m2 / s));
+static_assert(verify(isq::total_angular_momentum, vector, kg* m2 / s));
+static_assert(verify(isq::gyromagnetic_ratio, scalar, A* s / kg));
+static_assert(verify(isq::magnetogyric_ratio, scalar, A* s / kg));
+static_assert(verify(isq::gyromagnetic_coefficient, scalar, A* s / kg));
+static_assert(verify(isq::gyromagnetic_ratio_of_the_electron, scalar, A* s / kg));
+static_assert(verify(isq::magnetogyric_ratio_of_the_electron, scalar, A* s / kg));
+static_assert(verify(isq::gyromagnetic_coefficient_of_the_electron, scalar, A* s / kg));
+static_assert(verify(isq::Larmor_angular_frequency, scalar, non_negative, rad / s));
+static_assert(verify(isq::Larmor_frequency, scalar, non_negative, Hz));
+static_assert(verify(isq::nuclear_precession_angular_frequency, scalar, rad / s));
+static_assert(verify(isq::cyclotron_angular_frequency, scalar, rad / s));
+static_assert(verify(isq::gyroradius, scalar, non_negative, m));
+static_assert(verify(isq::Larmor_radius, scalar, non_negative, m));
 static_assert(verify(isq::nuclear_radius, scalar, non_negative, m));
 static_assert(verify(isq::electron_radius, scalar, non_negative, m));
 static_assert(verify(isq::Compton_wavelength, scalar, non_negative, m));
@@ -657,6 +673,23 @@ static_assert(utility::implicitly_convertible(isq::mass * pow<2>(isq::speed_of_l
 static_assert(utility::implicitly_convertible(pow<2>(isq::elementary_charge) /
                                                 (isq::electric_constant * isq::Bohr_radius),
                                               isq::Hartree_energy));
+// a magneton is a magnitude of a magnetic moment, and spin and total angular momentum are both
+// angular momenta, but different ones
+static_assert(utility::implicitly_convertible(isq::Bohr_magneton, isq::magnetic_moment));
+static_assert(utility::implicitly_convertible(isq::nuclear_magneton, isq::magnetic_moment));
+static_assert(utility::implicitly_convertible(isq::spin, isq::angular_momentum));
+static_assert(utility::implicitly_convertible(isq::total_angular_momentum, isq::angular_momentum));
+static_assert(!utility::implicitly_convertible(isq::spin, isq::total_angular_momentum));
+static_assert(!utility::implicitly_convertible(isq::total_angular_momentum, isq::spin));
+// μ = γ J (ISO 80000-10 item 10-12.1), for a spin or for a total angular momentum
+static_assert(utility::implicitly_convertible(isq::magnetic_moment / isq::spin, isq::gyromagnetic_ratio));
+static_assert(utility::implicitly_convertible(isq::magnetic_moment / isq::total_angular_momentum,
+                                              isq::gyromagnetic_ratio));
+// ω_c = q B / m carries no phase angle, so it reaches an angular frequency only explicitly
+static_assert(utility::explicitly_convertible(isq::electric_charge * isq::magnetic_flux_density / isq::mass,
+                                              isq::cyclotron_angular_frequency));
+static_assert(!utility::implicitly_convertible(isq::electric_charge * isq::magnetic_flux_density / isq::mass,
+                                               isq::cyclotron_angular_frequency));
 static_assert(get_kind(isq::mass_excess) == get_kind(isq::mass));
 static_assert(utility::implicitly_convertible(isq::mass_excess, isq::mass));
 
