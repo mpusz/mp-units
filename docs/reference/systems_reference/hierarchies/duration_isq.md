@@ -26,6 +26,8 @@ flowchart LR
     isq_duration --- isq_time_constant
     isq_carrier_lifetime["<b><a href="../../systems/isq/#carrier_lifetime" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::carrier_lifetime</a></b>"]
     isq_time_constant --- isq_carrier_lifetime
+    isq_reactor_time_constant["<b><a href="../../systems/isq/#reactor_time_constant" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::reactor_time_constant</a></b>"]
+    isq_time_constant --- isq_reactor_time_constant
     isq_relaxation_time["<b><a href="../../systems/isq/#relaxation_time" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::relaxation_time</a></b>"]
     isq_time_constant --- isq_relaxation_time
 ```
