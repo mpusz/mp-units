@@ -41,6 +41,8 @@ macro(set_flags)
         /we4289 # nonstandard extension used: 'variable': loop control variable declared in the for-loop is used outside the for-loop scope
         /w14296 # 'operator': expression is always 'boolean_value'
         /w14311 # 'variable': pointer truncation from 'type1' to 'type2'
+        /w14365 # 'action': conversion from 'type_1' to 'type_2', signed/unsigned mismatch
+        /w14388 # 'expression': signed/unsigned mismatch
         /w14545 # expression before comma evaluates to a function which is missing an argument list
         /w14546 # function call before comma missing argument list
         /w14547 # 'operator': operator before comma has no effect; expected operator with side-effect
@@ -52,6 +54,9 @@ macro(set_flags)
         /w14905 # wide string literal cast to 'LPSTR'
         /w14906 # string literal cast to 'LPWSTR'
         /w14928 # illegal copy-initialization; more than one user-defined conversion has been implicitly applied
+        /w15038 # data member 'member1' will be initialized after data member 'member2'
+        /w15262 # implicit fall-through occurs here; use `[[fallthrough]]` when a `break` is intentionally omitted
+        /w15263 # calling `std::move` on a temporary object prevents copy elision
         /permissive- # standards conformance mode for MSVC compiler.
     )
 
