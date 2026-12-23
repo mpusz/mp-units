@@ -22,6 +22,31 @@
 
 find_package(Catch2 3 REQUIRED)
 
+if(MP_UNITS_DEV_COVERAGE)
+    add_compile_options(-fprofile-instr-generate -fcoverage-mapping)
+    add_link_options(-fprofile-instr-generate)
+    add_custom_target(runtime_coverage_tests)
+endif()
+
+include(Catch)
+
+function(discover_runtime_tests target)
+    if(MP_UNITS_DEV_COVERAGE)
+        set(profile_dir "${CMAKE_BINARY_DIR}/coverage/$<CONFIG>/profiles/${target}")
+        # Backends share test case names. A prefix keeps CTest properties specific to each executable.
+        catch_discover_tests(
+            ${target}
+            DISCOVERY_MODE PRE_TEST
+            TEST_PREFIX "${target}::"
+            PROPERTIES LABELS runtime ENVIRONMENT "LLVM_PROFILE_FILE=${profile_dir}/%p.profraw"
+        )
+        add_dependencies(runtime_coverage_tests ${target})
+        set_property(DIRECTORY APPEND_STRING PROPERTY MP_UNITS_COVERAGE_BINARIES "$<TARGET_FILE:${target}>\n")
+    else()
+        catch_discover_tests(${target})
+    endif()
+endfunction()
+
 add_executable(
     unit_tests_runtime
     atomic_test.cpp
@@ -55,8 +80,7 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
     )
 endif()
 
-include(Catch)
-catch_discover_tests(unit_tests_runtime)
+discover_runtime_tests(unit_tests_runtime)
 
 #
 # Linear algebra integration tests
@@ -78,7 +102,7 @@ function(add_linear_algebra_test backend)
         linear_algebra_test-${backend}
         PRIVATE mp-units::mp-units mp-units::integrations-${backend} Catch2::Catch2WithMain
     )
-    catch_discover_tests(linear_algebra_test-${backend})
+    discover_runtime_tests(linear_algebra_test-${backend})
 endfunction()
 
 add_linear_algebra_test(eigen)
@@ -100,7 +124,7 @@ function(add_polar_spherical_integration_test backend)
         polar_spherical_integration_test-${backend}
         PRIVATE mp-units::mp-units mp-units::integrations-${backend} Catch2::Catch2WithMain
     )
-    catch_discover_tests(polar_spherical_integration_test-${backend})
+    discover_runtime_tests(polar_spherical_integration_test-${backend})
 endfunction()
 
 add_polar_spherical_integration_test(eigen)
@@ -113,4 +137,9 @@ add_polar_spherical_integration_test(blaze)
 add_executable(linear_algebra_test-cartesian linear_algebra_test.cpp)
 target_compile_definitions(linear_algebra_test-cartesian PRIVATE MP_UNITS_LA_USE_CARTESIAN)
 target_link_libraries(linear_algebra_test-cartesian PRIVATE mp-units::mp-units Catch2::Catch2WithMain)
-catch_discover_tests(linear_algebra_test-cartesian)
+discover_runtime_tests(linear_algebra_test-cartesian)
+
+if(MP_UNITS_DEV_COVERAGE)
+    get_property(coverage_binaries DIRECTORY PROPERTY MP_UNITS_COVERAGE_BINARIES)
+    file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/coverage/$<CONFIG>/binaries.txt" CONTENT "${coverage_binaries}")
+endif()

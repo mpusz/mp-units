@@ -1,0 +1,120 @@
+# The MIT License (MIT)
+#
+# Copyright (c) 2026 Mateusz Pusz
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
+
+name: Coverage CI
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "src/**"
+      - "test/runtime/**"
+      - "test/**/CMakeLists.txt"
+      - "example/**/CMakeLists.txt"
+      - "cmake/**"
+      - "CMakeLists.txt"
+      - "conanfile.py"
+      - ".github/scripts/retry_on_checksum.sh"
+      - ".github/scripts/runtime_coverage.py"
+      - ".github/scripts/annotate_runtime_coverage.py"
+      - ".github/workflows/ci-coverage.yml"
+  pull_request:
+    paths:
+      - "src/**"
+      - "test/runtime/**"
+      - "test/**/CMakeLists.txt"
+      - "example/**/CMakeLists.txt"
+      - "cmake/**"
+      - "CMakeLists.txt"
+      - "conanfile.py"
+      - ".github/scripts/retry_on_checksum.sh"
+      - ".github/scripts/runtime_coverage.py"
+      - ".github/scripts/annotate_runtime_coverage.py"
+      - ".github/workflows/ci-coverage.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  runtime-coverage:
+    name: Runtime coverage (Clang 18)
+    runs-on: ubuntu-24.04
+    env:
+      CC: clang-18
+      CXX: clang++-18
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: 3.x
+      - name: Install build and coverage tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-18 llvm-18 libclang-rt-18-dev
+          python -m pip install -U conan ninja
+          conan profile detect --force
+      - name: Install Conan dependencies
+        run: |
+          bash .github/scripts/retry_on_checksum.sh \
+            conan install . -b missing -of build/coverage-deps -s build_type=Debug -s compiler.cppstd=23 \
+            -c user.mp-units.build:all=True \
+            -c tools.cmake.cmaketoolchain:generator=Ninja \
+            -c tools.cmake.cmaketoolchain:user_presets=""
+      - name: Build and run runtime tests
+        run: |
+          build_env=$(find build/coverage-deps -name conanbuild.sh -print -quit)
+          toolchain=$(find build/coverage-deps -name conan_toolchain.cmake -print -quit)
+          source "${build_env}"
+          cmake -S . -B build/runtime-coverage -G Ninja -DCMAKE_BUILD_TYPE=Debug \
+            -DCMAKE_TOOLCHAIN_FILE="${toolchain}" -DMP_UNITS_DEV_COVERAGE=ON
+          cmake --build build/runtime-coverage --target runtime_coverage_tests --parallel "$(nproc)"
+          LLVM_PROFILE_FILE="${PWD}/build/runtime-coverage/coverage/discovery/%p.profraw" \
+            ctest --test-dir build/runtime-coverage -L '^runtime$' --no-tests=error --output-on-failure --parallel "$(nproc)"
+      - name: Generate the coverage report
+        run: |
+          report_dir=build/runtime-coverage/coverage/Debug
+          mkdir -p "${report_dir}/report"
+          python .github/scripts/runtime_coverage.py "${report_dir}" \
+            --llvm-cov llvm-cov-18 --llvm-profdata llvm-profdata-18 > "${report_dir}/report/summary.md"
+          cat "${report_dir}/report/summary.md" >> "${GITHUB_STEP_SUMMARY}"
+      - name: Annotate uncovered lines in the pull request
+        if: github.event_name == 'pull_request'
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          python .github/scripts/annotate_runtime_coverage.py \
+            build/runtime-coverage/coverage/Debug/report/lines.info "${PR_BASE_SHA}"
+      - name: Upload the coverage report
+        uses: actions/upload-artifact@v5
+        with:
+          name: runtime-coverage
+          path: build/runtime-coverage/coverage/Debug/report/
+          if-no-files-found: error

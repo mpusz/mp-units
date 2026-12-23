@@ -37,6 +37,7 @@ endif()
 
 option(MP_UNITS_DEV_IWYU "Enables include-what-you-use" OFF)
 option(MP_UNITS_DEV_CLANG_TIDY "Enables clang-tidy" OFF)
+option(MP_UNITS_DEV_COVERAGE "Enable Clang source-based coverage for runtime tests" OFF)
 set(MP_UNITS_DEV_TIME_TRACE
     NONE
     CACHE STRING
@@ -46,7 +47,17 @@ check_cache_var_values(MP_UNITS_DEV_TIME_TRACE NONE ALL MODULES HEADERS)
 
 message(STATUS "MP_UNITS_DEV_IWYU: ${MP_UNITS_DEV_IWYU}")
 message(STATUS "MP_UNITS_DEV_CLANG_TIDY: ${MP_UNITS_DEV_CLANG_TIDY}")
+message(STATUS "MP_UNITS_DEV_COVERAGE: ${MP_UNITS_DEV_COVERAGE}")
 message(STATUS "MP_UNITS_DEV_TIME_TRACE: ${MP_UNITS_DEV_TIME_TRACE}")
+
+if(MP_UNITS_DEV_COVERAGE)
+    if(NOT CMAKE_CXX_COMPILER_ID MATCHES "^(AppleClang|Clang)$" OR CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")
+        message(FATAL_ERROR "MP_UNITS_DEV_COVERAGE requires Clang with a GNU-style driver")
+    endif()
+    if(MP_UNITS_API_FREESTANDING OR MP_UNITS_BUILD_CXX_MODULES OR MP_UNITS_BUILD_IMPORT_STD)
+        message(FATAL_ERROR "MP_UNITS_DEV_COVERAGE requires a hosted header build")
+    endif()
+endif()
 
 # make sure that the file is being used as an entry point
 include(modern_project_structure)
