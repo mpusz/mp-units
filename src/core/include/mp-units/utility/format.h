@@ -492,7 +492,7 @@ constexpr int code_point_length([[maybe_unused]] It begin)
   else {
     constexpr std::array lengths = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
                                     0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 3, 3, 4, 0};
-    const int len = lengths[static_cast<std::size_t>(static_cast<unsigned char>(*begin)) >> 3];
+    const int len = lengths[static_cast<std::size_t>(static_cast<unsigned char>(*begin) >> 3)];
 
     // Compute the pointer to the next character early so that the next
     // iteration can start working on the next character. Neither Clang
