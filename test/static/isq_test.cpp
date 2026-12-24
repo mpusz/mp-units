@@ -501,6 +501,15 @@ static_assert(verify(isq::direction_distribution_of_cross_section, scalar, non_n
 static_assert(verify(isq::energy_distribution_of_cross_section, scalar, non_negative, m2 / J, s2 / kg));
 static_assert(verify(isq::direction_and_energy_distribution_of_cross_section, scalar, non_negative, m2 / (sr * J),
                      s2 / (sr * kg)));
+static_assert(verify(isq::resonance_escape_probability, scalar, non_negative, one));
+static_assert(verify(isq::neutron_yield_per_fission, scalar, non_negative, one));
+static_assert(verify(isq::neutron_yield_per_absorption, scalar, non_negative, one));
+static_assert(verify(isq::fast_fission_factor, scalar, non_negative, one));
+static_assert(verify(isq::thermal_utilization_factor, scalar, non_negative, one));
+static_assert(verify(isq::non_leakage_probability, scalar, non_negative, one));
+static_assert(verify(isq::multiplication_factor, scalar, non_negative, one));
+static_assert(verify(isq::infinite_multiplication_factor, scalar, non_negative, one));
+static_assert(verify(isq::reactor_time_constant, scalar, non_negative, s));
 
 static_assert(verify(isq::energy_imparted, scalar, J, kg* m2 / s2));
 static_assert(verify(isq::mean_energy_imparted, scalar, J, kg* m2 / s2));
@@ -729,6 +738,21 @@ concept kerma_rate_adds_to_dose_equivalent_rate = requires {
   Q<isq::kerma_rate[Gy / s], double>(1. * Gy / s) + Q<isq::dose_equivalent_rate[Sv / s], double>(1. * Sv / s);
 };
 static_assert(!kerma_rate_adds_to_dose_equivalent_rate<quantity>);
+
+// an infinite multiplication factor is the multiplication factor of an infinite medium. For a thermal
+// reactor only, it is the product of four factors (the four-factor formula), so the product needs a cast
+static_assert(get_kind(isq::infinite_multiplication_factor) == get_kind(isq::multiplication_factor));
+static_assert(utility::implicitly_convertible(isq::infinite_multiplication_factor, isq::multiplication_factor));
+static_assert(!utility::implicitly_convertible(isq::multiplication_factor, isq::infinite_multiplication_factor));
+inline constexpr auto four_factor_product = isq::neutron_yield_per_absorption * isq::fast_fission_factor *
+                                            isq::resonance_escape_probability * isq::thermal_utilization_factor;
+static_assert(utility::castable(four_factor_product, isq::infinite_multiplication_factor));
+static_assert(!utility::implicitly_convertible(four_factor_product, isq::infinite_multiplication_factor));
+
+// not every neutron absorbed in the fuel causes a fission, so the two neutron yields differ
+static_assert(!utility::implicitly_convertible(isq::neutron_yield_per_fission, isq::neutron_yield_per_absorption));
+
+static_assert(utility::implicitly_convertible(isq::reactor_time_constant, isq::time_constant));
 
 // a photon number counts photons, so it does not mix with plain ratios (as `isq::storage_capacity`)
 static_assert(get_kind(isq::photon_number) != get_kind(isq::absorptance));

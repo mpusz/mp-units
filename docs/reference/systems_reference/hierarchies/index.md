@@ -7,7 +7,7 @@ This section contains all quantity hierarchy trees across all systems, grouped b
 
 ## Dimension: 1
 
-- [`dimensionless`](dimensionless.md) (89 quantities)
+- [`dimensionless`](dimensionless.md) (97 quantities)
 
 ## Dimension: A
 
@@ -49,7 +49,7 @@ This section contains all quantity hierarchy trees across all systems, grouped b
 ## Dimension: T
 
 - [`hep::duration`](duration_hep.md) (7 quantities)
-- [`isq::duration`](duration_isq.md) (10 quantities)
+- [`isq::duration`](duration_isq.md) (11 quantities)
 
 ## Dimension: Θ
 
