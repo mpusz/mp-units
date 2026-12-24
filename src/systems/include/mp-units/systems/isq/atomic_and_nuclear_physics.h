@@ -103,6 +103,19 @@ QUANTITY_SPEC(energy_distribution_of_cross_section, cross_section / energy, non_
 QUANTITY_SPEC(direction_and_energy_distribution_of_cross_section, cross_section / (solid_angular_measure * energy),
               non_negative);  // 10-41
 
+// neutron multiplication in a reactor (ISO 80000-10:2019, items 10-68 to 10-79)
+QUANTITY_SPEC(resonance_escape_probability, dimensionless, non_negative);  // 10-68
+QUANTITY_SPEC(neutron_yield_per_fission, dimensionless, non_negative);     // 10-74.1
+QUANTITY_SPEC(neutron_yield_per_absorption, dimensionless, non_negative);  // 10-74.2
+QUANTITY_SPEC(fast_fission_factor, dimensionless, non_negative);           // 10-75
+QUANTITY_SPEC(thermal_utilization_factor, dimensionless, non_negative);    // 10-76
+QUANTITY_SPEC(non_leakage_probability, dimensionless, non_negative);       // 10-77
+QUANTITY_SPEC(multiplication_factor, dimensionless, non_negative);         // 10-78.1
+// the four-factor formula (10-74.2, 10-75, 10-68, and 10-76) holds only for a thermal reactor, so it is
+// not a defining equation of the infinite multiplication factor
+QUANTITY_SPEC(infinite_multiplication_factor, multiplication_factor);  // 10-78.2
+QUANTITY_SPEC(reactor_time_constant, time_constant);                   // 10-79
+
 // ionizing radiation (ISO 80000-10:2019, items 10-80.1 to 10-89)
 // Kerma is defined from the mean sum of the initial kinetic energies of the liberated
 // charged particles, which ISO 80000-10 doesn't list as a quantity of its own

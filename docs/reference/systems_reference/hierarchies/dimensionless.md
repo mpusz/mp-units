@@ -39,6 +39,8 @@ flowchart LR
     isq_emissivity --- isq_spectral_emissivity
     isq_error_probability["<b><a href="../../systems/isq/#error_probability" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::error_probability</a></b>"]
     dimensionless --- isq_error_probability
+    isq_fast_fission_factor["<b><a href="../../systems/isq/#fast_fission_factor" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::fast_fission_factor</a></b>"]
+    dimensionless --- isq_fast_fission_factor
     isq_internal_conversion_factor["<b><a href="../../systems/isq/#internal_conversion_factor" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::internal_conversion_factor</a></b>"]
     dimensionless --- isq_internal_conversion_factor
     isq_ionizing_radiation_quality_factor["<b><a href="../../systems/isq/#ionizing_radiation_quality_factor" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::ionizing_radiation_quality_factor</a></b>"]
@@ -85,6 +87,16 @@ flowchart LR
     dimensionless --- isq_mean_queue_length
     isq_mechanical_efficiency["<b><a href="../../systems/isq/#mechanical_efficiency" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::mechanical_efficiency</a></b><br><i>(<a href="../../systems/isq/#mechanical_power" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">mechanical_power</a> / <a href="../../systems/isq/#mechanical_power" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">mechanical_power</a>)</i>"]
     dimensionless --- isq_mechanical_efficiency
+    isq_multiplication_factor["<b><a href="../../systems/isq/#multiplication_factor" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::multiplication_factor</a></b>"]
+    dimensionless --- isq_multiplication_factor
+    isq_infinite_multiplication_factor["<b><a href="../../systems/isq/#infinite_multiplication_factor" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::infinite_multiplication_factor</a></b>"]
+    isq_multiplication_factor --- isq_infinite_multiplication_factor
+    isq_neutron_yield_per_absorption["<b><a href="../../systems/isq/#neutron_yield_per_absorption" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::neutron_yield_per_absorption</a></b>"]
+    dimensionless --- isq_neutron_yield_per_absorption
+    isq_neutron_yield_per_fission["<b><a href="../../systems/isq/#neutron_yield_per_fission" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::neutron_yield_per_fission</a></b>"]
+    dimensionless --- isq_neutron_yield_per_fission
+    isq_non_leakage_probability["<b><a href="../../systems/isq/#non_leakage_probability" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::non_leakage_probability</a></b>"]
+    dimensionless --- isq_non_leakage_probability
     dimensionless -.- isq_number_of_entities
     isq_number_of_turns_in_a_winding["<b><a href="../../systems/isq/#number_of_turns_in_a_winding" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::number_of_turns_in_a_winding</a></b>"]
     dimensionless --- isq_number_of_turns_in_a_winding
@@ -118,6 +130,8 @@ flowchart LR
     dimensionless --- isq_relative_permittivity
     isq_relative_volume_strain["<b><a href="../../systems/isq/#relative_volume_strain" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::relative_volume_strain</a></b><br><i>(<a href="../../systems/isq/#volume" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">volume</a> / <a href="../../systems/isq/#volume" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">volume</a>)</i>"]
     dimensionless --- isq_relative_volume_strain
+    isq_resonance_escape_probability["<b><a href="../../systems/isq/#resonance_escape_probability" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::resonance_escape_probability</a></b>"]
+    dimensionless --- isq_resonance_escape_probability
     isq_rolling_resistance_factor["<b><a href="../../systems/isq/#rolling_resistance_factor" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::rolling_resistance_factor</a></b><br><i>(<a href="../../systems/isq/#force" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">force</a> / <a href="../../systems/isq/#force" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">force</a>)</i>"]
     dimensionless --- isq_rolling_resistance_factor
     isq_rotation["<b><a href="../../systems/isq/#rotation" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::rotation</a></b>"]
@@ -132,6 +146,8 @@ flowchart LR
     dimensionless -.- isq_storage_capacity
     isq_strain["<b><a href="../../systems/isq/#strain" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::strain</a></b>"]
     dimensionless --- isq_strain
+    isq_thermal_utilization_factor["<b><a href="../../systems/isq/#thermal_utilization_factor" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::thermal_utilization_factor</a></b>"]
+    dimensionless --- isq_thermal_utilization_factor
     isq_thermodynamic_Gruneisen_parameter["<b><a href="../../systems/isq/#thermodynamic_Gruneisen_parameter" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::thermodynamic_Gruneisen_parameter</a></b><br><i>(<a href="../../systems/isq/#cubic_expansion_coefficient" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">cubic_expansion_coefficient</a> /
                 (<a href="../../systems/isq/#isothermal_compressibility" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isothermal_compressibility</a> * <a href="../../systems/isq/#specific_heat_capacity_at_constant_volume" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">specific_heat_capacity_at_constant_volume</a> * <a href="../../systems/isq/#mass_density" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">mass_density</a>))</i>"]
     dimensionless --- isq_thermodynamic_Gruneisen_parameter
