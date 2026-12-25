@@ -10,6 +10,8 @@ This page documents the version history and changes for the **mp-units** library
 
 - fix: `cartesian_vector` and `cartesian_tensor` apply format specs to each element,
   including `N[...]` when formatting a quantity
+- fix: text output of quantities and unit symbols doesn't warn under MSVC's C4365
+  (signed/unsigned mismatch)
 - fix: ordering two `symbol_text` values doesn't warn under GCC's
   `-Wzero-as-null-pointer-constant`
 - fix: an integral value converts explicitly by a factor with a huge denominator, such

@@ -120,10 +120,10 @@ TEMPLATE_TEST_CASE("value_cast should not overflow internally for valid inputs",
 {
   // max()/20: small enough so that none of the tested factors are likely to cause overflow, but still be nonzero;
   // the "easy" test to verify the test itself is good.
-  std::vector<TestType> test_values = {std::numeric_limits<TestType>::max() / 20,
-                                       std::numeric_limits<TestType>::max() - 1};
+  std::vector<TestType> test_values = {static_cast<TestType>(std::numeric_limits<TestType>::max() / 20),
+                                       static_cast<TestType>(std::numeric_limits<TestType>::max() - 1)};
   if (std::is_signed_v<TestType>) {
-    test_values.push_back(std::numeric_limits<TestType>::min() + 1);
+    test_values.push_back(static_cast<TestType>(std::numeric_limits<TestType>::min() + 1));
   }
 
   for (TestType tv : test_values) {
