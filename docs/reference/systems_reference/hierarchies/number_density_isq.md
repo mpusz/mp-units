@@ -18,4 +18,6 @@ flowchart LR
     isq_number_density --- isq_hole_density
     isq_intrinsic_carrier_density["<b><a href="../../systems/isq/#intrinsic_carrier_density" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::intrinsic_carrier_density</a></b><br><i>(pow<1, 2>(<a href="../../systems/isq/#electron_density" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">electron_density</a> * <a href="../../systems/isq/#hole_density" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">hole_density</a>))</i>"]
     isq_number_density --- isq_intrinsic_carrier_density
+    isq_molecular_concentration["<b><a href="../../systems/isq/#molecular_concentration" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::molecular_concentration</a></b>"]
+    isq_number_density --- isq_molecular_concentration
 ```

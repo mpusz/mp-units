@@ -164,6 +164,7 @@ This page documents the version history and changes for the **mp-units** library
 - feat: `isq::specific_energy_imparted` and `isq::kerma` added
 - feat: ISO 80000-10 magnetons, spin, total angular momentum, gyromagnetic ratio,
   Larmor and cyclotron angular frequencies, Larmor frequency, and gyroradius added
+- feat: ISO 80000-9 molar quantities, concentrations, fractions, and molality added
 - feat: `si/unit_symbols_essential.h`, `si/core.h`, and `si/prefix_utils.h` headers added
 - feat: missing unit symbols added where a unit and its symbol share an identifier
 - feat: `si2019` namespace made inline

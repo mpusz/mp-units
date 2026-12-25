@@ -388,6 +388,7 @@ nav:
               - admittance: reference/systems_reference/hierarchies/admittance.md
               - amount_of_substance (hep): reference/systems_reference/hierarchies/amount_of_substance_hep.md
               - amount_of_substance (isq): reference/systems_reference/hierarchies/amount_of_substance_isq.md
+              - amount_of_substance_concentration: reference/systems_reference/hierarchies/amount_of_substance_concentration.md
               - angle: reference/systems_reference/hierarchies/angle.md
               - angular_acceleration (isq): reference/systems_reference/hierarchies/angular_acceleration_isq.md
               - angular_acceleration (isq_angle): reference/systems_reference/hierarchies/angular_acceleration_isq_angle.md
@@ -502,7 +503,13 @@ nav:
               - mass_flow: reference/systems_reference/hierarchies/mass_flow.md
               - mass_flow_rate: reference/systems_reference/hierarchies/mass_flow_rate.md
               - modulation_rate: reference/systems_reference/hierarchies/modulation_rate.md
+              - molality: reference/systems_reference/hierarchies/molality.md
               - molar_absorption_coefficient: reference/systems_reference/hierarchies/molar_absorption_coefficient.md
+              - molar_entropy: reference/systems_reference/hierarchies/molar_entropy.md
+              - molar_heat_capacity: reference/systems_reference/hierarchies/molar_heat_capacity.md
+              - molar_internal_energy: reference/systems_reference/hierarchies/molar_internal_energy.md
+              - molar_mass: reference/systems_reference/hierarchies/molar_mass.md
+              - molar_volume: reference/systems_reference/hierarchies/molar_volume.md
               - moment_of_force (isq): reference/systems_reference/hierarchies/moment_of_force_isq.md
               - moment_of_force (isq_angle): reference/systems_reference/hierarchies/moment_of_force_isq_angle.md
               - moment_of_inertia (isq): reference/systems_reference/hierarchies/moment_of_inertia_isq.md

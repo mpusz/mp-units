@@ -60,4 +60,7 @@ inline constexpr auto luminal_speed = speed_of_light_in_vacuum;
 // it is a kind of its own, and counts that must not be added root their own kind below it
 QUANTITY_SPEC(number_of_entities, dimensionless, strict_kind, non_negative);
 
+// ISO 80000-9 item 9-9.1 (particle concentration); parents the carrier densities of part 12
+QUANTITY_SPEC(number_density, number_of_entities / volume);
+
 }  // namespace mp_units::isq

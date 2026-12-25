@@ -440,7 +440,22 @@ static_assert(verify(isq::acoustic_impedance, scalar, non_negative, Pa* s / m3, 
 static_assert(verify(isq::sound_exposure, scalar, non_negative, square(Pa) * s, square(kg) / m2 / s3));
 static_assert(verify(isq::reverberation_time, scalar, non_negative, s));
 
-// physical chemistry
+// physical chemistry and molecular physics
+static_assert(verify(isq::molar_mass, scalar, non_negative, kg / mol));
+static_assert(verify(isq::molar_volume, scalar, non_negative, m3 / mol));
+static_assert(verify(isq::molar_internal_energy, scalar, J / mol, kg* m2 / (s2 * mol)));
+static_assert(verify(isq::molar_enthalpy, scalar, J / mol, kg* m2 / (s2 * mol)));
+static_assert(verify(isq::molar_Helmholtz_energy, scalar, J / mol, kg* m2 / (s2 * mol)));
+static_assert(verify(isq::molar_Gibbs_energy, scalar, J / mol, kg* m2 / (s2 * mol)));
+static_assert(verify(isq::molar_heat_capacity, scalar, non_negative, J / (mol * K), kg* m2 / (s2 * mol * K)));
+static_assert(verify(isq::molar_entropy, scalar, non_negative, J / (mol * K), kg* m2 / (s2 * mol * K)));
+static_assert(verify(isq::molecular_concentration, scalar, non_negative, one / m3));
+static_assert(verify(isq::mass_concentration, scalar, non_negative, kg / m3, g / l));
+static_assert(verify(isq::mass_fraction, scalar, non_negative, one));
+static_assert(verify(isq::amount_of_substance_concentration, scalar, non_negative, mol / m3, mol / l));
+static_assert(verify(isq::standard_amount_of_substance_concentration, scalar, non_negative, mol / m3, mol / l));
+static_assert(verify(isq::amount_of_substance_fraction, scalar, non_negative, one));
+static_assert(verify(isq::molality, scalar, non_negative, mol / kg));
 static_assert(verify(isq::catalytic_activity, scalar, non_negative, kat, mol / s));
 
 // atomic and nuclear physics
@@ -781,6 +796,20 @@ static_assert(detail::find_common_quantity_spec(isq::radiant_energy_density, isq
               isq::energy_density);
 static_assert(detail::find_common_quantity_spec(isq::electromagnetic_energy_density, isq::sound_energy_density) ==
               isq::energy_density);
+
+// physical chemistry and molecular physics hierarchy relations
+static_assert(utility::implicitly_convertible(isq::mass / isq::amount_of_substance, isq::molar_mass));
+static_assert(utility::implicitly_convertible(isq::amount_of_substance / isq::volume,
+                                              isq::amount_of_substance_concentration));
+// the molar energies follow the tree of the energies they divide
+static_assert(utility::implicitly_convertible(isq::enthalpy / isq::amount_of_substance, isq::molar_enthalpy));
+static_assert(utility::implicitly_convertible(isq::molar_Gibbs_energy, isq::molar_internal_energy));
+static_assert(!utility::implicitly_convertible(isq::molar_internal_energy, isq::molar_Gibbs_energy));
+static_assert(!utility::implicitly_convertible(isq::molar_Helmholtz_energy, isq::molar_enthalpy));
+static_assert(utility::implicitly_convertible(isq::molecular_concentration, isq::number_density));
+// the mass of one substance per volume of a mixture is not the density of the mixture
+static_assert(!utility::implicitly_convertible(isq::mass_concentration, isq::mass_density));
+static_assert(!utility::implicitly_convertible(isq::mass_density, isq::mass_concentration));
 
 // condensed matter physics hierarchy relations
 // Bloch's theorem adds a reciprocal lattice vector to a wave vector, so item 12-2.1 has to be a
