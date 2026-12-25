@@ -102,9 +102,34 @@ QUANTITY_SPEC(direction_distribution_of_cross_section, cross_section / solid_ang
 QUANTITY_SPEC(energy_distribution_of_cross_section, cross_section / energy, non_negative);      // 10-40
 QUANTITY_SPEC(direction_and_energy_distribution_of_cross_section, cross_section / (solid_angular_measure * energy),
               non_negative);  // 10-41
+// item 10-49 (linear attenuation coefficient) is `linear_attenuation_coefficient` of ISO 80000-7 item 7-35.1
+// item 10-50 (mass attenuation coefficient) is `mass_attenuation_coefficient` of ISO 80000-7 item 7-36.1
+
+// stopping power, ionization, and mobility (ISO 80000-10:2019, items 10-53 to 10-61)
+QUANTITY_SPEC(half_value_thickness, thickness);                               // 10-53
+QUANTITY_SPEC(total_linear_stopping_power, energy / distance, non_negative);  // 10-54
+inline constexpr auto linear_stopping_power = total_linear_stopping_power;
+QUANTITY_SPEC(total_mass_stopping_power, total_linear_stopping_power / mass_density);  // 10-55
+inline constexpr auto mass_stopping_power = total_mass_stopping_power;
+QUANTITY_SPEC(mean_linear_range, path_length);                                                        // 10-56
+QUANTITY_SPEC(mean_mass_range, mean_linear_range* mass_density);                                      // 10-57
+QUANTITY_SPEC(linear_ionization, electric_charge / (elementary_charge * path_length), non_negative);  // 10-58
+QUANTITY_SPEC(total_ionization, dimensionless, electric_charge / elementary_charge, non_negative);    // 10-59
+QUANTITY_SPEC(average_energy_loss_per_elementary_charge_produced, energy, kinetic_energy / total_ionization,
+              non_negative);                                                                            // 10-60
+QUANTITY_SPEC(mobility, speed / electric_field_strength, quantity_tensor_order::scalar, non_negative);  // 10-61
 
 // neutron multiplication in a reactor (ISO 80000-10:2019, items 10-68 to 10-79)
 QUANTITY_SPEC(resonance_escape_probability, dimensionless, non_negative);  // 10-68
+// item 10-71 (mean free path) is `mean_free_path` of ISO 80000-9 item 9-38
+QUANTITY_SPEC(slowing_down_area, area);  // 10-72.1
+QUANTITY_SPEC(diffusion_area, area);     // 10-72.2
+// ISO 80000-10 defines the migration area as the sum of the slowing-down and diffusion areas; a recipe
+// can't express the sum, so it takes only the area parent
+QUANTITY_SPEC(migration_area, area);                                       // 10-72.3
+QUANTITY_SPEC(slowing_down_length, length, pow<1, 2>(slowing_down_area));  // 10-73.1
+QUANTITY_SPEC(diffusion_length, length, pow<1, 2>(diffusion_area));        // 10-73.2
+QUANTITY_SPEC(migration_length, length, pow<1, 2>(migration_area));        // 10-73.3
 QUANTITY_SPEC(neutron_yield_per_fission, dimensionless, non_negative);     // 10-74.1
 QUANTITY_SPEC(neutron_yield_per_absorption, dimensionless, non_negative);  // 10-74.2
 QUANTITY_SPEC(fast_fission_factor, dimensionless, non_negative);           // 10-75
