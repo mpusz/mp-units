@@ -782,13 +782,16 @@ static_assert(utility::implicitly_convertible(isq::kinetic_energy / isq::total_i
 static_assert(utility::implicitly_convertible(isq::speed / isq::electric_field_strength, isq::mobility));
 
 // the migration area is the sum of the slowing-down and diffusion areas, which no recipe can express,
-// so a plain area reaches it only explicitly
+// so their sum is a plain area and reaches the migration area only explicitly
 static_assert(utility::implicitly_convertible(pow<1, 2>(isq::slowing_down_area), isq::slowing_down_length));
 static_assert(utility::implicitly_convertible(pow<1, 2>(isq::diffusion_area), isq::diffusion_length));
 static_assert(utility::implicitly_convertible(pow<1, 2>(isq::migration_area), isq::migration_length));
 static_assert(!utility::implicitly_convertible(isq::slowing_down_area, isq::diffusion_area));
 static_assert(!utility::implicitly_convertible(isq::diffusion_area, isq::slowing_down_area));
-static_assert(detail::find_common_quantity_spec(isq::slowing_down_area, isq::diffusion_area) == isq::area);
+inline constexpr quantity migration_area_sum = isq::slowing_down_area(1. * m2) + isq::diffusion_area(2. * m2);
+static_assert(migration_area_sum.quantity_spec == isq::area);
+static_assert(!utility::implicitly_convertible(migration_area_sum.quantity_spec, isq::migration_area));
+static_assert(utility::explicitly_convertible(migration_area_sum.quantity_spec, isq::migration_area));
 static_assert(!utility::implicitly_convertible(isq::area, isq::migration_area));
 static_assert(utility::explicitly_convertible(isq::area, isq::migration_area));
 
