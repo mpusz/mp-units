@@ -492,7 +492,7 @@ constexpr int code_point_length([[maybe_unused]] It begin)
   else {
     constexpr std::array lengths = {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
                                     0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 3, 3, 4, 0};
-    const int len = lengths[static_cast<unsigned char>(*begin) >> 3];
+    const int len = lengths[static_cast<std::size_t>(static_cast<unsigned char>(*begin) >> 3)];
 
     // Compute the pointer to the next character early so that the next
     // iteration can start working on the next character. Neither Clang
@@ -663,11 +663,11 @@ template<typename Char>
     std::size_t i = 0;
     while (i < s.size()) {
       const auto lead = static_cast<unsigned char>(s[i]);
-      const std::size_t len = lead < 0x80           ? 1
-                              : (lead >> 5) == 0x6  ? 2
-                              : (lead >> 4) == 0xe  ? 3
-                              : (lead >> 3) == 0x1e ? 4
-                                                    : 0;
+      const auto len = static_cast<std::size_t>(lead < 0x80           ? 1
+                                                : (lead >> 5) == 0x6  ? 2
+                                                : (lead >> 4) == 0xe  ? 3
+                                                : (lead >> 3) == 0x1e ? 4
+                                                                      : 0);
       std::uint32_t cp = (len == 1) ? lead : (lead & (0x7fU >> len));
       bool valid = len != 0 && i + len <= s.size();
       for (std::size_t k = 1; valid && k < len; ++k) {
