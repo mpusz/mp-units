@@ -16,6 +16,8 @@ flowchart LR
     isq_altitude --- isq_height
     isq_depth["<b><a href="../../systems/isq/#depth" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::depth</a></b>"]
     isq_length --- isq_depth
+    isq_diffusion_length["<b><a href="../../systems/isq/#diffusion_length" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::diffusion_length</a></b><br><i>(pow<1, 2>(<a href="../../systems/isq/#diffusion_area" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">diffusion_area</a>))</i>"]
+    isq_length --- isq_diffusion_length
     isq_displacement["<b><a href="../../systems/isq/#displacement" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::displacement</a></b>"]
     isq_length --- isq_displacement
     isq_Burgers_vector["<b><a href="../../systems/isq/#Burgers_vector" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::Burgers_vector</a></b>"]
@@ -34,6 +36,8 @@ flowchart LR
     isq_particle_position_vector --- isq_equilibrium_position_vector
     isq_sound_particle_displacement["<b><a href="../../systems/isq/#sound_particle_displacement" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::sound_particle_displacement</a></b>"]
     isq_displacement --- isq_sound_particle_displacement
+    isq_migration_length["<b><a href="../../systems/isq/#migration_length" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::migration_length</a></b><br><i>(pow<1, 2>(<a href="../../systems/isq/#migration_area" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">migration_area</a>))</i>"]
+    isq_length --- isq_migration_length
     isq_path_length["<b><a href="../../systems/isq/#path_length" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::path_length</a> | <a href="../../systems/isq/#arc_length" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::arc_length</a></b>"]
     isq_length --- isq_path_length
     isq_distance["<b><a href="../../systems/isq/#distance" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::distance</a></b>"]
@@ -52,6 +56,10 @@ flowchart LR
     isq_mean_free_path --- isq_mean_free_path_of_phonons
     isq_radial_distance["<b><a href="../../systems/isq/#radial_distance" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::radial_distance</a></b>"]
     isq_distance --- isq_radial_distance
+    isq_mean_linear_range["<b><a href="../../systems/isq/#mean_linear_range" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::mean_linear_range</a></b>"]
+    isq_path_length --- isq_mean_linear_range
+    isq_slowing_down_length["<b><a href="../../systems/isq/#slowing_down_length" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::slowing_down_length</a></b><br><i>(pow<1, 2>(<a href="../../systems/isq/#slowing_down_area" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">slowing_down_area</a>))</i>"]
+    isq_length --- isq_slowing_down_length
     isq_wavelength["<b><a href="../../systems/isq/#wavelength" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::wavelength</a></b>"]
     isq_length --- isq_wavelength
     isq_Compton_wavelength["<b><a href="../../systems/isq/#Compton_wavelength" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::Compton_wavelength</a></b>"]
@@ -74,6 +82,8 @@ flowchart LR
     isq_radius --- isq_radius_of_curvature
     isq_thickness["<b><a href="../../systems/isq/#thickness" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::thickness</a></b>"]
     isq_width --- isq_thickness
+    isq_half_value_thickness["<b><a href="../../systems/isq/#half_value_thickness" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::half_value_thickness</a></b>"]
+    isq_thickness --- isq_half_value_thickness
     isq_altitude <-. opposite .-> isq_depth
 ```
 

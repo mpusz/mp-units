@@ -501,7 +501,25 @@ static_assert(verify(isq::direction_distribution_of_cross_section, scalar, non_n
 static_assert(verify(isq::energy_distribution_of_cross_section, scalar, non_negative, m2 / J, s2 / kg));
 static_assert(verify(isq::direction_and_energy_distribution_of_cross_section, scalar, non_negative, m2 / (sr * J),
                      s2 / (sr * kg)));
+static_assert(verify(isq::half_value_thickness, scalar, non_negative, m));
+static_assert(verify(isq::total_linear_stopping_power, scalar, non_negative, J / m, kg* m / s2));
+static_assert(verify(isq::linear_stopping_power, scalar, non_negative, J / m, kg* m / s2));
+static_assert(verify(isq::total_mass_stopping_power, scalar, non_negative, J* m2 / kg, m4 / s2));
+static_assert(verify(isq::mass_stopping_power, scalar, non_negative, J* m2 / kg, m4 / s2));
+static_assert(verify(isq::mean_linear_range, scalar, non_negative, m));
+static_assert(verify(isq::mean_mass_range, scalar, non_negative, kg / m2));
+static_assert(verify(isq::linear_ionization, scalar, non_negative, one / m));
+static_assert(verify(isq::total_ionization, scalar, non_negative, one));
+static_assert(verify(isq::average_energy_loss_per_elementary_charge_produced, scalar, non_negative, J, eV,
+                     kg* m2 / s2));
+static_assert(verify(isq::mobility, scalar, non_negative, m2 / (V * s), A* s2 / kg));
 static_assert(verify(isq::resonance_escape_probability, scalar, non_negative, one));
+static_assert(verify(isq::slowing_down_area, scalar, non_negative, m2));
+static_assert(verify(isq::diffusion_area, scalar, non_negative, m2));
+static_assert(verify(isq::migration_area, scalar, non_negative, m2));
+static_assert(verify(isq::slowing_down_length, scalar, non_negative, m));
+static_assert(verify(isq::diffusion_length, scalar, non_negative, m));
+static_assert(verify(isq::migration_length, scalar, non_negative, m));
 static_assert(verify(isq::neutron_yield_per_fission, scalar, non_negative, one));
 static_assert(verify(isq::neutron_yield_per_absorption, scalar, non_negative, one));
 static_assert(verify(isq::fast_fission_factor, scalar, non_negative, one));
@@ -753,6 +771,29 @@ static_assert(!utility::implicitly_convertible(four_factor_product, isq::infinit
 static_assert(!utility::implicitly_convertible(isq::neutron_yield_per_fission, isq::neutron_yield_per_absorption));
 
 static_assert(utility::implicitly_convertible(isq::reactor_time_constant, isq::time_constant));
+
+// the stopping powers, ionization, and mobility follow from their definitions
+static_assert(utility::implicitly_convertible(isq::energy / isq::distance, isq::total_linear_stopping_power));
+static_assert(utility::implicitly_convertible(isq::total_linear_stopping_power / isq::mass_density,
+                                              isq::total_mass_stopping_power));
+static_assert(utility::implicitly_convertible(isq::electric_charge / isq::elementary_charge, isq::total_ionization));
+static_assert(utility::implicitly_convertible(isq::kinetic_energy / isq::total_ionization,
+                                              isq::average_energy_loss_per_elementary_charge_produced));
+static_assert(utility::implicitly_convertible(isq::speed / isq::electric_field_strength, isq::mobility));
+
+// the migration area is the sum of the slowing-down and diffusion areas, which no recipe can express,
+// so their sum is a plain area and reaches the migration area only explicitly
+static_assert(utility::implicitly_convertible(pow<1, 2>(isq::slowing_down_area), isq::slowing_down_length));
+static_assert(utility::implicitly_convertible(pow<1, 2>(isq::diffusion_area), isq::diffusion_length));
+static_assert(utility::implicitly_convertible(pow<1, 2>(isq::migration_area), isq::migration_length));
+static_assert(!utility::implicitly_convertible(isq::slowing_down_area, isq::diffusion_area));
+static_assert(!utility::implicitly_convertible(isq::diffusion_area, isq::slowing_down_area));
+inline constexpr quantity migration_area_sum = isq::slowing_down_area(1. * m2) + isq::diffusion_area(2. * m2);
+static_assert(migration_area_sum.quantity_spec == isq::area);
+static_assert(!utility::implicitly_convertible(migration_area_sum.quantity_spec, isq::migration_area));
+static_assert(utility::explicitly_convertible(migration_area_sum.quantity_spec, isq::migration_area));
+static_assert(!utility::implicitly_convertible(isq::area, isq::migration_area));
+static_assert(utility::explicitly_convertible(isq::area, isq::migration_area));
 
 // a photon number counts photons, so it does not mix with plain ratios (as `isq::storage_capacity`)
 static_assert(get_kind(isq::photon_number) != get_kind(isq::absorptance));
