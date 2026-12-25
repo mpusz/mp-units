@@ -77,7 +77,7 @@ jobs:
           - config: release
             configure-args: -DMP_UNITS_API_CONTRACTS=MS-GSL "-DVCPKG_MANIFEST_FEATURES=ms-gsl;eigen;glm;blaze"
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
       - name: Install vcpkg prerequisites
         if: runner.os == 'Linux'
@@ -103,7 +103,7 @@ jobs:
           "VCPKG_DEFAULT_BINARY_CACHE=$cache" >> $env:GITHUB_ENV
 
       - name: Cache vcpkg binaries
-        uses: actions/cache@v5
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
         with:
           path: ${{ runner.temp }}/vcpkg-binary-cache
           key: vcpkg-${{ matrix.os }}-${{ hashFiles('vcpkg.json') }}
