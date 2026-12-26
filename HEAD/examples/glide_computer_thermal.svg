@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="glide-figure" viewBox="0 0 640 360" width="640" height="360" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="14">
+<title>Lift across a thermal and where each glider circles</title>
+<style>
+  .glide-figure .ink { fill: #333333; stroke: none; }
+  .glide-figure .line { stroke: #333333; stroke-width: 1.4; fill: none; }
+  .glide-figure .guide { stroke: #333333; stroke-width: 1; stroke-dasharray: 3 4; fill: none; }
+  .glide-figure .ground { stroke: #6d8a3a; stroke-width: 3; fill: none; }
+  .glide-figure .path { stroke: #1e88e5; stroke-width: 2.2; stroke-dasharray: 8 6; fill: none; }
+  .glide-figure .air { stroke: #1e88e5; stroke-width: 2.6; fill: none; }
+  .glide-figure .air-ink { fill: #1e88e5; stroke: none; }
+  .glide-figure .over-ground { stroke: #2e7d32; stroke-width: 2.6; fill: none; }
+  .glide-figure .over-ground-ink { fill: #2e7d32; stroke: none; }
+  .glide-figure .thermal { fill: #ffb74d; fill-opacity: 0.25; stroke: none; }
+  .glide-figure .circling { stroke: #e65100; stroke-width: 1.2; fill: none; stroke-opacity: 0.8; }
+  .glide-figure .glider { fill: #333333; stroke: none; }
+  .glide-figure .gap { stroke: #ffffff; stroke-width: 1.2; }
+  .glide-figure .canopy { fill: #ffffff; stroke: none; }
+  .glide-figure .margin { stroke: #c62828; stroke-width: 1.6; stroke-dasharray: 4 4; fill: none; }
+  .glide-figure .margin-ink { fill: #c62828; stroke: none; }
+  .glide-figure .cloud { fill: #90a4ae; fill-opacity: 0.35; stroke: none; }
+  .glide-figure .wind { stroke: #546e7a; stroke-width: 2.4; fill: none; }
+  .glide-figure .wind-head { fill: #546e7a; stroke: none; }
+  .glide-figure .field { fill: #6d8a3a; stroke: none; }
+  .glide-figure .axis { stroke: #333333; stroke-width: 1.2; fill: none; }
+  .glide-figure .grid { stroke: #999999; stroke-width: 0.5; stroke-dasharray: 2 3; fill: none; }
+  .glide-figure .series-0 { stroke: #1e88e5; stroke-width: 2.4; fill: none; }
+  .glide-figure .dot-0 { fill: #1e88e5; }
+  .glide-figure .series-1 { stroke: #e65100; stroke-width: 2.4; fill: none; }
+  .glide-figure .dot-1 { fill: #e65100; }
+  .glide-figure .series-2 { stroke: #2e7d32; stroke-width: 2.4; fill: none; }
+  .glide-figure .dot-2 { fill: #2e7d32; }
+  .glide-figure .series-3 { stroke: #8e24aa; stroke-width: 2.4; fill: none; }
+  .glide-figure .dot-3 { fill: #8e24aa; }
+  @media (prefers-color-scheme: dark) {
+    .glide-figure .axis { stroke: #dddddd; }
+    .glide-figure .grid { stroke: #777777; }
+    .glide-figure .series-0 { stroke: #64b5f6; }
+    .glide-figure .dot-0 { fill: #64b5f6; }
+    .glide-figure .series-1 { stroke: #ffa726; }
+    .glide-figure .dot-1 { fill: #ffa726; }
+    .glide-figure .series-2 { stroke: #81c784; }
+    .glide-figure .dot-2 { fill: #81c784; }
+    .glide-figure .series-3 { stroke: #ce93d8; }
+    .glide-figure .dot-3 { fill: #ce93d8; }
+    .glide-figure .ink, .glide-figure .glider { fill: #dddddd; }
+    .glide-figure .gap { stroke: #1e2129; }
+    .glide-figure .canopy { fill: #1e2129; }
+    .glide-figure .line, .glide-figure .guide { stroke: #dddddd; }
+    .glide-figure .ground { stroke: #9ccc65; }
+    .glide-figure .field { fill: #9ccc65; }
+    .glide-figure .path, .glide-figure .air { stroke: #64b5f6; }
+    .glide-figure .air-ink { fill: #64b5f6; }
+    .glide-figure .over-ground { stroke: #81c784; }
+    .glide-figure .over-ground-ink { fill: #81c784; }
+    .glide-figure .thermal { fill: #ffa726; }
+    .glide-figure .circling { stroke: #ffa726; }
+    .glide-figure .margin { stroke: #ef5350; }
+    .glide-figure .margin-ink { fill: #ef5350; }
+    .glide-figure .cloud { fill: #b0bec5; }
+    .glide-figure .wind { stroke: #b0bec5; }
+    .glide-figure .wind-head { fill: #b0bec5; }
+  }
+</style>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="wind-head"/></marker><marker id="arrow-air" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="air-ink"/></marker><marker id="arrow-ground" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="over-ground-ink"/></marker><marker id="dim" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="glider"/></marker></defs>
+<line class="grid" x1="70.0" y1="24.0" x2="70.0" y2="304.0"/>
+<text class="ink" x="70.0" y="322.0" text-anchor="middle">0</text>
+<line class="grid" x1="138.2" y1="24.0" x2="138.2" y2="304.0"/>
+<text class="ink" x="138.2" y="322.0" text-anchor="middle">25</text>
+<line class="grid" x1="206.5" y1="24.0" x2="206.5" y2="304.0"/>
+<text class="ink" x="206.5" y="322.0" text-anchor="middle">50</text>
+<line class="grid" x1="274.8" y1="24.0" x2="274.8" y2="304.0"/>
+<text class="ink" x="274.8" y="322.0" text-anchor="middle">75</text>
+<line class="grid" x1="343.0" y1="24.0" x2="343.0" y2="304.0"/>
+<text class="ink" x="343.0" y="322.0" text-anchor="middle">100</text>
+<line class="grid" x1="411.2" y1="24.0" x2="411.2" y2="304.0"/>
+<text class="ink" x="411.2" y="322.0" text-anchor="middle">125</text>
+<line class="grid" x1="479.5" y1="24.0" x2="479.5" y2="304.0"/>
+<text class="ink" x="479.5" y="322.0" text-anchor="middle">150</text>
+<line class="grid" x1="547.8" y1="24.0" x2="547.8" y2="304.0"/>
+<text class="ink" x="547.8" y="322.0" text-anchor="middle">175</text>
+<line class="grid" x1="616.0" y1="24.0" x2="616.0" y2="304.0"/>
+<text class="ink" x="616.0" y="322.0" text-anchor="middle">200</text>
+<line class="grid" x1="70.0" y1="304.0" x2="616.0" y2="304.0"/>
+<text class="ink" x="62.0" y="308.0" text-anchor="end">0</text>
+<line class="grid" x1="70.0" y1="264.0" x2="616.0" y2="264.0"/>
+<text class="ink" x="62.0" y="268.0" text-anchor="end">1</text>
+<line class="grid" x1="70.0" y1="224.0" x2="616.0" y2="224.0"/>
+<text class="ink" x="62.0" y="228.0" text-anchor="end">2</text>
+<line class="grid" x1="70.0" y1="184.0" x2="616.0" y2="184.0"/>
+<text class="ink" x="62.0" y="188.0" text-anchor="end">3</text>
+<line class="grid" x1="70.0" y1="144.0" x2="616.0" y2="144.0"/>
+<text class="ink" x="62.0" y="148.0" text-anchor="end">4</text>
+<line class="grid" x1="70.0" y1="104.0" x2="616.0" y2="104.0"/>
+<text class="ink" x="62.0" y="108.0" text-anchor="end">5</text>
+<line class="grid" x1="70.0" y1="64.0" x2="616.0" y2="64.0"/>
+<text class="ink" x="62.0" y="68.0" text-anchor="end">6</text>
+<line class="grid" x1="70.0" y1="24.0" x2="616.0" y2="24.0"/>
+<text class="ink" x="62.0" y="28.0" text-anchor="end">7</text>
+<path class="axis" d="M70.0,24.0 L70.0,304.0 L616.0,304.0"/>
+<text class="ink" x="343.0" y="342.0" text-anchor="middle">distance from the center of the thermal (m)</text>
+<text class="ink" x="20" y="164.0" text-anchor="middle" transform="rotate(-90 20 164.0)">lift (m/s)</text>
+<path class="series-1" d="M70.0,64.0 L72.4,64.0 L74.8,64.0 L77.2,64.0 L79.6,64.0 L81.9,64.0 L84.3,64.0 L86.7,64.0 L89.1,64.0 L91.5,64.0 L93.9,64.1 L96.3,64.1 L98.7,64.1 L101.1,64.2 L103.4,64.2 L105.8,64.3 L108.2,64.4 L110.6,64.5 L113.0,64.6 L115.4,64.8 L117.8,64.9 L120.2,65.1 L122.6,65.4 L124.9,65.6 L127.3,65.9 L129.7,66.3 L132.1,66.7 L134.5,67.1 L136.9,67.6 L139.3,68.1 L141.7,68.7 L144.1,69.4 L146.4,70.1 L148.8,70.9 L151.2,71.8 L153.6,72.8 L156.0,73.8 L158.4,75.0 L160.8,76.2 L163.2,77.6 L165.6,79.0 L167.9,80.6 L170.3,82.2 L172.7,84.0 L175.1,86.0 L177.5,88.0 L179.9,90.2 L182.3,92.6 L184.7,95.1 L187.0,97.8 L189.4,100.6 L191.8,103.6 L194.2,106.8 L196.6,110.2 L199.0,113.8 L201.4,117.6 L203.8,121.6 L206.2,125.9 L208.5,130.3 L210.9,135.0 L213.3,139.9 L215.7,145.1 L218.1,150.6 L220.5,156.3 L222.9,162.3 L225.3,168.6 L227.7,175.2 L230.0,182.1 L232.4,189.3 L234.8,196.8 L237.2,204.7 L239.6,212.9 L242.0,221.5 L244.4,230.4 L246.8,239.7 L249.2,249.4 L251.5,259.5 L253.9,270.0 L256.3,280.9 L258.7,292.2 L261.1,304.0"/>
+<circle class="dot-1" cx="187.4" cy="98.2" r="4.5"/>
+<text class="ink" x="195.6" y="90.0" text-anchor="start">Junior 52°</text>
+<circle class="dot-1" cx="212.0" cy="137.1" r="4.5"/>
+<text class="ink" x="205.1" y="146.0" text-anchor="end">Jantar 58°</text>
+<path class="series-0" d="M70.0,104.0 L76.8,104.0 L83.7,104.0 L90.5,104.0 L97.3,104.0 L104.1,104.0 L111.0,104.0 L117.8,104.0 L124.6,104.0 L131.4,104.0 L138.2,104.0 L145.1,104.1 L151.9,104.1 L158.7,104.1 L165.6,104.2 L172.4,104.2 L179.2,104.3 L186.0,104.4 L192.8,104.5 L199.7,104.6 L206.5,104.8 L213.3,104.9 L220.2,105.1 L227.0,105.4 L233.8,105.6 L240.6,105.9 L247.4,106.2 L254.3,106.6 L261.1,107.0 L267.9,107.5 L274.8,108.0 L281.6,108.5 L288.4,109.1 L295.2,109.8 L302.1,110.5 L308.9,111.3 L315.7,112.2 L322.5,113.2 L329.4,114.2 L336.2,115.3 L343.0,116.5 L349.8,117.8 L356.6,119.2 L363.5,120.7 L370.3,122.3 L377.1,124.0 L383.9,125.9 L390.8,127.8 L397.6,129.9 L404.4,132.1 L411.2,134.5 L418.1,137.0 L424.9,139.7 L431.7,142.5 L438.6,145.5 L445.4,148.7 L452.2,152.0 L459.0,155.5 L465.9,159.3 L472.7,163.2 L479.5,167.3 L486.3,171.6 L493.1,176.2 L500.0,180.9 L506.8,185.9 L513.6,191.2 L520.5,196.7 L527.3,202.4 L534.1,208.4 L540.9,214.7 L547.8,221.2 L554.6,228.1 L561.4,235.2 L568.2,242.7 L575.0,250.4 L581.9,258.5 L588.7,266.9 L595.5,275.6 L602.4,284.7 L609.2,294.2 L616.0,304.0"/>
+<circle class="dot-0" cx="269.3" cy="107.5" r="4.5"/>
+<text class="ink" x="277.5" y="132.0" text-anchor="start">Junior 28°</text>
+<circle class="dot-0" cx="296.6" cy="109.9" r="4.5"/>
+<text class="ink" x="302.1" y="98.0" text-anchor="start">Jantar 32°</text>
+<line class="series-1" x1="371.0" y1="40.0" x2="395.0" y2="40.0"/>
+<text class="ink" x="403.0" y="44.0" text-anchor="start">narrow thermals: 6 m/s, 70 m</text>
+<line class="series-0" x1="371.0" y1="56.0" x2="395.0" y2="56.0"/>
+<text class="ink" x="403.0" y="60.0" text-anchor="start">wide thermals: 5 m/s, 200 m</text>
+</svg>

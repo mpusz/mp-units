@@ -1,0 +1,1862 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="The quantities and units library for C++">
+      
+      
+        <meta name="author" content="mp-units Team">
+      
+      
+        <link rel="canonical" href="https://mpusz.github.io/mp-units/HEAD/blog/2026/12/24/meet-the-world-on-purpose/">
+      
+      
+        <link rel="prev" href="../../10/releases-and-recognition-are-how-a-project-grows-up/">
+      
+      
+      
+        
+      
+      
+        <link rel="alternate" type="application/rss+xml" title="RSS feed" href="../../../../../feed_rss_created.xml">
+        <link rel="alternate" type="application/rss+xml" title="RSS feed of updated content" href="../../../../../feed_rss_updated.xml">
+      
+      <link rel="icon" href="../../../../../assets/images/mp-units-color.svg">
+      <meta name="generator" content="mkdocs-ProperDocs 1.6.7, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Meet the world on purpose - mp-units</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../../stylesheets/extra.css">
+    
+      <link rel="stylesheet" href="../../../../../stylesheets/mrdocs.css">
+    
+    <script>__md_scope=new URL("../../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Meet the world on purpose - mp-units" />
+<meta property="og:description" content="The quantities and units library for C++" />
+<meta property="og:image" content="https://mpusz.github.io/mp-units/HEAD/assets/images/social/blog/2026/12/24/meet-the-world-on-purpose.png" />
+<meta property="og:image:type" content="image/png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:url" content="https://mpusz.github.io/mp-units/HEAD/blog/2026/12/24/meet-the-world-on-purpose/" />
+<meta property="twitter:card" content="summary_large_image" />
+<meta property="twitter:title" content="Meet the world on purpose - mp-units" />
+<meta property="twitter:description" content="The quantities and units library for C++" />
+<meta property="twitter:image" content="https://mpusz.github.io/mp-units/HEAD/assets/images/social/blog/2026/12/24/meet-the-world-on-purpose.png" />
+</head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#meet-the-world-on-purpose" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+          <aside class="md-banner md-banner--warning">
+            <div class="md-banner__inner md-grid md-typeset">
+              
+You're not viewing the latest version.
+<a href="../../../../../..">
+  <strong>Click here to go to latest.</strong>
+</a>
+
+            </div>
+            <script>var el=document.querySelector("[data-md-component=outdated]"),base=new URL("../../../../.."),outdated=__md_get("__outdated",sessionStorage,base);!0===outdated&&el&&(el.hidden=!1)</script>
+          </aside>
+        
+      </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../../../.." title="mp-units" class="md-header__button md-logo" aria-label="mp-units" data-md-component="logo">
+      
+  <img src="../../../../../assets/images/mp-units-transparent-white.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            mp-units
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Meet the world on purpose
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7a5 5 0 0 0-5 5 5 5 0 0 0 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1M8 13h8v-2H8zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4a5 5 0 0 0 5-5 5 5 0 0 0-5-5"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="black" data-md-color-accent="custom"  aria-label="Switch to system preference"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Switch to system preference" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+          <a href="javascript:void(0)" class="md-search__icon md-icon" title="Share" aria-label="Share" data-clipboard data-clipboard-text="" data-md-component="search-share" tabindex="-1">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91s2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08"/></svg>
+          </a>
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/mpusz/mp-units" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    mpusz/mp-units
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../../../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../../../getting_started/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Getting Started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../../../tutorials/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Tutorials
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../../../users_guide/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  User's Guide
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../../../workshops/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Workshops
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../../../how_to_guides/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  How-to Guides
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../../../examples/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Examples
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../../../reference/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../../../../" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Blog
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../../../../release_notes/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Release Notes
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+                
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" hidden>
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+  
+
+<nav class="md-nav md-nav--primary md-nav--lifted md-nav--integrated" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../../.." title="mp-units" class="md-nav__button md-logo" aria-label="mp-units" data-md-component="logo">
+      
+  <img src="../../../../../assets/images/mp-units-transparent-white.svg" alt="logo">
+
+    </a>
+    mp-units
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/mpusz/mp-units" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    mpusz/mp-units
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../../getting_started/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../../tutorials/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorials
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../../users_guide/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User's Guide
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../../workshops/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Workshops
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../../how_to_guides/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How-to Guides
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../../examples/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Examples
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../../reference/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+    
+    
+      
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Blog
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_9" id="__nav_9_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_9">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Blog
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../archive/2026/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Archive
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../../../category/best-practices/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Categories
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../../release_notes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release Notes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+          
+          
+  <div class="md-content md-content--post" data-md-component="content">
+    <div class="md-sidebar md-sidebar--post" data-md-component="sidebar" data-md-type="navigation">
+      <div class="md-sidebar__scrollwrap">
+        <div class="md-sidebar__inner md-post">
+          <nav class="md-nav md-nav--primary">
+            <div class="md-post__back">
+              <div class="md-nav__title md-nav__container">
+                <a href="../../../../" class="md-nav__link">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+                  <span class="md-ellipsis">
+                    Back to index
+                  </span>
+                </a>
+              </div>
+            </div>
+            
+              <div class="md-post__authors md-typeset">
+                
+                  <div class="md-profile md-post__profile">
+                    <span class="md-author md-author--long">
+                      <img src="https://avatars.githubusercontent.com/u/506260" alt="Mateusz Pusz">
+                    </span>
+                    <span class="md-profile__description">
+                      <strong>
+                        
+                          <a href="https://github.com/mpusz">Mateusz Pusz</a>
+                        
+                      </strong>
+                      <br>
+                      Creator
+                    </span>
+                  </div>
+                
+              </div>
+            
+            <ul class="md-post__meta md-nav__list">
+              <li class="md-nav__item md-nav__item--section">
+                <div class="md-post__title">
+                  <span class="md-ellipsis">
+                    Metadata
+                  </span>
+                </div>
+                <nav class="md-nav">
+                  <ul class="md-nav__list">
+                    <li class="md-nav__item">
+                      <div class="md-nav__link">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 19H5V8h14m-3-7v2H8V1H6v2H5c-1.11 0-2 .89-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2h-1V1m-1 11h-5v5h5z"/></svg>
+                        <time datetime="2026-12-24 00:00:00+00:00" class="md-ellipsis">December 24, 2026</time>
+                      </div>
+                    </li>
+                    
+                    
+                      <li class="md-nav__item">
+                        <div class="md-nav__link">
+                          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9 3v15h3V3zm3 2 4 13 3-1-4-13zM5 5v13h3V5zM3 19v2h18v-2z"/></svg>
+                          <span class="md-ellipsis">
+                            in
+                            
+                              <a href="../../../../category/best-practices/">Best Practices</a>, 
+                              <a href="../../../../category/why-great-c-libraries-fail/">Why Great C++ Libraries Fail</a></span>
+                        </div>
+                      </li>
+                    
+                    
+                      
+                      <li class="md-nav__item">
+                        <div class="md-nav__link">
+                          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 20a8 8 0 0 0 8-8 8 8 0 0 0-8-8 8 8 0 0 0-8 8 8 8 0 0 0 8 8m0-18a10 10 0 0 1 10 10 10 10 0 0 1-10 10C6.47 22 2 17.5 2 12A10 10 0 0 1 12 2m.5 5v5.25l4.5 2.67-.75 1.23L11 13V7z"/></svg>
+                          <span class="md-ellipsis">
+                            
+                              13 min read
+                            
+                          </span>
+                        </div>
+                      </li>
+                    
+                  </ul>
+                </nav>
+              </li>
+            </ul>
+            
+          </nav>
+          
+            
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#an-ai-policy-is-not-an-anti-ai-policy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        An AI policy is not an anti-AI policy
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-a-year-changed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What a year changed
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#do-not-wait-to-be-discovered" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Do not wait to be discovered
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sustain-the-maintainer-not-just-the-project" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sustain the maintainer, not just the project
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#where-mp-units-actually-is-and-the-honest-gap" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where mp-units actually is, and the honest gap
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+          
+        </div>
+      </div>
+    </div>
+    <article class="md-content__inner md-typeset">
+      
+        
+  
+
+
+
+  
+    <a href="https://github.com/mpusz/mp-units/edit/master/docs/blog/posts/meet-the-world-on-purpose.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+    
+      
+    
+    <a href="https://github.com/mpusz/mp-units/raw/master/docs/blog/posts/meet-the-world-on-purpose.md" title="View source of this page" class="md-content__button md-icon">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 18c.56 0 1 .44 1 1s-.44 1-1 1-1-.44-1-1 .44-1 1-1m0-3c-2.73 0-5.06 1.66-6 4 .94 2.34 3.27 4 6 4s5.06-1.66 6-4c-.94-2.34-3.27-4-6-4m0 6.5a2.5 2.5 0 0 1-2.5-2.5 2.5 2.5 0 0 1 2.5-2.5 2.5 2.5 0 0 1 2.5 2.5 2.5 2.5 0 0 1-2.5 2.5M9.27 20H6V4h7v5h5v4.07c.7.08 1.36.25 2 .49V8l-6-6H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h4.5a8.2 8.2 0 0 1-1.23-2"/></svg>
+    </a>
+  
+
+
+<h1 id="meet-the-world-on-purpose">Meet the world on purpose<a class="headerlink" href="#meet-the-world-on-purpose" title="Permanent link">&para;</a></h1>
+<p>A pull request lands overnight. It is well formatted, the description reads fluently, the
+diff is large, and something is off. A function nobody asked to touch was rewritten, a
+subtle precondition was quietly dropped, and the rationale in the description is confident
+prose that doesn't survive a second read. It took a language model ninety seconds to
+produce, and it will take you an hour to review. Now picture ten of them by morning. This
+is the new maintainer reality, and pretending it isn't happening isn't a plan.</p>
+<!-- more -->
+
+<div class="admonition info">
+<p class="admonition-title">Part of a series: Why Great C++ Libraries Fail</p>
+<p>This post is part of a
+<a href="../../../../category/why-great-c-libraries-fail/">series</a> based on my using std::cpp 2026
+talk on why technically excellent C++ libraries fail to get adopted. It closes the
+<strong>Community</strong> stage of the six-stage library journey: does it sustain itself? New here?
+Start with <a href="../../../09/03/your-library-is-great-nobody-uses-it-heres-why/">the overview</a>.</p>
+</div>
+<p>Two forces define this last stage of the journey. One is defensive: the flood of AI-generated
+contributions that can either raise your throughput or drown your design. The other is
+offensive: nobody discovers, evaluates, or joins a project that stays silent. Both come down
+to the same decision, choosing on purpose how your project meets the outside world instead
+of letting the world set the terms.</p>
+<h2 id="an-ai-policy-is-not-an-anti-ai-policy">An AI policy is not an anti-AI policy<a class="headerlink" href="#an-ai-policy-is-not-an-anti-ai-policy" title="Permanent link">&para;</a></h2>
+<p>Language models are genuinely useful to a maintainer and to a contributor. They draft prose,
+they generate the tedious half of a test suite, they are a decent rubber duck for a design
+question. The most underused case is documentation for code that already has none: hand
+the model your headers and design notes and a blank page becomes a draft you correct in ten
+minutes instead of writing over two hours. Banning them is both futile and wasteful. But
+left unmanaged they produce the pull request above: plausible, voluminous, and subtly
+wrong, optimized to look like a good contribution rather than to be one. The whole
+review cost lands on you, and at scale it can bury the maintainer who is the one thing
+keeping the library coherent.</p>
+<p>The pull request in the opening is made up, but it is based on a real one. In late 2025 a
+contributor took on a large task, to rework the library's vector type and add a tensor next
+to it. They were new to C++ and turned to a model when they got stuck. The pull request
+rewrote the vector header in a different style and with different semantics. The type
+gained a default constructor that zeroed the coordinates, some of the existing tests were
+gone, and a later revision took the operators out of hidden friends. The review ran for
+three months, through five rounds of requested changes and about fifty comments. In the
+end I proposed to drop the tensor and finish the vector first. The tensor came out, and
+then the work stopped. Half a year later I closed the pull request.</p>
+<p>Looking back, I could have set it up better. I gave a newcomer a large, loosely described
+task and expected them to design the solution. A learner can't do that yet, and a model
+fakes it convincingly. I wrote the first version of our AI policy in the middle of that
+review.</p>
+<p>So instead of a ban, we need a written policy in <code>CONTRIBUTING.md</code>, where a contributor
+reads it before opening a pull request. It doesn't need to be long. It needs to name the
+failure modes and set the expectation that the human, not the model, is accountable for the
+change. mp-units spells this out in a few rules
+(<a href="https://github.com/mpusz/mp-units/blob/master/CONTRIBUTING.md">contributing guidelines</a>):</p>
+<ul>
+<li><strong>You are the author.</strong> However much a model or an agent wrote, you must understand and
+  be able to defend every line. A blind refactor nobody can explain isn't ready, however
+  confident the tool sounded. A library's coherence is a human responsibility.</li>
+<li><strong>Build and test it yourself first.</strong> Run the change in the provided container and make
+  the tests pass locally, rather than leaving that to CI or to the reviewer. AI-written tests
+  are especially suspect: a test must encode the <em>intended</em> behavior, not lock in whatever
+  the code already happens to do.</li>
+<li><strong>Keep the diff minimal, and watch for confident-but-wrong design.</strong> In my recent
+  experience, models handle the newest C++ features and template metaprogramming much
+  better than they used to. They are weakest at high-level design and at modeling a domain
+  in code. Both take experience and a detailed knowledge of the whole library, beyond the
+  piece being changed. That is why a large rewrite full of plausible-looking changes is the
+  dangerous case. It makes design decisions nobody asked for.</li>
+<li><strong>Be transparent.</strong> If an agent did significant work, say so, and expect that low-effort,
+  untested, or high-volume generated pull requests get closed without much back-and-forth.</li>
+<li><strong>Claim the issue, and answer the review yourself.</strong> Comment <code>/take</code> on an issue before
+  your agent starts on it, so that two people don't do the same work.
+  Review comments are addressed to you, so read them and reply in your own words. An
+  agent's log posted as a reply tells the reviewer that nobody read the review.</li>
+</ul>
+<p>These rules don't forbid AI tools. They ask the person who opens a pull request to check it
+first, so that the reviewer doesn't have to do it for them. They also protect the
+library's consistent design. A model can't provide it, and it is what makes the library
+worth using.</p>
+<p>A contributor reads the policy, but more and more of the typing is done by a tool that
+may never open <code>CONTRIBUTING.md</code>. The same guidance has to live where the tool will see
+it, in a brief at the root of the repository. mp-units added an <code>AGENTS.md</code> in September
+2026. It started with the build and test commands, a sketch of
+the architecture, the conventions that are easy to get wrong, and a few rules of conduct.
+A short core now holds the judgment calls. Decide from physics and the documented design,
+not from what happens to compile today. Prefer the smallest design that solves the stated
+problem. Never report work as done while a known check fails. The rules for each area,
+the library headers, the tests, the documentation, and the build, sit in files of their
+own, and an agent is pointed to them before it touches that area.</p>
+<p>One edge-case fix grew to about 900 lines before a minimal one replaced it, so the brief
+now tells the agent to stop and ask whether a growing fix still pays. A quick syntax check
+passed locally and then failed CI on a Clang warning, so the brief now says to build with
+the project's flags. The brief doesn't replace the policy or the review, but it steers a
+well-intentioned tool toward a good contribution instead of a confident guess.</p>
+<h2 id="what-a-year-changed">What a year changed<a class="headerlink" href="#what-a-year-changed" title="Permanent link">&para;</a></h2>
+<p>In three weeks of December, 23 pull requests from 15 outside contributors were merged,
+most of them answers to good first issues, and many written with an agent's help. Most
+were approved at the first review. Where a review asked for changes, it was mostly
+about substance, such as whether a quantity matches its ISO 80000 definition.</p>
+<p>Three things changed at once. The models are better than they were a year ago. <code>AGENTS.md</code>
+now tells them much of what I used to write in review comments. And the tasks are
+different. A good first issue in mp-units now says what to add, where it goes, and how to
+test it. For a quantity, it also names the ISO 80000 item that defines it. The design is
+done before anybody starts typing. For a small change, such an issue is easy to write, and
+it is what made these contributions easy to land.</p>
+<p>For a larger change, an issue fails either way. If we leave the issue open-ended, as the
+vector and tensor one was, the model doesn't know what to do, and it comes up with a design
+we don't like. If we specify the design in detail, we do most of the work for the contributor.
+Worse, designing a larger feature on paper, without writing its code or its documentation
+and without seeing how it works in practice, is very hard, and it is easy to get wrong.
+The contributor then implements what we asked for. They think the work is done
+and correct because it matches the issue, and our mistake ships with it.</p>
+<p>It happens with small issues too, although review caught this one. One of our issues made
+<em>sound pressure</em> a kind of its own, and the pull request followed it. ISO 80000-8 defines
+<em>sound pressure</em> as the <em>instantaneous total pressure</em> minus the <em>static pressure</em>, so
+adding the <em>static pressure</em> and the <em>sound pressure</em> has to compile without a conversion,
+and a kind of its own makes it need one.</p>
+<p>I often find that a design doesn't make sense, or needs fixing, only when I write its
+documentation. So I now prefer to write the documentation first: a blog post, an example,
+or a how-to. It shows me how a user will use the feature, and only then do I design and
+implement it. I call it documentation-driven design, DocDD for short (because DDD was
+already taken by domain-driven design 😉). It came up several times in my
+<a href="https://www.youtube.com/watch?v=BgAnBrGb5Lw">Meeting C++ keynote</a> and again on the
+closing panel. The
+<a href="../../../10/15/documentation-is-prose-not-a-doxygen-dump/">documentation post</a> of this series shows how
+writing the docs changed the design of mp-units. A detailed design written into an issue
+skips that step.</p>
+<p>Most of the December pull requests had no problem in the code itself. The trouble was
+around it. Two contributors wanted the same issue. A branch
+carried copies of <code>master</code>'s commits, so GitHub reported a conflict. Several pull
+requests edited the same header and had to be merged in order and rebased in turn. In one
+thread, the replies to the review were the log of the contributor's agent, explaining that
+its run wasn't allowed to push. The contested issue and the agent's log are where the two
+new rules came from.</p>
+<p>Work on any mp-units issue now starts with a claim. A contributor comments <code>/take</code> to get
+the issue assigned, and holds one good first issue at a time. For good first issues, a
+GitHub workflow enforces both. That keeps access fair. Nobody can reserve a batch of them
+before doing any, and the rest stay open for the next newcomer. So far it has worked well
+for us.</p>
+<h2 id="do-not-wait-to-be-discovered">Do not wait to be discovered<a class="headerlink" href="#do-not-wait-to-be-discovered" title="Permanent link">&para;</a></h2>
+<p>Even a perfect library, with clean CI, real documentation, and a five-minute path to
+contribute, doesn't spread on its own. Discovery, back in the
+<a href="../../../09/17/if-they-cant-find-you-the-code-doesnt-matter/">first stage</a>, gets you found by people already searching. Growth
+means reaching the ones who are not looking yet. That is evangelism. For a library author
+it isn't marketing, just doing the work in public, where your future users already are.</p>
+<p>The channels are ordinary and they compound. Conference talks. Writing, including a blog like
+this one. Answering questions on LinkedIn, on r/cpp, and in forums. And for a library with
+ambitions like mp-units, taking the work into standardization, where the people deciding
+the language are the people who will one day depend on it. Each of those is a door
+back to the project.
+A talk that helps someone becomes a reason to try the library. A post that solves a real
+problem becomes a search result that keeps finding new users for years.</p>
+<p>For a niche library there is a multiplier on top: education. Most C++ developers don't think
+about dimensional analysis on an ordinary day, so the writing that lands isn't "here is the
+API" but "here is why mixing up units is dangerous, and here is how the type system makes
+that mistake impossible." Teach the domain first, and the library follows it in.</p>
+<p>mp-units still has a lot of teaching to do here. Most of its potential users don't know yet
+that it is the strongly typed numeric wrapper we have always wanted in C++. It isn't only
+for physical units and the physical domain. It applies to anything you can count, add, or
+subtract: every kind of counter, indices and the offsets between them, and any other
+arithmetic on numbers that must not be mixed up. The User's Guide shows how to
+<a href="../../../../../users_guide/framework_basics/dimensionless_quantities/#using-dimensionless-quantities-as-strongly-typed-numeric-types">use it for strongly typed numeric types</a>,
+the <a href="../../../../../workshops/advanced/strongly_typed_counts/">Strongly-Typed Counts</a> workshop
+applies it to counts, and a how-to guide applies it to
+<a href="../../../../../how_to_guides/advanced_usage/typed_indices/">indices and offsets</a>.</p>
+<p>But evangelism has a limit, and it is the note this whole series has been building
+toward. Evangelism brings users. It doesn't, on its own, bring maintainers.</p>
+<h2 id="sustain-the-maintainer-not-just-the-project">Sustain the maintainer, not just the project<a class="headerlink" href="#sustain-the-maintainer-not-just-the-project" title="Permanent link">&para;</a></h2>
+<p>All of it, the policy, the outreach, the releases, the reviews, lands on one person, and the
+failure at the end of the journey is rarely a bad release. It is a burned-out maintainer who
+quietly stops. So the last part of keeping a project alive is protecting the person keeping
+it alive, and two habits do most of the work. Automate the boring. Let CI run the tests,
+let the formatter end style arguments before they start, and let a script or a model draft
+the changelog, so your scarce hours go to the work only you can do. In mp-units, a GitHub
+workflow assigns the good first issues claimed with <code>/take</code>, so I rarely have to sort out
+who works on what. And empower others: give triage rights to the contributors who keep
+showing up, and write down how you make decisions so someone else can make them too.</p>
+<h2 id="where-mp-units-actually-is-and-the-honest-gap">Where mp-units actually is, and the honest gap<a class="headerlink" href="#where-mp-units-actually-is-and-the-honest-gap" title="Permanent link">&para;</a></h2>
+<p>The AI policy is real, and it keeps changing. <code>CONTRIBUTING.md</code> has had an AI-Generated
+Contributions section since January 2026, and I added two rules to it in December.
+<code>AGENTS.md</code> now gains new ones almost every week. But a policy on paper is only as strong
+as the reviewer time behind it, and that is the same solo-bandwidth limit the Contribution
+post already owned up to.</p>
+<p>Evangelism is a genuine strength. This series exists because of a talk. There is a keynote,
+steady standardization work, a regular blog, and a presence on LinkedIn and r/cpp. mp-units
+isn't a quiet project, and its reach is real.</p>
+<p>And yet the gap that closes the series is the one that has shadowed every stage. The
+day-to-day load has concentrated back onto one person. It was not always this way, and it
+isn't for lack of good people. mp-units has had real co-maintainers, Johel Ernesto
+Guerrero Peña and <a href="https://github.com/chiphogg">Chip Hogg</a>, who shaped the library as much
+as I did, not only in code but in reviewing designs, answering issues, and helping users.
+Chip still weighs in on the domain side, bringing hard-won metrology experience from the
+<a href="https://aurora-opensource.github.io/au">Au library</a> he leads. However, over the years the
+load drifted back to a single pair of hands. Evangelism has done its job on the demand
+side, and it now brings small contributions, but not yet maintainers. Good first issues
+bring people in, but solving a precisely specified issue is practice in following a
+specification. A maintainer is someone who can take a task like the vector and tensor one
+and own its design. No issue template covers the step between the two, and I haven't found
+how to help people take it. Even when a maintainer shows up, keeping them is a second
+problem underneath the first. Turning visibility into a community that can outlive its
+founder, and survive people stepping back, is the real unfinished work. It is the hardest
+item in the entire talk precisely because you can't automate it or gate it in CI, and it
+is the part I have least figured out.</p>
+<p>That closes the series. It started with
+<a href="../../../09/03/your-library-is-great-nobody-uses-it-heres-why/">Your library is great and nobody uses it</a>, which laid
+out the six stages a user goes through. The posts after it took those stages in order, so
+if you missed one, here is where to find it:</p>
+<ul>
+<li><strong>Discovery:</strong>
+  <a href="../../../09/17/if-they-cant-find-you-the-code-doesnt-matter/">If they can't find you, the code doesn't matter</a> covers a
+  name people can search for, a README that passes the five-second test, a pitch, and the
+  <code>LICENSE</code> and <code>SECURITY.md</code> that enterprise users look for.</li>
+<li><strong>Evaluation:</strong> <a href="../../../10/01/a-green-master-is-a-promise-to-your-users/">A green master is a promise to your users</a>
+  covers CI that stays green across the build matrix, being the strictest user of your own
+  library, and proving performance claims.</li>
+<li><strong>Understanding:</strong>
+  <a href="../../../10/15/documentation-is-prose-not-a-doxygen-dump/">Documentation is prose, not a Doxygen dump</a>
+  covers the four kinds of documentation and examples a reader can run.</li>
+<li><strong>Integration:</strong> <a href="../../../10/29/let-them-try-it-before-they-install-anything/">Let them try it before they install anything</a>
+  shows how Compiler Explorer lets people try the library and see the generated assembly,
+  and <a href="../../../11/12/dont-be-asocial-respect-the-users-build-system/">Don't be asocial: respect the user's build system</a> covers modern
+  CMake targets, package managers, several ways to consume the library, and few
+  dependencies.</li>
+<li><strong>Contribution:</strong>
+  <a href="../../../11/26/make-it-a-five-minute-yes-to-contribute/">Make it a five-minute yes to contribute</a> covers how
+  you answer users and write their first issues, and a development environment that works
+  out of the box.</li>
+<li><strong>Community:</strong>
+  <a href="../../10/releases-and-recognition-are-how-a-project-grows-up/">Releases and recognition are how a project grows up</a> covers
+  releases that explain themselves, including how to migrate across breaking changes, and
+  credit for the people who contribute. This post adds an AI policy and what a year of
+  coding agents changed, reaching new users, and protecting the maintainer.</li>
+</ul>
+<p>However good a library's code is, it is only the start. Much of what decides whether a
+library gets used is the work around the code, and it needs as much care as the code
+itself.</p>
+<p>You can help with that work in mp-units. Use it in a real project and tell us how it went
+in a
+<a href="https://github.com/mpusz/mp-units/issues/new?template=usage_experience.yml">usage experience report</a>.
+Take a good first issue, and when you are ready, a harder one that needs a design. And if
+your company depends on mp-units, consider
+<a href="https://github.com/sponsors/mpusz">GitHub Sponsors</a> or
+<a href="https://train-it.eu/contact">get in touch</a> to discuss a sponsorship. I teach C++ for a
+living and don't use the library in my daily job, so every hour I spend on mp-units is an
+hour taken from paid work.</p>
+<p>Most of the tips in this series come from my conference talk on why technically excellent
+C++ libraries fail to get adopted, and how to fix it. You can
+<a href="https://www.youtube.com/watch?v=DWXlyOd_z88">watch the recording</a>, which won best talk at
+using std::cpp 2026, and read
+<a href="https://github.com/train-it-eu/conf-slides/tree/master/2026.03%20-%20using%20std_cpp">the slides</a>.
+I gave an updated version of it at CppCon 2026, and the full, extended two-hour keynote at
+Meeting C++ 2026. You can
+<a href="https://www.youtube.com/watch?v=BgAnBrGb5Lw">watch that recording</a> too, and read its
+<a href="https://github.com/train-it-eu/conf-slides/tree/master/2026.11%20-%20Meeting%20C%2B%2B">slides</a>.</p>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+  
+
+
+
+<h2 id="__comments">Comments</h2>
+<!-- The thread is keyed on the page path without the mike version segment, so `HEAD`, its
+     `latest` alias and every release snapshot of a post share one discussion. -->
+<script src="https://giscus.app/client.js" data-repo="mpusz/mp-units" data-repo-id="MDEwOlJlcG9zaXRvcnkxNDU2OTIwNDY="
+  data-category="Blog comments" data-category-id="DIC_kwDOCK8Vjs4Ci6_o" data-mapping="specific"
+  data-term="blog/2026/12/24/meet-the-world-on-purpose/" data-strict="1"
+  data-reactions-enabled="1" data-emit-metadata="1" data-input-position="bottom" data-theme="preferred_color_scheme"
+  data-lang="en" crossorigin="anonymous" async>
+  </script>
+
+<!-- Synchronize Giscus theme with palette -->
+<script>
+  var giscus = document.querySelector("script[src*=giscus]")
+
+  // Set palette on initial load
+  var palette = __md_get("__palette")
+  if (palette && typeof palette.color === "object") {
+    var theme = palette.color.scheme === "slate"
+      ? "transparent_dark"
+      : "light"
+
+    // Instruct Giscus to set theme
+    giscus.setAttribute("data-theme", theme)
+  }
+
+  // Register event handlers after documented loaded
+  document.addEventListener("DOMContentLoaded", function () {
+    var ref = document.querySelector("[data-md-component=palette]")
+    ref.addEventListener("change", function () {
+      var palette = __md_get("__palette")
+      if (palette && typeof palette.color === "object") {
+        var theme = palette.color.scheme === "slate"
+          ? "transparent_dark"
+          : "light"
+
+        // Instruct Giscus to change theme
+        var frame = document.querySelector(".giscus-frame")
+        frame.contentWindow.postMessage(
+          { giscus: { setConfig: { theme } } },
+          "https://giscus.app"
+        )
+      }
+    })
+  })
+</script>
+
+      
+    </article>
+  </div>
+
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+        
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../../10/releases-and-recognition-are-how-a-project-grows-up/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Releases and recognition are how a project grows up">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Releases and recognition are how a project grows up
+              </div>
+            </div>
+          </a>
+        
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2018-2023 Mateusz Pusz
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../../..", "features": ["content.action.edit", "content.action.view", "content.code.annotate", "content.code.copy", "navigation.indexes", "navigation.prune", "navigation.tabs", "navigation.footer", "navigation.top", "search.highlight", "search.share", "search.suggest", "toc.follow", "toc.integrate"], "search": "../../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+    
+    
+      <script src="../../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../../../../../javascripts/ce_embed.js"></script>
+      
+        <script src="../../../../../javascripts/mathjax.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+      
+    
+  </body>
+</html>

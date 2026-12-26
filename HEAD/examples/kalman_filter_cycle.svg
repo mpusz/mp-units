@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="kf-figure" viewBox="0 0 660 250" width="660" height="250" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="14">
+<title>The cycle of a Kalman filter: measure, update, predict</title>
+<style>
+  .kf-figure .ink { fill: #333333; stroke: none; }
+  .kf-figure .axis { stroke: #333333; stroke-width: 1.2; fill: none; }
+  .kf-figure .grid { stroke: #333333; stroke-width: 0.6; stroke-opacity: 0.25; fill: none; }
+  .kf-figure .truth { stroke: #2e7d32; stroke-width: 2; stroke-dasharray: 6 4; fill: none; }
+  .kf-figure .measure { fill: #c62828; stroke: none; }
+  .kf-figure .est-a { stroke: #e65100; stroke-width: 2.4; fill: none; }
+  .kf-figure .est-b { stroke: #1e88e5; stroke-width: 2.4; fill: none; }
+  .kf-figure .est-a-ink { fill: #e65100; stroke: none; }
+  .kf-figure .est-b-ink { fill: #1e88e5; stroke: none; }
+  .kf-figure .truth-ink { fill: #2e7d32; stroke: none; }
+  .kf-figure .measure-ink { fill: #c62828; stroke: none; }
+  .kf-figure .box { fill: #ffffff; stroke: #333333; stroke-width: 1.4; }
+  .kf-figure .predict { fill: #e3f2fd; stroke: #1e88e5; stroke-width: 1.6; }
+  .kf-figure .update { fill: #fff3e0; stroke: #e65100; stroke-width: 1.6; }
+  .kf-figure .measurebox { fill: #ffebee; stroke: #c62828; stroke-width: 1.6; }
+  .kf-figure .arrow { stroke: #333333; stroke-width: 1.6; fill: none; marker-end: url(#kf-arrow); }
+  .kf-figure .arrow-head { fill: #333333; }
+  @media (prefers-color-scheme: dark) {
+    .kf-figure .ink { fill: #dddddd; }
+    .kf-figure .axis, .kf-figure .arrow { stroke: #dddddd; }
+    .kf-figure .arrow-head { fill: #dddddd; }
+    .kf-figure .grid { stroke: #dddddd; }
+    .kf-figure .truth { stroke: #81c784; }
+    .kf-figure .measure { fill: #ef5350; }
+    .kf-figure .est-a { stroke: #ffa726; }
+    .kf-figure .est-b { stroke: #64b5f6; }
+    .kf-figure .box { fill: #1e2129; stroke: #dddddd; }
+    .kf-figure .predict { fill: #1e2129; stroke: #64b5f6; }
+    .kf-figure .update { fill: #1e2129; stroke: #ffa726; }
+    .kf-figure .measurebox { fill: #1e2129; stroke: #ef5350; }
+  }
+</style>
+<defs><marker id="kf-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+<rect class="box" x="20" y="80" width="150" height="80" rx="8"/>
+<text class="ink" x="95.0" y="108" text-anchor="middle" font-weight="bold">Initialize</text>
+<text class="ink" x="95.0" y="132" text-anchor="middle">x̂<tspan dy="5" font-size="10">0,0</tspan><tspan dy="-5">, </tspan>P<tspan dy="5" font-size="10">0,0</tspan></text>
+<rect class="measurebox" x="240" y="20" width="170" height="80" rx="8"/>
+<text class="ink" x="325.0" y="48" text-anchor="middle" font-weight="bold">Step 1: measure</text>
+<text class="ink" x="325.0" y="72" text-anchor="middle">z<tspan dy="5" font-size="10">n</tspan><tspan dy="-5"> with </tspan>R<tspan dy="5" font-size="10">n</tspan></text>
+<rect class="update" x="240" y="150" width="170" height="80" rx="8"/>
+<text class="ink" x="325.0" y="178" text-anchor="middle" font-weight="bold">Step 2: update</text>
+<text class="ink" x="325.0" y="202" text-anchor="middle">K<tspan dy="5" font-size="10">n</tspan><tspan dy="-5">, </tspan>x̂<tspan dy="5" font-size="10">n,n</tspan><tspan dy="-5">, </tspan>P<tspan dy="5" font-size="10">n,n</tspan></text>
+<rect class="predict" x="480" y="80" width="160" height="80" rx="8"/>
+<text class="ink" x="560.0" y="108" text-anchor="middle" font-weight="bold">Step 3: predict</text>
+<text class="ink" x="560.0" y="132" text-anchor="middle">x̂<tspan dy="5" font-size="10">n+1,n</tspan><tspan dy="-5">, </tspan>P<tspan dy="5" font-size="10">n+1,n</tspan></text>
+<path class="arrow" d="M170,120 C205,120 205,190 238,190"/>
+<path class="arrow" d="M325,100 L325,148"/>
+<path class="arrow" d="M410,190 C445,190 445,120 478,120"/>
+<path class="arrow" d="M560,80 C560,40 480,40 412,55"/>
+<text class="ink" x="600" y="45" text-anchor="middle">next n</text>
+</svg>

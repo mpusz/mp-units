@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="energy-figure" viewBox="0 0 520 400" width="520" height="400" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="15">
+<title>The energy-momentum relation as a right triangle with sides 3, 4, and 5 GeV</title>
+<style>
+  .energy-figure .ink { fill: #333333; stroke: none; }
+  .energy-figure .line { stroke: #333333; stroke-width: 1.2; fill: none; }
+  .energy-figure .rest { stroke: #2e7d32; stroke-width: 3; fill: none; }
+  .energy-figure .rest-ink { fill: #2e7d32; stroke: none; }
+  .energy-figure .mom { stroke: #1e88e5; stroke-width: 3; fill: none; }
+  .energy-figure .mom-ink { fill: #1e88e5; stroke: none; }
+  .energy-figure .total { stroke: #c62828; stroke-width: 3; fill: none; }
+  .energy-figure .total-ink { fill: #c62828; stroke: none; }
+  @media (prefers-color-scheme: dark) {
+    .energy-figure .ink { fill: #dddddd; }
+    .energy-figure .line { stroke: #dddddd; }
+    .energy-figure .rest { stroke: #81c784; }
+    .energy-figure .rest-ink { fill: #81c784; }
+    .energy-figure .mom { stroke: #64b5f6; }
+    .energy-figure .mom-ink { fill: #64b5f6; }
+    .energy-figure .total { stroke: #ef5350; }
+    .energy-figure .total-ink { fill: #ef5350; }
+  }
+</style>
+<line class="rest" x1="100.0" y1="340.0" x2="310.0" y2="340.0"/>
+<line class="mom" x1="100.0" y1="340.0" x2="100.0" y2="60.0"/>
+<line class="total" x1="310.0" y1="340.0" x2="100.0" y2="60.0"/>
+<path class="line" d="M116.0,340.0 L116.0,324.0 L100.0,324.0"/>
+<text class="rest-ink" x="157.0" y="366.0" text-anchor="start"><tspan font-style="italic">m</tspan>c² = 3 GeV</text>
+<text class="ink" x="205.0" y="386.0" text-anchor="middle" font-size="13">rest energy</text>
+<text class="mom-ink" x="36.0" y="192.0" text-anchor="start"><tspan font-style="italic">p</tspan>c =</text>
+<text class="mom-ink" x="36.0" y="212.0" text-anchor="start">4 GeV</text>
+<text class="total-ink" x="221.0" y="196.0" text-anchor="start"><tspan font-style="italic">E</tspan> = 5 GeV</text>
+<text class="ink" x="221.0" y="216.0" text-anchor="start" font-size="13">total energy</text>
+<text class="ink" x="330" y="90" text-anchor="start"><tspan font-style="italic">E</tspan>² = (<tspan font-style="italic">p</tspan>c)² + (<tspan font-style="italic">m</tspan>c²)²</text>
+<text class="ink" x="330" y="116" text-anchor="start">25 = 16 + 9</text>
+<text class="ink" x="330" y="160" text-anchor="start" font-size="13"><tspan font-style="italic">v</tspan>/c = <tspan font-style="italic">p</tspan>c/<tspan font-style="italic">E</tspan> = 0.8</text>
+<text class="ink" x="330" y="182" text-anchor="start" font-size="13">γ = <tspan font-style="italic">E</tspan>/(<tspan font-style="italic">m</tspan>c²) = 5/3</text>
+</svg>
