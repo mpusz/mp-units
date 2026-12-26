@@ -14,6 +14,8 @@ flowchart LR
     isq_energy --- isq_Hartree_energy
     isq_active_energy["<b><a href="../../systems/isq/#active_energy" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::active_energy</a></b><br><i>(<a href="../../systems/isq/#instantaneous_power" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">instantaneous_power</a> * <a href="../../systems/isq/#time" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">time</a>)</i>"]
     isq_energy --- isq_active_energy
+    isq_average_energy_loss_per_elementary_charge_produced["<b><a href="../../systems/isq/#average_energy_loss_per_elementary_charge_produced" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::average_energy_loss_per_elementary_charge_produced</a></b><br><i>(<a href="../../systems/isq/#kinetic_energy" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">kinetic_energy</a> / <a href="../../systems/isq/#total_ionization" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">total_ionization</a>)</i>"]
+    isq_energy --- isq_average_energy_loss_per_elementary_charge_produced
     isq_beta_disintegration_energy["<b><a href="../../systems/isq/#beta_disintegration_energy" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::beta_disintegration_energy</a></b>"]
     isq_energy --- isq_beta_disintegration_energy
     isq_electron_affinity["<b><a href="../../systems/isq/#electron_affinity" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::electron_affinity</a></b>"]

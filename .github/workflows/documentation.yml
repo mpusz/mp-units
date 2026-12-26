@@ -93,12 +93,12 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # The RSS plugin dates each post from its git history and warns when it cannot, which
           # `--strict` would turn into a failure that has nothing to do with links.
           fetch-depth: 0
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: 3.x
       - name: Installing pip dependencies
@@ -121,7 +121,7 @@ jobs:
           sudo apt update
           sudo apt install -y g++-15
       - name: Cache MrDocs
-        uses: actions/cache@v5
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           key: mrdocs-${{ hashFiles('scripts/mrdocs/run.py') }}
           path: ~/.cache/mp-units/mrdocs
@@ -152,8 +152,8 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: 3.x
       - name: Install GCC 16
@@ -188,8 +188,8 @@ jobs:
       CC: /home/linuxbrew/.linuxbrew/bin/gcc-16
       CXX: /home/linuxbrew/.linuxbrew/bin/g++-16
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: 3.x
       - name: Install GCC 16
@@ -208,7 +208,7 @@ jobs:
           pip install -U conan ninja
           conan profile detect --force
       - name: Cache Conan data
-        uses: actions/cache@v5
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.conan2/p
           key: example-output-conan-${{ hashFiles('conanfile.py') }}
@@ -249,14 +249,14 @@ jobs:
       group: ${{ github.workflow }}-publish
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: 3.x
       - run: echo "cache_id=$(date --utc '+%V')" >> $GITHUB_ENV
-      - uses: actions/cache@v5
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           key: mkdocs-material-${{ env.cache_id }}
           path: .cache
@@ -268,7 +268,7 @@ jobs:
           git config --global user.email github-actions@github.com
           git fetch origin gh-pages --depth=1
       - name: Cache MrDocs
-        uses: actions/cache@v5
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           key: mrdocs-${{ hashFiles('scripts/mrdocs/run.py') }}
           path: ~/.cache/mp-units/mrdocs

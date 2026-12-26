@@ -40,6 +40,7 @@ namespace mp_units::isq {
 
 // physical chemistry and molecular physics (ISO 80000-9:2019)
 // item 9-1 is `number_of_entities` and item 9-9.1 is `number_density`, both in `shared_quantities.h`
+// item 9-2 is `amount_of_substance` in `base_quantities.h`
 QUANTITY_SPEC(molar_mass, mass / amount_of_substance);      // 9-4
 QUANTITY_SPEC(molar_volume, volume / amount_of_substance);  // 9-5
 // the molar energies form the same tree as the specific energies of ISO 80000-5 item 5-21

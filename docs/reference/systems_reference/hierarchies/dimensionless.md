@@ -157,6 +157,8 @@ flowchart LR
     dimensionless --- isq_thermodynamic_Gruneisen_parameter
     isq_thermodynamic_efficiency["<b><a href="../../systems/isq/#thermodynamic_efficiency" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::thermodynamic_efficiency</a></b><br><i>(<a href="../../systems/isq/#work" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">work</a> / <a href="../../systems/isq/#heat" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">heat</a>)</i>"]
     dimensionless --- isq_thermodynamic_efficiency
+    isq_total_ionization["<b><a href="../../systems/isq/#total_ionization" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::total_ionization</a></b><br><i>(<a href="../../systems/isq/#electric_charge" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">electric_charge</a> / <a href="../../systems/isq/#elementary_charge" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">elementary_charge</a>)</i>"]
+    dimensionless --- isq_total_ionization
     isq_transmittance["<b><a href="../../systems/isq/#transmittance" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::transmittance</a></b><br><i>(<a href="../../systems/isq/#radiant_flux" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">radiant_flux</a> / <a href="../../systems/isq/#radiant_flux" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">radiant_flux</a>)</i>"]
     dimensionless --- isq_transmittance
     isq_waiting_probability["<b><a href="../../systems/isq/#waiting_probability" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::waiting_probability</a></b>"]

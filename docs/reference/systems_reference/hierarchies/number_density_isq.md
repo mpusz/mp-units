@@ -7,7 +7,7 @@
 
 ```mermaid
 flowchart LR
-    isq_number_density["<b><a href="../../systems/isq/#number_density" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::number_density</a></b><br><i>(<a href="../../systems/isq/#number_of_entities" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">number_of_entities</a> / <a href="../../systems/isq/#volume" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">volume</a>)</i>"]
+    isq_number_density["<b><a href="../../systems/isq/#number_density" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::number_density</a> | <a href="../../systems/isq/#particle_concentration" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::particle_concentration</a></b><br><i>(<a href="../../systems/isq/#number_of_entities" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">number_of_entities</a> / <a href="../../systems/isq/#volume" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">volume</a>)</i>"]
     isq_acceptor_density["<b><a href="../../systems/isq/#acceptor_density" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::acceptor_density</a></b>"]
     isq_number_density --- isq_acceptor_density
     isq_donor_density["<b><a href="../../systems/isq/#donor_density" style="color: var(--md-mermaid-label-fg-color); text-decoration: none;">isq::donor_density</a></b>"]

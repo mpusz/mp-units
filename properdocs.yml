@@ -472,6 +472,7 @@ nav:
               - linear_density_of_electric_charge: reference/systems_reference/hierarchies/linear_density_of_electric_charge.md
               - linear_electric_current_density: reference/systems_reference/hierarchies/linear_electric_current_density.md
               - linear_expansion_coefficient: reference/systems_reference/hierarchies/linear_expansion_coefficient.md
+              - linear_ionization: reference/systems_reference/hierarchies/linear_ionization.md
               - linear_mass_density: reference/systems_reference/hierarchies/linear_mass_density.md
               - luminance: reference/systems_reference/hierarchies/luminance.md
               - luminous_efficacy (isq): reference/systems_reference/hierarchies/luminous_efficacy_isq.md
@@ -502,6 +503,8 @@ nav:
               - mass_density: reference/systems_reference/hierarchies/mass_density.md
               - mass_flow: reference/systems_reference/hierarchies/mass_flow.md
               - mass_flow_rate: reference/systems_reference/hierarchies/mass_flow_rate.md
+              - mean_mass_range: reference/systems_reference/hierarchies/mean_mass_range.md
+              - mobility: reference/systems_reference/hierarchies/mobility.md
               - modulation_rate: reference/systems_reference/hierarchies/modulation_rate.md
               - molality: reference/systems_reference/hierarchies/molality.md
               - molar_absorption_coefficient: reference/systems_reference/hierarchies/molar_absorption_coefficient.md
@@ -587,6 +590,8 @@ nav:
               - thermal_insulance: reference/systems_reference/hierarchies/thermal_insulance.md
               - thermal_resistance: reference/systems_reference/hierarchies/thermal_resistance.md
               - thermodynamic_temperature: reference/systems_reference/hierarchies/thermodynamic_temperature.md
+              - total_linear_stopping_power: reference/systems_reference/hierarchies/total_linear_stopping_power.md
+              - total_mass_stopping_power: reference/systems_reference/hierarchies/total_mass_stopping_power.md
               - traffic_intensity: reference/systems_reference/hierarchies/traffic_intensity.md
               - transfer_rate: reference/systems_reference/hierarchies/transfer_rate.md
               - volume (hep): reference/systems_reference/hierarchies/volume_hep.md

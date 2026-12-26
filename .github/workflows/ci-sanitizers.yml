@@ -60,6 +60,7 @@ jobs:
     # A PR whose head branch lives in this repository is already covered by the `push` event above.
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -82,10 +83,10 @@ jobs:
       CXX: ${{ matrix.cxx }}
       SANITIZER_FLAGS: ${{ matrix.flags }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: 3.x
       - name: Install Conan and Ninja
