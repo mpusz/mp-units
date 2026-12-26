@@ -73,6 +73,7 @@ intended.
 - **[fdischner](https://github.com/fdischner)**
 - **[FrancoisCarouge](https://github.com/FrancoisCarouge)**
 - **[Furox-Art](https://github.com/Furox-Art)**
+- **[gabrielfrdev](https://github.com/gabrielfrdev)**
 - **[go2sh](https://github.com/go2sh)**
 - **[HazardyKnusperkeks](https://github.com/HazardyKnusperkeks)**
 - **[hofbi](https://github.com/hofbi)**
@@ -116,7 +117,7 @@ intended.
 - **[yasamoka](https://github.com/yasamoka)**
 - **[yucoder14](https://github.com/yucoder14)**
 
-_66 people, last updated 2026-12-25._
+_67 people, last updated 2026-12-26._
 
 <!-- CONTRIBUTORS_END -->
 
