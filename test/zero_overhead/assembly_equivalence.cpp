@@ -24,7 +24,8 @@
 
 extern "C" __attribute__((noinline)) double mp_units_speed(double distance, double duration)
 {
-  return ((distance * mp_units::si::metre) / (duration * mp_units::si::second)).numerical_value();
+  return ((distance * mp_units::si::metre) / (duration * mp_units::si::second))
+    .numerical_value_in(mp_units::si::metre / mp_units::si::second);
 }
 
 extern "C" __attribute__((noinline)) double plain_speed(double distance, double duration)
@@ -34,7 +35,8 @@ extern "C" __attribute__((noinline)) double plain_speed(double distance, double 
 
 extern "C" __attribute__((noinline)) double mp_units_area(double width, double height)
 {
-  return ((width * mp_units::si::metre) * (height * mp_units::si::metre)).numerical_value();
+  return ((width * mp_units::si::metre) * (height * mp_units::si::metre))
+    .numerical_value_in(mp_units::si::metre * mp_units::si::metre);
 }
 
 extern "C" __attribute__((noinline)) double plain_area(double width, double height) { return width * height; }
