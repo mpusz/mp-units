@@ -108,9 +108,8 @@ QUANTITY_SPEC(Richardson_constant, electric_current_density / pow<2>(thermodynam
 QUANTITY_SPEC(Fermi_energy, energy);                          // 12-27.1
 QUANTITY_SPEC(gap_energy, energy, non_negative);              // 12-27.2
 QUANTITY_SPEC(Fermi_temperature, thermodynamic_temperature);  // 12-28
-// not in ISO 80000; items 12-29.1 to 12-29.5 each divide a count of entities by a volume, and
-// `n * p == pow<2>(n_i)` relates them across species, so they share one kind
-QUANTITY_SPEC(number_density, number_of_entities / volume);
+// items 12-29.1 to 12-29.5 each divide a count of entities by a volume, and
+// `n * p == pow<2>(n_i)` relates them across species, so they share the kind of `number_density`
 QUANTITY_SPEC(electron_density, number_density);                                                      // 12-29.1
 QUANTITY_SPEC(hole_density, number_density);                                                          // 12-29.2
 QUANTITY_SPEC(intrinsic_carrier_density, number_density, pow<1, 2>(electron_density* hole_density));  // 12-29.3
