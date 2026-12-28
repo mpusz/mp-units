@@ -42,11 +42,38 @@ namespace detail {
 
 // The integral types whose values aren't numbers: a truth value or a character. As in
 // `std::cmp_less`, `signed char` and `unsigned char` aren't among them.
+//
+// Specializations rather than a chain of `std::is_same_v`, which makes the compiler do a constraint
+// check per comparison for every type asked about.
 template<typename T>
-constexpr bool is_bool_or_character =
-  std::is_same_v<std::remove_cv_t<T>, bool> || std::is_same_v<std::remove_cv_t<T>, char> ||
-  std::is_same_v<std::remove_cv_t<T>, wchar_t> || std::is_same_v<std::remove_cv_t<T>, char8_t> ||
-  std::is_same_v<std::remove_cv_t<T>, char16_t> || std::is_same_v<std::remove_cv_t<T>, char32_t>;
+constexpr bool is_bool_or_character = false;
+
+template<typename T>
+constexpr bool is_bool_or_character<const T> = is_bool_or_character<T>;
+
+template<typename T>
+constexpr bool is_bool_or_character<volatile T> = is_bool_or_character<T>;
+
+template<typename T>
+constexpr bool is_bool_or_character<const volatile T> = is_bool_or_character<T>;
+
+template<>
+inline constexpr bool is_bool_or_character<bool> = true;
+
+template<>
+inline constexpr bool is_bool_or_character<char> = true;
+
+template<>
+inline constexpr bool is_bool_or_character<wchar_t> = true;
+
+template<>
+inline constexpr bool is_bool_or_character<char8_t> = true;
+
+template<>
+inline constexpr bool is_bool_or_character<char16_t> = true;
+
+template<>
+inline constexpr bool is_bool_or_character<char32_t> = true;
 
 // An integer type in the arithmetic sense: `bool` and the character types are excluded.
 template<typename T>
