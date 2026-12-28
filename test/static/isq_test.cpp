@@ -466,9 +466,19 @@ static_assert(verify(isq::ionizing_radiation_quality_factor, scalar, non_negativ
 static_assert(verify(isq::dose_equivalent, scalar, non_negative, Sv, J / kg, m2 / s2));
 static_assert(verify(isq::specific_energy_imparted, scalar, non_negative, Gy, J / kg, m2 / s2));
 static_assert(verify(isq::kerma, scalar, non_negative, Gy, J / kg, m2 / s2));
+static_assert(verify(isq::atomic_number, scalar, non_negative, one));
+static_assert(verify(isq::proton_number, scalar, non_negative, one));
+static_assert(verify(isq::neutron_number, scalar, non_negative, one));
+static_assert(verify(isq::nucleon_number, scalar, non_negative, one));
+static_assert(verify(isq::mass_number, scalar, non_negative, one));
 static_assert(verify(isq::rest_mass, scalar, non_negative, kg));
 static_assert(verify(isq::proper_mass, scalar, non_negative, kg));
 static_assert(verify(isq::rest_energy, scalar, non_negative, J, eV, kg* m2 / s2));
+static_assert(verify(isq::atomic_mass, scalar, non_negative, kg, non_si::dalton));
+static_assert(verify(isq::nuclidic_mass, scalar, non_negative, kg, non_si::dalton));
+static_assert(verify(isq::unified_atomic_mass_constant, scalar, non_negative, kg, non_si::dalton));
+static_assert(verify(isq::charge_number, scalar, one));
+static_assert(verify(isq::ionization_number, scalar, one));
 static_assert(verify(isq::Bohr_radius, scalar, non_negative, m));
 static_assert(verify(isq::Rydberg_constant, scalar, non_negative, one / m));
 static_assert(verify(isq::Hartree_energy, scalar, non_negative, J, eV, kg* m2 / s2));
@@ -493,6 +503,10 @@ static_assert(verify(isq::electron_radius, scalar, non_negative, m));
 static_assert(verify(isq::Compton_wavelength, scalar, non_negative, m));
 static_assert(verify(isq::mass_excess, scalar, kg));
 static_assert(verify(isq::mass_defect, scalar, non_negative, kg));
+static_assert(verify(isq::relative_mass_excess, scalar, one));
+static_assert(verify(isq::relative_mass_defect, scalar, non_negative, one));
+static_assert(verify(isq::packing_fraction, scalar, one));
+static_assert(verify(isq::binding_fraction, scalar, non_negative, one));
 static_assert(verify(isq::decay_constant, scalar, non_negative, one / s));
 static_assert(verify(isq::disintegration_constant, scalar, non_negative, one / s));
 static_assert(verify(isq::mean_duration_of_life, scalar, non_negative, s));
@@ -735,6 +749,20 @@ static_assert(!utility::implicitly_convertible(isq::electric_charge * isq::magne
                                                isq::cyclotron_angular_frequency));
 static_assert(get_kind(isq::mass_excess) == get_kind(isq::mass));
 static_assert(utility::implicitly_convertible(isq::mass_excess, isq::mass));
+
+// A = Z + N (ISO 80000-10, item 10-1.3): the atomic and the neutron number are nucleon numbers, but
+// neither is the other, and a nucleon number counts particles, so it doesn't mix with a photon number
+static_assert(utility::implicitly_convertible(isq::atomic_number, isq::nucleon_number));
+static_assert(utility::implicitly_convertible(isq::neutron_number, isq::nucleon_number));
+static_assert(!utility::implicitly_convertible(isq::atomic_number, isq::neutron_number));
+static_assert(!utility::implicitly_convertible(isq::neutron_number, isq::atomic_number));
+static_assert(!utility::implicitly_convertible(isq::nucleon_number, isq::atomic_number));
+static_assert(get_kind(isq::nucleon_number) != get_kind(isq::photon_number));
+static_assert((isq::atomic_number(1 * one) + isq::neutron_number(1 * one)).quantity_spec == isq::nucleon_number);
+static_assert(utility::implicitly_convertible(isq::electric_charge / isq::elementary_charge, isq::charge_number));
+static_assert(utility::implicitly_convertible(isq::mass_excess / isq::unified_atomic_mass_constant,
+                                              isq::relative_mass_excess));
+static_assert(utility::implicitly_convertible(isq::relative_mass_excess / isq::nucleon_number, isq::packing_fraction));
 
 // a decay constant shares the unit 1/s with an activity and a frequency, but an activity is a decay
 // constant times a number of nuclei, so the decay constant is a root of its own and mixes with neither

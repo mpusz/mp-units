@@ -39,13 +39,24 @@
 MP_UNITS_EXPORT
 namespace mp_units::isq {
 
-// rest mass and atomic and nuclear scales (ISO 80000-10:2019, items 10-2 to 10-21.2)
+// nucleon numbers, rest mass, and atomic and nuclear scales (ISO 80000-10:2019, items 10-1.1 to 10-23.2)
+// a nucleon number doesn't mix with other counts; protons and neutrons are both nucleons, so A = Z + N
+QUANTITY_SPEC(nucleon_number, number_of_entities, strict_kind);  // 10-1.3
+inline constexpr auto mass_number = nucleon_number;
+QUANTITY_SPEC(atomic_number, nucleon_number);  // 10-1.1
+inline constexpr auto proton_number = atomic_number;
+QUANTITY_SPEC(neutron_number, nucleon_number);  // 10-1.2
 // ISO 80000-4 has no relativistic mass, so the mass of a particle at rest is its mass
 inline constexpr auto rest_mass = mass;  // 10-2
 inline constexpr auto proper_mass = mass;
 QUANTITY_SPEC(rest_energy, energy, mass* pow<2>(speed_of_light_in_vacuum), non_negative);  // 10-3
-QUANTITY_SPEC(Bohr_radius, radius);                                                        // 10-6
-QUANTITY_SPEC(Rydberg_constant, repetency);                                                // 10-7
+QUANTITY_SPEC(atomic_mass, mass);                                                          // 10-4.1
+QUANTITY_SPEC(nuclidic_mass, mass);                                                        // 10-4.2
+QUANTITY_SPEC(unified_atomic_mass_constant, mass);                                         // 10-4.3
+QUANTITY_SPEC(charge_number, dimensionless, electric_charge / elementary_charge);          // 10-5.2
+inline constexpr auto ionization_number = charge_number;
+QUANTITY_SPEC(Bohr_radius, radius);          // 10-6
+QUANTITY_SPEC(Rydberg_constant, repetency);  // 10-7
 QUANTITY_SPEC(Hartree_energy, energy, pow<2>(elementary_charge) / (electric_constant * Bohr_radius),
               non_negative);  // 10-8
 // item 10-9.1 (magnetic moment) is `magnetic_moment` of IEC 80000-6 item 6-23
@@ -70,10 +81,15 @@ QUANTITY_SPEC(gyroradius, radius, mass* speed / (electric_charge * magnetic_flux
 inline constexpr auto Larmor_radius = gyroradius;
 QUANTITY_SPEC(nuclear_radius, radius);  // 10-19.1
 QUANTITY_SPEC(electron_radius, radius, pow<2>(elementary_charge) / (electric_constant * rest_energy),
-              non_negative);                          // 10-19.2
-QUANTITY_SPEC(Compton_wavelength, wavelength);        // 10-20
-QUANTITY_SPEC(mass_excess, mass, possibly_negative);  // 10-21.1
-QUANTITY_SPEC(mass_defect, mass);                     // 10-21.2
+              non_negative);                                                                     // 10-19.2
+QUANTITY_SPEC(Compton_wavelength, wavelength);                                                   // 10-20
+QUANTITY_SPEC(mass_excess, mass, possibly_negative);                                             // 10-21.1
+QUANTITY_SPEC(mass_defect, mass);                                                                // 10-21.2
+QUANTITY_SPEC(relative_mass_excess, dimensionless, mass_excess / unified_atomic_mass_constant);  // 10-22.1
+QUANTITY_SPEC(relative_mass_defect, dimensionless, mass_defect / unified_atomic_mass_constant,
+              non_negative);                                                                          // 10-22.2
+QUANTITY_SPEC(packing_fraction, dimensionless, relative_mass_excess / nucleon_number);                // 10-23.1
+QUANTITY_SPEC(binding_fraction, dimensionless, relative_mass_defect / nucleon_number, non_negative);  // 10-23.2
 
 // radioactivity (ISO 80000-10:2019, items 10-24 to 10-35)
 QUANTITY_SPEC(decay_constant, inverse(duration));  // 10-24
