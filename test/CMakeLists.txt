@@ -29,3 +29,15 @@ if(NOT MP_UNITS_API_FREESTANDING)
     endif()
 endif()
 add_subdirectory(static)
+
+# Keep the assembly comparison on the single Clang 23, libc++, Linux x86-64
+# reference configuration used by CI. The script supplies its own -O2 flags.
+if(
+    CMAKE_CXX_COMPILER_ID STREQUAL "Clang"
+    AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL "23"
+    AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS "24"
+    AND CMAKE_SYSTEM_NAME STREQUAL "Linux"
+    AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64)$"
+)
+    add_subdirectory(zero_overhead)
+endif()
