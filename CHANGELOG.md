@@ -89,6 +89,10 @@ This page documents the version history and changes for the **mp-units** library
 - (!) feat: `isq_angle` redefines every ISQ quantity that involves an angle
 - (!) feat: `league` symbol set to `lea`
 - (!) feat: `imperial::ton` and `usc::ton` print as `ton` and `tn` (were `t`)
+- (!) fix: `usc::troy_once` renamed to `troy_ounce`; the old name is a deprecated alias, so
+  code that names the type `struct usc::troy_once` no longer compiles
+- (!) fix: US dry units print `dry gal`, `dry qt`, `dry pt`, and `dry bbl`, and
+  `usc::unit_symbols::t` is deprecated (use `tn`)
 - (!) feat: `mp_units::zero` makes an unqualified `zero` of user code ambiguous under
   `using namespace mp_units`, and a local `zero` triggers `-Wshadow`
 - feat: CODATA fundamental physical constants added as a separate system (#820)

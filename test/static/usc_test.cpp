@@ -138,6 +138,12 @@ static_assert(isq::volume(1 * pk) == isq::volume(2 * dry_gal));
 static_assert(isq::volume(1 * bu) == isq::volume(4 * pk));
 static_assert(isq::volume(1 * dry_bbl) == isq::volume(7056 * cubic(inch)));
 
+// a dry unit prints differently from the liquid unit of the same name
+static_assert(unit_symbol(dry_gallon) == "dry gal");
+static_assert(unit_symbol(dry_quart) == "dry qt");
+static_assert(unit_symbol(dry_pint) == "dry pt");
+static_assert(unit_symbol(dry_barrel) == "dry bbl");
+
 // Mass
 // Appendix C, Section 2, "Avoirdupois Units of Mass" and "Troy Units of Mass", and Section 5,
 // "Units of Mass": 1 cwt = 100 lb, 1 short ton = 2 000 lb, 1 dwt = 24 gr, 1 oz t = 480 gr,
@@ -149,8 +155,8 @@ static_assert(isq::mass(1 * lb) == isq::mass(16 * oz));
 static_assert(isq::mass(1 * qr) == isq::mass(25 * lb));
 static_assert(isq::mass(1 * cwt) == isq::mass(4 * qr));
 static_assert(isq::mass(1 * cwt) == isq::mass(100 * lb));
-static_assert(isq::mass(1 * t) == isq::mass(20 * cwt));
-static_assert(isq::mass(1 * t) == isq::mass(2'000 * lb));
+static_assert(isq::mass(1 * tn) == isq::mass(20 * cwt));
+static_assert(isq::mass(1 * tn) == isq::mass(2'000 * lb));
 static_assert(isq::mass(1 * dwt) == isq::mass(24 * gr));
 static_assert(isq::mass(1 * oz_t) == isq::mass(20 * dwt));
 static_assert(isq::mass(1 * oz_t) == isq::mass(480 * gr));
@@ -159,6 +165,17 @@ static_assert(isq::mass(1 * lb_t) == isq::mass(5'760 * gr));
 
 // the short ton prints the NIST abbreviation, not the symbol of the tonne
 static_assert(unit_symbol(usc::ton) == "tn");
+static_assert(is_of_type<usc::unit_symbols::tn, struct usc::ton>);
+
+static_assert(unit_symbol(troy_ounce) == "oz t");
+static_assert(is_of_type<oz_t, struct troy_ounce>);
+
+// the deprecated spellings still name the same units
+MP_UNITS_DIAGNOSTIC_PUSH
+MP_UNITS_DIAGNOSTIC_IGNORE_DEPRECATED
+static_assert(is_of_type<usc::troy_once, struct troy_ounce>);
+static_assert(is_of_type<usc::unit_symbols::t, struct usc::ton>);
+MP_UNITS_DIAGNOSTIC_POP
 
 // Pressure
 // the conventional inHg is exactly 25.4 conventional mmHg, 3386.388 640 341 Pa

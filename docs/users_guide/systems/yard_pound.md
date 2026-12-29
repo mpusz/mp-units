@@ -161,16 +161,16 @@ quantity shipping = 3 * usc::short_ton;                       // Short ton (2000
 
 **Key US-specific units:**
 
-| Unit                  | Symbol | Quantity      | Definition      | Notes                   |
-|-----------------------|--------|---------------|-----------------|-------------------------|
-| short ton             | tn     | _mass_        | 2000 lb         | Standard US ton         |
-| short hundredweight   | cwt    | _mass_        | 100 lb          | US commerce             |
-| US liquid gallon      | gal    | _volume_      | 3.785411784 L   | Different from imperial |
-| US liquid pint        | pt     | _volume_      | 1/8 US gal      | 473.176 mL              |
-| US dry gallon         | —      | _volume_      | 4.40488377086 L | For dry goods           |
-| Fahrenheit            | °F     | _temperature_ | (x−32)×5/9 K    | °F = °C × 9/5 + 32      |
-| US survey foot (1893) | ft(us) | _length_      | 1200/3937 m     | Deprecated since 2023   |
-| US survey mile (1893) | mi(us) | _length_      | 5280 survey ft  | Deprecated since 2023   |
+| Unit                  | Symbol  | Quantity      | Definition      | Notes                   |
+|-----------------------|---------|---------------|-----------------|-------------------------|
+| short ton             | tn      | _mass_        | 2000 lb         | Standard US ton         |
+| short hundredweight   | cwt     | _mass_        | 100 lb          | US commerce             |
+| US liquid gallon      | gal     | _volume_      | 3.785411784 L   | Different from imperial |
+| US liquid pint        | pt      | _volume_      | 1/8 US gal      | 473.176 mL              |
+| US dry gallon         | dry gal | _volume_      | 4.40488377086 L | For dry goods           |
+| Fahrenheit            | °F      | _temperature_ | (x−32)×5/9 K    | °F = °C × 9/5 + 32      |
+| US survey foot (1893) | ft(us)  | _length_      | 1200/3937 m     | Deprecated since 2023   |
+| US survey mile (1893) | mi(us)  | _length_      | 5280 survey ft  | Deprecated since 2023   |
 
 
 ## Critical Differences and Pitfalls
