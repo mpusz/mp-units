@@ -7,7 +7,7 @@ This section contains all quantity hierarchy trees across all systems, grouped b
 
 ## Dimension: 1
 
-- [`dimensionless`](dimensionless.md) (100 quantities)
+- [`dimensionless`](dimensionless.md) (108 quantities)
 
 ## Dimension: A
 
@@ -35,7 +35,7 @@ This section contains all quantity hierarchy trees across all systems, grouped b
 
 ## Dimension: M
 
-- [`isq::mass`](mass_isq.md) (4 quantities)
+- [`isq::mass`](mass_isq.md) (7 quantities)
 
 ## Dimension: N
 

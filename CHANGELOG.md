@@ -169,6 +169,8 @@ This page documents the version history and changes for the **mp-units** library
 - feat: ISO 80000-9 molar quantities, concentrations, fractions, and molality added
 - feat: ISO 80000-10 total linear and mass stopping powers, ranges, ionization, mobility,
   and neutron migration areas and lengths added
+- feat: ISO 80000-10 nucleon numbers, atomic masses, charge number, relative mass excess
+  and defect, and packing and binding fractions added
 - feat: `si/unit_symbols_essential.h`, `si/core.h`, and `si/prefix_utils.h` headers added
 - feat: missing unit symbols added where a unit and its symbol share an identifier
 - feat: `si2019` namespace made inline
