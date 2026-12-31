@@ -453,7 +453,7 @@ with the following differences:
 
             def requirements(self):
                 self.requires(
-                    "mp-units/2.5.0@mpusz/testing",
+                    "mp-units/2.6.0@mpusz/testing",
                     options={
                         # The below mp-units options are set to defaults by Conan.
                         # Uncomment and set to an explicit value to override the defaults.
