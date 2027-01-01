@@ -58,6 +58,7 @@ intended.
 - **[AnshulDesai](https://github.com/AnshulDesai)**
 - **[aostrowski](https://github.com/aostrowski)**
 - **[Asimmirzac](https://github.com/Asimmirzac)**
+- **[Ayushman-Sahoo](https://github.com/Ayushman-Sahoo)**
 - **[badbadc0ffee](https://github.com/badbadc0ffee)**
 - **[bhargavikvmpl-2001](https://github.com/bhargavikvmpl-2001)**
 - **[bourumir-wyngs](https://github.com/bourumir-wyngs)**
@@ -105,6 +106,7 @@ intended.
 - **[reach2sayan](https://github.com/reach2sayan)**
 - **[reneparis](https://github.com/reneparis)**
 - **[rothmichaels](https://github.com/rothmichaels)**
+- **[snoopyzak](https://github.com/snoopyzak)**
 - **[sohamroy19](https://github.com/sohamroy19)**
 - **[soheilnasr625](https://github.com/soheilnasr625)**
 - **[surfingtheinanimatesenses](https://github.com/surfingtheinanimatesenses)**
@@ -117,7 +119,7 @@ intended.
 - **[yasamoka](https://github.com/yasamoka)**
 - **[yucoder14](https://github.com/yucoder14)**
 
-_67 people, last updated 2026-12-26._
+_69 people, last updated 2027-01-01._
 
 <!-- CONTRIBUTORS_END -->
 
