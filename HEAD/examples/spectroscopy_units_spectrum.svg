@@ -1,0 +1,324 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="spectrum-figure" viewBox="0 0 910 480" width="910" height="480" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="14">
+<title>One photon, five names: aligned scales of energy, wavenumber, frequency, temperature, and wavelength</title>
+<style>
+  .spectrum-figure .ink { fill: #333333; stroke: none; }
+  .spectrum-figure .muted { fill: #666666; stroke: none; }
+  .spectrum-figure .axis { stroke: #333333; stroke-width: 1.4; fill: none; }
+  .spectrum-figure .tick { stroke: #333333; stroke-width: 1; fill: none; }
+  .spectrum-figure .accent { stroke: #c62828; stroke-width: 1.6; stroke-dasharray: 5 4; fill: none; }
+  .spectrum-figure .accent-ink { fill: #c62828; stroke: none; font-weight: bold; }
+  .spectrum-figure .dot { fill: #c62828; stroke: none; }
+  .spectrum-figure .band-edge { stroke: #333333; stroke-width: 0.8; fill: none; }
+  @media (prefers-color-scheme: dark) {
+    .spectrum-figure .ink { fill: #dddddd; }
+    .spectrum-figure .muted { fill: #aaaaaa; }
+    .spectrum-figure .axis, .spectrum-figure .tick, .spectrum-figure .band-edge { stroke: #dddddd; }
+    .spectrum-figure .accent { stroke: #ef5350; }
+    .spectrum-figure .accent-ink, .spectrum-figure .dot { fill: #ef5350; }
+  }
+</style>
+<defs><linearGradient id="spectrum-visible" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#b71c1c"/><stop offset="0.25" stop-color="#ff9800"/><stop offset="0.45" stop-color="#fdd835"/><stop offset="0.65" stop-color="#43a047"/><stop offset="0.85" stop-color="#1e88e5"/><stop offset="1" stop-color="#6a1b9a"/></linearGradient></defs>
+<rect x="220.0" y="52" width="137.8" height="30" fill="#90a4ae" fill-opacity="0.55"/>
+<text class="ink" x="288.9" y="44" text-anchor="middle">microwave</text>
+<rect x="357.8" y="52" width="163.9" height="30" fill="#8d6e63" fill-opacity="0.55"/>
+<text class="ink" x="439.7" y="44" text-anchor="middle">far IR</text>
+<rect x="521.7" y="52" width="154.0" height="30" fill="#a1887f" fill-opacity="0.55"/>
+<text class="ink" x="598.7" y="44" text-anchor="middle">mid IR</text>
+<rect x="675.6" y="52" width="73.7" height="30" fill="#bcaaa4" fill-opacity="0.55"/>
+<text class="ink" x="712.5" y="44" text-anchor="middle">near IR</text>
+<rect x="749.4" y="52" width="39.4" height="30" fill="url(#spectrum-visible)"/>
+<text class="ink" x="769.0" y="44" text-anchor="middle">visible</text>
+<rect x="788.7" y="52" width="61.3" height="30" fill="#9575cd" fill-opacity="0.55"/>
+<text class="ink" x="819.4" y="44" text-anchor="middle">UV</text>
+<rect class="band-edge" x="220.0" y="52" width="630.0" height="30"/>
+<text class="ink" x="194.0" y="72.0" text-anchor="end" font-weight="bold">spectrum</text>
+<line class="accent" x1="724.0" y1="50" x2="724.0" y2="420"/>
+<line class="axis" x1="220.0" y1="140" x2="850.0" y2="140"/>
+<text class="ink" x="194.0" y="134" text-anchor="end" font-style="italic">energy</text>
+<text class="ink" x="194.0" y="150" text-anchor="end" font-size="13">E</text>
+<text class="muted" x="194.0" y="165" text-anchor="end" font-size="12">solid-state and plasma physics</text>
+<line class="tick" x1="220.0" y1="134" x2="220.0" y2="146"/>
+<line class="tick" x1="257.9" y1="140" x2="257.9" y2="143.5"/>
+<line class="tick" x1="280.1" y1="140" x2="280.1" y2="143.5"/>
+<line class="tick" x1="295.9" y1="140" x2="295.9" y2="143.5"/>
+<line class="tick" x1="308.1" y1="140" x2="308.1" y2="143.5"/>
+<line class="tick" x1="318.0" y1="140" x2="318.0" y2="143.5"/>
+<line class="tick" x1="326.5" y1="140" x2="326.5" y2="143.5"/>
+<line class="tick" x1="333.8" y1="140" x2="333.8" y2="143.5"/>
+<line class="tick" x1="340.2" y1="140" x2="340.2" y2="143.5"/>
+<line class="tick" x1="346.0" y1="134" x2="346.0" y2="146"/>
+<line class="tick" x1="383.9" y1="140" x2="383.9" y2="143.5"/>
+<line class="tick" x1="406.1" y1="140" x2="406.1" y2="143.5"/>
+<line class="tick" x1="421.9" y1="140" x2="421.9" y2="143.5"/>
+<line class="tick" x1="434.1" y1="140" x2="434.1" y2="143.5"/>
+<line class="tick" x1="444.0" y1="140" x2="444.0" y2="143.5"/>
+<line class="tick" x1="452.5" y1="140" x2="452.5" y2="143.5"/>
+<line class="tick" x1="459.8" y1="140" x2="459.8" y2="143.5"/>
+<line class="tick" x1="466.2" y1="140" x2="466.2" y2="143.5"/>
+<line class="tick" x1="472.0" y1="134" x2="472.0" y2="146"/>
+<line class="tick" x1="509.9" y1="140" x2="509.9" y2="143.5"/>
+<line class="tick" x1="532.1" y1="140" x2="532.1" y2="143.5"/>
+<line class="tick" x1="547.9" y1="140" x2="547.9" y2="143.5"/>
+<line class="tick" x1="560.1" y1="140" x2="560.1" y2="143.5"/>
+<line class="tick" x1="570.0" y1="140" x2="570.0" y2="143.5"/>
+<line class="tick" x1="578.5" y1="140" x2="578.5" y2="143.5"/>
+<line class="tick" x1="585.8" y1="140" x2="585.8" y2="143.5"/>
+<line class="tick" x1="592.2" y1="140" x2="592.2" y2="143.5"/>
+<line class="tick" x1="598.0" y1="134" x2="598.0" y2="146"/>
+<line class="tick" x1="635.9" y1="140" x2="635.9" y2="143.5"/>
+<line class="tick" x1="658.1" y1="140" x2="658.1" y2="143.5"/>
+<line class="tick" x1="673.9" y1="140" x2="673.9" y2="143.5"/>
+<line class="tick" x1="686.1" y1="140" x2="686.1" y2="143.5"/>
+<line class="tick" x1="696.0" y1="140" x2="696.0" y2="143.5"/>
+<line class="tick" x1="704.5" y1="140" x2="704.5" y2="143.5"/>
+<line class="tick" x1="711.8" y1="140" x2="711.8" y2="143.5"/>
+<line class="tick" x1="718.2" y1="140" x2="718.2" y2="143.5"/>
+<line class="tick" x1="724.0" y1="134" x2="724.0" y2="146"/>
+<line class="tick" x1="761.9" y1="140" x2="761.9" y2="143.5"/>
+<line class="tick" x1="784.1" y1="140" x2="784.1" y2="143.5"/>
+<line class="tick" x1="799.9" y1="140" x2="799.9" y2="143.5"/>
+<line class="tick" x1="812.1" y1="140" x2="812.1" y2="143.5"/>
+<line class="tick" x1="822.0" y1="140" x2="822.0" y2="143.5"/>
+<line class="tick" x1="830.5" y1="140" x2="830.5" y2="143.5"/>
+<line class="tick" x1="837.8" y1="140" x2="837.8" y2="143.5"/>
+<line class="tick" x1="844.2" y1="140" x2="844.2" y2="143.5"/>
+<line class="tick" x1="850.0" y1="134" x2="850.0" y2="146"/>
+<text class="ink" x="220.0" y="162" text-anchor="middle" font-size="12">0.0001</text>
+<text class="ink" x="346.0" y="162" text-anchor="middle" font-size="12">0.001</text>
+<text class="ink" x="472.0" y="162" text-anchor="middle" font-size="12">0.01</text>
+<text class="ink" x="598.0" y="162" text-anchor="middle" font-size="12">0.1</text>
+<text class="ink" x="724.0" y="162" text-anchor="middle" font-size="12">1</text>
+<text class="ink" x="850.0" y="162" text-anchor="middle" font-size="12">10</text>
+<text class="ink" x="860.0" y="145" text-anchor="start">eV</text>
+<circle class="dot" cx="724.0" cy="140" r="3.5"/>
+<text class="accent-ink" x="731.0" y="132" text-anchor="start" font-size="13">1 eV</text>
+<line class="axis" x1="220.0" y1="208" x2="850.0" y2="208"/>
+<text class="ink" x="194.0" y="202" text-anchor="end" font-style="italic">wavenumber</text>
+<text class="ink" x="194.0" y="218" text-anchor="end" font-size="13">ν̃ = E/(hc)</text>
+<text class="muted" x="194.0" y="233" text-anchor="end" font-size="12">IR and Raman spectroscopy</text>
+<line class="tick" x1="226.0" y1="208" x2="226.0" y2="211.5"/>
+<line class="tick" x1="231.8" y1="202" x2="231.8" y2="214"/>
+<line class="tick" x1="269.7" y1="208" x2="269.7" y2="211.5"/>
+<line class="tick" x1="291.9" y1="208" x2="291.9" y2="211.5"/>
+<line class="tick" x1="307.6" y1="208" x2="307.6" y2="211.5"/>
+<line class="tick" x1="319.8" y1="208" x2="319.8" y2="211.5"/>
+<line class="tick" x1="329.8" y1="208" x2="329.8" y2="211.5"/>
+<line class="tick" x1="338.2" y1="208" x2="338.2" y2="211.5"/>
+<line class="tick" x1="345.6" y1="208" x2="345.6" y2="211.5"/>
+<line class="tick" x1="352.0" y1="208" x2="352.0" y2="211.5"/>
+<line class="tick" x1="357.8" y1="202" x2="357.8" y2="214"/>
+<line class="tick" x1="395.7" y1="208" x2="395.7" y2="211.5"/>
+<line class="tick" x1="417.9" y1="208" x2="417.9" y2="211.5"/>
+<line class="tick" x1="433.6" y1="208" x2="433.6" y2="211.5"/>
+<line class="tick" x1="445.8" y1="208" x2="445.8" y2="211.5"/>
+<line class="tick" x1="455.8" y1="208" x2="455.8" y2="211.5"/>
+<line class="tick" x1="464.2" y1="208" x2="464.2" y2="211.5"/>
+<line class="tick" x1="471.6" y1="208" x2="471.6" y2="211.5"/>
+<line class="tick" x1="478.0" y1="208" x2="478.0" y2="211.5"/>
+<line class="tick" x1="483.8" y1="202" x2="483.8" y2="214"/>
+<line class="tick" x1="521.7" y1="208" x2="521.7" y2="211.5"/>
+<line class="tick" x1="543.9" y1="208" x2="543.9" y2="211.5"/>
+<line class="tick" x1="559.6" y1="208" x2="559.6" y2="211.5"/>
+<line class="tick" x1="571.8" y1="208" x2="571.8" y2="211.5"/>
+<line class="tick" x1="581.8" y1="208" x2="581.8" y2="211.5"/>
+<line class="tick" x1="590.2" y1="208" x2="590.2" y2="211.5"/>
+<line class="tick" x1="597.6" y1="208" x2="597.6" y2="211.5"/>
+<line class="tick" x1="604.0" y1="208" x2="604.0" y2="211.5"/>
+<line class="tick" x1="609.8" y1="202" x2="609.8" y2="214"/>
+<line class="tick" x1="647.7" y1="208" x2="647.7" y2="211.5"/>
+<line class="tick" x1="669.9" y1="208" x2="669.9" y2="211.5"/>
+<line class="tick" x1="685.6" y1="208" x2="685.6" y2="211.5"/>
+<line class="tick" x1="697.8" y1="208" x2="697.8" y2="211.5"/>
+<line class="tick" x1="707.8" y1="208" x2="707.8" y2="211.5"/>
+<line class="tick" x1="716.2" y1="208" x2="716.2" y2="211.5"/>
+<line class="tick" x1="723.6" y1="208" x2="723.6" y2="211.5"/>
+<line class="tick" x1="730.0" y1="208" x2="730.0" y2="211.5"/>
+<line class="tick" x1="735.8" y1="202" x2="735.8" y2="214"/>
+<line class="tick" x1="773.7" y1="208" x2="773.7" y2="211.5"/>
+<line class="tick" x1="795.9" y1="208" x2="795.9" y2="211.5"/>
+<line class="tick" x1="811.6" y1="208" x2="811.6" y2="211.5"/>
+<line class="tick" x1="823.8" y1="208" x2="823.8" y2="211.5"/>
+<line class="tick" x1="833.8" y1="208" x2="833.8" y2="211.5"/>
+<line class="tick" x1="842.2" y1="208" x2="842.2" y2="211.5"/>
+<line class="tick" x1="849.6" y1="208" x2="849.6" y2="211.5"/>
+<text class="ink" x="231.8" y="230" text-anchor="middle" font-size="12">1</text>
+<text class="ink" x="357.8" y="230" text-anchor="middle" font-size="12">10</text>
+<text class="ink" x="483.8" y="230" text-anchor="middle" font-size="12">100</text>
+<text class="ink" x="609.8" y="230" text-anchor="middle" font-size="12">1000</text>
+<text class="ink" x="735.8" y="230" text-anchor="middle" font-size="12">10 000</text>
+<text class="ink" x="860.0" y="213" text-anchor="start">cm⁻¹</text>
+<circle class="dot" cx="724.0" cy="208" r="3.5"/>
+<text class="accent-ink" x="731.0" y="200" text-anchor="start" font-size="13">8065.54 cm⁻¹</text>
+<line class="axis" x1="220.0" y1="276" x2="850.0" y2="276"/>
+<text class="ink" x="194.0" y="270" text-anchor="end" font-style="italic">frequency</text>
+<text class="ink" x="194.0" y="286" text-anchor="end" font-size="13">ν = E/h</text>
+<text class="muted" x="194.0" y="301" text-anchor="end" font-size="12">radio and THz engineering</text>
+<line class="tick" x1="231.8" y1="276" x2="231.8" y2="279.5"/>
+<line class="tick" x1="247.5" y1="276" x2="247.5" y2="279.5"/>
+<line class="tick" x1="259.8" y1="276" x2="259.8" y2="279.5"/>
+<line class="tick" x1="269.7" y1="276" x2="269.7" y2="279.5"/>
+<line class="tick" x1="278.2" y1="276" x2="278.2" y2="279.5"/>
+<line class="tick" x1="285.5" y1="276" x2="285.5" y2="279.5"/>
+<line class="tick" x1="291.9" y1="276" x2="291.9" y2="279.5"/>
+<line class="tick" x1="297.7" y1="270" x2="297.7" y2="282"/>
+<line class="tick" x1="335.6" y1="276" x2="335.6" y2="279.5"/>
+<line class="tick" x1="357.8" y1="276" x2="357.8" y2="279.5"/>
+<line class="tick" x1="373.5" y1="276" x2="373.5" y2="279.5"/>
+<line class="tick" x1="385.8" y1="276" x2="385.8" y2="279.5"/>
+<line class="tick" x1="395.7" y1="276" x2="395.7" y2="279.5"/>
+<line class="tick" x1="404.2" y1="276" x2="404.2" y2="279.5"/>
+<line class="tick" x1="411.5" y1="276" x2="411.5" y2="279.5"/>
+<line class="tick" x1="417.9" y1="276" x2="417.9" y2="279.5"/>
+<line class="tick" x1="423.7" y1="270" x2="423.7" y2="282"/>
+<line class="tick" x1="461.6" y1="276" x2="461.6" y2="279.5"/>
+<line class="tick" x1="483.8" y1="276" x2="483.8" y2="279.5"/>
+<line class="tick" x1="499.5" y1="276" x2="499.5" y2="279.5"/>
+<line class="tick" x1="511.8" y1="276" x2="511.8" y2="279.5"/>
+<line class="tick" x1="521.7" y1="276" x2="521.7" y2="279.5"/>
+<line class="tick" x1="530.2" y1="276" x2="530.2" y2="279.5"/>
+<line class="tick" x1="537.5" y1="276" x2="537.5" y2="279.5"/>
+<line class="tick" x1="543.9" y1="276" x2="543.9" y2="279.5"/>
+<line class="tick" x1="549.7" y1="270" x2="549.7" y2="282"/>
+<line class="tick" x1="587.6" y1="276" x2="587.6" y2="279.5"/>
+<line class="tick" x1="609.8" y1="276" x2="609.8" y2="279.5"/>
+<line class="tick" x1="625.5" y1="276" x2="625.5" y2="279.5"/>
+<line class="tick" x1="637.8" y1="276" x2="637.8" y2="279.5"/>
+<line class="tick" x1="647.7" y1="276" x2="647.7" y2="279.5"/>
+<line class="tick" x1="656.2" y1="276" x2="656.2" y2="279.5"/>
+<line class="tick" x1="663.5" y1="276" x2="663.5" y2="279.5"/>
+<line class="tick" x1="669.9" y1="276" x2="669.9" y2="279.5"/>
+<line class="tick" x1="675.7" y1="270" x2="675.7" y2="282"/>
+<line class="tick" x1="713.6" y1="276" x2="713.6" y2="279.5"/>
+<line class="tick" x1="735.8" y1="276" x2="735.8" y2="279.5"/>
+<line class="tick" x1="751.5" y1="276" x2="751.5" y2="279.5"/>
+<line class="tick" x1="763.8" y1="276" x2="763.8" y2="279.5"/>
+<line class="tick" x1="773.7" y1="276" x2="773.7" y2="279.5"/>
+<line class="tick" x1="782.2" y1="276" x2="782.2" y2="279.5"/>
+<line class="tick" x1="789.5" y1="276" x2="789.5" y2="279.5"/>
+<line class="tick" x1="795.9" y1="276" x2="795.9" y2="279.5"/>
+<line class="tick" x1="801.7" y1="270" x2="801.7" y2="282"/>
+<line class="tick" x1="839.6" y1="276" x2="839.6" y2="279.5"/>
+<text class="ink" x="297.7" y="298" text-anchor="middle" font-size="12">0.1</text>
+<text class="ink" x="423.7" y="298" text-anchor="middle" font-size="12">1</text>
+<text class="ink" x="549.7" y="298" text-anchor="middle" font-size="12">10</text>
+<text class="ink" x="675.7" y="298" text-anchor="middle" font-size="12">100</text>
+<text class="ink" x="801.7" y="298" text-anchor="middle" font-size="12">1000</text>
+<text class="ink" x="860.0" y="281" text-anchor="start">THz</text>
+<circle class="dot" cx="724.0" cy="276" r="3.5"/>
+<text class="accent-ink" x="731.0" y="268" text-anchor="start" font-size="13">241.799 THz</text>
+<line class="axis" x1="220.0" y1="344" x2="850.0" y2="344"/>
+<text class="ink" x="194.0" y="338" text-anchor="end" font-style="italic">temperature</text>
+<text class="ink" x="194.0" y="354" text-anchor="end" font-size="13">T = E/k</text>
+<text class="muted" x="194.0" y="369" text-anchor="end" font-size="12">plasma physics, astrophysics</text>
+<line class="tick" x1="249.8" y1="344" x2="249.8" y2="347.5"/>
+<line class="tick" x1="272.0" y1="344" x2="272.0" y2="347.5"/>
+<line class="tick" x1="287.7" y1="344" x2="287.7" y2="347.5"/>
+<line class="tick" x1="299.9" y1="344" x2="299.9" y2="347.5"/>
+<line class="tick" x1="309.9" y1="344" x2="309.9" y2="347.5"/>
+<line class="tick" x1="318.3" y1="344" x2="318.3" y2="347.5"/>
+<line class="tick" x1="325.6" y1="344" x2="325.6" y2="347.5"/>
+<line class="tick" x1="332.1" y1="344" x2="332.1" y2="347.5"/>
+<line class="tick" x1="337.9" y1="338" x2="337.9" y2="350"/>
+<line class="tick" x1="375.8" y1="344" x2="375.8" y2="347.5"/>
+<line class="tick" x1="398.0" y1="344" x2="398.0" y2="347.5"/>
+<line class="tick" x1="413.7" y1="344" x2="413.7" y2="347.5"/>
+<line class="tick" x1="425.9" y1="344" x2="425.9" y2="347.5"/>
+<line class="tick" x1="435.9" y1="344" x2="435.9" y2="347.5"/>
+<line class="tick" x1="444.3" y1="344" x2="444.3" y2="347.5"/>
+<line class="tick" x1="451.6" y1="344" x2="451.6" y2="347.5"/>
+<line class="tick" x1="458.1" y1="344" x2="458.1" y2="347.5"/>
+<line class="tick" x1="463.9" y1="338" x2="463.9" y2="350"/>
+<line class="tick" x1="501.8" y1="344" x2="501.8" y2="347.5"/>
+<line class="tick" x1="524.0" y1="344" x2="524.0" y2="347.5"/>
+<line class="tick" x1="539.7" y1="344" x2="539.7" y2="347.5"/>
+<line class="tick" x1="551.9" y1="344" x2="551.9" y2="347.5"/>
+<line class="tick" x1="561.9" y1="344" x2="561.9" y2="347.5"/>
+<line class="tick" x1="570.3" y1="344" x2="570.3" y2="347.5"/>
+<line class="tick" x1="577.6" y1="344" x2="577.6" y2="347.5"/>
+<line class="tick" x1="584.1" y1="344" x2="584.1" y2="347.5"/>
+<line class="tick" x1="589.9" y1="338" x2="589.9" y2="350"/>
+<line class="tick" x1="627.8" y1="344" x2="627.8" y2="347.5"/>
+<line class="tick" x1="650.0" y1="344" x2="650.0" y2="347.5"/>
+<line class="tick" x1="665.7" y1="344" x2="665.7" y2="347.5"/>
+<line class="tick" x1="677.9" y1="344" x2="677.9" y2="347.5"/>
+<line class="tick" x1="687.9" y1="344" x2="687.9" y2="347.5"/>
+<line class="tick" x1="696.3" y1="344" x2="696.3" y2="347.5"/>
+<line class="tick" x1="703.6" y1="344" x2="703.6" y2="347.5"/>
+<line class="tick" x1="710.1" y1="344" x2="710.1" y2="347.5"/>
+<line class="tick" x1="715.9" y1="338" x2="715.9" y2="350"/>
+<line class="tick" x1="753.8" y1="344" x2="753.8" y2="347.5"/>
+<line class="tick" x1="776.0" y1="344" x2="776.0" y2="347.5"/>
+<line class="tick" x1="791.7" y1="344" x2="791.7" y2="347.5"/>
+<line class="tick" x1="803.9" y1="344" x2="803.9" y2="347.5"/>
+<line class="tick" x1="813.9" y1="344" x2="813.9" y2="347.5"/>
+<line class="tick" x1="822.3" y1="344" x2="822.3" y2="347.5"/>
+<line class="tick" x1="829.6" y1="344" x2="829.6" y2="347.5"/>
+<line class="tick" x1="836.1" y1="344" x2="836.1" y2="347.5"/>
+<line class="tick" x1="841.9" y1="338" x2="841.9" y2="350"/>
+<text class="ink" x="337.9" y="366" text-anchor="middle" font-size="12">10</text>
+<text class="ink" x="463.9" y="366" text-anchor="middle" font-size="12">100</text>
+<text class="ink" x="589.9" y="366" text-anchor="middle" font-size="12">1000</text>
+<text class="ink" x="715.9" y="366" text-anchor="middle" font-size="12">10 000</text>
+<text class="ink" x="841.9" y="366" text-anchor="middle" font-size="12">100 000</text>
+<text class="ink" x="860.0" y="349" text-anchor="start">K</text>
+<circle class="dot" cx="724.0" cy="344" r="3.5"/>
+<text class="accent-ink" x="731.0" y="336" text-anchor="start" font-size="13">11604.5 K</text>
+<line class="axis" x1="220.0" y1="412" x2="850.0" y2="412"/>
+<text class="ink" x="194.0" y="406" text-anchor="end" font-style="italic">wavelength</text>
+<text class="ink" x="194.0" y="422" text-anchor="end" font-size="13">λ = hc/E</text>
+<text class="muted" x="194.0" y="437" text-anchor="end" font-size="12">optics, astronomy</text>
+<line class="tick" x1="823.8" y1="412" x2="823.8" y2="415.5"/>
+<line class="tick" x1="801.6" y1="412" x2="801.6" y2="415.5"/>
+<line class="tick" x1="785.9" y1="412" x2="785.9" y2="415.5"/>
+<line class="tick" x1="773.7" y1="412" x2="773.7" y2="415.5"/>
+<line class="tick" x1="763.7" y1="412" x2="763.7" y2="415.5"/>
+<line class="tick" x1="755.3" y1="412" x2="755.3" y2="415.5"/>
+<line class="tick" x1="748.0" y1="412" x2="748.0" y2="415.5"/>
+<line class="tick" x1="741.5" y1="412" x2="741.5" y2="415.5"/>
+<line class="tick" x1="735.8" y1="406" x2="735.8" y2="418"/>
+<line class="tick" x1="697.8" y1="412" x2="697.8" y2="415.5"/>
+<line class="tick" x1="675.6" y1="412" x2="675.6" y2="415.5"/>
+<line class="tick" x1="659.9" y1="412" x2="659.9" y2="415.5"/>
+<line class="tick" x1="647.7" y1="412" x2="647.7" y2="415.5"/>
+<line class="tick" x1="637.7" y1="412" x2="637.7" y2="415.5"/>
+<line class="tick" x1="629.3" y1="412" x2="629.3" y2="415.5"/>
+<line class="tick" x1="622.0" y1="412" x2="622.0" y2="415.5"/>
+<line class="tick" x1="615.5" y1="412" x2="615.5" y2="415.5"/>
+<line class="tick" x1="609.8" y1="406" x2="609.8" y2="418"/>
+<line class="tick" x1="571.8" y1="412" x2="571.8" y2="415.5"/>
+<line class="tick" x1="549.6" y1="412" x2="549.6" y2="415.5"/>
+<line class="tick" x1="533.9" y1="412" x2="533.9" y2="415.5"/>
+<line class="tick" x1="521.7" y1="412" x2="521.7" y2="415.5"/>
+<line class="tick" x1="511.7" y1="412" x2="511.7" y2="415.5"/>
+<line class="tick" x1="503.3" y1="412" x2="503.3" y2="415.5"/>
+<line class="tick" x1="496.0" y1="412" x2="496.0" y2="415.5"/>
+<line class="tick" x1="489.5" y1="412" x2="489.5" y2="415.5"/>
+<line class="tick" x1="483.8" y1="406" x2="483.8" y2="418"/>
+<line class="tick" x1="445.8" y1="412" x2="445.8" y2="415.5"/>
+<line class="tick" x1="423.6" y1="412" x2="423.6" y2="415.5"/>
+<line class="tick" x1="407.9" y1="412" x2="407.9" y2="415.5"/>
+<line class="tick" x1="395.7" y1="412" x2="395.7" y2="415.5"/>
+<line class="tick" x1="385.7" y1="412" x2="385.7" y2="415.5"/>
+<line class="tick" x1="377.3" y1="412" x2="377.3" y2="415.5"/>
+<line class="tick" x1="370.0" y1="412" x2="370.0" y2="415.5"/>
+<line class="tick" x1="363.5" y1="412" x2="363.5" y2="415.5"/>
+<line class="tick" x1="357.8" y1="406" x2="357.8" y2="418"/>
+<line class="tick" x1="319.8" y1="412" x2="319.8" y2="415.5"/>
+<line class="tick" x1="297.6" y1="412" x2="297.6" y2="415.5"/>
+<line class="tick" x1="281.9" y1="412" x2="281.9" y2="415.5"/>
+<line class="tick" x1="269.7" y1="412" x2="269.7" y2="415.5"/>
+<line class="tick" x1="259.7" y1="412" x2="259.7" y2="415.5"/>
+<line class="tick" x1="251.3" y1="412" x2="251.3" y2="415.5"/>
+<line class="tick" x1="244.0" y1="412" x2="244.0" y2="415.5"/>
+<line class="tick" x1="237.5" y1="412" x2="237.5" y2="415.5"/>
+<line class="tick" x1="231.8" y1="406" x2="231.8" y2="418"/>
+<text class="ink" x="231.8" y="434" text-anchor="middle" font-size="12">10 000</text>
+<text class="ink" x="357.8" y="434" text-anchor="middle" font-size="12">1000</text>
+<text class="ink" x="483.8" y="434" text-anchor="middle" font-size="12">100</text>
+<text class="ink" x="609.8" y="434" text-anchor="middle" font-size="12">10</text>
+<text class="ink" x="735.8" y="434" text-anchor="middle" font-size="12">1</text>
+<text class="ink" x="860.0" y="417" text-anchor="start">µm</text>
+<circle class="dot" cx="724.0" cy="412" r="3.5"/>
+<text class="accent-ink" x="731.0" y="404" text-anchor="start" font-size="13">1.23984 µm</text>
+<text class="ink" x="455" y="466" text-anchor="middle">values on one vertical line belong to the same photon: 1 eV is near-infrared light of 1.24 µm</text>
+</svg>

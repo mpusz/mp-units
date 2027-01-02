@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="hw-figure" viewBox="0 0 760 270" width="760" height="270" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="14">
+<title>Register counts and the voltages they stand for</title>
+<style>
+  .hw-figure .ink { fill: #333333; stroke: none; }
+  .hw-figure .axis { stroke: #333333; stroke-width: 1.4; fill: none; }
+  .hw-figure .guide { stroke: #999999; stroke-width: 1; stroke-dasharray: 3 4; fill: none; }
+  .hw-figure .origin { fill: #e65100; stroke: none; }
+  .hw-figure .origin-ink { fill: #e65100; stroke: none; }
+  .hw-figure .reading { stroke: #1e88e5; stroke-width: 2.2; fill: none; }
+  .hw-figure .reading-dot { fill: #1e88e5; stroke: none; }
+  .hw-figure .reading-ink { fill: #1e88e5; stroke: none; }
+  .hw-figure .error { fill: #c62828; stroke: none; }
+  .hw-figure .error-line { stroke: #c62828; stroke-width: 1.4; fill: none; }
+  @media (prefers-color-scheme: dark) {
+    .hw-figure .ink { fill: #dddddd; }
+    .hw-figure .axis { stroke: #dddddd; }
+    .hw-figure .guide { stroke: #777777; }
+    .hw-figure .origin, .hw-figure .origin-ink { fill: #ffa726; }
+    .hw-figure .reading { stroke: #64b5f6; }
+    .hw-figure .reading-dot, .hw-figure .reading-ink { fill: #64b5f6; }
+    .hw-figure .error { fill: #ef5350; }
+    .hw-figure .error-line { stroke: #ef5350; }
+  }
+</style>
+<defs><marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="reading-dot"/></marker></defs>
+<!-- x = 80 + 560 * count / 65534; the same x on the volt axis: 80 + 28 * (V + 10) -->
+<line class="guide" x1="80" y1="106" x2="80" y2="174"/>
+<line class="guide" x1="220" y1="106" x2="220" y2="174"/>
+<line class="guide" x1="360" y1="106" x2="360" y2="174"/>
+<line class="guide" x1="500" y1="106" x2="500" y2="174"/>
+<line class="guide" x1="640" y1="106" x2="640" y2="174"/>
+<text class="ink" x="66" y="105" text-anchor="end">count</text>
+<line class="axis" x1="80" y1="100" x2="640" y2="100"/>
+<line class="axis" x1="80" y1="94" x2="80" y2="106"/>
+<line class="axis" x1="220" y1="96" x2="220" y2="104"/>
+<line class="axis" x1="360" y1="94" x2="360" y2="106"/>
+<line class="axis" x1="500" y1="96" x2="500" y2="104"/>
+<line class="axis" x1="640" y1="94" x2="640" y2="106"/>
+<text class="ink" x="80" y="86" text-anchor="middle">0</text>
+<text class="ink" x="360" y="86" text-anchor="middle">32767</text>
+<text class="ink" x="640" y="86" text-anchor="middle">65534</text>
+<line class="error-line" x1="664" y1="108" x2="672" y2="92"/>
+<line class="error-line" x1="672" y1="108" x2="680" y2="92"/>
+<circle class="error" cx="720" cy="100" r="5"/>
+<text class="error" x="720" y="86" text-anchor="middle">65535</text>
+<text class="error" x="720" y="126" text-anchor="middle">error</text>
+<text class="ink" x="66" y="185" text-anchor="end">voltage</text>
+<line class="axis" x1="80" y1="180" x2="640" y2="180"/>
+<line class="axis" x1="80" y1="174" x2="80" y2="186"/>
+<line class="axis" x1="220" y1="174" x2="220" y2="186"/>
+<line class="axis" x1="360" y1="174" x2="360" y2="186"/>
+<line class="axis" x1="500" y1="174" x2="500" y2="186"/>
+<line class="axis" x1="640" y1="174" x2="640" y2="186"/>
+<text class="ink" x="80" y="204" text-anchor="middle">−10 V</text>
+<text class="ink" x="220" y="204" text-anchor="middle">−5 V</text>
+<text class="ink" x="360" y="204" text-anchor="middle">0 V</text>
+<text class="ink" x="500" y="204" text-anchor="middle">+5 V</text>
+<text class="ink" x="640" y="204" text-anchor="middle">+10 V</text>
+<circle class="origin" cx="80" cy="100" r="5"/>
+<circle class="origin" cx="80" cy="180" r="5"/>
+<text class="origin-ink" x="80" y="236">origin of the hardware scale</text>
+<text class="origin-ink" x="80" y="254">count 0 is −10 V</text>
+<line class="reading" x1="80" y1="44" x2="500" y2="44" marker-end="url(#head)"/>
+<text class="reading-ink" x="290" y="34" text-anchor="middle">49151 counts from the hardware origin</text>
+<line class="reading" x1="360" y1="236" x2="500" y2="236" marker-end="url(#head)"/>
+<text class="reading-ink" x="510" y="241">≈ 5 V from 0 V</text>
+<line class="guide" x1="500" y1="44" x2="500" y2="236"/>
+<circle class="reading-dot" cx="500" cy="100" r="5"/>
+<circle class="reading-dot" cx="500" cy="180" r="5"/>
+</svg>

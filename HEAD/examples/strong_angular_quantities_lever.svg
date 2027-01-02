@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="lever-figure" viewBox="0 0 760 470" width="760" height="470" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="14">
+<title>A torque wrench on a wheel nut: front view</title>
+<style>
+  .lever-figure .ink { fill: #333333; stroke: none; }
+  .lever-figure .line { stroke: #333333; stroke-width: 1.4; fill: none; }
+  .lever-figure .guide { stroke: #333333; stroke-width: 1; stroke-dasharray: 3 4; fill: none; }
+  .lever-figure .tool { fill: #b0bec5; stroke: #546e7a; stroke-width: 1.2; }
+  .lever-figure .nut { fill: #546e7a; stroke: none; }
+  .lever-figure .ghost { stroke: #90a4ae; stroke-width: 10; stroke-linecap: round; fill: none; stroke-opacity: 0.45; }
+  .lever-figure .force { stroke: #1e88e5; stroke-width: 2.6; fill: none; }
+  .lever-figure .force-ink { fill: #1e88e5; stroke: none; }
+  .lever-figure .force-guide { stroke: #1e88e5; stroke-width: 1.2; stroke-dasharray: 4 4; fill: none; }
+  .lever-figure .torque { stroke: #e65100; stroke-width: 2.4; fill: none; }
+  .lever-figure .torque-ink { fill: #e65100; stroke: none; }
+  .lever-figure .turn { stroke: #2e7d32; stroke-width: 2.2; fill: none; }
+  .lever-figure .turn-ink { fill: #2e7d32; stroke: none; }
+  @media (prefers-color-scheme: dark) {
+    .lever-figure .ink { fill: #dddddd; }
+    .lever-figure .line, .lever-figure .guide { stroke: #dddddd; }
+    .lever-figure .tool { fill: #546e7a; stroke: #b0bec5; }
+    .lever-figure .nut { fill: #cfd8dc; }
+    .lever-figure .ghost { stroke: #b0bec5; }
+    .lever-figure .force, .lever-figure .force-guide { stroke: #64b5f6; }
+    .lever-figure .force-ink { fill: #64b5f6; }
+    .lever-figure .torque { stroke: #ffa726; }
+    .lever-figure .torque-ink { fill: #ffa726; }
+    .lever-figure .turn { stroke: #81c784; }
+    .lever-figure .turn-ink { fill: #81c784; }
+  }
+</style>
+<defs><marker id="arrow-force" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="force-ink"/></marker><marker id="arrow-torque" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="torque-ink"/></marker><marker id="arrow-turn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="turn-ink"/></marker><marker id="dim" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ink"/></marker></defs>
+<!-- the wrench after the nut has turned through 30° -->
+<line class="ghost" x1="190.0" y1="200.0" x2="536.4" y2="400.0"/>
+<!-- the turn -->
+<path class="turn" d="M490.0,200.0 A300,300 0 0 1 449.8,350.0" marker-end="url(#arrow-turn)"/>
+<text class="turn-ink" x="472.0" y="338.0" text-anchor="start">turn, 30°</text>
+<!-- the wrench -->
+<rect class="tool" x="190.0" y="193.0" width="420.0" height="14.0" rx="3"/>
+<rect class="tool" x="540.0" y="189.0" width="90.0" height="22.0" rx="9"/>
+<circle class="tool" cx="190.0" cy="200.0" r="30.0"/>
+<path class="nut" d="M208.0,200.0 L199.0,215.6 L181.0,215.6 L172.0,200.0 L181.0,184.4 L199.0,184.4 z"/>
+<!-- the lever arm -->
+<line class="guide" x1="190.0" y1="132.0" x2="190.0" y2="110.0"/>
+<line class="guide" x1="590.0" y1="185.0" x2="590.0" y2="110.0"/>
+<line class="line" x1="190.0" y1="120.0" x2="590.0" y2="120.0" marker-start="url(#dim)" marker-end="url(#dim)"/>
+<text class="ink" x="390.0" y="110.0" text-anchor="middle">lever arm r = 40 cm</text>
+<!-- the torque -->
+<path class="torque" d="M138.0,230.0 A60,60 0 0 1 236.0,161.4" marker-end="url(#arrow-torque)"/>
+<text class="torque-ink" x="124.0" y="160.0" text-anchor="end">torque τ</text>
+<text class="torque-ink" x="124.0" y="178.0" text-anchor="end">120 N m/rad</text>
+<!-- the force -->
+<line class="guide" x1="630.0" y1="200.0" x2="730.0" y2="200.0"/>
+<line class="force-guide" x1="590.0" y1="215.0" x2="590.0" y2="341.0"/>
+<line class="force-guide" x1="590.0" y1="341.0" x2="641.3" y2="341.0"/>
+<line class="force" x1="590.0" y1="200.0" x2="641.3" y2="341.0" marker-end="url(#arrow-force)"/>
+<text class="force-ink" x="650.0" y="356.0" text-anchor="start">force F</text>
+<text class="force-ink" x="582.0" y="290.0" text-anchor="end">F sin θ</text>
+<path class="line" d="M650.0,200.0 A60,60 0 0 1 610.5,256.4"/>
+<text class="ink" x="658.0" y="242.0" text-anchor="start">θ = 70°</text>
+<text class="ink" x="380.0" y="452.0" text-anchor="middle">only the part of the force at right angles to the handle, F sin θ, turns the nut</text>
+</svg>

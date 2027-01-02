@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="rc-figure" viewBox="0 0 560 320" width="560" height="320" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="14">
+<title>The voltage across the capacitor over five time constants</title>
+<style>
+  .rc-figure .ink { fill: #333333; stroke: none; }
+  .rc-figure .wire { stroke: #333333; stroke-width: 2; fill: none; }
+  .rc-figure .plate { stroke: #333333; stroke-width: 3.5; fill: none; }
+  .rc-figure .axis { stroke: #333333; stroke-width: 1.2; fill: none; }
+  .rc-figure .grid { stroke: #999999; stroke-width: 0.5; stroke-dasharray: 2 3; fill: none; }
+  .rc-figure .curve { stroke: #1e88e5; stroke-width: 2.4; fill: none; }
+  .rc-figure .current { stroke: #1e88e5; stroke-width: 2; fill: none; }
+  .rc-figure .current-ink { fill: #1e88e5; stroke: none; }
+  .rc-figure .mark { fill: #e65100; stroke: none; }
+  .rc-figure .mark-line { stroke: #e65100; stroke-width: 1.2; stroke-dasharray: 4 3; fill: none; }
+  .rc-figure .threshold { fill: #c62828; stroke: none; }
+  .rc-figure .threshold-line { stroke: #c62828; stroke-width: 1.2; stroke-dasharray: 4 3; fill: none; }
+  @media (prefers-color-scheme: dark) {
+    .rc-figure .ink { fill: #dddddd; }
+    .rc-figure .wire, .rc-figure .plate, .rc-figure .axis { stroke: #dddddd; }
+    .rc-figure .grid { stroke: #777777; }
+    .rc-figure .curve, .rc-figure .current { stroke: #64b5f6; }
+    .rc-figure .current-ink { fill: #64b5f6; }
+    .rc-figure .mark { fill: #ffa726; }
+    .rc-figure .mark-line { stroke: #ffa726; }
+    .rc-figure .threshold { fill: #ef5350; }
+    .rc-figure .threshold-line { stroke: #ef5350; }
+  }
+</style>
+<line class="grid" x1="70" y1="206" x2="490" y2="206"/>
+<line class="grid" x1="70" y1="162" x2="490" y2="162"/>
+<line class="grid" x1="70" y1="118" x2="490" y2="118"/>
+<line class="grid" x1="70" y1="74" x2="490" y2="74"/>
+<line class="grid" x1="70" y1="30" x2="490" y2="30"/>
+<line class="grid" x1="154" y1="30" x2="154" y2="250"/>
+<line class="grid" x1="238" y1="30" x2="238" y2="250"/>
+<line class="grid" x1="322" y1="30" x2="322" y2="250"/>
+<line class="grid" x1="406" y1="30" x2="406" y2="250"/>
+<line class="grid" x1="490" y1="30" x2="490" y2="250"/>
+<polyline class="axis" points="70,26 70,250 494,250"/>
+<text class="ink" x="60" y="255" text-anchor="end">0 V</text>
+<text class="ink" x="60" y="211" text-anchor="end">1 V</text>
+<text class="ink" x="60" y="167" text-anchor="end">2 V</text>
+<text class="ink" x="60" y="123" text-anchor="end">3 V</text>
+<text class="ink" x="60" y="79" text-anchor="end">4 V</text>
+<text class="ink" x="60" y="35" text-anchor="end">5 V</text>
+<text class="ink" x="70" y="270" text-anchor="middle">0</text>
+<text class="ink" x="154" y="270" text-anchor="middle">τ</text>
+<text class="ink" x="154" y="288" text-anchor="middle" font-size="12">2.2 ms</text>
+<text class="ink" x="238" y="270" text-anchor="middle">2τ</text>
+<text class="ink" x="238" y="288" text-anchor="middle" font-size="12">4.4 ms</text>
+<text class="ink" x="322" y="270" text-anchor="middle">3τ</text>
+<text class="ink" x="322" y="288" text-anchor="middle" font-size="12">6.6 ms</text>
+<text class="ink" x="406" y="270" text-anchor="middle">4τ</text>
+<text class="ink" x="406" y="288" text-anchor="middle" font-size="12">8.8 ms</text>
+<text class="ink" x="490" y="270" text-anchor="middle">5τ</text>
+<text class="ink" x="490" y="288" text-anchor="middle" font-size="12">11.0 ms</text>
+<text class="ink" x="280" y="312" text-anchor="middle">time</text>
+<text class="ink" x="18" y="140" text-anchor="middle" transform="rotate(-90 18 140)">voltage</text>
+<!-- V(t) = 5 V * exp(-t / tau); x = 70 + 84 * t / tau, y = 250 - 44 * V / (1 V) -->
+<polyline class="curve" points="70.0,30.0 78.4,50.9 86.8,69.9 95.2,87.0 103.6,102.5 112.0,116.6 120.4,129.3 128.8,140.8 137.2,151.1 145.6,160.6 154.0,169.1 162.4,176.8 170.8,183.7 179.2,190.0 187.6,195.7 196.0,200.9 204.4,205.6 212.8,209.8 221.2,213.6 229.6,217.1 238.0,220.2 246.4,223.1 254.8,225.6 263.2,227.9 271.6,230.0 280.0,231.9 288.4,233.7 296.8,235.2 305.2,236.6 313.6,237.9 322.0,239.0 330.4,240.1 338.8,241.0 347.2,241.9 355.6,242.7 364.0,243.4 372.4,244.0 380.8,244.6 389.2,245.1 397.6,245.5 406.0,246.0 414.4,246.4 422.8,246.7 431.2,247.0 439.6,247.3 448.0,247.6 456.4,247.8 464.8,248.0 473.2,248.2 481.6,248.4 490.0,248.5"/>
+<polyline class="mark-line" points="70,169.1 154,169.1 154,250"/>
+<circle class="mark" cx="154" cy="169.1" r="4"/>
+<text class="mark" x="164" y="161">1.84 V (37 %) after τ</text>
+<line class="threshold-line" x1="456.8" y1="247.8" x2="456.8" y2="122"/>
+<circle class="threshold" cx="456.8" cy="247.8" r="4"/>
+<text class="threshold" x="456.8" y="96" text-anchor="end">50 mV (1 %)</text>
+<text class="threshold" x="456.8" y="112" text-anchor="end">after 4.6 τ ≈ 10.2 ms</text>
+</svg>

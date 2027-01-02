@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="rc-figure" viewBox="0 0 370 230" width="370" height="230" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="14">
+<title>A charged capacitor discharging through a resistor</title>
+<style>
+  .rc-figure .ink { fill: #333333; stroke: none; }
+  .rc-figure .wire { stroke: #333333; stroke-width: 2; fill: none; }
+  .rc-figure .plate { stroke: #333333; stroke-width: 3.5; fill: none; }
+  .rc-figure .axis { stroke: #333333; stroke-width: 1.2; fill: none; }
+  .rc-figure .grid { stroke: #999999; stroke-width: 0.5; stroke-dasharray: 2 3; fill: none; }
+  .rc-figure .curve { stroke: #1e88e5; stroke-width: 2.4; fill: none; }
+  .rc-figure .current { stroke: #1e88e5; stroke-width: 2; fill: none; }
+  .rc-figure .current-ink { fill: #1e88e5; stroke: none; }
+  .rc-figure .mark { fill: #e65100; stroke: none; }
+  .rc-figure .mark-line { stroke: #e65100; stroke-width: 1.2; stroke-dasharray: 4 3; fill: none; }
+  .rc-figure .threshold { fill: #c62828; stroke: none; }
+  .rc-figure .threshold-line { stroke: #c62828; stroke-width: 1.2; stroke-dasharray: 4 3; fill: none; }
+  @media (prefers-color-scheme: dark) {
+    .rc-figure .ink { fill: #dddddd; }
+    .rc-figure .wire, .rc-figure .plate, .rc-figure .axis { stroke: #dddddd; }
+    .rc-figure .grid { stroke: #777777; }
+    .rc-figure .curve, .rc-figure .current { stroke: #64b5f6; }
+    .rc-figure .current-ink { fill: #64b5f6; }
+    .rc-figure .mark { fill: #ffa726; }
+    .rc-figure .mark-line { stroke: #ffa726; }
+    .rc-figure .threshold { fill: #ef5350; }
+    .rc-figure .threshold-line { stroke: #ef5350; }
+  }
+</style>
+<defs><marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="current-ink"/></marker></defs>
+<!-- capacitor C on the left, switch on the top wire, resistor R on the right -->
+<polyline class="wire" points="110,104 110,40 170,40"/>
+<circle class="ink" cx="170" cy="40" r="3"/>
+<line class="wire" x1="170" y1="40" x2="212" y2="18"/>
+<circle class="ink" cx="220" cy="40" r="3"/>
+<polyline class="wire" points="220,40 280,40 280,80"/>
+<text class="ink" x="195" y="66" text-anchor="middle">closes at t = 0</text>
+<line class="plate" x1="88" y1="104" x2="132" y2="104"/>
+<line class="plate" x1="88" y1="116" x2="132" y2="116"/>
+<polyline class="wire" points="110,116 110,190 280,190 280,150"/>
+<polyline class="wire" points="280,80 280,85 268,90 292,100 268,110 292,120 268,130 292,140 280,145 280,150"/>
+<text class="ink" x="144" y="102">+</text>
+<text class="ink" x="144" y="132">−</text>
+<text class="ink" x="76" y="104" text-anchor="end">C</text>
+<text class="ink" x="76" y="122" text-anchor="end">0.47 µF</text>
+<text class="ink" x="306" y="110">R</text>
+<text class="ink" x="306" y="128">4.7 kΩ</text>
+<text class="ink" x="160" y="116">V(t)</text>
+<line class="current" x1="250" y1="84" x2="250" y2="150" marker-end="url(#head)"/>
+<text class="current-ink" x="238" y="122" text-anchor="end">i</text>
+<text class="ink" x="110" y="216" text-anchor="middle">V(0) = 5 V</text>
+</svg>

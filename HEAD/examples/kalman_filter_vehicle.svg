@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="kf-figure" viewBox="0 0 345 490" width="345" height="490" font-family="Roboto, Helvetica, Arial, sans-serif" font-size="14">
+<title>Example 9: the measured and the estimated positions of the vehicle</title>
+<style>
+  .kf-figure .ink { fill: #333333; stroke: none; }
+  .kf-figure .axis { stroke: #333333; stroke-width: 1.2; fill: none; }
+  .kf-figure .grid { stroke: #333333; stroke-width: 0.6; stroke-opacity: 0.25; fill: none; }
+  .kf-figure .truth { stroke: #2e7d32; stroke-width: 2; stroke-dasharray: 6 4; fill: none; }
+  .kf-figure .measure { fill: #c62828; stroke: none; }
+  .kf-figure .est-a { stroke: #e65100; stroke-width: 2.4; fill: none; }
+  .kf-figure .est-b { stroke: #1e88e5; stroke-width: 2.4; fill: none; }
+  .kf-figure .est-a-ink { fill: #e65100; stroke: none; }
+  .kf-figure .est-b-ink { fill: #1e88e5; stroke: none; }
+  .kf-figure .truth-ink { fill: #2e7d32; stroke: none; }
+  .kf-figure .measure-ink { fill: #c62828; stroke: none; }
+  .kf-figure .box { fill: #ffffff; stroke: #333333; stroke-width: 1.4; }
+  .kf-figure .predict { fill: #e3f2fd; stroke: #1e88e5; stroke-width: 1.6; }
+  .kf-figure .update { fill: #fff3e0; stroke: #e65100; stroke-width: 1.6; }
+  .kf-figure .measurebox { fill: #ffebee; stroke: #c62828; stroke-width: 1.6; }
+  .kf-figure .arrow { stroke: #333333; stroke-width: 1.6; fill: none; marker-end: url(#kf-arrow); }
+  .kf-figure .arrow-head { fill: #333333; }
+  @media (prefers-color-scheme: dark) {
+    .kf-figure .ink { fill: #dddddd; }
+    .kf-figure .axis, .kf-figure .arrow { stroke: #dddddd; }
+    .kf-figure .arrow-head { fill: #dddddd; }
+    .kf-figure .grid { stroke: #dddddd; }
+    .kf-figure .truth { stroke: #81c784; }
+    .kf-figure .measure { fill: #ef5350; }
+    .kf-figure .est-a { stroke: #ffa726; }
+    .kf-figure .est-b { stroke: #64b5f6; }
+    .kf-figure .box { fill: #1e2129; stroke: #dddddd; }
+    .kf-figure .predict { fill: #1e2129; stroke: #64b5f6; }
+    .kf-figure .update { fill: #1e2129; stroke: #ffa726; }
+    .kf-figure .measurebox { fill: #1e2129; stroke: #ef5350; }
+  }
+</style>
+<defs><marker id="kf-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+<line class="grid" x1="95.0" y1="30" x2="95.0" y2="430"/>
+<text class="ink" x="95.0" y="450" text-anchor="middle">0</text>
+<line class="grid" x1="145.0" y1="30" x2="145.0" y2="430"/>
+<text class="ink" x="145.0" y="450" text-anchor="middle">100</text>
+<line class="grid" x1="195.0" y1="30" x2="195.0" y2="430"/>
+<text class="ink" x="195.0" y="450" text-anchor="middle">200</text>
+<line class="grid" x1="245.0" y1="30" x2="245.0" y2="430"/>
+<text class="ink" x="245.0" y="450" text-anchor="middle">300</text>
+<line class="grid" x1="295.0" y1="30" x2="295.0" y2="430"/>
+<text class="ink" x="295.0" y="450" text-anchor="middle">400</text>
+<line class="grid" x1="70" y1="405.0" x2="295" y2="405.0"/>
+<text class="ink" x="62" y="410.0" text-anchor="end">-400</text>
+<line class="grid" x1="70" y1="355.0" x2="295" y2="355.0"/>
+<text class="ink" x="62" y="360.0" text-anchor="end">-300</text>
+<line class="grid" x1="70" y1="305.0" x2="295" y2="305.0"/>
+<text class="ink" x="62" y="310.0" text-anchor="end">-200</text>
+<line class="grid" x1="70" y1="255.0" x2="295" y2="255.0"/>
+<text class="ink" x="62" y="260.0" text-anchor="end">-100</text>
+<line class="grid" x1="70" y1="205.0" x2="295" y2="205.0"/>
+<text class="ink" x="62" y="210.0" text-anchor="end">0</text>
+<line class="grid" x1="70" y1="155.0" x2="295" y2="155.0"/>
+<text class="ink" x="62" y="160.0" text-anchor="end">100</text>
+<line class="grid" x1="70" y1="105.0" x2="295" y2="105.0"/>
+<text class="ink" x="62" y="110.0" text-anchor="end">200</text>
+<line class="grid" x1="70" y1="55.0" x2="295" y2="55.0"/>
+<text class="ink" x="62" y="60.0" text-anchor="end">300</text>
+<text class="ink" x="182" y="476" text-anchor="middle">x [m]</text>
+<text class="ink" x="18" y="230" text-anchor="middle" transform="rotate(-90 18 230)">y [m]</text>
+<polyline class="est-b" points="244.6,404.1 245.2,394.2 242.7,376.3 243.6,362.6 244.7,352.4 244.2,340.6 246.5,330.1 245.8,317.8 244.9,305.1 244.3,291.2 243.8,279.6 244.5,267.2 244.4,252.8 243.3,241.0 243.7,228.8 244.8,217.9 244.0,204.6 243.2,192.2 242.7,180.0 240.9,168.2 238.1,156.6 234.5,144.8 229.1,132.9 222.1,121.1 214.5,111.2 205.1,101.5 195.3,92.9 184.8,84.9 174.2,77.7 163.9,71.0 151.6,67.4 140.3,62.4 128.6,59.8 116.8,58.0 104.7,56.1"/>
+<circle class="measure" cx="245.8" cy="405.7" r="3"/>
+<circle class="measure" cx="244.1" cy="392.7" r="3"/>
+<circle class="measure" cx="243.9" cy="378.1" r="3"/>
+<circle class="measure" cx="245.2" cy="365.1" r="3"/>
+<circle class="measure" cx="246.0" cy="355.0" r="3"/>
+<circle class="measure" cx="244.8" cy="342.1" r="3"/>
+<circle class="measure" cx="248.0" cy="331.7" r="3"/>
+<circle class="measure" cx="245.6" cy="318.2" r="3"/>
+<circle class="measure" cx="244.9" cy="305.3" r="3"/>
+<circle class="measure" cx="244.6" cy="290.8" r="3"/>
+<circle class="measure" cx="244.3" cy="281.1" r="3"/>
+<circle class="measure" cx="245.9" cy="267.6" r="3"/>
+<circle class="measure" cx="244.8" cy="251.7" r="3"/>
+<circle class="measure" cx="242.7" cy="242.4" r="3"/>
+<circle class="measure" cx="244.7" cy="229.6" r="3"/>
+<circle class="measure" cx="246.0" cy="219.4" r="3"/>
+<circle class="measure" cx="243.2" cy="203.5" r="3"/>
+<circle class="measure" cx="242.6" cy="192.2" r="3"/>
+<circle class="measure" cx="242.6" cy="180.1" r="3"/>
+<circle class="measure" cx="239.9" cy="168.6" r="3"/>
+<circle class="measure" cx="236.8" cy="156.8" r="3"/>
+<circle class="measure" cx="233.2" cy="144.8" r="3"/>
+<circle class="measure" cx="227.1" cy="132.7" r="3"/>
+<circle class="measure" cx="220.1" cy="121.0" r="3"/>
+<circle class="measure" cx="213.3" cy="112.5" r="3"/>
+<circle class="measure" cx="203.7" cy="102.4" r="3"/>
+<circle class="measure" cx="194.9" cy="94.1" r="3"/>
+<circle class="measure" cx="184.8" cy="85.9" r="3"/>
+<circle class="measure" cx="175.0" cy="78.5" r="3"/>
+<circle class="measure" cx="165.5" cy="71.4" r="3"/>
+<circle class="measure" cx="151.8" cy="69.6" r="3"/>
+<circle class="measure" cx="141.8" cy="62.1" r="3"/>
+<circle class="measure" cx="129.9" cy="60.8" r="3"/>
+<circle class="measure" cx="118.0" cy="58.6" r="3"/>
+<circle class="measure" cx="105.4" cy="55.6" r="3"/>
+<circle class="measure" cx="90" cy="370" r="3.5"/>
+<text class="ink" x="104" y="375">measurements</text>
+<line class="est-b" x1="78" y1="396" x2="102" y2="396"/>
+<text class="ink" x="110" y="401">estimates</text>
+</svg>
